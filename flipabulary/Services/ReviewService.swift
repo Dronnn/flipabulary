@@ -3,7 +3,6 @@ import SwiftData
 
 enum ReviewStartResult: Sendable {
     case started(UUID)
-    case existing(UUID)
     case needsScope([StackDisplayModel])
     case empty(nextDueAt: Date?)
     case failure(String)
@@ -58,26 +57,23 @@ final class ReviewService {
     }
 
     func latestActiveSession() -> ReviewSession? {
-        let descriptor = FetchDescriptor<ReviewSession>()
-        return (try? modelContext.fetch(descriptor))?
-            .filter { $0.status == .active }
-            .sorted { $0.startedAt > $1.startedAt }
-            .first
+        activeSessions().first
     }
 
+    /// Active sessions, newest first. Finished sessions are kept for statistics, so never fetch them all.
     func activeSessions() -> [ReviewSession] {
-        let descriptor = FetchDescriptor<ReviewSession>()
-        return ((try? modelContext.fetch(descriptor)) ?? []).filter { $0.status == .active }
+        let active = ReviewSessionStatus.active.rawValue
+        let descriptor = FetchDescriptor<ReviewSession>(
+            predicate: #Predicate { $0.statusRaw == active },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        return (try? modelContext.fetch(descriptor)) ?? []
     }
 
     // MARK: Starting
 
     func requestReview(scopeID: UUID?, singleCardID: UUID? = nil) -> ReviewStartResult {
         maintenance.reconcileDecay()
-
-        if let existing = latestActiveSession() {
-            return .existing(existing.id)
-        }
 
         if let singleCardID {
             guard let card = library.card(id: singleCardID), let stack = card.stack else {
@@ -178,6 +174,10 @@ final class ReviewService {
             singleCardID: singleCard?.id
         )
         resetFaceTiming(session, now: now)
+        // The learner chose something new: finish any unfinished session first. Its answers are already saved.
+        for old in activeSessions() {
+            markEnded(old, now: now)
+        }
         modelContext.insert(session)
         do {
             try persist()
@@ -448,14 +448,7 @@ final class ReviewService {
 
     @discardableResult
     func endSession(_ session: ReviewSession, preserveSummary: Bool = true) -> Bool {
-        let now = clock.now
-        pauseActive(session, now: now)
-        session.status = .completed
-        session.endedAt = now
-        session.currentPresentationID = nil
-        session.revealed = false
-        session.showingBack = false
-        session.lastActiveAt = now
+        markEnded(session, now: clock.now)
         do {
             try persist()
         } catch {
@@ -465,6 +458,16 @@ final class ReviewService {
         maintenance.publishSnapshot()
         onSessionCompleted?()
         return true
+    }
+
+    private func markEnded(_ session: ReviewSession, now: Date) {
+        pauseActive(session, now: now)
+        session.status = .completed
+        session.endedAt = now
+        session.currentPresentationID = nil
+        session.revealed = false
+        session.showingBack = false
+        session.lastActiveAt = now
     }
 
     func pause(_ session: ReviewSession) {

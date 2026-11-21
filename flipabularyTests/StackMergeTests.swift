@@ -992,7 +992,7 @@ final class StackMergeTests: XCTestCase {
 
     private func startReview(_ stack: VocabularyStack) throws -> ReviewSession {
         switch harness.review.requestReview(scopeID: stack.id) {
-        case .started(let id), .existing(let id):
+        case .started(let id):
             return try XCTUnwrap(harness.review.session(id: id))
         case .failure(let message):
             XCTFail(message)

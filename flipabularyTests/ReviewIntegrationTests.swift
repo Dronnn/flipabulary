@@ -128,8 +128,6 @@ final class ReviewIntegrationTests: XCTestCase {
         switch harness.review.requestReview(scopeID: stack.id) {
         case .started(let id):
             return try XCTUnwrap(harness.review.session(id: id))
-        case .existing(let id):
-            return try XCTUnwrap(harness.review.session(id: id))
         case .failure(let message):
             XCTFail(message); throw NSError(domain: "test", code: 1)
         case .empty, .needsScope:
@@ -465,19 +463,74 @@ final class ReviewIntegrationTests: XCTestCase {
         }
     }
 
-    func testDuplicateSessionOpenReturnsExistingSession() throws {
+    func testNewRequestEndsUnfinishedSessionKeepsItsAnswersAndStartsTheChoice() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        _ = dueCard(word: "first", stack: stack)
+        _ = dueCard(word: "second", stack: stack)
+        try harness.save()
+        let old = try start(stack)
+        XCTAssertTrue(harness.review.reveal(old))
+        XCTAssertEqual(harness.review.grade(old, grade: .good), .advanced)
+
+        guard case .started(let id) = harness.review.requestReview(scopeID: stack.id) else {
+            return XCTFail("A new request must start a new session")
+        }
+        XCTAssertNotEqual(id, old.id)
+        XCTAssertEqual(old.status, .completed)
+        XCTAssertNotNil(old.endedAt)
+        XCTAssertEqual(old.goodCount, 1)
+        XCTAssertEqual(try harness.context.fetch(FetchDescriptor<ReviewEvent>()).count, 1, "answers from the old session are kept")
+        XCTAssertEqual(harness.review.activeSessions().map(\.id), [id])
+        XCTAssertEqual(harness.review.latestActiveSession()?.id, id)
+    }
+
+    func testSingleCardRequestReplacesUnfinishedStackSession() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        _ = dueCard(word: "queued", stack: stack)
+        let chosen = dueCard(word: "chosen", stack: stack)
+        try harness.save()
+        let old = try start(stack)
+
+        guard case .started(let id) = harness.review.requestReview(scopeID: nil, singleCardID: chosen.id),
+              let session = harness.review.session(id: id) else {
+            return XCTFail("Single-card review must start the chosen card")
+        }
+        XCTAssertEqual(session.singleCardID, chosen.id)
+        XCTAssertEqual(harness.review.currentCard(for: session)?.id, chosen.id)
+        XCTAssertEqual(old.status, .completed)
+        XCTAssertEqual(harness.review.activeSessions().count, 1)
+    }
+
+    func testRequestWithNothingToStartKeepsTheUnfinishedSession() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        let other = harness.makeStack(name: "Other", isDefault: false, newCardsPerDay: 0)
+        _ = dueCard(word: "first", stack: stack)
+        try harness.save()
+        let old = try start(stack)
+
+        guard case .empty = harness.review.requestReview(scopeID: other.id) else {
+            return XCTFail("Nothing is due in the other stack")
+        }
+        XCTAssertEqual(old.status, .active, "an empty request must not throw away the unfinished session")
+        guard case .failure = harness.review.requestReview(scopeID: UUID()) else {
+            return XCTFail("Unknown stack")
+        }
+        XCTAssertEqual(old.status, .active)
+    }
+
+    func testActiveSessionLookupIgnoresFinishedSessions() throws {
         let stack = harness.makeStack(newCardsPerDay: 0)
         _ = dueCard(word: "first", stack: stack)
         try harness.save()
-        let first = try start(stack)
-
-        switch harness.review.requestReview(scopeID: stack.id) {
-        case .existing(let id):
-            XCTAssertEqual(id, first.id)
-        default:
-            XCTFail("Expected existing session")
+        for _ in 0..<5 {
+            let session = try start(stack)
+            XCTAssertTrue(harness.review.endSession(session))
         }
-        XCTAssertEqual(harness.review.activeSessions().count, 1)
+        XCTAssertNil(harness.review.latestActiveSession())
+        XCTAssertTrue(harness.review.activeSessions().isEmpty)
+        let active = try start(stack)
+        XCTAssertEqual(harness.review.latestActiveSession()?.id, active.id)
+        XCTAssertEqual(try harness.context.fetch(FetchDescriptor<ReviewSession>()).count, 6)
     }
 
     func testEndSessionPreservesCommittedAnswers() throws {

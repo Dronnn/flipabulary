@@ -227,7 +227,7 @@ final class AppEnvironment {
 
     func startReview(scopeID: UUID?, singleCardID: UUID? = nil) {
         switch review.requestReview(scopeID: scopeID, singleCardID: singleCardID) {
-        case .started(let id), .existing(let id):
+        case .started(let id):
             router.reviewLaunch = ReviewLaunch(id: id)
         case .needsScope(let stacks):
             router.scopePicker = ScopePickerState(stacks: stacks)
