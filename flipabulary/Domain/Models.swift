@@ -501,19 +501,38 @@ final class DailyAdmissionRecord {
 
 // MARK: - Schema
 
+/// The schema shipped in 1.5 (40), the first App Store release.
+///
+/// When a model changes: copy the current model classes into this enum (frozen), add `FlipabularySchemaV2`
+/// with the new models, add a `MigrationStage` to `FlipabularyMigrationPlan`, and keep
+/// `StoreBaselineTests` green so existing libraries open without data loss.
+enum FlipabularySchemaV1: VersionedSchema {
+    static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            VocabularyStack.self,
+            VocabularyCard.self,
+            VocabularyTag.self,
+            CardLearningState.self,
+            ReviewEvent.self,
+            ReviewSession.self,
+            DailyAdmissionRecord.self,
+            AppUsageRecord.self
+        ]
+    }
+}
+
+enum FlipabularyMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [FlipabularySchemaV1.self] }
+    static var stages: [MigrationStage] { [] }
+}
+
+/// The schema the app runs on: always the newest versioned schema.
 enum FlipabularySchema {
-    static let models: [any PersistentModel.Type] = [
-        VocabularyStack.self,
-        VocabularyCard.self,
-        VocabularyTag.self,
-        CardLearningState.self,
-        ReviewEvent.self,
-        ReviewSession.self,
-        DailyAdmissionRecord.self,
-        AppUsageRecord.self
-    ]
+    static var models: [any PersistentModel.Type] { FlipabularySchemaV1.models }
 
     static var schema: Schema {
-        Schema(models)
+        Schema(versionedSchema: FlipabularySchemaV1.self)
     }
 }

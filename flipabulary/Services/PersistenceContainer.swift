@@ -19,7 +19,7 @@ enum PersistenceContainer {
 
         do {
             let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let container = try open(configuration)
             return PersistenceBootstrap(container: container, storageError: nil, isUsingFallback: false)
         } catch {
             // Do not delete or recreate the store. Fall back to memory and show a recoverable message.
@@ -30,6 +30,19 @@ enum PersistenceContainer {
                 isUsingFallback: true
             )
         }
+    }
+
+    /// Opens a library file the way the app does. Used by the shipped-store migration test.
+    static func openStore(at url: URL) throws -> ModelContainer {
+        try open(ModelConfiguration(schema: FlipabularySchema.schema, url: url))
+    }
+
+    private static func open(_ configuration: ModelConfiguration) throws -> ModelContainer {
+        try ModelContainer(
+            for: FlipabularySchema.schema,
+            migrationPlan: FlipabularyMigrationPlan.self,
+            configurations: [configuration]
+        )
     }
 
     private static func makeInMemory(schema: Schema) -> PersistenceBootstrap? {

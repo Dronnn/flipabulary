@@ -132,6 +132,14 @@ final class StoreBaselineTests: XCTestCase {
         container = nil
     }
 
+    func testCurrentSchemaIsTheLatestVersionedSchema() {
+        let latest = FlipabularyMigrationPlan.schemas.last
+        XCTAssertNotNil(latest)
+        let latestNames = Set(latest?.models.map { String(describing: $0) } ?? [])
+        let appNames = Set(FlipabularySchema.models.map { String(describing: $0) })
+        XCTAssertEqual(latestNames, appNames, "the app must always run on the newest versioned schema")
+    }
+
     func testShippedStoreOpensWithEveryValueIntact() throws {
         let files = try FileManager.default.contentsOfDirectory(at: Self.fixtureDirectory, includingPropertiesForKeys: nil)
         XCTAssertTrue(files.contains { $0.lastPathComponent == Self.storeName }, "Fixture store is missing")
@@ -142,9 +150,10 @@ final class StoreBaselineTests: XCTestCase {
             try FileManager.default.copyItem(at: file, to: workDirectory.appendingPathComponent(file.lastPathComponent))
         }
 
-        let configuration = ModelConfiguration(schema: FlipabularySchema.schema, url: workDirectory.appendingPathComponent(Self.storeName))
-        let container = try ModelContainer(for: FlipabularySchema.schema, configurations: [configuration])
+        // Open exactly the way the app does, including the migration plan.
+        let container = try PersistenceContainer.openStore(at: workDirectory.appendingPathComponent(Self.storeName))
         let context = container.mainContext
+        XCTAssertEqual(FlipabularyMigrationPlan.schemas.last?.versionIdentifier, Schema.Version(1, 0, 0))
 
         let stacks = try context.fetch(FetchDescriptor<VocabularyStack>(sortBy: [SortDescriptor(\.sortOrder)]))
         XCTAssertEqual(stacks.map(\.id), [ID.stack, ID.defaultStack])
