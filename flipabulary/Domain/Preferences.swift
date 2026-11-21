@@ -74,6 +74,22 @@ struct WidgetDefaults: Codable, Equatable, Sendable {
     var showTranslations: Bool
 
     static let `default` = WidgetDefaults(stackID: nil, wordSetID: nil, sort: .dueFirst, showTranslations: false)
+
+    init(stackID: UUID?, wordSetID: UUID?, sort: WidgetSort, showTranslations: Bool) {
+        self.stackID = stackID
+        self.wordSetID = wordSetID
+        self.sort = sort
+        self.showTranslations = showTranslations
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fallback = Self.default
+        stackID = container.lenient(UUID?.self, .stackID, default: nil)
+        wordSetID = container.lenient(UUID?.self, .wordSetID, default: nil)
+        sort = container.lenient(WidgetSort.self, .sort, default: fallback.sort)
+        showTranslations = container.lenient(Bool.self, .showTranslations, default: fallback.showTranslations)
+    }
 }
 
 struct ReminderTime: Codable, Equatable, Identifiable, Sendable {
@@ -125,6 +141,36 @@ struct ReminderPreferences: Codable, Equatable, Sendable {
 
     var timeText: String {
         allTimes.first?.timeText ?? ""
+    }
+
+    init(
+        enabled: Bool,
+        hour: Int,
+        minute: Int,
+        weekdays: Set<Int>,
+        stackID: UUID?,
+        soundEnabled: Bool,
+        times: [ReminderTime]? = nil
+    ) {
+        self.enabled = enabled
+        self.hour = hour
+        self.minute = minute
+        self.weekdays = weekdays
+        self.stackID = stackID
+        self.soundEnabled = soundEnabled
+        self.times = times
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fallback = Self.default
+        enabled = container.lenient(Bool.self, .enabled, default: fallback.enabled)
+        hour = container.lenient(Int.self, .hour, default: fallback.hour)
+        minute = container.lenient(Int.self, .minute, default: fallback.minute)
+        weekdays = container.lenient(Set<Int>.self, .weekdays, default: fallback.weekdays)
+        stackID = container.lenient(UUID?.self, .stackID, default: nil)
+        soundEnabled = container.lenient(Bool.self, .soundEnabled, default: fallback.soundEnabled)
+        times = container.lossyArray(ReminderTime.self, .times)
     }
 
     var weekdayText: String {
@@ -183,18 +229,20 @@ struct AppPreferences: Codable, Equatable, Sendable {
         case hapticsEnabled
     }
 
+    /// Decodes field by field: an unreadable value falls back to its default without resetting the rest.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
-        appearance = try container.decode(AppearancePreference.self, forKey: .appearance)
-        selectedStackID = try container.decodeIfPresent(UUID.self, forKey: .selectedStackID)
-        filter = try container.decode(CardFilter.self, forKey: .filter)
-        rules = try container.decode(LearningRules.self, forKey: .rules)
-        widgetDefaults = try container.decode(WidgetDefaults.self, forKey: .widgetDefaults)
-        reminders = try container.decode(ReminderPreferences.self, forKey: .reminders)
-        language = try container.decodeIfPresent(AppLanguage.self, forKey: .language)
-        widgetWordSets = try container.decodeIfPresent([WidgetWordSet].self, forKey: .widgetWordSets) ?? []
-        hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
+        let fallback = Self.default
+        schemaVersion = container.lenient(Int.self, .schemaVersion, default: fallback.schemaVersion)
+        appearance = container.lenient(AppearancePreference.self, .appearance, default: fallback.appearance)
+        selectedStackID = container.lenient(UUID?.self, .selectedStackID, default: nil)
+        filter = container.lenient(CardFilter.self, .filter, default: fallback.filter)
+        rules = container.lenient(LearningRules.self, .rules, default: fallback.rules)
+        widgetDefaults = container.lenient(WidgetDefaults.self, .widgetDefaults, default: fallback.widgetDefaults)
+        reminders = container.lenient(ReminderPreferences.self, .reminders, default: fallback.reminders)
+        language = container.lenient(AppLanguage?.self, .language, default: fallback.language)
+        widgetWordSets = container.lossyArray(WidgetWordSet.self, .widgetWordSets) ?? []
+        hapticsEnabled = container.lenient(Bool.self, .hapticsEnabled, default: fallback.hapticsEnabled)
     }
 
     static let `default` = AppPreferences(
@@ -228,6 +276,7 @@ extension AppearancePreference {
 @Observable
 final class PreferencesStore {
     static let storageKey = "flipabulary.preferences.v1"
+    static let backupKey = "flipabulary.preferences.v1.unreadable"
 
     private let defaults: UserDefaults
     private(set) var storageError: String?
@@ -240,9 +289,16 @@ final class PreferencesStore {
         if reset {
             defaults.removeObject(forKey: Self.storageKey)
         }
-        if let data = defaults.data(forKey: Self.storageKey),
-           let decoded = try? JSONDecoder().decode(AppPreferences.self, from: data) {
-            self.preferences = decoded
+        if let data = defaults.data(forKey: Self.storageKey) {
+            if let decoded = try? JSONDecoder().decode(AppPreferences.self, from: data) {
+                self.preferences = decoded
+            } else {
+                // Keep the unreadable payload aside once so a later save cannot destroy it.
+                if defaults.data(forKey: Self.backupKey) == nil {
+                    defaults.set(data, forKey: Self.backupKey)
+                }
+                self.preferences = .default
+            }
         } else {
             self.preferences = .default
         }
@@ -278,5 +334,27 @@ final class PreferencesStore {
         } catch {
             storageError = "Preferences could not be saved: \(error.localizedDescription)"
         }
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// Decodes a value, or returns `fallback` when the key is missing or its value is unreadable.
+    func lenient<T: Decodable>(_ type: T.Type, _ key: Key, default fallback: T) -> T {
+        guard contains(key) else { return fallback }
+        return (try? decode(type, forKey: key)) ?? fallback
+    }
+
+    /// Decodes an array and drops only the elements that cannot be read.
+    func lossyArray<T: Decodable>(_ type: T.Type, _ key: Key) -> [T]? {
+        guard contains(key), let items = try? decode([LossyElement<T>].self, forKey: key) else { return nil }
+        return items.compactMap(\.value)
+    }
+}
+
+private struct LossyElement<T: Decodable>: Decodable {
+    let value: T?
+
+    init(from decoder: Decoder) throws {
+        value = try? T(from: decoder)
     }
 }
