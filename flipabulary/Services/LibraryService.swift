@@ -442,6 +442,7 @@ final class LibraryService {
             modelContext.rollback()
             return .failure(.storage("The card could not be saved. Your draft is still here. \(error.localizedDescription)"))
         }
+        removeUnusedTags()
 
         maintenance.publishSnapshot()
         return .success(card)
@@ -455,8 +456,21 @@ final class LibraryService {
             modelContext.rollback()
             return .failure(.storage("The card could not be deleted. \(error.localizedDescription)"))
         }
+        removeUnusedTags()
         maintenance.publishSnapshot()
         return .success(())
+    }
+
+    /// Tags live only through their words: once no word uses a tag, it leaves the tag picker.
+    func removeUnusedTags() {
+        let unused = tags().filter { $0.cards.isEmpty }
+        guard !unused.isEmpty else { return }
+        unused.forEach(modelContext.delete)
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+        }
     }
 
     func findOrCreateTag(named name: String) -> VocabularyTag? {
@@ -586,6 +600,7 @@ final class LibraryService {
             modelContext.rollback()
             return .failure(.storage("The stack could not be deleted. \(error.localizedDescription)"))
         }
+        removeUnusedTags()
         maintenance.publishSnapshot()
         return .success(())
     }

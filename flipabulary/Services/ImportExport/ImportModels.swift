@@ -15,6 +15,23 @@ struct ImportedCard: Equatable, Sendable {
     var tags: [String]
 }
 
+extension ImportedCard {
+    /// Imported cards follow the editor rules, so every imported card can be edited and saved later.
+    /// Cards that do not fit are skipped and counted, never cut.
+    var fitsCardLimits: Bool {
+        var draft = CardDraft()
+        draft.word = word
+        draft.translation = translation
+        draft.sourceExample = example ?? ""
+        draft.translatedExample = translatedExample ?? ""
+        let validation = draft.validateBasic(stackExists: true)
+        return validation.wordError == nil
+            && validation.translationError == nil
+            && validation.sourceExampleError == nil
+            && validation.translatedExampleError == nil
+    }
+}
+
 struct ImportedDeck: Equatable, Sendable {
     var name: String
     var cards: [ImportedCard]

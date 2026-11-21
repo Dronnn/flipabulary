@@ -69,7 +69,14 @@ final class StoreKitConfigurationTests: XCTestCase {
             if unfinished == 0 { return }
             try await Task.sleep(for: .milliseconds(100))
         }
-        XCTFail("\(unfinished) transaction(s) were never finished", file: file, line: line)
+        var states: [String] = []
+        for await result in Transaction.unfinished {
+            switch result {
+            case .verified(let transaction): states.append("verified \(transaction.productID)")
+            case .unverified(let transaction, let error): states.append("unverified \(transaction.productID): \(error)")
+            }
+        }
+        XCTFail("\(unfinished) transaction(s) were never finished: \(states)", file: file, line: line)
     }
 
     private func unfinishedCount() async -> Int {

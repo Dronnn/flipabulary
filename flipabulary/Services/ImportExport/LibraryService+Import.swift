@@ -7,7 +7,6 @@ extension LibraryService {
         for stack in stacks() {
             stackCache[SearchNormalizer.normalize(stack.name)] = stack
         }
-        var usedStackNames = Set(stackCache.keys)
         var tagCache: [String: VocabularyTag] = [:]
         for tag in tags() {
             tagCache[SearchNormalizer.normalize(tag.name)] = tag
@@ -36,23 +35,16 @@ extension LibraryService {
         func stack(named raw: String) -> VocabularyStack {
             let name = sanitizedStackName(raw)
             let key = normalized(name)
+            // Same name as an existing stack (normalized): import into it.
             if let existing = stackCache[key] { return existing }
-
-            var candidate = name
-            var suffix = 2
-            while usedStackNames.contains(normalized(candidate)) {
-                candidate = String("\(name) \(suffix)".prefix(60))
-                suffix += 1
-            }
             let stack = VocabularyStack(
-                name: candidate,
+                name: name,
                 createdAt: importDate,
                 sortOrder: topSortOrder - newStacks.count
             )
             modelContext.insert(stack)
             newStacks.append(stack)
-            stackCache[normalized(candidate)] = stack
-            usedStackNames.insert(normalized(candidate))
+            stackCache[key] = stack
             return stack
         }
 
@@ -76,13 +68,12 @@ extension LibraryService {
             )
 
             for card in cards {
-                let word = card.word.trimmingCharacters(in: .whitespacesAndNewlines)
-                let translation = card.translation.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !word.isEmpty, !translation.isEmpty,
-                      word.count <= 200, translation.count <= 200 else {
+                guard card.fitsCardLimits else {
                     skipped += 1
                     continue
                 }
+                let word = card.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                let translation = card.translation.trimmingCharacters(in: .whitespacesAndNewlines)
                 let key = normalized(word) + "\u{1f}" + normalized(translation)
                 guard keys.insert(key).inserted else {
                     skipped += 1

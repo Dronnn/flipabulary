@@ -145,10 +145,6 @@ enum AnkiPackageReader {
 
         let word = fields[wordIndex]
         let translation = fields[translationIndex]
-        guard !word.isEmpty, !translation.isEmpty,
-              word.count <= 200, translation.count <= 200 else {
-            return nil
-        }
 
         let exampleIndex = index(for: ["example", "sentence", "usage", "context"])
         let translatedExampleIndex = index(for: ["translated example", "example translation", "target example"])
@@ -161,7 +157,7 @@ enum AnkiPackageReader {
             return value.isEmpty ? nil : value
         }
 
-        return ImportedCard(
+        let card = ImportedCard(
             word: word,
             translation: translation,
             example: value(exampleIndex),
@@ -170,6 +166,7 @@ enum AnkiPackageReader {
             partOfSpeech: value(partOfSpeechIndex),
             tags: cleanTags(tags)
         )
+        return card.fitsCardLimits ? card : nil
     }
 
     private static func deckNames(from decks: [String: Any]) -> [String: String] {

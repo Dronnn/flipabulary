@@ -95,6 +95,7 @@ extension LibraryService {
             modelContext.rollback()
             return .failure(.storage("The merged stack could not be saved. \(error.localizedDescription)"))
         }
+        removeUnusedTags()
 
         var updatedPreferences = preferences.preferences
         updatedPreferences.selectedStackID = merged.id

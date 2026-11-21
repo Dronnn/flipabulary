@@ -183,23 +183,22 @@ enum ImportExportService {
         }
 
         guard let word = value(columns.word),
-              let translation = value(columns.translation),
-              word.count <= 200,
-              translation.count <= 200 else {
+              let translation = value(columns.translation) else {
             return nil
         }
 
         let tags = value(columns.tags)?.components(separatedBy: CharacterSet(charactersIn: ",;|").union(.whitespacesAndNewlines)) ?? []
 
-        return ImportedCard(
+        let card = ImportedCard(
             word: word,
             translation: translation,
-            example: value(columns.example).map { String($0.prefix(2_000)) },
-            translatedExample: value(columns.translatedExample).map { String($0.prefix(2_000)) },
+            example: value(columns.example),
+            translatedExample: value(columns.translatedExample),
             phonetic: value(columns.phonetic).map { String($0.prefix(200)) },
             partOfSpeech: value(columns.partOfSpeech).map { String($0.prefix(60)) },
             tags: cleanTags(tags)
         )
+        return card.fitsCardLimits ? card : nil
     }
 
     private static func decodeText(_ data: Data) -> String? {
