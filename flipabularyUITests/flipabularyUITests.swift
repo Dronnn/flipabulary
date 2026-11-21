@@ -358,6 +358,79 @@ final class FlipabularyUITests: XCTestCase {
     }
 
     @MainActor
+    private func openStacks(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
+        app.buttons["words.more"].tap()
+        app.buttons["Stacks"].tap()
+        XCTAssertTrue(app.navigationBars["Stacks"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func addWords(_ app: XCUIApplication, _ pairs: [(String, String)]) {
+        app.buttons["words.add"].tap()
+        XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
+        let addAnother = app.descendants(matching: .any)["card.addAnother"]
+        XCTAssertTrue(addAnother.exists)
+        addAnother.tap()
+        for (word, translation) in pairs {
+            app.textFields["card.word"].tap()
+            app.textFields["card.word"].typeText(word)
+            app.textFields["card.translation"].tap()
+            app.textFields["card.translation"].typeText(translation)
+            app.buttons["card.save"].tap()
+            XCTAssertTrue(app.staticTexts["Saved. Add another word."].waitForExistence(timeout: 5), "saving \(word)")
+        }
+        app.buttons["card.close"].tap()
+    }
+
+    /// The tester's report: merging two stacks that both contain words. Covers a reversed duplicate too.
+    @MainActor
+    func testStackMergeFlowWithWordsInBothStacksDeduplicatesAndKeepsEveryWord() throws {
+        let app = launch(demo: false)
+        openStacks(app)
+        for name in ["Merge A", "Merge B"] {
+            app.buttons["stacks.add"].tap()
+            let field = app.alerts.textFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 2))
+            field.typeText(name)
+            app.alerts.buttons["Create"].tap()
+            XCTAssertTrue(stackRow(app, name: name).waitForExistence(timeout: 3))
+        }
+
+        stackRow(app, name: "Merge A").tap()
+        addWords(app, [("alpha", "один"), ("house", "дом")])
+        openStacks(app)
+        stackRow(app, name: "Merge B").tap()
+        addWords(app, [("beta", "два"), ("дом", "house")])
+
+        openStacks(app)
+        XCTAssertTrue(app.buttons["Merge A, 2 saved, 2 due"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Merge B, 2 saved, 2 due"].exists)
+        app.buttons["stacks.merge"].tap()
+        stackRow(app, name: "Merge A").tap()
+        stackRow(app, name: "Merge B").tap()
+        let mergeAction = app.buttons["stacks.merge.action"]
+        XCTAssertTrue(mergeAction.isEnabled)
+        mergeAction.tap()
+        XCTAssertTrue(app.alerts.textFields.firstMatch.waitForExistence(timeout: 3))
+        app.alerts.buttons["Continue"].tap()
+        let deleteOriginals = app.buttons["Delete originals"]
+        XCTAssertTrue(deleteOriginals.waitForExistence(timeout: 3))
+        deleteOriginals.tap()
+
+        let merged = stackRow(app, name: "Merged stack")
+        XCTAssertTrue(merged.waitForExistence(timeout: 5))
+        XCTAssertTrue(merged.label.hasPrefix("Merged stack, 3 saved"), merged.label)
+        XCTAssertFalse(stackRow(app, name: "Merge A").exists)
+        XCTAssertFalse(stackRow(app, name: "Merge B").exists)
+
+        merged.tap()
+        for word in ["alpha", "beta", "house"] {
+            XCTAssertTrue(app.staticTexts[word].waitForExistence(timeout: 5), "\(word) survives the merge")
+        }
+    }
+
+    @MainActor
     func testStackMergeFlowCanKeepOriginals() throws {
         let app = launch()
         app.buttons["words.more"].tap()
