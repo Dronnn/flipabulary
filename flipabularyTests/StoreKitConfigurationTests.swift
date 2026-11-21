@@ -30,15 +30,13 @@ final class StoreKitConfigurationTests: XCTestCase {
         session.clearTransactions()
         session.disableDialogs = true
 
+        // The app's Transaction.updates listener finishes the purchase. Buying the same consumable again is
+        // covered by FlipabularyUITests.testSameDonationCanBeMadeTwiceInARow: from the test process,
+        // SKTestSession refuses a second buyProduct once the app has finished the first one.
         let transaction = try await session.buyProduct(identifier: "com.mrmaier.flipabulary.support.coffee")
         XCTAssertEqual(transaction.productID, "com.mrmaier.flipabulary.support.coffee")
         XCTAssertEqual(transaction.productType, .consumable)
-        await transaction.finish()
-
-        let repeatPurchase = try await session.buyProduct(identifier: "com.mrmaier.flipabulary.support.coffee")
-        XCTAssertEqual(repeatPurchase.productID, "com.mrmaier.flipabulary.support.coffee")
-        XCTAssertEqual(repeatPurchase.productType, .consumable)
-        await repeatPurchase.finish()
+        try await waitUntilEverythingIsFinished()
 
         var active: Set<String> = []
         for await result in Transaction.currentEntitlements {
@@ -47,5 +45,36 @@ final class StoreKitConfigurationTests: XCTestCase {
             }
         }
         XCTAssertFalse(active.contains("com.mrmaier.flipabulary.support.coffee"), "Consumables are not restorable entitlements")
+    }
+
+    /// Ask to Buy approvals, interrupted purchases and purchases finished outside the app arrive later
+    /// through `Transaction.updates`. They must be finished, or StoreKit redelivers them on every launch.
+    func testTransactionsArrivingOutsideThePurchaseCallAreFinished() async throws {
+        let session = try SKTestSession(configurationFileNamed: "Flipabulary")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+
+        let service = StoreKitSupportService()
+        _ = try await session.buyProduct(identifier: "com.mrmaier.flipabulary.support.coffee")
+
+        try await waitUntilEverythingIsFinished()
+        withExtendedLifetime(service) {}
+    }
+
+    private func waitUntilEverythingIsFinished(file: StaticString = #filePath, line: UInt = #line) async throws {
+        var unfinished = -1
+        for _ in 0..<50 {
+            unfinished = await unfinishedCount()
+            if unfinished == 0 { return }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTFail("\(unfinished) transaction(s) were never finished", file: file, line: line)
+    }
+
+    private func unfinishedCount() async -> Int {
+        var count = 0
+        for await _ in Transaction.unfinished { count += 1 }
+        return count
     }
 }

@@ -1,4 +1,5 @@
 import XCTest
+import StoreKitTest
 
 final class FlipabularyUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -310,6 +311,39 @@ final class FlipabularyUITests: XCTestCase {
             XCTAssertTrue(app.buttons["support.donate"].exists)
             XCTAssertTrue(app.buttons["support.amount.100"].exists)
         }
+    }
+
+    /// A donation is a consumable: the same amount can be given again right away, with the
+    /// Transaction.updates listener running in the app.
+    @MainActor
+    func testSameDonationCanBeMadeTwiceInARow() throws {
+        let configuration = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("flipabulary/Resources/Flipabulary.storekit")
+        let session = try SKTestSession(contentsOf: configuration)
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+
+        let app = launch()
+        openSettings(app)
+        app.staticTexts["Support Flipabulary"].tap()
+        let coffee = app.buttons["support.amount.3"]
+        XCTAssertTrue(coffee.waitForExistence(timeout: 10))
+        coffee.tap()
+
+        let thanks = app.staticTexts["Thank you for supporting Flipabulary."]
+        for attempt in 1...2 {
+            app.buttons["support.donate"].tap()
+            XCTAssertTrue(thanks.waitForExistence(timeout: 15), "donation \(attempt) did not succeed")
+            if attempt == 1 {
+                coffee.tap() // selecting clears the message before the next donation
+                XCTAssertTrue(thanks.waitForNonExistence(timeout: 5))
+            }
+        }
+        let coffees = session.allTransactions().filter { $0.productIdentifier == "com.mrmaier.flipabulary.support.coffee" }
+        XCTAssertEqual(coffees.count, 2)
     }
 
     @MainActor

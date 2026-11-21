@@ -97,6 +97,17 @@ final class StoreKitSupportService: SupportPurchasing {
         get { Set(UserDefaults.standard.stringArray(forKey: processedKey) ?? []) }
         set { UserDefaults.standard.set(Array(newValue), forKey: processedKey) }
     }
+    private var updatesTask: Task<Void, Never>?
+
+    /// Starts listening right away: Ask to Buy approvals, interrupted purchases and purchases made
+    /// outside the app arrive only through `Transaction.updates` and must be finished there.
+    init() {
+        updatesTask = Task { [weak self] in
+            for await update in Transaction.updates {
+                await self?.record(update)
+            }
+        }
+    }
 
     func loadProducts() async throws -> [SupportProduct] {
         let ids = SupportSlot.all.map(\.productID)
@@ -127,21 +138,9 @@ final class StoreKitSupportService: SupportPurchasing {
 
         switch result {
         case .success(let verification):
-            switch verification {
-            case .verified(let transaction):
-                let key = String(transaction.id)
-                var processed = processedTransactionIDs
-                defer { processedTransactionIDs = processed }
-                if processed.contains(key) {
-                    await transaction.finish()
-                    return .duplicate
-                }
-                processed.insert(key)
-                await transaction.finish()
-                return .verified
-            case .unverified:
-                throw SupportPurchaseError.unverified
-            }
+            let outcome = await record(verification)
+            if outcome == .unverified { throw SupportPurchaseError.unverified }
+            return outcome
         case .pending:
             return .pending
         case .userCancelled:
@@ -149,6 +148,17 @@ final class StoreKitSupportService: SupportPurchasing {
         @unknown default:
             throw SupportPurchaseError.failed("The App Store returned an unknown result.")
         }
+    }
+
+    /// Finishes a verified transaction once and remembers it, so a redelivery is reported as a duplicate.
+    @discardableResult
+    private func record(_ verification: VerificationResult<Transaction>) async -> SupportPurchaseOutcome {
+        guard case .verified(let transaction) = verification else { return .unverified }
+        var processed = processedTransactionIDs
+        let isNew = processed.insert(String(transaction.id)).inserted
+        processedTransactionIDs = processed
+        await transaction.finish()
+        return isNew ? .verified : .duplicate
     }
 }
 
