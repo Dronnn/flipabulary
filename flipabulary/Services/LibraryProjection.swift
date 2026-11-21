@@ -61,7 +61,7 @@ enum LibraryProjection {
             phonetic: card.phonetic,
             partOfSpeech: card.partOfSpeech,
             stackID: stack.id,
-            stackName: stack.name,
+            stackName: stack.displayName,
             tagNames: card.tags.map(\.name).sorted(),
             lifecycle: state?.lifecycle ?? .new,
             repeatCount: state?.repeatCount ?? 0,
@@ -207,7 +207,7 @@ enum LibraryProjection {
             )
             return StackDisplayModel(
                 id: stack.id,
-                name: stack.name,
+                name: stack.displayName,
                 savedCount: stats.saved,
                 dueCount: due,
                 learnedCount: stats.learned
@@ -305,7 +305,7 @@ enum LibraryProjection {
             )
             return WidgetStackSnapshot(
                 id: stack.id,
-                name: stack.name,
+                name: stack.displayName,
                 savedCount: sortedCards.count,
                 dueCount: due,
                 learnedCount: learned,

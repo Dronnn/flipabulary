@@ -254,7 +254,7 @@ struct ProgressRing: View {
     var progress: Double
     var lineWidth: CGFloat = 8
     var size: CGFloat
-    var label: String
+    var label: LocalizedStringKey
 
     var body: some View {
         ZStack {

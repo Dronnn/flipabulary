@@ -81,7 +81,7 @@ struct StacksView: View {
                             }
                         } label: {
                             stackRow(
-                                name: stack.name,
+                                name: stack.displayName,
                                 saved: displaysByID[stack.id]?.savedCount ?? 0,
                                 due: displaysByID[stack.id]?.dueCount ?? 0,
                                 isSelected: app.preferences.preferences.selectedStackID == stack.id,
@@ -101,12 +101,12 @@ struct StacksView: View {
                                     .frame(width: 44, height: 44)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Settings for \(stack.name)")
+                            .accessibilityLabel("Settings for \(stack.displayName)")
                             .disabled(isEditing)
                             Menu {
                                 Button("Rename") {
                                     renameStack = stack
-                                    renameText = stack.name
+                                    renameText = stack.displayName
                                 }
                                 Button("Settings") { app.router.push(.stackSettings(stack.id)) }
                                 Divider()
@@ -128,7 +128,7 @@ struct StacksView: View {
                         if !isMergeMode {
                             Button {
                                 renameStack = stack
-                                renameText = stack.name
+                                renameText = stack.displayName
                             } label: {
                                 Label("Rename", systemImage: "pencil")
                             }
@@ -257,7 +257,7 @@ struct StacksView: View {
             Button("Cancel", role: .cancel) { renameStack = nil }
         }
         .confirmationDialog(
-            "Delete \(deleteStack?.name ?? "stack")?",
+            "Delete \(deleteStack?.displayName ?? "stack")?",
             isPresented: Binding(
                 get: { deleteStack != nil },
                 set: { if !$0 { deleteStack = nil } }
@@ -401,16 +401,16 @@ struct StacksView: View {
     }
 
     private func suggestedMergeName() -> String {
-        let base = "Merged stack"
+        let base = L10n.text("Merged stack")
         let existing = Set(stacks.map { SearchNormalizer.normalize($0.name) })
         if !existing.contains(SearchNormalizer.normalize(base)) {
             return base
         }
         var index = 2
-        while existing.contains(SearchNormalizer.normalize("\(base) \(index)")) {
+        while existing.contains(SearchNormalizer.normalize(L10n.format("%@ %lld", base, index))) {
             index += 1
         }
-        return "\(base) \(index)"
+        return L10n.format("%@ %lld", base, index)
     }
 
     private func continueMerge() {
@@ -671,7 +671,7 @@ struct StackSettingsView: View {
         let total = totalCountCache
         return HStack(alignment: .top, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(stack.name)
+                Text(stack.displayName)
                     .font(AppFont.screenTitle())
                     .foregroundStyle(AppColor.textPrimary)
                     .accessibilityAddTraits(.isHeader)
@@ -690,7 +690,7 @@ struct StackSettingsView: View {
                         .background(Capsule().fill(AppColor.accentStrong))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Review \(dueCountCache) due cards in \(stack.name)")
+                .accessibilityLabel("Review \(dueCountCache) due cards in \(stack.displayName)")
             }
             Spacer(minLength: 0)
             ZStack {
@@ -791,16 +791,7 @@ struct StackSettingsView: View {
     }
 
     private func durationText(_ interval: TimeInterval) -> String {
-        if interval >= 86_400, interval.truncatingRemainder(dividingBy: 86_400) == 0 {
-            let days = Int(interval / 86_400)
-            return "\(days)d"
-        }
-        if interval >= 3_600, interval.truncatingRemainder(dividingBy: 3_600) == 0 {
-            let hours = Int(interval / 3_600)
-            return "\(hours)h"
-        }
-        let minutes = max(1, Int(interval / 60))
-        return "\(minutes)m"
+        DurationFormatting.step(interval)
     }
 
     private func rulesSummary(_ stack: VocabularyStack) -> String {
@@ -877,7 +868,7 @@ struct StepsEditorView: View {
                                     .foregroundStyle(AppColor.textSecondary)
                                 Spacer()
                                 StepperCapsule(
-                                    label: "Step \(index + 1)",
+                                    label: L10n.format("Step %lld", index + 1),
                                     value: Binding(
                                         get: { steps[index].value },
                                         set: { steps[index].value = $0 }

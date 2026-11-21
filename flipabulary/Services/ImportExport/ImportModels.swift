@@ -53,7 +53,7 @@ struct ImportPlan: Equatable, Sendable, Identifiable {
     }
 
     var suggestedStackName: String {
-        decks.first?.name ?? "Imported words"
+        decks.first?.name ?? L10n.text("Imported words")
     }
 }
 

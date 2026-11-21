@@ -124,7 +124,7 @@ struct ListWidgetView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(entry.isStale ? "Open app to refresh" : "\(entry.summary.due) due · \(entry.scopeName)")
+                (entry.isStale ? Text("Open app to refresh") : Text("\(entry.summary.due) due · \(entry.scopeName)"))
                     .font(AppFont.font(8, .medium))
                     .foregroundStyle(AppColor.textMuted)
                     .lineLimit(1)

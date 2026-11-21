@@ -42,7 +42,7 @@ struct WordsView: View {
     }
 
     private var scopeName: String {
-        selectedStack?.name ?? "All stacks"
+        selectedStack?.displayName ?? L10n.text("All stacks")
     }
 
     var body: some View {
@@ -233,9 +233,9 @@ struct WordsView: View {
                             selectScope(stack.id)
                         } label: {
                             if preferences.selectedStackID == stack.id {
-                                Label(stack.name, systemImage: "checkmark")
+                                Label(stack.displayName, systemImage: "checkmark")
                             } else {
-                                Text(stack.name)
+                                Text(stack.displayName)
                             }
                         }
                         .accessibilityIdentifier("words.scope.\(stack.id.uuidString)")
@@ -245,7 +245,7 @@ struct WordsView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "rectangle.stack.fill")
                                 .font(.system(size: 11, weight: .semibold))
-                            Text(LocalizedStringKey(scopeName))
+                            Text(verbatim: scopeName)
                                 .font(AppFont.font(13, .semibold))
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)

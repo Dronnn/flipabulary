@@ -156,14 +156,14 @@ struct SupportView: View {
         }
         .buttonStyle(.plain)
         .disabled(product == nil)
-        .accessibilityLabel("\(slot.title), \(product?.displayPrice ?? "unavailable")")
+        .accessibilityLabel(Text(verbatim: "\(L10n.text(slot.title)), \(product?.displayPrice ?? L10n.text("Unavailable"))"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("support.amount.\(slot.amount)")
     }
 
     private var donateTitle: String {
         if let product = model.selectedProduct {
-            return "Donate \(product.displayPrice)"
+            return L10n.format("Donate %@", product.displayPrice)
         }
         return "Choose an amount"
     }

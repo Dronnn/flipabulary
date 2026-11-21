@@ -21,6 +21,15 @@ final class VocabularyStack {
     @Relationship(deleteRule: .cascade, inverse: \VocabularyCard.stack)
     var cards: [VocabularyCard] = []
 
+    /// The stored name of the stack every library starts with.
+    static let defaultName = "My words"
+
+    /// The name to show. The starting stack keeps its English name in storage and appears in the in-app
+    /// language until the learner renames it; every other name is the learner's own text.
+    var displayName: String {
+        isDefault && name == Self.defaultName ? L10n.text(Self.defaultName) : name
+    }
+
     init(
         id: UUID = UUID(),
         name: String,

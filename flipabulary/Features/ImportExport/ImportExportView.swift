@@ -164,7 +164,7 @@ struct ImportExportView: View {
             GroupedSurface {
                 Menu {
                     ForEach(stacks) { stack in
-                        Button(stack.name) { selectedStackID = stack.id }
+                        Button(stack.displayName) { selectedStackID = stack.id }
                     }
                 } label: {
                     HStack {
@@ -172,7 +172,7 @@ struct ImportExportView: View {
                             .font(AppFont.fieldValue())
                             .foregroundStyle(AppColor.textPrimary)
                         Spacer()
-                        Text(selectedStack?.name ?? "Choose stack")
+                        Text(selectedStack?.displayName ?? "Choose stack")
                             .font(AppFont.font(14, .regular))
                             .foregroundStyle(AppColor.textSecondary)
                             .lineLimit(1)
@@ -352,7 +352,7 @@ struct ImportExportView: View {
         }
         exportDocument = ExportFileDocument(data: data)
         exportContentType = contentType
-        exportFileName = safeFileName(stack.name)
+        exportFileName = safeFileName(stack.displayName)
         isExporterPresented = true
     }
 
@@ -384,7 +384,7 @@ struct ImportPreviewView: View {
             return app.localized("Each deck becomes its own stack.")
         }
         if let destinationStackID, let stack = app.library.stack(id: destinationStackID) {
-            return stack.name
+            return stack.displayName
         }
         return plan.suggestedStackName
     }
@@ -459,7 +459,7 @@ struct ImportPreviewView: View {
                     Text(String(format: app.localized("New stack: %@"), plan.suggestedStackName))
                 }
                 ForEach(stacks) { stack in
-                    Button(stack.name) { destinationStackID = stack.id }
+                    Button(stack.displayName) { destinationStackID = stack.id }
                 }
             } label: {
                 HStack {

@@ -223,7 +223,7 @@ final class ReminderService {
             do {
                 try await notifications.add(request)
             } catch {
-                lastError = "A reminder could not be scheduled: \(error.localizedDescription)"
+                lastError = L10n.format("A reminder could not be scheduled: %@", error.localizedDescription)
             }
         }
 
@@ -244,7 +244,7 @@ final class ReminderService {
             await notifications.removePending(identifiers: [ReminderRequest.testIdentifier])
             try await notifications.add(request)
         } catch {
-            lastError = "The test reminder could not be scheduled: \(error.localizedDescription)"
+            lastError = L10n.format("The test reminder could not be scheduled: %@", error.localizedDescription)
         }
     }
 
@@ -287,7 +287,7 @@ final class ReminderService {
             }
             return ReminderStackWork(
                 id: stack.id,
-                name: stack.name,
+                name: stack.displayName,
                 newPerDay: stack.newCardsPerDay,
                 consumedToday: consumed,
                 rules: rules,

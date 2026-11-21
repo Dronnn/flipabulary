@@ -182,7 +182,7 @@ final class MaintenanceService {
             lastError = nil
             onSnapshotPublished?()
         } catch {
-            lastError = "Widget data could not be published: \(error.localizedDescription)"
+            lastError = L10n.format("Widget data could not be published: %@", error.localizedDescription)
         }
     }
 
@@ -215,7 +215,7 @@ final class MaintenanceService {
             return true
         } catch {
             modelContext.rollback()
-            lastError = "Changes could not be saved: \(error.localizedDescription)"
+            lastError = L10n.format("Changes could not be saved: %@", error.localizedDescription)
             return false
         }
     }

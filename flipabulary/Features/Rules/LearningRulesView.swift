@@ -61,8 +61,6 @@ struct LearningRulesView: View {
     }
 
     private func duration(_ seconds: TimeInterval) -> String {
-        if seconds >= 86_400 { return "\(Int(seconds / 86_400))d" }
-        if seconds >= 3_600 { return "\(Int(seconds / 3_600))h" }
-        return "\(max(1, Int(seconds / 60)))m"
+        DurationFormatting.largestUnit(seconds)
     }
 }

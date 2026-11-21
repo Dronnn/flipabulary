@@ -15,7 +15,7 @@ struct FlipWidgetEntry: TimelineEntry {
 
     var scopeName: String {
         if let wordSet = snapshot.wordSet(id: wordSetID) { return wordSet.name }
-        return snapshot.stack(id: stackID)?.name ?? "All stacks"
+        return snapshot.stack(id: stackID)?.name ?? WidgetL10n.string("All stacks", locale: locale)
     }
 
     var summary: WidgetSummary {
@@ -190,5 +190,20 @@ struct WidgetEmptyState: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(8)
+    }
+}
+
+/// Catalog lookup in the language the app chose (the snapshot's locale), for text built outside SwiftUI views.
+/// SwiftUI `Text` in widgets already follows `\.locale`, which the widget views set from the snapshot.
+enum WidgetL10n {
+    static func string(_ key: String, locale: Locale) -> String {
+        let identifier = locale.identifier
+        let candidates = [identifier, locale.language.languageCode?.identifier].compactMap { $0 }
+        for candidate in candidates {
+            if let path = Bundle.main.path(forResource: candidate, ofType: "lproj"), let bundle = Bundle(path: path) {
+                return bundle.localizedString(forKey: key, value: key, table: nil)
+            }
+        }
+        return Bundle.main.localizedString(forKey: key, value: key, table: nil)
     }
 }

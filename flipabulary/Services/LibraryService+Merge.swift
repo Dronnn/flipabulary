@@ -93,7 +93,7 @@ extension LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The merged stack could not be saved. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The merged stack could not be saved. %@", error.localizedDescription)))
         }
         removeUnusedTags()
 

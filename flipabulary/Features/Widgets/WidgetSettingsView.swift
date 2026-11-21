@@ -28,8 +28,8 @@ struct WidgetSettingsView: View {
 
     private var sourceName: String {
         if let set = app.preferences.preferences.widgetWordSet(id: defaults.wordSetID) { return set.name }
-        guard let stackID = defaults.stackID else { return "All stacks" }
-        return app.library.stack(id: stackID)?.name ?? "All stacks"
+        guard let stackID = defaults.stackID else { return L10n.text("All stacks") }
+        return app.library.stack(id: stackID)?.displayName ?? L10n.text("All stacks")
     }
 
     var body: some View {
@@ -90,7 +90,7 @@ struct WidgetSettingsView: View {
                         }
                     }
                     ForEach(stacks) { stack in
-                        Button(stack.name) {
+                        Button(stack.displayName) {
                             update {
                                 $0.stackID = stack.id
                                 $0.wordSetID = nil
@@ -362,7 +362,7 @@ struct WidgetSettingsView: View {
 
     private func createWordSet() {
         var preferences = app.preferences.preferences
-        let set = WidgetWordSet(name: "Word set \(preferences.widgetWordSets.count + 1)")
+        let set = WidgetWordSet(name: L10n.format("Word set %lld", preferences.widgetWordSets.count + 1))
         preferences.widgetWordSets.append(set)
         app.preferences.preferences = preferences
         app.maintenance.publishSnapshot()

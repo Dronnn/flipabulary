@@ -30,13 +30,15 @@ final class StoreKitConfigurationTests: XCTestCase {
         session.clearTransactions()
         session.disableDialogs = true
 
-        // The app's Transaction.updates listener finishes the purchase. Buying the same consumable again is
+        let service = StoreKitSupportService()
+        // The service's Transaction.updates listener finishes the purchase. Buying the same consumable again is
         // covered by FlipabularyUITests.testSameDonationCanBeMadeTwiceInARow: from the test process,
         // SKTestSession refuses a second buyProduct once the app has finished the first one.
         let transaction = try await session.buyProduct(identifier: "com.mrmaier.flipabulary.support.coffee")
         XCTAssertEqual(transaction.productID, "com.mrmaier.flipabulary.support.coffee")
         XCTAssertEqual(transaction.productType, .consumable)
         try await waitUntilEverythingIsFinished()
+        withExtendedLifetime(service) {}
 
         var active: Set<String> = []
         for await result in Transaction.currentEntitlements {

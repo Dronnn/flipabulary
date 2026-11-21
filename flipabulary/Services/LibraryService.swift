@@ -49,12 +49,12 @@ extension CardDraft {
         if trimmedWord.isEmpty {
             result.wordError = "Enter a word."
         } else if trimmedWord.count > 200 {
-            result.wordError = "Use \(trimmedWord.count - 200) fewer characters."
+            result.wordError = L10n.format("Use %lld fewer characters.", trimmedWord.count - 200)
         }
         if trimmedTranslation.isEmpty {
             result.translationError = "Enter a translation."
         } else if trimmedTranslation.count > 200 {
-            result.translationError = "Use \(trimmedTranslation.count - 200) fewer characters."
+            result.translationError = L10n.format("Use %lld fewer characters.", trimmedTranslation.count - 200)
         }
         if trimmedSourceExample.count > 2_000 {
             result.sourceExampleError = "Examples are limited to 2,000 characters."
@@ -440,7 +440,7 @@ final class LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The card could not be saved. Your draft is still here. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The card could not be saved. Your draft is still here. %@", error.localizedDescription)))
         }
         removeUnusedTags()
 
@@ -454,7 +454,7 @@ final class LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The card could not be deleted. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The card could not be deleted. %@", error.localizedDescription)))
         }
         removeUnusedTags()
         maintenance.publishSnapshot()
@@ -520,7 +520,7 @@ final class LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The stack could not be created. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The stack could not be created. %@", error.localizedDescription)))
         }
         maintenance.publishSnapshot()
         return .success(stack)
@@ -540,7 +540,7 @@ final class LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The stack could not be renamed. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The stack could not be renamed. %@", error.localizedDescription)))
         }
         maintenance.publishSnapshot()
         return .success(())
@@ -560,7 +560,7 @@ final class LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The stack order could not be saved. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The stack order could not be saved. %@", error.localizedDescription)))
         }
         maintenance.publishSnapshot()
         return .success(())
@@ -598,7 +598,7 @@ final class LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The stack could not be deleted. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The stack could not be deleted. %@", error.localizedDescription)))
         }
         removeUnusedTags()
         maintenance.publishSnapshot()
@@ -614,7 +614,7 @@ final class LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("Settings could not be saved. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("Settings could not be saved. %@", error.localizedDescription)))
         }
         maintenance.publishSnapshot()
         return .success(())

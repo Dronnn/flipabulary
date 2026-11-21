@@ -1,19 +1,40 @@
 import Foundation
 
 enum DurationFormatting {
-    private static let formatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.hour, .minute, .second]
-        formatter.unitsStyle = .abbreviated
-        formatter.zeroFormattingBehavior = .dropAll
-        formatter.maximumUnitCount = 2
-        return formatter
-    }()
-
     static func short(_ seconds: Double) -> String {
         let safe = max(0, seconds)
-        if safe < 1 { return formatter.string(from: 1) ?? "1s" }
-        return formatter.string(from: safe) ?? "0s"
+        return format(safe < 1 ? 1 : safe, units: [.hour, .minute, .second], count: 2)
+    }
+
+    /// A learning step: days, hours or minutes, whichever divides the interval exactly ("1 d", "4 h", "10 min").
+    static func step(_ interval: TimeInterval) -> String {
+        if interval >= 86_400, interval.truncatingRemainder(dividingBy: 86_400) == 0 {
+            return format(interval, units: [.day], count: 1)
+        }
+        if interval >= 3_600, interval.truncatingRemainder(dividingBy: 3_600) == 0 {
+            return format(interval, units: [.hour], count: 1)
+        }
+        return format(TimeInterval(max(1, Int(interval / 60)) * 60), units: [.minute], count: 1)
+    }
+
+    /// The interval in its largest whole unit, rounded down ("3 d", "2 h", "5 min").
+    static func largestUnit(_ seconds: TimeInterval) -> String {
+        if seconds >= 86_400 { return format(Double(Int(seconds / 86_400)) * 86_400, units: [.day], count: 1) }
+        if seconds >= 3_600 { return format(Double(Int(seconds / 3_600)) * 3_600, units: [.hour], count: 1) }
+        return format(TimeInterval(max(1, Int(seconds / 60)) * 60), units: [.minute], count: 1)
+    }
+
+    /// Abbreviated units in the in-app language.
+    private static func format(_ seconds: TimeInterval, units: NSCalendar.Unit, count: Int) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = L10n.locale
+        let formatter = DateComponentsFormatter()
+        formatter.calendar = calendar
+        formatter.unitsStyle = .abbreviated
+        formatter.zeroFormattingBehavior = .dropAll
+        formatter.allowedUnits = units
+        formatter.maximumUnitCount = count
+        return formatter.string(from: seconds) ?? ""
     }
 }
 

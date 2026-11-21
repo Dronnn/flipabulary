@@ -218,7 +218,7 @@ enum ImportExportService {
     private static func defaultStackName(from fileName: String) -> String {
         let name = (fileName as NSString).deletingPathExtension
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return String((trimmed.isEmpty ? "Imported words" : trimmed).prefix(60))
+        return String((trimmed.isEmpty ? L10n.text("Imported words") : trimmed).prefix(60))
     }
 
     private static func normalizeHeader(_ value: String) -> String {

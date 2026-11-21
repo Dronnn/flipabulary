@@ -19,7 +19,7 @@ enum SeedService {
             var stacks = try context.fetch(FetchDescriptor<VocabularyStack>(sortBy: [SortDescriptor(\.createdAt)]))
             let defaultStack: VocabularyStack
             if stacks.isEmpty {
-                defaultStack = VocabularyStack(name: "My words", isDefault: true, createdAt: now)
+                defaultStack = VocabularyStack(name: VocabularyStack.defaultName, isDefault: true, createdAt: now)
                 context.insert(defaultStack)
                 stacks = [defaultStack]
             } else if let existing = stacks.first(where: { $0.isDefault }) {
@@ -67,7 +67,7 @@ enum SeedService {
             return PreparationResult(error: nil, didSeedDemo: didSeed)
         } catch {
             context.rollback()
-            return PreparationResult(error: "Could not prepare the library: \(error.localizedDescription)", didSeedDemo: false)
+            return PreparationResult(error: L10n.format("Could not prepare the library: %@", error.localizedDescription), didSeedDemo: false)
         }
     }
 

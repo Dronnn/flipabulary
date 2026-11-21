@@ -11,7 +11,7 @@ struct SettingsView: View {
     }
 
     private var selectedStackName: String {
-        app.library.selectedStack()?.name ?? "My words"
+        app.library.selectedStack()?.displayName ?? L10n.text(VocabularyStack.defaultName)
     }
 
     private var selectedLanguage: AppLanguage {
@@ -22,9 +22,8 @@ struct SettingsView: View {
         Menu {
             ForEach(AppLanguage.allCases) { language in
                 Button {
-                    app.preferences.preferences.language = language
+                    app.setLanguage(language)
                     app.haptics.selection()
-                    app.maintenance.publishSnapshot()
                 } label: {
                     if language == selectedLanguage {
                         Label {

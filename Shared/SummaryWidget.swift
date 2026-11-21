@@ -132,7 +132,7 @@ struct SummaryWidgetView: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .accessibilityLabel(empty ? "No words yet" : "\(summary.due) due, \(summary.saved) saved, \(summary.learned) learned")
+        .accessibilityLabel(empty ? Text("No words yet") : Text("\(summary.due) due, \(summary.saved) saved, \(summary.learned) learned"))
     }
 
     // MARK: Medium
@@ -375,11 +375,17 @@ struct SummaryWidgetView: View {
                                 WidgetCardTile(card: card, showTranslation: true)
                                 Spacer(minLength: 0)
                                 HStack {
-                                    Text(card.lifecycle.capitalized)
+                                    Text(LocalizedStringKey(card.lifecycle.capitalized))
                                         .font(AppFont.font(8, .medium))
                                         .foregroundStyle(AppColor.textSecondary)
                                     Spacer()
-                                    Text(card.dueAt?.formatted(date: .abbreviated, time: .omitted) ?? "New")
+                                    Group {
+                                        if let dueAt = card.dueAt {
+                                            Text(dueAt, format: Date.FormatStyle(date: .abbreviated, time: .omitted))
+                                        } else {
+                                            Text("New")
+                                        }
+                                    }
                                         .font(AppFont.font(8, .medium))
                                         .foregroundStyle(AppColor.textSecondary)
                                 }

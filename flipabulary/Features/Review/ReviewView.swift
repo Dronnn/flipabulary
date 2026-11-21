@@ -337,7 +337,7 @@ struct ReviewView: View {
                         .padding(8)
                         .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Upcoming \(presentation.isRetry ? "repeat" : "card"): \(prompt)")
+                        .accessibilityLabel(Text(verbatim: L10n.format("Upcoming %@: %@", L10n.text(presentation.isRetry ? "repeat" : "card"), prompt)))
                     }
                 }
                 if upcoming.isEmpty {

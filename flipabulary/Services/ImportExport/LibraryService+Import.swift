@@ -28,7 +28,7 @@ extension LibraryService {
                 .replacingOccurrences(of: "\n", with: " ")
                 .replacingOccurrences(of: "\r", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let base = cleaned.isEmpty ? "Imported words" : cleaned
+            let base = cleaned.isEmpty ? L10n.text("Imported words") : cleaned
             return String(base.prefix(60))
         }
 
@@ -124,7 +124,7 @@ extension LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The imported words could not be saved. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The imported words could not be saved. %@", error.localizedDescription)))
         }
 
         maintenance.refresh()

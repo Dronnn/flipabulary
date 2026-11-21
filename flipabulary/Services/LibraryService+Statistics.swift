@@ -154,7 +154,7 @@ extension LibraryService {
             for stack in stacks {
                 stackStats[stack.id] = StackStatistics(
                     id: stack.id,
-                    name: stack.name,
+                    name: stack.displayName,
                     saved: 0,
                     learned: 0,
                     mastered: 0,
@@ -264,7 +264,7 @@ extension LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The learning state could not be saved. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The learning state could not be saved. %@", error.localizedDescription)))
         }
         maintenance.publishSnapshot()
         return .success(())
@@ -280,7 +280,7 @@ extension LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The word could not be updated. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The word could not be updated. %@", error.localizedDescription)))
         }
         maintenance.publishSnapshot()
         return .success(())
@@ -321,7 +321,7 @@ extension LibraryService {
             try modelContext.save()
         } catch {
             modelContext.rollback()
-            return .failure(.storage("The learning state could not be saved. \(error.localizedDescription)"))
+            return .failure(.storage(L10n.format("The learning state could not be saved. %@", error.localizedDescription)))
         }
         maintenance.publishSnapshot()
         return .success(())

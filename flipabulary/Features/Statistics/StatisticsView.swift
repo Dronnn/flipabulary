@@ -13,8 +13,8 @@ struct StatisticsView: View {
     @State private var refreshTask: Task<Void, Never>?
 
     private var scopeName: String {
-        guard let stackID else { return "Statistics" }
-        return app.library.stack(id: stackID)?.name ?? "Stack statistics"
+        guard let stackID else { return L10n.text("Statistics") }
+        return app.library.stack(id: stackID)?.displayName ?? L10n.text("Stack statistics")
     }
 
     var body: some View {
@@ -43,7 +43,7 @@ struct StatisticsView: View {
             .padding(20)
         }
         .pageBackground()
-        .navigationTitle(LocalizedStringKey(scopeName))
+        .navigationTitle(Text(verbatim: scopeName))
         .navigationBarTitleDisplayMode(.large)
         .task(id: rangeDays) {
             await load()
@@ -123,7 +123,7 @@ struct StatisticsView: View {
                 )
                 metricTile(
                     title: "Accuracy",
-                    value: stats.accuracy.formatted(.percent.precision(.fractionLength(0))),
+                    value: L10n.percent(stats.accuracy),
                     systemImage: "target"
                 )
                 metricTile(
@@ -172,7 +172,7 @@ struct StatisticsView: View {
         .padding(12)
         .raisedSurface(radius: 14)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(Text(verbatim: "\(L10n.text(title)), \(value)"))
     }
 
     private func timeChart(_ stats: LibraryStatistics) -> some View {
@@ -276,7 +276,7 @@ struct StatisticsView: View {
                                 .foregroundStyle(AppColor.textSecondary)
                             }
                             Spacer(minLength: 8)
-                            Text(stack.accuracy.formatted(.percent.precision(.fractionLength(0))))
+                            Text(verbatim: L10n.percent(stack.accuracy))
                                 .font(AppFont.font(13, .semibold))
                                 .foregroundStyle(AppColor.textSecondary)
                                 .monospacedDigit()

@@ -332,7 +332,7 @@ final class PreferencesStore {
             defaults.set(data, forKey: Self.storageKey)
             storageError = nil
         } catch {
-            storageError = "Preferences could not be saved: \(error.localizedDescription)"
+            storageError = L10n.format("Preferences could not be saved: %@", error.localizedDescription)
         }
     }
 }

@@ -91,7 +91,7 @@ enum AnkiPackageReader {
                 continue
             }
 
-            let rawDeckName = deckNames[deckID] ?? "Imported deck"
+            let rawDeckName = deckNames[deckID] ?? L10n.text("Imported deck")
             let deckName = displayDeckName(rawDeckName)
             if decksByName[deckName] == nil {
                 deckOrder.append(deckName)
@@ -199,7 +199,7 @@ enum AnkiPackageReader {
         let cleaned = raw
             .replacingOccurrences(of: "::", with: " · ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty ? "Imported deck" : String(cleaned.prefix(60))
+        return cleaned.isEmpty ? L10n.text("Imported deck") : String(cleaned.prefix(60))
     }
 
     private static func normalizeName(_ value: String) -> String {

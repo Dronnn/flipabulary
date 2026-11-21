@@ -183,7 +183,7 @@ final class ReviewService {
             try persist()
         } catch {
             modelContext.rollback()
-            return .failure("The review session could not be started. \(error.localizedDescription)")
+            return .failure(L10n.format("The review session could not be started. %@", error.localizedDescription))
         }
         return .started(session.id)
     }
@@ -338,7 +338,7 @@ final class ReviewService {
             try persist()
         } catch {
             modelContext.rollback()
-            return .failure("The rating could not be saved. Nothing was lost. \(error.localizedDescription)")
+            return .failure(L10n.format("The rating could not be saved. Nothing was lost. %@", error.localizedDescription))
         }
 
         maintenance.publishSnapshot()

@@ -97,16 +97,29 @@ final class StoreKitSupportService: SupportPurchasing {
         get { Set(UserDefaults.standard.stringArray(forKey: processedKey) ?? []) }
         set { UserDefaults.standard.set(Array(newValue), forKey: processedKey) }
     }
-    private var updatesTask: Task<Void, Never>?
+    nonisolated(unsafe) private var listeners: [Task<Void, Never>] = []
 
     /// Starts listening right away: Ask to Buy approvals, interrupted purchases and purchases made
-    /// outside the app arrive only through `Transaction.updates` and must be finished there.
+    /// outside the app arrive only through `Transaction.updates` and must be finished there. Anything that
+    /// arrived before the listener was running (an earlier launch, or the moment of startup) is picked up
+    /// from `Transaction.unfinished`.
     init() {
-        updatesTask = Task { [weak self] in
-            for await update in Transaction.updates {
-                await self?.record(update)
+        listeners = [
+            Task { [weak self] in
+                for await update in Transaction.updates {
+                    await self?.record(update)
+                }
+            },
+            Task { [weak self] in
+                for await unfinished in Transaction.unfinished {
+                    await self?.record(unfinished)
+                }
             }
-        }
+        ]
+    }
+
+    deinit {
+        listeners.forEach { $0.cancel() }
     }
 
     func loadProducts() async throws -> [SupportProduct] {
@@ -230,7 +243,7 @@ final class SupportViewModel {
             #endif
         } catch {
             products = []
-            catalogState = .unavailable("The App Store catalog couldn't be loaded. \(error.localizedDescription)")
+            catalogState = .unavailable(L10n.format("The App Store catalog couldn't be loaded. %@", error.localizedDescription))
         }
     }
 

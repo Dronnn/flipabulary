@@ -274,7 +274,7 @@ struct StepperCapsule: View {
                     .contentShape(Rectangle())
             }
             .disabled(value <= range.lowerBound)
-            .accessibilityLabel("Decrease \(label)")
+            .accessibilityLabel(Text(verbatim: L10n.format("Decrease %@", L10n.text(label))))
 
             Text("\(value)")
                 .font(AppFont.font(15, .semibold))
@@ -292,7 +292,7 @@ struct StepperCapsule: View {
                     .contentShape(Rectangle())
             }
             .disabled(value >= range.upperBound)
-            .accessibilityLabel("Increase \(label)")
+            .accessibilityLabel(Text(verbatim: L10n.format("Increase %@", L10n.text(label))))
         }
         .foregroundStyle(AppColor.textPrimary)
         .background(
@@ -454,7 +454,7 @@ struct StatCard: View {
         .frame(minHeight: 64)
         .raisedSurface(radius: 16)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(count)")
+        .accessibilityLabel(Text(verbatim: "\(L10n.text(label)), \(count)"))
         .accessibilityIdentifier(accessibilityIdentifier ?? "")
     }
 }
@@ -591,8 +591,13 @@ struct WordRow: View {
     }
 
     private var accessibilityLabel: String {
-        var parts = [card.word, card.translation, card.lifecycle.title, "\(card.repeatCount) of \(card.threshold) repeats"]
-        if card.isDifficult { parts.append("Difficult") }
+        var parts = [
+            card.word,
+            card.translation,
+            L10n.text(card.lifecycle.title),
+            L10n.format("%lld of %lld repeats", card.repeatCount, card.threshold)
+        ]
+        if card.isDifficult { parts.append(L10n.text("Difficult")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -711,7 +716,7 @@ struct CategoryTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(summary.filter.title), \(summary.count) of \(total)")
+        .accessibilityLabel(Text(verbatim: "\(L10n.text(summary.filter.title)), \(L10n.format("%lld of %lld", summary.count, total))"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

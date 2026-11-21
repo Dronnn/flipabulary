@@ -13,7 +13,7 @@ struct WidgetStackEntity: AppEntity, Sendable {
     var isAllStacks: Bool
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(name)")
+        isAllStacks ? DisplayRepresentation(title: "All stacks") : DisplayRepresentation(title: "\(name)")
     }
 
     static let all = WidgetStackEntity(id: "all", name: "All stacks", isAllStacks: true)
@@ -90,7 +90,7 @@ struct WidgetSourceEntity: AppEntity, Sendable {
     var displayRepresentation: DisplayRepresentation {
         switch kind {
         case .all:
-            DisplayRepresentation(title: "\(name)")
+            DisplayRepresentation(title: "All stacks")
         case .stack:
             DisplayRepresentation(title: "\(name)", subtitle: "Stack")
         case .wordSet:

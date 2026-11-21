@@ -31,12 +31,15 @@ struct WidgetListRow: View {
         .accessibilityLabel(accessibilityLabel)
     }
 
-    private var accessibilityLabel: String {
-        var parts = [card.word]
-        if showTranslation { parts.append(card.translation) }
-        parts.append(card.lifecycle)
-        parts.append("\(card.repeatCount) of \(card.threshold) repeats")
-        return parts.joined(separator: ", ")
+    /// Built from `Text` pieces so every part follows the widget's locale.
+    private var accessibilityLabel: Text {
+        var label = Text(verbatim: card.word)
+        if showTranslation { label = label + Text(verbatim: ", \(card.translation)") }
+        return label
+            + Text(verbatim: ", ")
+            + Text(LocalizedStringKey(card.lifecycle.capitalized))
+            + Text(verbatim: ", ")
+            + Text("\(card.repeatCount) of \(card.threshold) repeats")
     }
 }
 

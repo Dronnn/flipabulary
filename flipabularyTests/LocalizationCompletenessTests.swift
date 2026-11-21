@@ -15,17 +15,10 @@ final class LocalizationCompletenessTests: XCTestCase {
     ]
 
     /// Literals used by localized SwiftUI APIs that are missing from both catalogs.
-    private static let knownMissingLiterals: Set<String> = [
-        "Add your first word or import a deck from Words. You can build sets and widgets whenever you like.",
-        "Time, reviews, accuracy, and progress by day and stack."
-    ]
+    private static let knownMissingLiterals: Set<String> = []
 
     /// Catalog keys without a translation in at least one supported language.
-    private static let knownUntranslatedKeys: Set<String> = [
-        "%@ widget",
-        "Double tap to flip back.",
-        "Double tap to show the answer."
-    ]
+    private static let knownUntranslatedKeys: Set<String> = []
 
     private var supportedLocales: [String] {
         AppLanguage.allCases.filter { !$0.isSystem && $0 != .english }.map(\.rawValue)
@@ -72,14 +65,17 @@ final class LocalizationCompletenessTests: XCTestCase {
         XCTAssertTrue(fixed.isEmpty, "Remove fixed keys from knownUntranslatedKeys: \(fixed.sorted())")
     }
 
+    /// Every literal handed to a localized API must be a catalog key. Interpolated literals become format keys
+    /// (`"\\(n) due"` -> `"%lld due"`), so they are matched with any format specifier in place of each
+    /// interpolation. App sources need the app catalog; `Shared` sources run in the app and in the widgets,
+    /// so they need both catalogs.
     func testUserFacingLiteralsExistInTheCatalogs() throws {
-        let keys = try Self.catalogPaths.reduce(into: Set<String>()) { result, path in
-            result.formUnion(try catalog(path).keys)
-        }
-        let pattern = #"(?:Text|Button|Toggle|Label|navigationTitle|accessibilityLabel|accessibilityHint|SectionHeader\(title:|title:|detail:|body:|eyebrow:|message:|prompt:|placeholder:|hint:)\(?\s*"((?:[^"\\\n]|\\.)*)""#
-        let regex = try NSRegularExpression(pattern: pattern)
+        let appKeys = Set(try catalog(Self.catalogPaths[0]).keys)
+        let widgetKeys = Set(try catalog(Self.catalogPaths[1]).keys)
+        let apis = #"(?:Text|Button|Toggle|Label|navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint|showToast|L10n\.text|L10n\.format|localized|SectionHeader\(title:|title:|subtitle:|detail:|body:|eyebrow:|message:|prompt:|placeholder:|hint:|label:)"#
+        let regex = try NSRegularExpression(pattern: apis + #"\(?\s*"((?:[^"\\\n]|\\\((?:[^()"]|"[^"]*"|\([^()]*\))*\)|\\.)*)""#)
         var missing: [String: Set<String>] = [:]
-        for folder in ["flipabulary", "Shared"] {
+        for (folder, catalogs) in [("flipabulary", [appKeys]), ("Shared", [appKeys, widgetKeys])] {
             let root = Self.repositoryRoot.appendingPathComponent(folder)
             let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
                 .compactMap { $0 as? URL }
@@ -91,16 +87,60 @@ final class LocalizationCompletenessTests: XCTestCase {
                 for match in regex.matches(in: source, range: range) {
                     guard let literalRange = Range(match.range(at: 1), in: source) else { continue }
                     let literal = String(source[literalRange])
-                    guard !literal.contains("\\("),
-                          literal.rangeOfCharacter(from: .letters) != nil,
-                          !keys.contains(literal) else { continue }
-                    missing[literal, default: []].insert(file.lastPathComponent)
+                    let template = Self.template(of: literal)
+                    guard template.rangeOfCharacter(from: .letters) != nil else { continue }
+                    for keys in catalogs where !Self.catalog(keys, contains: template) {
+                        let where_ = keys == widgetKeys ? " (widget catalog)" : ""
+                        missing[template, default: []].insert(file.lastPathComponent + where_)
+                    }
                 }
             }
         }
         let unexpected = Set(missing.keys).subtracting(Self.knownMissingLiterals)
-        XCTAssertTrue(unexpected.isEmpty, "Strings missing from the catalogs: \(unexpected.sorted().map { "\($0) in \(missing[$0]!.sorted())" })")
+        XCTAssertTrue(unexpected.isEmpty, "Strings missing from the catalogs:\n\(unexpected.sorted().map { "\($0) in \(missing[$0]!.sorted())" }.joined(separator: "\n"))")
         let fixed = Self.knownMissingLiterals.subtracting(missing.keys)
         XCTAssertTrue(fixed.isEmpty, "Remove fixed strings from knownMissingLiterals: \(fixed.sorted())")
+    }
+
+    /// A source literal with every `\\(...)` replaced by a `{}` placeholder and simple escapes resolved.
+    static func template(of literal: String) -> String {
+        var result = ""
+        var index = literal.startIndex
+        while index < literal.endIndex {
+            let character = literal[index]
+            let next = literal.index(after: index)
+            guard character == "\\", next < literal.endIndex else {
+                result.append(character)
+                index = next
+                continue
+            }
+            if literal[next] == "(" {
+                var depth = 0
+                var cursor = next
+                while cursor < literal.endIndex {
+                    if literal[cursor] == "(" { depth += 1 }
+                    if literal[cursor] == ")" { depth -= 1; if depth == 0 { break } }
+                    cursor = literal.index(after: cursor)
+                }
+                result += "{}"
+                index = cursor < literal.endIndex ? literal.index(after: cursor) : cursor
+            } else {
+                let escaped: [Character: String] = ["n": "\n", "t": "\t", "\"": "\"", "\\": "\\"]
+                result += escaped[literal[next]] ?? String(literal[next])
+                index = literal.index(after: next)
+            }
+        }
+        return result
+    }
+
+    private static let specifier = #"%(?:\d+\$)?(?:lld|ld|d|@|lf|f|\.\d+f|\.\d+lf)"#
+
+    static func catalog(_ keys: Set<String>, contains template: String) -> Bool {
+        guard template.contains("{}") else { return keys.contains(template) }
+        let pattern = "^" + template.components(separatedBy: "{}")
+            .map(NSRegularExpression.escapedPattern(for:))
+            .joined(separator: specifier) + "$"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return false }
+        return keys.contains { regex.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
     }
 }

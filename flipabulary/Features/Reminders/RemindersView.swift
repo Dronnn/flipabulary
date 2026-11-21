@@ -167,7 +167,7 @@ struct RemindersView: View {
                         Menu {
                             Button("All stacks") { updateScope(nil) }
                             ForEach(app.library.stacks()) { stack in
-                                Button(stack.name) { updateScope(stack.id) }
+                                Button(stack.displayName) { updateScope(stack.id) }
                             }
                         } label: {
                             HStack {
@@ -286,8 +286,8 @@ struct RemindersView: View {
     }
 
     private var scopeName: String {
-        guard let id = prefs.stackID else { return "All stacks" }
-        return app.library.stack(id: id)?.name ?? "All stacks"
+        guard let id = prefs.stackID else { return L10n.text("All stacks") }
+        return app.library.stack(id: id)?.displayName ?? L10n.text("All stacks")
     }
 
     private func toggleWeekday(_ weekday: Int) {

@@ -3,7 +3,8 @@ import SwiftData
 
 struct PersistenceBootstrap {
     let container: ModelContainer
-    let storageError: String?
+    /// The system's description of why the library could not be opened; the app words the message.
+    let storageErrorDetail: String?
     let isUsingFallback: Bool
 }
 
@@ -20,13 +21,13 @@ enum PersistenceContainer {
         do {
             let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
             let container = try open(configuration)
-            return PersistenceBootstrap(container: container, storageError: nil, isUsingFallback: false)
+            return PersistenceBootstrap(container: container, storageErrorDetail: nil, isUsingFallback: false)
         } catch {
             // Do not delete or recreate the store. Fall back to memory and show a recoverable message.
             guard let fallback = makeInMemory(schema: schema) else { return nil }
             return PersistenceBootstrap(
                 container: fallback.container,
-                storageError: "Your library could not be opened. Changes are temporary until the storage problem is fixed. \(error.localizedDescription)",
+                storageErrorDetail: error.localizedDescription,
                 isUsingFallback: true
             )
         }
@@ -49,7 +50,7 @@ enum PersistenceContainer {
         do {
             let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             let container = try ModelContainer(for: schema, configurations: [configuration])
-            return PersistenceBootstrap(container: container, storageError: nil, isUsingFallback: false)
+            return PersistenceBootstrap(container: container, storageErrorDetail: nil, isUsingFallback: false)
         } catch {
             return nil
         }

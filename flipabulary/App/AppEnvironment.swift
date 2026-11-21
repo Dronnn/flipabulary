@@ -26,7 +26,6 @@ final class AppEnvironment {
     init(bootstrap: PersistenceBootstrap) {
         container = bootstrap.container
         modelContext = container.mainContext
-        storageError = bootstrap.storageError
 
         #if DEBUG
         let resetPreferences = ProcessInfo.processInfo.arguments.contains("-UITestResetPreferences")
@@ -34,6 +33,10 @@ final class AppEnvironment {
         let resetPreferences = false
         #endif
         preferences = PreferencesStore(reset: resetPreferences)
+        L10n.language = preferences.preferences.language
+        storageError = bootstrap.storageErrorDetail.map {
+            L10n.format("Your library could not be opened. Changes are temporary until the storage problem is fixed. %@", $0)
+        }
         haptics = HapticsService(preferences: preferences)
         maintenance = MaintenanceService(modelContext: modelContext, preferences: preferences)
         library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance)
@@ -231,7 +234,7 @@ final class AppEnvironment {
         case .empty(let nextDueAt):
             router.popToRoot()
             if let nextDueAt {
-                router.showToast("All caught up. Next review \(nextDueAt.formatted(date: .abbreviated, time: .shortened)).")
+                router.showToast(L10n.format("All caught up. Next review %@.", L10n.dateTime(nextDueAt)))
             } else {
                 router.showToast("All caught up. Add a word to keep going.")
             }
@@ -244,6 +247,13 @@ final class AppEnvironment {
         let selected = preferences.preferences.selectedStackID
         if let selected, library.stack(id: selected) != nil { return selected }
         return nil
+    }
+
+    /// Switches the in-app language everywhere: views, messages made by services, and widgets.
+    func setLanguage(_ language: AppLanguage) {
+        preferences.preferences.language = language
+        L10n.language = language
+        maintenance.publishSnapshot()
     }
 
     func localized(_ key: String) -> String {

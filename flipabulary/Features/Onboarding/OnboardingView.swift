@@ -580,9 +580,8 @@ struct OnboardingView: View {
         Menu {
             ForEach(AppLanguage.allCases) { language in
                 Button {
-                    app.preferences.preferences.language = language
+                    app.setLanguage(language)
                     app.haptics.selection()
-                    app.maintenance.publishSnapshot()
                 } label: {
                     if language == selectedLanguage {
                         Label {

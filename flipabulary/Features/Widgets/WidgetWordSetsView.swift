@@ -28,7 +28,7 @@ struct WidgetWordSetEditorView: View {
                 id: card.id,
                 word: card.word,
                 translation: card.translation,
-                stackName: card.stack?.name ?? "My words"
+                stackName: card.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
             )
         }
     }
@@ -260,7 +260,7 @@ struct WidgetWordPickerView: View {
     private func reloadEntries() {
         entries = app.maintenance.cards()
             .map { card in
-                let stackName = card.stack?.name ?? "My words"
+                let stackName = card.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
                 return WidgetPickerEntry(
                     card: card,
                     stackName: stackName,

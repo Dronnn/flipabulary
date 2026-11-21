@@ -27,7 +27,7 @@ struct CardEditorView: View {
     @State private var isSaving = false
     @State private var didLoad = false
     @State private var savedFeedback: String?
-    @State private var stackName = "Choose a stack"
+    @State private var stackName = L10n.text("Choose a stack")
     @State private var wordStats: WordStatistics?
     @State private var streakValue = 0
     @State private var statsTask: Task<Void, Never>?
@@ -208,7 +208,7 @@ struct CardEditorView: View {
             reversedPairHint = app.library.reversedPair(of: draft, excluding: existingCard?.id).map { card in
                 String(
                     format: app.localized("This pair is already saved the other way round in %@. You can still save it."),
-                    card.stack?.name ?? app.localized("My words")
+                    card.stack?.displayName ?? app.localized("My words")
                 )
             }
         }
@@ -280,7 +280,7 @@ struct CardEditorView: View {
                 SettingsDivider(inset: 16)
                 SettingsRow(
                     title: "Tags",
-                    value: draft.tagNames.isEmpty ? "None" : draft.tagNames.joined(separator: ", "),
+                    value: draft.tagNames.isEmpty ? L10n.text("None") : draft.tagNames.joined(separator: ", "),
                     showsChevron: true
                 ) {
                     showTagPicker = true
@@ -322,7 +322,7 @@ struct CardEditorView: View {
                         SettingsDivider(inset: 16)
                         statRow("Total reviews", "\(stats.totalGrades)", id: "card.stats.total")
                         SettingsDivider(inset: 16)
-                        statRow("Accuracy", stats.accuracy.formatted(.percent.precision(.fractionLength(0))), id: "card.stats.accuracy")
+                        statRow("Accuracy", L10n.percent(stats.accuracy), id: "card.stats.accuracy")
                         SettingsDivider(inset: 16)
                         statRow("Total time", DurationFormatting.short(stats.totalSeconds), id: "card.stats.totalTime")
                         SettingsDivider(inset: 16)
@@ -336,17 +336,13 @@ struct CardEditorView: View {
                         SettingsDivider(inset: 16)
                         statRow(
                             "Last review",
-                            stats.lastReviewedAt.map {
-                                $0.formatted(date: .abbreviated, time: .shortened)
-                            } ?? "Never",
+                            stats.lastReviewedAt.map(L10n.dateTime) ?? L10n.text("Never"),
                             id: "card.stats.last"
                         )
                         SettingsDivider(inset: 16)
                         statRow(
                             "Next review",
-                            stats.nextDueAt.map {
-                                $0.formatted(date: .abbreviated, time: .shortened)
-                            } ?? (stats.isFullyMastered ? app.localized("Fully learned") : "—"),
+                            stats.nextDueAt.map(L10n.dateTime) ?? (stats.isFullyMastered ? app.localized("Fully learned") : "—"),
                             id: "card.stats.next"
                         )
                         SettingsDivider(inset: 16)
@@ -390,7 +386,7 @@ struct CardEditorView: View {
         .padding(12)
         .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(count)")
+        .accessibilityLabel(Text(verbatim: "\(L10n.text(title)), \(count)"))
         .accessibilityIdentifier(accessibilityIdentifier)
     }
 
@@ -435,7 +431,7 @@ struct CardEditorView: View {
         .padding(.horizontal, 16)
         .frame(minHeight: 48)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(Text(verbatim: "\(L10n.text(title)), \(value)"))
         .accessibilityIdentifier(id)
     }
 
@@ -517,7 +513,7 @@ struct CardEditorView: View {
                         .font(AppFont.font(12, .medium))
                         .foregroundStyle(AppColor.textPrimary)
                     Spacer(minLength: 6)
-                    Text(item.date.formatted(date: .abbreviated, time: .shortened))
+                    Text(verbatim: L10n.dateTime(item.date))
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
                     Text(DurationFormatting.short(item.frontSeconds + item.backSeconds))
@@ -869,7 +865,7 @@ struct CardEditorView: View {
         }
         if !addAnyway, let duplicate = app.library.duplicateWarning(for: draft, existing: existingCard) {
             duplicateCard = duplicate
-            duplicateStackName = duplicate.stack?.name ?? "My words"
+            duplicateStackName = duplicate.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
             showDuplicateWarning = true
             app.haptics.warning()
             return
@@ -960,7 +956,7 @@ struct CardEditorView: View {
             }
             if let duplicate = app.library.duplicateWarning(for: draft, existing: existingCard) {
                 duplicateCard = duplicate
-                duplicateStackName = duplicate.stack?.name ?? "My words"
+                duplicateStackName = duplicate.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
                 showDuplicateWarning = true
                 return
             }
@@ -994,7 +990,7 @@ struct CardEditorView: View {
         if let existingCard {
             var model = LibraryProjection.displayModel(
                 card: existingCard,
-                stack: existingCard.stack ?? app.library.defaultStack() ?? VocabularyStack(name: "My words"),
+                stack: existingCard.stack ?? app.library.defaultStack() ?? VocabularyStack(name: VocabularyStack.defaultName),
                 rules: app.preferences.preferences.rules,
                 recentGrades: []
             )
@@ -1051,9 +1047,9 @@ struct StackPickerView: View {
                                 dismiss()
                             } label: {
                                 HStack(spacing: 12) {
-                                    InitialTile(word: stack.name, id: stack.id, size: 38)
+                                    InitialTile(word: stack.displayName, id: stack.id, size: 38)
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(stack.name)
+                                        Text(stack.displayName)
                                             .font(AppFont.fieldValue())
                                             .foregroundStyle(AppColor.textPrimary)
                                         Text("\(stack.cards.count) words")
