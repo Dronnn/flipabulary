@@ -111,6 +111,8 @@ final class ReminderService {
     private(set) var authorization: ReminderAuthorization = .notDetermined
     private(set) var nextScheduledAt: Date?
     private(set) var isReconciling = false
+    @ObservationIgnored private var reconcileTask: Task<Void, Never>?
+    @ObservationIgnored private var needsAnotherPass = false
     var lastError: String?
 
     init(
@@ -159,11 +161,28 @@ final class ReminderService {
         await reconcile()
     }
 
+    /// Brings scheduled reminders in line with the current state. A call made while a pass is running asks
+    /// for one more pass and waits for it, so the last state always wins and nobody returns early.
     func reconcile() async {
-        guard !isReconciling else { return }
+        if let running = reconcileTask {
+            needsAnotherPass = true
+            await running.value
+            return
+        }
         isReconciling = true
-        defer { isReconciling = false }
+        let task = Task {
+            repeat {
+                needsAnotherPass = false
+                await reconcilePass()
+            } while needsAnotherPass
+            reconcileTask = nil
+            isReconciling = false
+        }
+        reconcileTask = task
+        await task.value
+    }
 
+    private func reconcilePass() async {
         let status = await notifications.authorizationState()
         authorization = status
         if prefs.enabled && !status.allowsScheduling {
@@ -287,8 +306,23 @@ final class NotificationInbox {
     var pendingDestination: AppDestination?
     var activeReviewStackID: UUID?
 
+    @ObservationIgnored private var deliver: ((AppDestination) -> Void)?
+
+    /// Delivers a tapped notification right away once the app is ready; before that it waits.
     func receive(_ destination: AppDestination) {
-        pendingDestination = destination
+        if let deliver {
+            deliver(destination)
+        } else {
+            pendingDestination = destination
+        }
+    }
+
+    /// Called once the app is ready. A tap that arrived earlier (cold launch) is delivered now.
+    func startDelivering(to handler: @escaping (AppDestination) -> Void) {
+        deliver = handler
+        if let destination = consume() {
+            handler(destination)
+        }
     }
 
     func consume() -> AppDestination? {

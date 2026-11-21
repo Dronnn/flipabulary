@@ -361,4 +361,54 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertTrue(harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }.isEmpty)
         XCTAssertEqual(harness.reminders.nextScheduledText(), "All caught up. No review work is expected in the next seven days.")
     }
+
+    /// Grading quickly triggers several reconciles. A call made while one is running must not be dropped:
+    /// the final schedule has to match the final state.
+    func testReconcileCalledDuringAnotherReconcileStillAppliesTheLatestState() async {
+        let stack = harness.makeStack()
+        harness.makeCard(word: "new", stack: stack)
+        try? harness.save()
+        harness.preferences.preferences.reminders = prefs()
+
+        harness.notifications.holdsPendingQuery = true
+        let first = Task { await harness.reminders.reconcile() }
+        while !harness.notifications.isHoldingPendingQuery { await Task.yield() }
+
+        // The first pass already decided to schedule. Now the state changes and another reconcile is asked for.
+        harness.preferences.preferences.reminders.enabled = false
+        let second = Task { await harness.reminders.reconcile() }
+        for _ in 0..<5 { await Task.yield() }
+        harness.notifications.releasePending()
+        await first.value
+        await second.value
+
+        let owned = harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }
+        XCTAssertTrue(owned.isEmpty, "reminders were disabled, but \(owned.count) stayed scheduled")
+        XCTAssertNil(harness.reminders.nextScheduledAt)
+        XCTAssertFalse(harness.reminders.isReconciling)
+    }
+
+    func testCallerWaitingOnACoalescedReconcileSeesTheFinishedSchedule() async {
+        let stack = harness.makeStack()
+        harness.makeCard(word: "new", stack: stack)
+        try? harness.save()
+        var reminders = prefs()
+        reminders.enabled = false
+        harness.preferences.preferences.reminders = reminders
+
+        harness.notifications.holdsPendingQuery = true
+        let first = Task { await harness.reminders.reconcile() }
+        while !harness.notifications.isHoldingPendingQuery { await Task.yield() }
+
+        harness.preferences.preferences.reminders.enabled = true
+        let second = Task { () -> Int in
+            await harness.reminders.reconcile()
+            return harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }.count
+        }
+        for _ in 0..<5 { await Task.yield() }
+        harness.notifications.releasePending()
+        await first.value
+        let scheduledWhenSecondReturned = await second.value
+        XCTAssertEqual(scheduledWhenSecondReturned, 7, "a caller must not return before its reconcile pass is done")
+    }
 }

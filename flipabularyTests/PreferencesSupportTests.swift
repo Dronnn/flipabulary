@@ -111,6 +111,30 @@ final class PreferencesAndRoutingTests: XCTestCase {
         XCTAssertNil(inbox.destination(from: ["route": "other"]))
     }
 
+    /// Cold launch: a tap that arrives before the app is ready waits, then is delivered once.
+    func testNotificationTapBeforeTheAppIsReadyIsDeliveredOnceWhenItIs() {
+        let inbox = NotificationInbox()
+        let stack = UUID()
+        inbox.receive(.review(stackID: stack))
+        var delivered: [AppDestination] = []
+        inbox.startDelivering { delivered.append($0) }
+        XCTAssertEqual(delivered, [.review(stackID: stack)])
+        XCTAssertNil(inbox.consume())
+    }
+
+    /// Warm tap: the app is already running, so the tap is delivered at once, not on the next activation.
+    func testNotificationTapWhileTheAppIsRunningIsDeliveredImmediately() {
+        let inbox = NotificationInbox()
+        var delivered: [AppDestination] = []
+        inbox.startDelivering { delivered.append($0) }
+        XCTAssertTrue(delivered.isEmpty)
+
+        inbox.receive(.words(stackID: nil))
+        inbox.receive(.review(stackID: nil))
+        XCTAssertEqual(delivered, [.words(stackID: nil), .review(stackID: nil)])
+        XCTAssertNil(inbox.consume(), "nothing is left to be replayed on the next activation")
+    }
+
     func testLayoutPolicyThresholds() {
         XCTAssertEqual(AppMetrics.LayoutMode.resolve(width: 320), .compact)
         XCTAssertEqual(AppMetrics.LayoutMode.resolve(width: 599.9), .compact)

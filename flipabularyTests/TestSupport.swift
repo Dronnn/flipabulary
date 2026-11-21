@@ -39,8 +39,24 @@ final class FakeNotificationAdapter: NotificationCenterAdapter {
         added.append(request)
     }
 
+    /// When set, the next `pendingFeatureRequests` call waits until `releasePending()` is called.
+    var holdsPendingQuery = false
+    private(set) var isHoldingPendingQuery = false
+    private var pendingQueryGate: CheckedContinuation<Void, Never>?
+
+    func releasePending() {
+        holdsPendingQuery = false
+        pendingQueryGate?.resume()
+        pendingQueryGate = nil
+    }
+
     func pendingFeatureRequests() async -> [String] {
-        Array(pending.keys).filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }
+        if holdsPendingQuery {
+            isHoldingPendingQuery = true
+            await withCheckedContinuation { pendingQueryGate = $0 }
+            isHoldingPendingQuery = false
+        }
+        return Array(pending.keys).filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }
     }
 
     func deliveredFeatureRequests() async -> [String] { Array(delivered) }

@@ -135,9 +135,6 @@ final class AppEnvironment {
             review.resume(session)
         }
         await reminders.refreshAndReconcile()
-        if let destination = notificationInbox.consume() {
-            await handle(destination: destination)
-        }
     }
 
     func appDidBecomeInactive() {

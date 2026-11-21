@@ -117,8 +117,8 @@ struct RootView: View {
         .task {
             await app.bootstrap()
             try? await Task.sleep(for: .milliseconds(450))
-            if let destination = app.notificationInbox.consume() {
-                await app.handle(destination: destination)
+            app.notificationInbox.startDelivering { destination in
+                Task { await app.handle(destination: destination) }
             }
         }
         .onChange(of: scenePhase) { _, phase in
