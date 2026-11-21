@@ -58,7 +58,7 @@ struct StacksView: View {
                         select(nil)
                     } label: {
                         stackRow(
-                            name: "All stacks",
+                            name: L10n.text("All stacks"),
                             saved: allSaved,
                             due: allDue,
                             isSelected: app.preferences.preferences.selectedStackID == nil,

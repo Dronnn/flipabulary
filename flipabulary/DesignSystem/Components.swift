@@ -67,7 +67,7 @@ struct CircleIconButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel)
+        .accessibilityLabel(Text(LocalizedStringKey(accessibilityLabel)))
     }
 }
 
@@ -558,7 +558,7 @@ struct WordRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
+        .accessibilityLabel(Text(verbatim: accessibilityLabel))
         .accessibilityAddTraits(.isButton)
     }
 

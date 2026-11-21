@@ -7,6 +7,19 @@ enum L10n {
 
     static var locale: Locale { language?.locale ?? .current }
 
+    static let systemLanguagesKey = "AppleLanguages"
+
+    /// Tells iOS which language this app uses (the per-app language from iOS Settings), so text the system
+    /// draws for the app - back buttons, share sheets, pickers, permission prompts - follows it from the next
+    /// launch. "System" hands the choice back to the device.
+    static func applyToSystem(_ language: AppLanguage?, defaults: UserDefaults = .standard) {
+        if let language, !language.isSystem {
+            defaults.set([language.rawValue], forKey: systemLanguagesKey)
+        } else {
+            defaults.removeObject(forKey: systemLanguagesKey)
+        }
+    }
+
     /// A catalog string in the in-app language.
     static func text(_ key: String) -> String {
         string(key, language: language)

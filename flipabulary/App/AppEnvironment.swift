@@ -33,7 +33,23 @@ final class AppEnvironment {
         let resetPreferences = false
         #endif
         preferences = PreferencesStore(reset: resetPreferences)
+        #if DEBUG
+        // UI tests: choose the in-app language while the device stays in English.
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-DebugLanguage"), arguments.indices.contains(index + 1),
+           let language = AppLanguage(rawValue: arguments[index + 1]) {
+            preferences.preferences.language = language
+        }
+        #endif
         L10n.language = preferences.preferences.language
+        // Also for libraries whose language was chosen before the system was told about it.
+        L10n.applyToSystem(preferences.preferences.language)
+        #if DEBUG
+        // Hosting unit tests: they check English text, whatever language a UI test left in the simulator.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            L10n.language = .english
+        }
+        #endif
         storageError = bootstrap.storageErrorDetail.map {
             L10n.format("Your library could not be opened. Changes are temporary until the storage problem is fixed. %@", $0)
         }
@@ -253,6 +269,7 @@ final class AppEnvironment {
     func setLanguage(_ language: AppLanguage) {
         preferences.preferences.language = language
         L10n.language = language
+        L10n.applyToSystem(language)
         maintenance.publishSnapshot()
     }
 

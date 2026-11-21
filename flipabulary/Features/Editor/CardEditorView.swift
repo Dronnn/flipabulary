@@ -723,7 +723,7 @@ struct CardEditorView: View {
         isRequired: Bool = false
     ) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .font(AppFont.sectionLabel())
                 .foregroundStyle(AppColor.textSecondary)
             TextField("", text: text, prompt: Text(LocalizedStringKey(placeholder)).foregroundStyle(AppColor.textMuted), axis: axis)
@@ -733,11 +733,11 @@ struct CardEditorView: View {
                 .focused($focus, equals: field)
                 .textInputAutocapitalization(.sentences)
                 .autocorrectionDisabled()
-                .accessibilityLabel(label)
+                .accessibilityLabel(Text(LocalizedStringKey(label)))
                 .accessibilityIdentifier(identifier ?? "")
             HStack {
                 if let error {
-                    Text(error)
+                    Text(verbatim: error)
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.danger)
                 } else if isRequired {
@@ -784,7 +784,7 @@ struct CardEditorView: View {
     }
 
     private func updateStackName() {
-        stackName = app.library.stack(id: draft.stackID)?.name ?? "Choose a stack"
+        stackName = app.library.stack(id: draft.stackID)?.displayName ?? L10n.text("Choose a stack")
     }
 
     private func refreshWordStatistics() {

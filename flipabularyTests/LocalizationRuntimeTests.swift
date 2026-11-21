@@ -62,4 +62,19 @@ final class LocalizationRuntimeTests: XCTestCase {
         let message = L10n.format("The card could not be deleted. %@", "Disk full.")
         XCTAssertEqual(message, "Не удалось удалить карточку. Disk full.")
     }
+
+    func testChosenLanguageIsHandedToTheSystemAndSystemHandsItBack() throws {
+        let suite = "flipabulary.languages.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        L10n.applyToSystem(.russian, defaults: defaults)
+        XCTAssertEqual(defaults.persistentDomain(forName: suite)?[L10n.systemLanguagesKey] as? [String], ["ru"])
+        L10n.applyToSystem(.portugueseBrazil, defaults: defaults)
+        XCTAssertEqual(defaults.persistentDomain(forName: suite)?[L10n.systemLanguagesKey] as? [String], ["pt-BR"])
+        L10n.applyToSystem(.system, defaults: defaults)
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?[L10n.systemLanguagesKey])
+        L10n.applyToSystem(nil, defaults: defaults)
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?[L10n.systemLanguagesKey])
+    }
 }

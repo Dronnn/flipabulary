@@ -104,6 +104,12 @@ final class StoreKitSupportService: SupportPurchasing {
     /// arrived before the listener was running (an earlier launch, or the moment of startup) is picked up
     /// from `Transaction.unfinished`.
     init() {
+        #if DEBUG
+        // StoreKit test sessions number transactions from 0 again after clearTransactions().
+        if ProcessInfo.processInfo.arguments.contains("-UITestResetPreferences") {
+            UserDefaults.standard.removeObject(forKey: processedKey)
+        }
+        #endif
         listeners = [
             Task { [weak self] in
                 for await update in Transaction.updates {

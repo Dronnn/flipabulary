@@ -69,6 +69,8 @@ struct RootView: View {
             WordsView()
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(for: route)
+                        // Back is an arrow only: no text drawn by the system in the device language.
+                        .toolbarRole(.editor)
                 }
         }
         .tint(AppColor.accent)

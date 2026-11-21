@@ -47,26 +47,26 @@ extension CardDraft {
     func validateBasic(stackExists: Bool) -> CardValidation {
         var result = CardValidation.valid
         if trimmedWord.isEmpty {
-            result.wordError = "Enter a word."
+            result.wordError = L10n.text("Enter a word.")
         } else if trimmedWord.count > 200 {
             result.wordError = L10n.format("Use %lld fewer characters.", trimmedWord.count - 200)
         }
         if trimmedTranslation.isEmpty {
-            result.translationError = "Enter a translation."
+            result.translationError = L10n.text("Enter a translation.")
         } else if trimmedTranslation.count > 200 {
             result.translationError = L10n.format("Use %lld fewer characters.", trimmedTranslation.count - 200)
         }
         if trimmedSourceExample.count > 2_000 {
-            result.sourceExampleError = "Examples are limited to 2,000 characters."
+            result.sourceExampleError = L10n.text("Examples are limited to 2,000 characters.")
         }
         if trimmedTranslatedExample.count > 2_000 {
-            result.translatedExampleError = "Examples are limited to 2,000 characters."
+            result.translatedExampleError = L10n.text("Examples are limited to 2,000 characters.")
         }
         if !stackExists {
-            result.stackError = "Choose a stack."
+            result.stackError = L10n.text("Choose a stack.")
         }
         if normalizedTagNames.contains(where: { $0.count > 60 }) {
-            result.tagError = "Tag names are limited to 60 characters."
+            result.tagError = L10n.text("Tag names are limited to 60 characters.")
         }
         return result
     }
