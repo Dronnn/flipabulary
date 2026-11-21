@@ -191,6 +191,53 @@ final class LibraryIntegrationTests: XCTestCase {
         XCTAssertEqual(duplicate.stack?.name, "First")
     }
 
+    /// A reversed pair (дом/house next to house/дом) gets a quiet hint in the editor, never a block.
+    func testReversedPairIsFoundAcrossStacksAndStillSaves() throws {
+        let first = harness.makeStack(name: "First")
+        let second = harness.makeStack(name: "Second", isDefault: false)
+        let existing = harness.makeCard(word: "house", translation: "дом", stack: first)
+        try harness.save()
+
+        var draft = CardDraft()
+        draft.word = "  Дом "
+        draft.translation = "HOUSE"
+        draft.stackID = second.id
+
+        let reversed = try XCTUnwrap(harness.library.reversedPair(of: draft))
+        XCTAssertEqual(reversed.id, existing.id)
+        XCTAssertNil(harness.library.duplicateWarning(for: draft, existing: nil), "a reversed pair is not a duplicate")
+        guard case .success = harness.library.saveCard(draft: draft, existing: nil) else {
+            return XCTFail("Saving a reversed pair must be allowed")
+        }
+        draft.stackID = first.id
+        guard case .success = harness.library.saveCard(draft: draft, existing: nil) else {
+            return XCTFail("Saving a reversed pair in the same stack must be allowed too")
+        }
+    }
+
+    func testReversedPairHintIgnoresTheSameDirectionTheCardItselfAndEmptyFields() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "house", translation: "дом", stack: stack)
+        let symmetric = harness.makeCard(word: "ok", translation: "ok", stack: stack)
+        try harness.save()
+
+        var draft = CardDraft()
+        draft.stackID = stack.id
+        draft.word = "house"
+        draft.translation = "дом"
+        XCTAssertNil(harness.library.reversedPair(of: draft), "same direction is a duplicate, not a reversed pair")
+
+        XCTAssertNil(harness.library.reversedPair(of: CardDraft(card: symmetric), excluding: symmetric.id))
+        var edit = CardDraft(card: card)
+        edit.word = "дом"
+        edit.translation = "house"
+        XCTAssertNil(harness.library.reversedPair(of: edit, excluding: card.id), "a card is never its own reversed pair")
+
+        draft.word = "дом"
+        draft.translation = ""
+        XCTAssertNil(harness.library.reversedPair(of: draft))
+    }
+
     func testEditingMetadataDoesNotWarnAboutDuplicatePairElsewhere() throws {
         let first = harness.makeStack(name: "First")
         let second = harness.makeStack(name: "Second", isDefault: false)

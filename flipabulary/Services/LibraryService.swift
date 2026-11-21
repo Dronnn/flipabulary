@@ -367,6 +367,19 @@ final class LibraryService {
         }
     }
 
+    /// A card anywhere in the library with the same pair the other way round. The learner may want both
+    /// directions on purpose, so this only feeds a quiet hint and never blocks saving.
+    func reversedPair(of draft: CardDraft, excluding cardID: UUID? = nil) -> VocabularyCard? {
+        let word = SearchNormalizer.normalize(draft.trimmedWord)
+        let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
+        guard !word.isEmpty, !translation.isEmpty, word != translation else { return nil }
+        return maintenance.cardsForList().first { card in
+            card.id != cardID
+                && SearchNormalizer.normalize(card.word) == translation
+                && SearchNormalizer.normalize(card.translation) == word
+        }
+    }
+
     func pairChanged(draft: CardDraft, from existing: VocabularyCard?) -> Bool {
         guard let existing else { return true }
         return SearchNormalizer.normalize(draft.trimmedWord) != SearchNormalizer.normalize(existing.word)

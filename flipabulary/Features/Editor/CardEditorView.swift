@@ -17,6 +17,7 @@ struct CardEditorView: View {
     @State private var duplicateCard: VocabularyCard?
     @State private var duplicateStackName = "My words"
     @State private var showDuplicateWarning = false
+    @State private var reversedPairHint: String?
     @State private var showDiscardConfirmation = false
     @State private var showDeleteConfirmation = false
     @State private var showStackPicker = false
@@ -193,6 +194,27 @@ struct CardEditorView: View {
     }
 
     private var cardFields: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            cardFieldsSurface
+            if let reversedPairHint {
+                InlineMessage(text: reversedPairHint, kind: .info)
+                    .accessibilityIdentifier("card.reversedPairHint")
+            }
+        }
+        .task(id: "\(draft.word)\u{1F}\(draft.translation)") {
+            // Quiet and non-blocking: look it up after typing pauses, never on save.
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            reversedPairHint = app.library.reversedPair(of: draft, excluding: existingCard?.id).map { card in
+                String(
+                    format: app.localized("This pair is already saved the other way round in %@. You can still save it."),
+                    card.stack?.name ?? app.localized("My words")
+                )
+            }
+        }
+    }
+
+    private var cardFieldsSurface: some View {
         GroupedSurface {
             VStack(spacing: 0) {
                 fieldBlock(

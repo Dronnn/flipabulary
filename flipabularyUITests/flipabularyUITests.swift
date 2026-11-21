@@ -417,6 +417,29 @@ final class FlipabularyUITests: XCTestCase {
         app.buttons["card.close"].tap()
     }
 
+    /// A reversed pair gets a quiet hint while typing and can still be saved without any alert.
+    @MainActor
+    func testReversedPairShowsQuietHintAndSavesWithoutAlert() throws {
+        let app = launch(demo: false)
+        addWords(app, [("house", "дом")])
+
+        app.buttons["words.add"].tap()
+        let word = app.textFields["card.word"]
+        XCTAssertTrue(word.waitForExistence(timeout: 3))
+        app.descendants(matching: .any)["card.addAnother"].tap()
+        word.tap()
+        word.typeText("дом")
+        app.textFields["card.translation"].tap()
+        app.textFields["card.translation"].typeText("house")
+
+        let hint = app.descendants(matching: .any)["card.reversedPairHint"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 3))
+        app.buttons["card.save"].tap()
+        XCTAssertTrue(app.staticTexts["Saved. Add another word."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.alerts.firstMatch.exists, "a reversed pair must never block saving")
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 3), "the hint goes away once the fields are cleared")
+    }
+
     /// The tester's report: merging two stacks that both contain words. Covers a reversed duplicate too.
     @MainActor
     func testStackMergeFlowWithWordsInBothStacksDeduplicatesAndKeepsEveryWord() throws {
