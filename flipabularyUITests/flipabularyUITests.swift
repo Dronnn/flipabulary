@@ -459,10 +459,20 @@ final class FlipabularyUITests: XCTestCase {
         openStacks(app)
         stackRow(app, name: "Merge B").tap()
         addWords(app, [("beta", "два"), ("дом", "house")])
+        // Progress on B's two words must survive: the reviewed reversed duplicate wins over A's new "house".
+        app.buttons["words.review"].tap()
+        for _ in 0..<2 {
+            XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
+            app.buttons["review.reveal"].tap()
+            XCTAssertTrue(app.buttons["review.good"].waitForExistence(timeout: 3))
+            app.buttons["review.good"].tap()
+        }
+        XCTAssertTrue(app.buttons["review.done"].waitForExistence(timeout: 5))
+        app.buttons["review.done"].tap()
 
         openStacks(app)
         XCTAssertTrue(app.buttons["Merge A, 2 saved, 2 due"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Merge B, 2 saved, 2 due"].exists)
+        XCTAssertTrue(app.buttons["Merge B, 2 saved, 0 due"].exists)
         app.buttons["stacks.merge"].tap()
         stackRow(app, name: "Merge A").tap()
         stackRow(app, name: "Merge B").tap()
@@ -477,7 +487,7 @@ final class FlipabularyUITests: XCTestCase {
 
         let merged = stackRow(app, name: "Merged stack")
         XCTAssertTrue(merged.waitForExistence(timeout: 5))
-        XCTAssertTrue(merged.label.hasPrefix("Merged stack, 3 saved"), merged.label)
+        XCTAssertEqual(merged.label, "Merged stack, 3 saved, 1 due", "only the new alpha is due; reviewed progress is kept")
         XCTAssertFalse(stackRow(app, name: "Merge A").exists)
         XCTAssertFalse(stackRow(app, name: "Merge B").exists)
 
