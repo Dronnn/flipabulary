@@ -240,7 +240,7 @@ struct ReviewView: View {
 
             if session.status == .active {
                 VStack(spacing: 1) {
-                    Text("\(session.distinctPosition) of \(max(1, app.review.distinctCount(session)))")
+                    Text("\(session.progressCounter.position) of \(session.progressCounter.total)")
                         .font(AppFont.font(14, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .monospacedDigit()
@@ -282,7 +282,7 @@ struct ReviewView: View {
             .frame(height: 5)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Session progress")
-            .accessibilityValue("\(session.distinctPosition) of \(max(1, app.review.distinctCount(session)))")
+            .accessibilityValue("\(session.progressCounter.position) of \(session.progressCounter.total)")
         }
         .padding(.horizontal, 20)
     }

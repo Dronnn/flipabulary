@@ -331,6 +331,32 @@ final class ReviewIntegrationTests: XCTestCase {
     }
 
 
+    /// The counter counts session cards first, then only the cards repeated in the retry round.
+    func testRetryRoundCounterCountsOnlyTheRepeatedCards() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        for word in ["one", "two", "three"] { _ = dueCard(word: word, stack: stack) }
+        try harness.save()
+        let session = try start(stack)
+
+        for (index, grade) in [ReviewGrade.again, .good, .again].enumerated() {
+            XCTAssertEqual(session.progressCounter.position, index + 1)
+            XCTAssertEqual(session.progressCounter.total, 3)
+            XCTAssertTrue(harness.review.reveal(session))
+            _ = harness.review.grade(session, grade: grade)
+        }
+
+        harness.clock.advance(by: 61)
+        for position in 1...2 {
+            XCTAssertTrue(harness.review.advanceIfPossible(session) || session.currentPresentationID != nil)
+            XCTAssertEqual(session.currentPresentation()?.isRetry, true)
+            XCTAssertEqual(session.progressCounter.position, position)
+            XCTAssertEqual(session.progressCounter.total, 2)
+            XCTAssertTrue(harness.review.reveal(session))
+            _ = harness.review.grade(session, grade: .good)
+        }
+        XCTAssertEqual(session.status, .completed)
+    }
+
     func testRepeatedFlipsPersistWithoutCreatingAnswerEventsAndGateRating() throws {
         let stack = harness.makeStack(newCardsPerDay: 0)
         _ = dueCard(word: "flip", stack: stack)

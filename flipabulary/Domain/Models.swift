@@ -444,6 +444,21 @@ final class ReviewSession {
         return index + 1
     }
 
+    /// "Position of total" for the session counter. Retries come only after every new presentation, so a retry
+    /// round counts just the cards repeated in that round ("1 of 2"), not the card's place in the whole session.
+    var progressCounter: (position: Int, total: Int) {
+        let queue = queue()
+        guard let current = queue.presentations.first(where: { $0.id == currentPresentationID }), current.isRetry else {
+            return (distinctPosition, max(1, queue.admittedCardIDs.count))
+        }
+        var round: [UUID] = []
+        for presentation in queue.presentations
+        where presentation.isRetry && presentation.retryNumber == current.retryNumber && !round.contains(presentation.cardID) {
+            round.append(presentation.cardID)
+        }
+        return ((round.firstIndex(of: current.cardID) ?? 0) + 1, round.count)
+    }
+
     var isSummary: Bool {
         status != .active || currentPresentationID == nil
     }
