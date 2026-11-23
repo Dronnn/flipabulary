@@ -31,19 +31,21 @@ final class LocalizationGlossaryTests: XCTestCase {
 
     /// Earlier names for these ideas that must not come back.
     private static let retired: [String: String] = [
-        "ru": #"подборк|\bстек|\bстопк"#,
-        "uk": #"добірк|\bстек|\bстопк|\bстос|\bдодат(ок|ка|ку|ком)\b"#,
-        "pl": #"\bstos|zestaw\w* słów|\bwidget"#,
+        "ru": #"подборк|\bстек|\bстопк|\b(в|из) %(\d\$)?@"#,
+        "uk": #"добірк|\bстек|\bстопк|\bстос|\bдодат(ок|ка|ку|ком)\b|\b(в|у|з) %(\d\$)?@"#,
+        "pl": #"\bstos|zestaw\w* słów|\bwidget|\bw %(\d\$)?@"#,
         "nl": #"widget bewerken|bewerk widget"#,
         "vi": #"chỉnh sửa tiện ích"#,
-        "fr": #"\bpiles?\b"#,
+        "fr": #"\bpiles?\b|à réviser"#,
         "pt-BR": #"\bpilhas?\b"#,
         "es": #"\bpilas?\b"#,
         // Turkish follows iOS ("araç takımı", "Araç Takımını Düzenle") and speaks formally in sentences.
         "tr": #"yığın|widget|(ebilir|abilir)sin\b|\bsenin\b|\bhazırsın\b"#,
         "zh-Hans": #"词组|卡片堆|堆叠|(?<!单)词集"#,
         // Korean speaks in the polite -세요 style, not the formal -십시오.
-        "ko": #"십시오"#
+        "ko": #"십시오"#,
+        // Indonesian addresses the learner as "Anda", like iOS.
+        "id": #"\b[Kk]amu\b|\b(milik|pertama|bahasa|diri|draf|pustaka|kata-kata)mu\b"#
     ]
 
     private func entries() throws -> [(key: String, localizations: [String: Any])] {

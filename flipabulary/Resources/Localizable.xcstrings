@@ -1146,7 +1146,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$lld à réviser, %3$#@n3@"
+            "value" : "%1$@, %2$lld à revoir, %3$#@n3@"
           },
           "substitutions" : {
             "n3" : {
@@ -1871,7 +1871,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$#@n2@, %3$lld à réviser"
+            "value" : "%1$@, %2$#@n2@, %3$lld à revoir"
           },
           "substitutions" : {
             "n2" : {
@@ -2159,7 +2159,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$#@count@, %3$lld à réviser"
+            "value" : "%1$@, %2$#@count@, %3$lld à revoir"
           },
           "substitutions" : {
             "count" : {
@@ -3585,7 +3585,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld à réviser, %2$#@n2@, %3$lld appris"
+            "value" : "%1$lld à revoir, %2$#@n2@, %3$lld appris"
           },
           "substitutions" : {
             "n2" : {
@@ -8098,7 +8098,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tambahkan kata pertamamu atau impor dek dari Kata. Kamu bisa membuat set dan widget kapan saja."
+            "value" : "Tambahkan kata pertama Anda atau impor dek dari Kata. Anda bisa membuat set dan widget kapan saja."
           }
         },
         "it" : {
@@ -9320,7 +9320,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kartu tidak dapat disimpan. Drafmu masih ada. %@"
+            "value" : "Kartu tidak dapat disimpan. Draf Anda masih ada. %@"
           }
         },
         "it" : {
@@ -10448,7 +10448,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pasangan ini sudah tersimpan dengan arah sebaliknya di %@. Kamu tetap bisa menyimpannya."
+            "value" : "Pasangan ini sudah tersimpan dengan arah sebaliknya di %@. Anda tetap bisa menyimpannya."
           }
         },
         "it" : {
@@ -10478,7 +10478,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta para jest już zapisana odwrotnie w %@. Możesz ją mimo to zapisać."
+            "value" : "Ta para jest już zapisana odwrotnie w zestawie „%@”. Możesz ją mimo to zapisać."
           }
         },
         "pt-BR" : {
@@ -10490,7 +10490,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эта пара уже сохранена наоборот в %@. Сохранить всё равно можно."
+            "value" : "Эта пара уже сохранена наоборот в колоде «%@». Сохранить всё равно можно."
           }
         },
         "tr" : {
@@ -10502,7 +10502,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ця пара вже збережена навпаки в %@. Зберегти все одно можна."
+            "value" : "Ця пара вже збережена навпаки в колоді «%@». Зберегти все одно можна."
           }
         },
         "vi" : {
@@ -11008,7 +11008,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pustakamu tidak dapat dibuka. Perubahan bersifat sementara sampai masalah penyimpanan teratasi. %@"
+            "value" : "Pustaka Anda tidak dapat dibuka. Perubahan bersifat sementara sampai masalah penyimpanan teratasi. %@"
           }
         },
         "it" : {
@@ -13798,7 +13798,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set kata adalah daftar kata milikmu. Setiap widget dapat menampilkan set berbeda, dan kamu menentukan urutannya."
+            "value" : "Set kata adalah daftar kata milik Anda. Setiap widget dapat menampilkan set berbeda, dan Anda menentukan urutannya."
           }
         },
         "it" : {
@@ -21388,7 +21388,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pilih bahasamu"
+            "value" : "Pilih bahasa Anda"
           }
         },
         "it" : {
@@ -23378,7 +23378,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat kartu pertamamu."
+            "value" : "Buat kartu pertama Anda."
           }
         },
         "it" : {
@@ -41307,7 +41307,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rien à réviser pour le moment."
+            "value" : "Rien à revoir pour le moment."
           }
         },
         "id" : {
@@ -45385,7 +45385,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pengingat nonaktif sampai kamu mengaktifkannya di Pengaturan."
+            "value" : "Pengingat nonaktif sampai Anda mengaktifkannya di Pengaturan."
           }
         },
         "it" : {
@@ -48180,7 +48180,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Powtórz %1$#@count@ w %2$@"
+            "value" : "Powtórz %1$#@count@ w zestawie „%2$@”"
           },
           "substitutions" : {
             "count" : {
@@ -48248,7 +48248,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повторить %1$#@count@ в %2$@"
+            "value" : "Повторить %1$#@count@ в колоде «%2$@»"
           },
           "substitutions" : {
             "count" : {
@@ -48294,7 +48294,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повторити %1$#@count@ у %2$@"
+            "value" : "Повторити %1$#@count@ у колоді «%2$@»"
           },
           "substitutions" : {
             "count" : {
@@ -50167,7 +50167,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lihat jawaban, lalu nilai dirimu. Secara default, lima jawaban Bagus berturut-turut membuat kata menjadi Dikuasai."
+            "value" : "Lihat jawaban, lalu nilai diri Anda. Secara default, lima jawaban Bagus berturut-turut membuat kata menjadi Dikuasai."
           }
         },
         "it" : {
@@ -54256,7 +54256,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mulai dengan beberapa kata. Kamu bisa membuat set dan widget kapan saja."
+            "value" : "Mulai dengan beberapa kata. Anda bisa membuat set dan widget kapan saja."
           }
         },
         "it" : {
@@ -56524,7 +56524,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ketuk untuk memilih sekarang. Kamu bisa mengubahnya nanti di Pengaturan."
+            "value" : "Ketuk untuk memilih sekarang. Anda bisa mengubahnya nanti di Pengaturan."
           }
         },
         "it" : {
@@ -58079,7 +58079,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To samo słowo i tłumaczenie już istnieją w %@."
+            "value" : "To samo słowo i tłumaczenie już istnieją w zestawie „%@”."
           }
         },
         "pt-BR" : {
@@ -58091,7 +58091,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Такое же слово и перевод уже есть в %@."
+            "value" : "Такое же слово и перевод уже есть в колоде «%@»."
           }
         },
         "tr" : {
@@ -58103,7 +58103,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Таке саме слово й переклад уже є в %@."
+            "value" : "Таке саме слово й переклад уже є в колоді «%@»."
           }
         },
         "vi" : {
@@ -65465,7 +65465,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kamu siap"
+            "value" : "Anda siap"
           }
         },
         "it" : {
@@ -65732,91 +65732,91 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Wörter sind bereit für einen weiteren Blick."
+            "value" : "Deine Wörter sind bereit zum Wiederholen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus palabras están listas para otro vistazo."
+            "value" : "Tus palabras están listas para repasar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos mots sont prêts pour une nouvelle révision."
+            "value" : "Vos mots sont prêts à être revus."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kata-kata Anda siap untuk ditinjau lagi."
+            "value" : "Kata-kata Anda siap ditinjau lagi."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le tue parole sono pronte per un altro sguardo."
+            "value" : "Le tue parole sono pronte per il ripasso."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "単語をもう一度見る準備ができました。"
+            "value" : "単語の復習の準備ができました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "단어를 다시 볼 준비가 되었습니다."
+            "value" : "단어를 복습할 준비가 되었어요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je woorden staan klaar voor nog een keer."
+            "value" : "Je woorden staan klaar om te herhalen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twoje słowa są gotowe do kolejnego przeglądu."
+            "value" : "Twoje słowa czekają na powtórkę."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suas palavras estão prontas para outra revisão."
+            "value" : "Suas palavras estão prontas para revisão."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваши слова готовы к новому взгляду."
+            "value" : "Слова ждут повторения."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kelimelerin bir kez daha bakmaya hazır."
+            "value" : "Kelimeleriniz tekrar için hazır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваші слова готові до нового погляду."
+            "value" : "Слова чекають на повторення."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Các từ của bạn đã sẵn sàng để xem lại."
+            "value" : "Các từ của bạn đã sẵn sàng để ôn lại."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的单词已准备好再次查看。"
+            "value" : "你的单词可以复习了。"
           }
         }
       }
@@ -65845,7 +65845,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kata-katamu di Layar Utama"
+            "value" : "Kata-kata Anda di Layar Utama"
           }
         },
         "it" : {
@@ -66128,7 +66128,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une session inclut d’abord les cartes à réviser de « En cours » et les révisions prévues de « Appris », puis les cartes de « Nouveaux » dans la limite quotidienne. Chaque carte apparaît une fois et peut être présentée jusqu’à trois fois de plus. Révéler la réponse ne change jamais la progression ; seules les évaluations « Encore » ou « Bien » la changent. Quitter la session conserve toutes les évaluations effectuées."
+            "value" : "Une session inclut d’abord les cartes à revoir de « En cours » et les révisions prévues de « Appris », puis les cartes de « Nouveaux » dans la limite quotidienne. Chaque carte apparaît une fois et peut être présentée jusqu’à trois fois de plus. Révéler la réponse ne change jamais la progression ; seules les évaluations « Encore » ou « Bien » la changent. Quitter la session conserve toutes les évaluations effectuées."
           }
         },
         "id" : {
@@ -67528,7 +67528,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les mots en retard restent à réviser jusqu’à votre réponse. S’entraîner en avance ne permet pas de sauter un intervalle. Une réponse correcte à la dernière révision mensuelle termine l’apprentissage."
+            "value" : "Les mots en retard restent à revoir jusqu’à votre réponse. S’entraîner en avance ne permet pas de sauter un intervalle. Une réponse correcte à la dernière révision mensuelle termine l’apprentissage."
           }
         },
         "id" : {

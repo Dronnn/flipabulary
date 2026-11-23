@@ -29,7 +29,7 @@ final class LocalizationPluralTests: XCTestCase {
     }
 
     func testCountWithTextFollowsTheNumber() {
-        XCTAssertEqual(text("Review %lld due cards in %@", .russian, 1, "Испанский"), "Повторить 1 карточку в Испанский")
+        XCTAssertEqual(text("Review %lld due cards in %@", .russian, 1, "Испанский"), "Повторить 1 карточку в колоде «Испанский»")
         XCTAssertEqual(text("Review %lld due cards in %@", .english, 4, "Spanish"), "Review 4 due cards in Spanish")
         XCTAssertEqual(text("%@ · %lld words", .russian, "Испанский", 2), "Испанский · 2 слова")
     }
@@ -56,6 +56,6 @@ final class LocalizationPluralTests: XCTestCase {
         XCTAssertEqual(text("%lld answered · %lld in session", .ukrainian, 1, 4), "1 відповідь · 4 за сеанс")
         XCTAssertEqual(text("%lld answered · %lld in session", .ukrainian, 5, 9), "5 відповідей · 9 за сеанс")
         XCTAssertEqual(text("%@, %lld due, %lld saved", .italian, "Mazzo", 2, 1), "Mazzo, 2 in scadenza, 1 salvata")
-        XCTAssertEqual(text("%lld due, %lld saved, %lld learned", .french, 3, 1, 2), "3 à réviser, 1 enregistré, 2 appris")
+        XCTAssertEqual(text("%lld due, %lld saved, %lld learned", .french, 3, 1, 2), "3 à revoir, 1 enregistré, 2 appris")
     }
 }

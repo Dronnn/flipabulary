@@ -659,7 +659,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$lld à réviser, %3$#@n3@"
+            "value" : "%1$@, %2$lld à revoir, %3$#@n3@"
           },
           "substitutions" : {
             "n3" : {
@@ -947,7 +947,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$#@count@, %3$lld à réviser"
+            "value" : "%1$@, %2$#@count@, %3$lld à revoir"
           },
           "substitutions" : {
             "count" : {
@@ -2375,7 +2375,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld à réviser, %2$#@n2@, %3$lld appris"
+            "value" : "%1$lld à revoir, %2$#@n2@, %3$lld appris"
           },
           "substitutions" : {
             "n2" : {
@@ -28345,7 +28345,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rien à réviser pour le moment."
+            "value" : "Rien à revoir pour le moment."
           }
         },
         "id" : {
