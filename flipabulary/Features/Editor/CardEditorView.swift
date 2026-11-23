@@ -18,6 +18,8 @@ struct CardEditorView: View {
     @State private var duplicateStackName = "My words"
     @State private var showDuplicateWarning = false
     @State private var reversedPairHint: String?
+    @State private var sameWordHint: String?
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var showDiscardConfirmation = false
     @State private var showDeleteConfirmation = false
     @State private var showStackPicker = false
@@ -200,6 +202,30 @@ struct CardEditorView: View {
                 InlineMessage(text: reversedPairHint, kind: .info)
                     .accessibilityIdentifier("card.reversedPairHint")
             }
+            if let sameWordHint {
+                InlineMessage(text: sameWordHint, kind: .info)
+                    .accessibilityIdentifier("card.sameWordHint")
+                    .transition(.opacity)
+            }
+        }
+        .task(id: draft.word) {
+            // Soft: shown after typing pauses, gone by itself a few seconds later (kept for VoiceOver).
+            sameWordHint = nil
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled, draft.word != initialDraft.word,
+                  let card = app.library.sameWordWithAnotherTranslation(of: draft, excluding: existingCard?.id) else { return }
+            let hint = String(
+                format: app.localized("“%1$@” is already saved as “%2$@” in %3$@."),
+                card.word, card.translation, card.stack?.displayName ?? app.localized("My words")
+            )
+            withAnimation { sameWordHint = hint }
+            guard !voiceOverEnabled else {
+                AccessibilityNotification.Announcement(hint).post()
+                return
+            }
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            withAnimation { sameWordHint = nil }
         }
         .task(id: "\(draft.word)\u{1F}\(draft.translation)") {
             // Quiet and non-blocking: look it up after typing pauses, never on save.

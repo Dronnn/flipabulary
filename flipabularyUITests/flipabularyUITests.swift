@@ -440,6 +440,29 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(hint.waitForNonExistence(timeout: 3), "the hint goes away once the fields are cleared")
     }
 
+    /// The same word with another meaning gets a soft hint that goes away by itself; saving still works.
+    @MainActor
+    func testSameWordWithAnotherTranslationShowsAHintThatHidesItself() throws {
+        let app = launch(demo: false)
+        addWords(app, [("bank", "берег")])
+
+        app.buttons["words.add"].tap()
+        let word = app.textFields["card.word"]
+        XCTAssertTrue(word.waitForExistence(timeout: 3))
+        word.tap()
+        word.typeText("Bank")
+
+        let hint = app.descendants(matching: .any)["card.sameWordHint"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 3))
+        XCTAssertTrue(hint.label.contains("берег"), hint.label)
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 9), "the hint hides itself")
+
+        app.textFields["card.translation"].tap()
+        app.textFields["card.translation"].typeText("банк")
+        app.buttons["card.save"].tap()
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2), "the hint never blocks saving")
+    }
+
     /// The tester's report: merging two stacks that both contain words. Covers a reversed duplicate too.
     @MainActor
     func testStackMergeFlowWithWordsInBothStacksDeduplicatesAndKeepsEveryWord() throws {

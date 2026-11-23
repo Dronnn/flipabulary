@@ -215,6 +215,43 @@ final class LibraryIntegrationTests: XCTestCase {
         }
     }
 
+    func testSameWordWithAnotherTranslationIsFoundAcrossStacks() throws {
+        let first = harness.makeStack(name: "First")
+        let second = harness.makeStack(name: "Second", isDefault: false)
+        let existing = harness.makeCard(word: "bank", translation: "берег", stack: first)
+        try harness.save()
+
+        var draft = CardDraft()
+        draft.stackID = second.id
+        draft.word = "  BANK "
+        XCTAssertEqual(harness.library.sameWordWithAnotherTranslation(of: draft)?.id, existing.id, "found before the translation is typed")
+        draft.translation = "банк"
+        XCTAssertEqual(harness.library.sameWordWithAnotherTranslation(of: draft)?.id, existing.id)
+        guard case .success = harness.library.saveCard(draft: draft, existing: nil) else {
+            return XCTFail("The hint never blocks saving")
+        }
+    }
+
+    func testSameWordHintIgnoresTheSameTranslationTheCardItselfAndOtherWords() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "bank", translation: "берег", stack: stack)
+        try harness.save()
+
+        var draft = CardDraft()
+        draft.stackID = stack.id
+        draft.word = "banks"
+        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: draft), "a different word is not the same word")
+        draft.word = "Bänk"
+        draft.translation = "Берег"
+        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: draft), "the same pair is a duplicate, not a hint")
+        draft.word = " "
+        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: draft))
+
+        var edit = CardDraft(card: card)
+        edit.translation = "банк"
+        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: edit, excluding: card.id), "a card never hints at itself")
+    }
+
     func testReversedPairHintIgnoresTheSameDirectionTheCardItselfAndEmptyFields() throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "house", translation: "дом", stack: stack)

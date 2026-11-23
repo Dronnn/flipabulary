@@ -380,6 +380,19 @@ final class LibraryService {
         }
     }
 
+    /// A card anywhere in the library with the same word (ignoring case, accents and width, as merge does) but
+    /// another translation, so the learner sees the meaning they saved before. Feeds a quiet hint only.
+    func sameWordWithAnotherTranslation(of draft: CardDraft, excluding cardID: UUID? = nil) -> VocabularyCard? {
+        let word = SearchNormalizer.normalize(draft.trimmedWord)
+        let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
+        guard !word.isEmpty else { return nil }
+        return maintenance.cardsForList().first { card in
+            card.id != cardID
+                && SearchNormalizer.normalize(card.word) == word
+                && SearchNormalizer.normalize(card.translation) != translation
+        }
+    }
+
     func pairChanged(draft: CardDraft, from existing: VocabularyCard?) -> Bool {
         guard let existing else { return true }
         return SearchNormalizer.normalize(draft.trimmedWord) != SearchNormalizer.normalize(existing.word)
