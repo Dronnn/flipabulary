@@ -1,6 +1,7 @@
 import XCTest
 
-/// Every language names a stack and a widget word set with one fixed term each, so the two never blur.
+/// Every language names a stack and a widget word set with one fixed term each, so the two never blur,
+/// and refers to iOS menus by the names iOS shows.
 /// In Russian and Ukrainian a stack is "колода" and a word set is "набор/набір" (Andrew's choice).
 final class LocalizationGlossaryTests: XCTestCase {
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
@@ -25,17 +26,24 @@ final class LocalizationGlossaryTests: XCTestCase {
         "ja": ["セット"], "ko": ["세트"], "nl": ["set"], "pl": ["zbi"], "pt-BR": ["conjunto"],
         "ru": ["набор"], "tr": ["set"], "uk": ["набір", "набор"], "vi": ["bộ từ"], "zh-Hans": ["单词集"]
     ]
+    /// Word set patterns where a plain stem is ambiguous: Indonesian "set" is also the start of "setiap" (every).
+    private static let wordSetPatterns: [String: String] = ["id": #"\bset(nya)?\b"#]
 
     /// Earlier names for these ideas that must not come back.
     private static let retired: [String: String] = [
         "ru": #"подборк|\bстек|\bстопк"#,
-        "uk": #"добірк|\bстек|\bстопк|\bстос"#,
-        "pl": #"\bstos|zestaw\w* słów"#,
+        "uk": #"добірк|\bстек|\bстопк|\bстос|\bдодат(ок|ка|ку|ком)\b"#,
+        "pl": #"\bstos|zestaw\w* słów|\bwidget"#,
+        "nl": #"widget bewerken|bewerk widget"#,
+        "vi": #"chỉnh sửa tiện ích"#,
         "fr": #"\bpiles?\b"#,
         "pt-BR": #"\bpilhas?\b"#,
         "es": #"\bpilas?\b"#,
-        "tr": #"yığın"#,
-        "zh-Hans": #"词组|卡片堆|堆叠|(?<!单)词集"#
+        // Turkish follows iOS ("araç takımı", "Araç Takımını Düzenle") and speaks formally in sentences.
+        "tr": #"yığın|widget|(ebilir|abilir)sin\b|\bsenin\b|\bhazırsın\b"#,
+        "zh-Hans": #"词组|卡片堆|堆叠|(?<!单)词集"#,
+        // Korean speaks in the polite -세요 style, not the formal -십시오.
+        "ko": #"십시오"#
     ]
 
     private func entries() throws -> [(key: String, localizations: [String: Any])] {
@@ -81,7 +89,8 @@ final class LocalizationGlossaryTests: XCTestCase {
                 if mentionsStack, !stackStems.contains(where: joined.contains) {
                     problems.append("\(language): \(key) -> \(joined) (no stack term)")
                 }
-                if mentionsWordSet, !setStems.contains(where: joined.contains) {
+                let hasWordSet = Self.wordSetPatterns[language].map { matches($0, joined) } ?? setStems.contains(where: joined.contains)
+                if mentionsWordSet, !hasWordSet {
                     problems.append("\(language): \(key) -> \(joined) (no word set term)")
                 }
             }
