@@ -282,6 +282,8 @@ final class AppEnvironment {
         L10n.language = language
         L10n.applyToSystem(language)
         maintenance.publishSnapshot()
+        // Scheduled reminders carry their text; reschedule them in the new language.
+        Task { await reminders.reconcile() }
     }
 
     func localized(_ key: String) -> String {

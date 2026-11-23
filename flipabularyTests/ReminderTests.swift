@@ -411,4 +411,26 @@ final class ReminderSchedulerTests: XCTestCase {
         let scheduledWhenSecondReturned = await second.value
         XCTAssertEqual(scheduledWhenSecondReturned, 7, "a caller must not return before its reconcile pass is done")
     }
+
+    /// Reminders were always in English: the text is fixed when scheduled, so it must use the in-app language.
+    func testNotificationTextUsesTheInAppLanguage() {
+        defer { L10n.language = .english }
+        let stackID = UUID()
+        let review = ReminderRequest(identifier: "flipabulary.reminder.x", fireDate: Date(), scopeID: stackID, soundEnabled: true)
+        let test = ReminderRequest(identifier: ReminderRequest.testIdentifier, fireDate: Date(), scopeID: nil, isTest: true, soundEnabled: false)
+
+        L10n.language = .russian
+        let content = UserNotificationCenterAdapter.content(for: review)
+        XCTAssertEqual(content.title, "Пора повторить")
+        XCTAssertEqual(content.body, "Слова ждут повторения.")
+        XCTAssertEqual(content.userInfo["route"] as? String, "review")
+        XCTAssertEqual(content.userInfo["stack"] as? String, stackID.uuidString)
+        XCTAssertNotNil(content.sound)
+        XCTAssertEqual(UserNotificationCenterAdapter.content(for: test).title, "Тестовое напоминание")
+        XCTAssertNil(UserNotificationCenterAdapter.content(for: test).sound)
+
+        L10n.language = .german
+        XCTAssertEqual(UserNotificationCenterAdapter.content(for: review).title, "Zeit zum Wiederholen")
+    }
+
 }

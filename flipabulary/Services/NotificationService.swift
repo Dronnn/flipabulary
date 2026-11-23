@@ -39,13 +39,26 @@ final class UserNotificationCenterAdapter: NotificationCenterAdapter {
     }
 
     func add(_ request: ReminderRequest) async throws {
-        let content = UNMutableNotificationContent()
+        let content = Self.content(for: request)
+        let trigger: UNNotificationTrigger
         if request.isTest {
-            content.title = "Test reminder"
+            trigger = UNTimeIntervalNotificationTrigger(
+                timeInterval: max(1, request.fireDate.timeIntervalSinceNow),
+                repeats: false
+            )
         } else {
-            content.title = "Time to review"
+            let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: request.fireDate)
+            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         }
-        content.body = "Your words are ready for another look."
+        let notification = UNNotificationRequest(identifier: request.identifier, content: content, trigger: trigger)
+        try await center.add(notification)
+    }
+
+    /// The notification text is fixed when it is scheduled, so it is written in the in-app language.
+    static func content(for request: ReminderRequest) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = L10n.text(request.isTest ? "Test reminder" : "Time to review")
+        content.body = L10n.text("Your words are ready for another look.")
         if request.soundEnabled {
             content.sound = .default
         }
@@ -61,19 +74,7 @@ final class UserNotificationCenterAdapter: NotificationCenterAdapter {
             }
         }
         content.userInfo = userInfo
-
-        let trigger: UNNotificationTrigger
-        if request.isTest {
-            trigger = UNTimeIntervalNotificationTrigger(
-                timeInterval: max(1, request.fireDate.timeIntervalSinceNow),
-                repeats: false
-            )
-        } else {
-            let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: request.fireDate)
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        }
-        let notification = UNNotificationRequest(identifier: request.identifier, content: content, trigger: trigger)
-        try await center.add(notification)
+        return content
     }
 
     func pendingFeatureRequests() async -> [String] {
