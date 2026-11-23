@@ -314,7 +314,29 @@ struct WordsView: View {
         }
     }
 
+    /// One row when it fits; otherwise the buttons move under the text, so long words (Russian, German)
+    /// are never broken mid-word.
     private func activeSessionBanner(_ session: ReviewSession) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                activeSessionInfo(session)
+                Spacer(minLength: 0)
+                activeSessionActions(session)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                activeSessionInfo(session)
+                HStack(spacing: 12) {
+                    activeSessionActions(session)
+                }
+                .padding(.leading, 36)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(14)
+        .raisedSurface(radius: 16)
+    }
+
+    private func activeSessionInfo(_ session: ReviewSession) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "play.circle.fill")
                 .font(.system(size: 24))
@@ -327,23 +349,28 @@ struct WordsView: View {
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
             }
-            Spacer()
-            Button("Resume") {
-                app.router.reviewLaunch = ReviewLaunch(id: session.id)
-            }
-            .font(AppFont.font(13, .semibold))
-            .foregroundStyle(AppColor.onAccent)
-            .padding(.horizontal, 12)
-            .frame(height: 36)
-            .background(Capsule().fill(AppColor.accentStrong))
-            .accessibilityIdentifier("words.review.resume")
-            Button("End") { pendingEndSession = session }
-                .font(AppFont.font(13, .semibold))
-                .foregroundStyle(AppColor.textSecondary)
-                .frame(height: 36)
         }
-        .padding(14)
-        .raisedSurface(radius: 16)
+    }
+
+    @ViewBuilder
+    private func activeSessionActions(_ session: ReviewSession) -> some View {
+        Button("Resume") {
+            app.router.reviewLaunch = ReviewLaunch(id: session.id)
+        }
+        .font(AppFont.font(13, .semibold))
+        .foregroundStyle(AppColor.onAccent)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(Capsule().fill(AppColor.accentStrong))
+        .accessibilityIdentifier("words.review.resume")
+        Button("End") { pendingEndSession = session }
+            .font(AppFont.font(13, .semibold))
+            .foregroundStyle(AppColor.textSecondary)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(height: 36)
     }
 
     // MARK: Compact
