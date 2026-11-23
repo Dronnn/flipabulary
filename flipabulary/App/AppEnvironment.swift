@@ -34,6 +34,11 @@ final class AppEnvironment {
         #endif
         preferences = PreferencesStore(reset: resetPreferences)
         #if DEBUG
+        if resetPreferences {
+            // A fresh install has never handed a language to iOS.
+            UserDefaults.standard.removeObject(forKey: L10n.systemLanguagesKey)
+            UserDefaults.standard.removeObject(forKey: L10n.handedToSystemKey)
+        }
         // UI tests: choose the in-app language while the device stays in English.
         let arguments = ProcessInfo.processInfo.arguments
         if let index = arguments.firstIndex(of: "-DebugLanguage"), arguments.indices.contains(index + 1),
@@ -41,15 +46,21 @@ final class AppEnvironment {
             preferences.preferences.language = language
         }
         #endif
-        L10n.language = preferences.preferences.language
-        // Also for libraries whose language was chosen before the system was told about it.
-        L10n.applyToSystem(preferences.preferences.language)
         #if DEBUG
-        // Hosting unit tests: they check English text, whatever language a UI test left in the simulator.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-            L10n.language = .english
-        }
+        // Hosting unit tests: they check English text and must not touch the app's language settings.
+        let isHostingUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        let isHostingUnitTests = false
         #endif
+        if isHostingUnitTests {
+            L10n.language = .english
+        } else {
+            let language = L10n.syncWithSystem(preferences.preferences.language)
+            if language != preferences.preferences.language {
+                preferences.preferences.language = language
+            }
+            L10n.language = language
+        }
         storageError = bootstrap.storageErrorDetail.map {
             L10n.format("Your library could not be opened. Changes are temporary until the storage problem is fixed. %@", $0)
         }

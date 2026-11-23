@@ -25,6 +25,17 @@ enum AppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var isSystem: Bool { self == .system }
 
+    /// The app language for an iOS language identifier ("ru", "en-GB", "zh-Hans-CN"), if the app has it.
+    static func matching(_ identifier: String) -> AppLanguage? {
+        let wanted = Locale.Language(identifier: identifier).maximalIdentifier
+        let wantedLanguage = Locale.Language(identifier: wanted)
+        return allCases.first { candidate in
+            guard !candidate.isSystem else { return false }
+            let language = Locale.Language(identifier: Locale.Language(identifier: candidate.rawValue).maximalIdentifier)
+            return language.languageCode == wantedLanguage.languageCode && language.script == wantedLanguage.script
+        }
+    }
+
     var locale: Locale {
         if self == .system {
             return Locale.current

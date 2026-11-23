@@ -20,6 +20,28 @@ enum L10n {
         }
     }
 
+    static let handedToSystemKey = "flipabulary.language.handedToSystem"
+
+    /// At launch, brings the in-app language and the iOS per-app language together and returns the one to
+    /// use. The first time, the in-app choice wins (that is what the learner saw). After that a change made in
+    /// iOS Settings > Flipabulary > Language is adopted. "System" leaves iOS alone: it already follows iOS.
+    static func syncWithSystem(
+        _ chosen: AppLanguage?,
+        defaults: UserDefaults = .standard,
+        domain: String = Bundle.main.bundleIdentifier ?? ""
+    ) -> AppLanguage? {
+        defer { defaults.set(true, forKey: handedToSystemKey) }
+        guard let chosen, !chosen.isSystem else { return chosen }
+        let perApp = (defaults.persistentDomain(forName: domain)?[systemLanguagesKey] as? [String])?.first
+        if defaults.bool(forKey: handedToSystemKey) {
+            guard let perApp else { return .system }
+            if let adopted = AppLanguage.matching(perApp), adopted != chosen { return adopted }
+            if AppLanguage.matching(perApp) == nil { return .system }
+        }
+        applyToSystem(chosen, defaults: defaults)
+        return chosen
+    }
+
     /// A catalog string in the in-app language.
     static func text(_ key: String) -> String {
         string(key, language: language)
