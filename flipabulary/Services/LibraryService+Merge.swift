@@ -40,7 +40,7 @@ extension LibraryService {
             survivingStacks = stacks()
         }
         let normalizedName = SearchNormalizer.normalize(name)
-        if survivingStacks.contains(where: { SearchNormalizer.normalize($0.name) == normalizedName }) {
+        if survivingStacks.contains(where: { $0.nameKeys.contains(normalizedName) }) {
             return .failure(.invalidName("A stack with this name already exists."))
         }
 

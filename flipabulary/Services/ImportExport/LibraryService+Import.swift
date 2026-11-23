@@ -5,7 +5,7 @@ extension LibraryService {
     func importPlan(_ plan: ImportPlan, destinationStackID: UUID?) -> Result<ImportSummary, LibraryWriteError> {
         var stackCache: [String: VocabularyStack] = [:]
         for stack in stacks() {
-            stackCache[SearchNormalizer.normalize(stack.name)] = stack
+            for key in stack.nameKeys where stackCache[key] == nil { stackCache[key] = stack }
         }
         var tagCache: [String: VocabularyTag] = [:]
         for tag in tags() {

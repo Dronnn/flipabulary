@@ -30,6 +30,11 @@ final class VocabularyStack {
         isDefault && name == Self.defaultName ? L10n.text(Self.defaultName) : name
     }
 
+    /// Normalized names a new stack must not take: the stored one and the one the learner sees.
+    var nameKeys: Set<String> {
+        [SearchNormalizer.normalize(name), SearchNormalizer.normalize(displayName)]
+    }
+
     init(
         id: UUID = UUID(),
         name: String,

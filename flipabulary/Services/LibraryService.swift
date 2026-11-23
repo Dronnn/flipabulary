@@ -523,7 +523,7 @@ final class LibraryService {
         guard !name.isEmpty else { return .failure(.invalidName("Enter a stack name.")) }
         guard name.count <= 60 else { return .failure(.invalidName("Stack names are limited to 60 characters.")) }
         let normalized = SearchNormalizer.normalize(name)
-        if stacks().contains(where: { SearchNormalizer.normalize($0.name) == normalized }) {
+        if stacks().contains(where: { $0.nameKeys.contains(normalized) }) {
             return .failure(.invalidName("A stack with this name already exists."))
         }
         let sortOrder = (stacks().map(\.sortOrder).min() ?? 0) - 1
@@ -544,7 +544,7 @@ final class LibraryService {
         guard !name.isEmpty else { return .failure(.invalidName("Enter a stack name.")) }
         guard name.count <= 60 else { return .failure(.invalidName("Stack names are limited to 60 characters.")) }
         let normalized = SearchNormalizer.normalize(name)
-        if stacks().contains(where: { $0.id != stack.id && SearchNormalizer.normalize($0.name) == normalized }) {
+        if stacks().contains(where: { $0.id != stack.id && $0.nameKeys.contains(normalized) }) {
             return .failure(.invalidName("A stack with this name already exists."))
         }
         stack.name = name
