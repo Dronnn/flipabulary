@@ -2272,7 +2272,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Наборов: %lld"
+            "value" : "Колод: %lld"
           }
         },
         "tr" : {
@@ -2284,7 +2284,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Наборів: %lld"
+            "value" : "Колод: %lld"
           }
         },
         "vi" : {
@@ -3316,7 +3316,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор назначения недоступен."
+            "value" : "Колода назначения недоступна."
           }
         },
         "tr" : {
@@ -3328,7 +3328,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набір призначення недоступний."
+            "value" : "Колода призначення недоступна."
           }
         },
         "vi" : {
@@ -3981,7 +3981,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор с таким названием уже существует."
+            "value" : "Колода с таким названием уже существует."
           }
         },
         "tr" : {
@@ -3993,7 +3993,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набір із такою назвою вже існує."
+            "value" : "Колода з такою назвою вже існує."
           }
         },
         "vi" : {
@@ -4183,7 +4183,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Про додаток"
+            "value" : "Про застосунок"
           }
         },
         "vi" : {
@@ -6353,7 +6353,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Все наборы"
+            "value" : "Все колоды"
           }
         },
         "tr" : {
@@ -6365,7 +6365,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Усі набори"
+            "value" : "Усі колоди"
           }
         },
         "vi" : {
@@ -8537,7 +8537,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите набор"
+            "value" : "Выберите колоду"
           }
         },
         "tr" : {
@@ -8549,7 +8549,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть набір"
+            "value" : "Виберіть колоду"
           }
         },
         "vi" : {
@@ -8632,7 +8632,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите набор перед сохранением."
+            "value" : "Выберите колоду перед сохранением."
           }
         },
         "tr" : {
@@ -8644,7 +8644,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть набір перед збереженням."
+            "value" : "Виберіть колоду перед збереженням."
           }
         },
         "vi" : {
@@ -8726,7 +8726,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите набор для сводки по словам."
+            "value" : "Выберите колоду для сводки по словам."
           }
         },
         "tr" : {
@@ -8738,7 +8738,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть набір для підсумку за словами."
+            "value" : "Виберіть колоду для підсумку за словами."
           }
         },
         "vi" : {
@@ -8766,25 +8766,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige una pila o un conjunto de palabras personalizado y luego el orden."
+            "value" : "Elige un mazo o un conjunto de palabras propio y luego el orden."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez une pile ou un ensemble de mots personnalisé, puis l’ordre."
+            "value" : "Choisissez un paquet ou un ensemble de mots personnalisé, puis l’ordre."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pilih tumpukan atau rangkaian kata khusus, lalu pilih urutannya."
+            "value" : "Pilih tumpukan atau set kata sendiri, lalu pilih urutannya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli uno stack o un set di parole personalizzato, poi l’ordine."
+            "value" : "Scegli un mazzo o un set di parole personalizzato, poi l’ordine."
           }
         },
         "ja" : {
@@ -8808,43 +8808,43 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz stos lub własny zestaw słów, a następnie kolejność."
+            "value" : "Wybierz zestaw lub własny zbiór słów, a następnie kolejność."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha uma pilha ou um conjunto de palavras personalizado e depois a ordem."
+            "value" : "Escolha um baralho ou um conjunto de palavras personalizado e depois a ordem."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите стек или собственный набор слов, а затем порядок."
+            "value" : "Выберите колоду или свой набор слов, а затем порядок."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir yığın veya özel bir kelime seti seçin, ardından sırayı belirleyin."
+            "value" : "Bir deste veya kendi kelime setinizi seçin, ardından sırayı belirleyin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть стек або власний набір слів, а потім порядок."
+            "value" : "Виберіть колоду або власний набір слів, а потім порядок."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chọn một chồng hoặc một bộ từ tùy chỉnh, sau đó chọn thứ tự."
+            "value" : "Chọn một bộ thẻ hoặc bộ từ của riêng bạn, sau đó chọn thứ tự."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择一个堆叠或自定单词集，然后选择顺序。"
+            "value" : "选择一个单词本或自定义单词集，然后选择顺序。"
           }
         }
       }
@@ -8915,7 +8915,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите набор для экспорта."
+            "value" : "Выберите колоду для экспорта."
           }
         },
         "tr" : {
@@ -8927,7 +8927,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть набір для експорту."
+            "value" : "Виберіть колоду для експорту."
           }
         },
         "vi" : {
@@ -9010,7 +9010,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите набор."
+            "value" : "Выберите колоду."
           }
         },
         "tr" : {
@@ -9022,7 +9022,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть набір."
+            "value" : "Виберіть колоду."
           }
         },
         "vi" : {
@@ -9485,7 +9485,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите один набор для этого сеанса. У каждого набора свои лимиты и правила изучения."
+            "value" : "Выберите одну колоду для этого сеанса. У каждой колоды свои лимиты и правила изучения."
           }
         },
         "tr" : {
@@ -9497,7 +9497,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть один набір для цього сеансу. Кожен набір має власні ліміти й правила вивчення."
+            "value" : "Виберіть одну колоду для цього сеансу. Кожна колода має власні ліміти й правила вивчення."
           }
         },
         "vi" : {
@@ -9580,7 +9580,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите один набор. Экспорт включает слово, перевод, примеры, фонетику, часть речи и теги, если они доступны."
+            "value" : "Выберите одну колоду. Экспорт включает слово, перевод, примеры, фонетику, часть речи и теги, если они есть."
           }
         },
         "tr" : {
@@ -9592,7 +9592,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть один набір. Експорт включає слово, переклад, приклади, фонетику, частину мови і теги, якщо вони доступні."
+            "value" : "Виберіть одну колоду. Експорт включає слово, переклад, приклади, фонетику, частину мови й теги, якщо вони є."
           }
         },
         "vi" : {
@@ -9675,7 +9675,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выбрать набор"
+            "value" : "Выбрать колоду"
           }
         },
         "tr" : {
@@ -9687,7 +9687,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вибрати набір"
+            "value" : "Вибрати колоду"
           }
         },
         "vi" : {
@@ -9758,7 +9758,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz domyślne źródło dla nowych widżetów listy. Każdy widżet może nadal wybrać własne źródło, sortowanie, tłumaczenia i zestaw słów w opcji Edytuj widżet."
+            "value" : "Wybierz domyślne źródło dla nowych widżetów listy. Każdy widżet może nadal wybrać własne źródło, sortowanie, tłumaczenia i zbiór słów w opcji Edytuj widżet."
           }
         },
         "pt-BR" : {
@@ -10624,7 +10624,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настроенный набор недоступен. Показан %@."
+            "value" : "Выбранная колода недоступна. Показано: %@."
           }
         },
         "tr" : {
@@ -10636,7 +10636,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Налаштований набір недоступний. Показано %@."
+            "value" : "Вибрана колода недоступна. Показано: %@."
           }
         },
         "vi" : {
@@ -10720,7 +10720,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настроенная подборка слов недоступна. Показан %@."
+            "value" : "Выбранный набор слов недоступен. Показано: %@."
           }
         },
         "tr" : {
@@ -10732,7 +10732,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Налаштована добірка слів недоступна. Показано %@."
+            "value" : "Вибраний набір слів недоступний. Показано: %@."
           }
         },
         "vi" : {
@@ -11195,7 +11195,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создавайте подборки и показывайте разные в каждом виджете."
+            "value" : "Создавайте наборы и показывайте разные в каждом виджете."
           }
         },
         "tr" : {
@@ -11207,7 +11207,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Створюйте добірки й показуйте різні в кожному віджеті."
+            "value" : "Створюйте набори й показуйте різні в кожному віджеті."
           }
         },
         "vi" : {
@@ -11860,7 +11860,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свои правила для этого набора."
+            "value" : "Свои правила для этой колоды."
           }
         },
         "tr" : {
@@ -11872,7 +11872,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Власні правила для цього набору."
+            "value" : "Власні правила для цієї колоди."
           }
         },
         "vi" : {
@@ -12620,7 +12620,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить подборку слов"
+            "value" : "Удалить набор слов"
           }
         },
         "tr" : {
@@ -12632,7 +12632,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видалити добірку слів"
+            "value" : "Видалити набір слів"
           }
         },
         "vi" : {
@@ -12715,7 +12715,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить подборку слов?"
+            "value" : "Удалить набор слов?"
           }
         },
         "tr" : {
@@ -12727,7 +12727,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видалити добірку слів?"
+            "value" : "Видалити набір слів?"
           }
         },
         "vi" : {
@@ -13855,7 +13855,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перетаскивайте слова, чтобы изменить порядок. Каждый виджет может использовать свою подборку."
+            "value" : "Перетаскивайте слова, чтобы изменить порядок. Каждый виджет может использовать свой набор."
           }
         },
         "tr" : {
@@ -13867,7 +13867,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перетягуйте слова, щоб змінити порядок. Кожен віджет може використовувати свою добірку."
+            "value" : "Перетягуйте слова, щоб змінити порядок. Кожен віджет може використовувати свій набір."
           }
         },
         "vi" : {
@@ -14233,7 +14233,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каждая колода становится отдельным набором."
+            "value" : "Каждая колода из файла становится отдельной колодой."
           }
         },
         "tr" : {
@@ -14245,7 +14245,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кожна колода стає окремим набором."
+            "value" : "Кожна колода з файлу стає окремою колодою."
           }
         },
         "vi" : {
@@ -14328,7 +14328,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каждый виджет-список может выбрать свою подборку в меню «Изменить виджет». В подборках можно смешивать слова из любых наборов."
+            "value" : "Каждый виджет-список может выбрать свой набор в меню «Изменить виджет». В наборах можно смешивать слова из любых колод."
           }
         },
         "tr" : {
@@ -14340,7 +14340,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кожен віджет-список може вибрати власну добірку в меню «Змінити віджет». У добірках можна змішувати слова з будь-яких наборів."
+            "value" : "Кожен віджет-список може вибрати власний набір у меню «Редагувати віджет». У наборах можна змішувати слова з будь-яких колод."
           }
         },
         "vi" : {
@@ -15278,7 +15278,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введите название набора."
+            "value" : "Введите название колоды."
           }
         },
         "tr" : {
@@ -15290,7 +15290,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введіть назву набору."
+            "value" : "Введіть назву колоди."
           }
         },
         "vi" : {
@@ -16714,7 +16714,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flipabulary не вдалося відкрити локальну бібліотеку. Перезапустіть додаток, звільнивши трохи місця."
+            "value" : "Flipabulary не вдалося відкрити локальну бібліотеку. Перезапустіть застосунок, звільнивши трохи місця."
           }
         },
         "vi" : {
@@ -16809,7 +16809,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flipabulary робить одна людина. Невелика підтримка допомагає додатку залишатися безкоштовним, працювати офлайн і зосередитися на навчанні. Дякую, що допомагаєте словам не закінчуватися."
+            "value" : "Flipabulary робить одна людина. Невелика підтримка допомагає застосунку залишатися безкоштовним, працювати офлайн і зосередитися на навчанні. Дякую, що допомагаєте словам не закінчуватися."
           }
         },
         "vi" : {
@@ -17177,7 +17177,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дайте набору короткое название."
+            "value" : "Дайте колоде короткое название."
           }
         },
         "tr" : {
@@ -17189,7 +17189,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дайте набору коротку назву."
+            "value" : "Дайте колоді коротку назву."
           }
         },
         "vi" : {
@@ -19172,7 +19172,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сохранить этот набор и эти теги для следующей карточки."
+            "value" : "Оставить эту колоду и эти теги для следующей карточки."
           }
         },
         "tr" : {
@@ -19184,7 +19184,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зберегти цей набір і ці теги для наступної картки."
+            "value" : "Залишити цю колоду й ці теги для наступної картки."
           }
         },
         "vi" : {
@@ -20404,7 +20404,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Старые файлы .apkg с collection.anki2 или collection.anki21. Каждая колода Anki становится набором. В Anki при экспорте включите «Поддержка старых версий Anki»."
+            "value" : "Старые файлы .apkg с collection.anki2 или collection.anki21. Каждая колода Anki становится колодой в приложении. В Anki при экспорте включите «Поддержка старых версий Anki»."
           }
         },
         "tr" : {
@@ -20416,7 +20416,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Старі файли .apkg з collection.anki2 або collection.anki21. Кожна колода Anki стає набором. В Anki під час експорту увімкніть «Підтримка старіших версій Anki»."
+            "value" : "Старі файли .apkg з collection.anki2 або collection.anki21. Кожна колода Anki стає колодою в застосунку. В Anki під час експорту увімкніть «Підтримка старіших версій Anki»."
           }
         },
         "vi" : {
@@ -22149,91 +22149,91 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wörter nach My words verschieben"
+            "value" : "Wörter nach „Meine Wörter“ verschieben"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mover palabras a My words"
+            "value" : "Mover palabras a «Mis palabras»"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déplacer les mots vers My words"
+            "value" : "Déplacer les mots vers « Mes mots »"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pindahkan kata ke My words"
+            "value" : "Pindahkan kata ke “Kataku”"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sposta le parole in My words"
+            "value" : "Sposta le parole in «Le mie parole»"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "単語をMy wordsに移動"
+            "value" : "単語を「マイ単語」に移動"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "단어를 My words로 이동"
+            "value" : "단어를 '내 단어'로 이동"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verplaats woorden naar My words"
+            "value" : "Verplaats woorden naar ‘Mijn woorden’"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przenieś słowa do My words"
+            "value" : "Przenieś słowa do „Moje słowa”"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mover palavras para My words"
+            "value" : "Mover palavras para “Minhas palavras”"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переместить слова в My words"
+            "value" : "Переместить слова в «Мои слова»"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kelimeleri My words destesine taşı"
+            "value" : "Kelimeleri “Kelimelerim” destesine taşı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перемістити слова в My words"
+            "value" : "Перемістити слова в «Мої слова»"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chuyển từ sang My words"
+            "value" : "Chuyển từ sang “Từ của tôi”"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将单词移至 My words"
+            "value" : "将单词移至“我的单词”"
           }
         }
       }
@@ -22872,7 +22872,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Новый набор"
+            "value" : "Новая колода"
           }
         },
         "tr" : {
@@ -22884,7 +22884,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Новий набір"
+            "value" : "Нова колода"
           }
         },
         "vi" : {
@@ -22967,7 +22967,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Новый набор: %@"
+            "value" : "Новая колода: %@"
           }
         },
         "tr" : {
@@ -22979,7 +22979,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Новий набір: %@"
+            "value" : "Нова колода: %@"
           }
         },
         "vi" : {
@@ -23157,7 +23157,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Новая подборка слов"
+            "value" : "Новый набор слов"
           }
         },
         "tr" : {
@@ -23169,7 +23169,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нова добірка слів"
+            "value" : "Новий набір слів"
           }
         },
         "vi" : {
@@ -24296,7 +24296,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В этой подборке пока нет слов."
+            "value" : "В этом наборе пока нет слов."
           }
         },
         "tr" : {
@@ -24308,7 +24308,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У цій добірці ще немає слів."
+            "value" : "У цьому наборі ще немає слів."
           }
         },
         "vi" : {
@@ -25540,7 +25540,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відкрийте додаток, щоб оновити"
+            "value" : "Відкрийте застосунок, щоб оновити"
           }
         },
         "vi" : {
@@ -28752,7 +28752,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переименовать набор"
+            "value" : "Переименовать колоду"
           }
         },
         "tr" : {
@@ -28764,7 +28764,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перейменувати набір"
+            "value" : "Перейменувати колоду"
           }
         },
         "vi" : {
@@ -29227,7 +29227,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повторите это на любой странице экрана «Домой». В каждом виджете может быть своя подборка слов."
+            "value" : "Повторите это на любой странице экрана «Домой». В каждом виджете может быть свой набор слов."
           }
         },
         "tr" : {
@@ -29239,7 +29239,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повторіть це на будь-якій сторінці початкового екрана. Кожен віджет може використовувати іншу добірку слів."
+            "value" : "Повторіть це на будь-якій сторінці початкового екрана. Кожен віджет може використовувати інший набір слів."
           }
         },
         "vi" : {
@@ -31981,7 +31981,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смотрите слова из набора, отсортированные для следующего повторения."
+            "value" : "Смотрите слова из колоды, отсортированные для следующего повторения."
           }
         },
         "tr" : {
@@ -31993,7 +31993,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дивіться слова з набору, відсортовані для наступного повторення."
+            "value" : "Дивіться слова з колоди, відсортовані для наступного повторення."
           }
         },
         "vi" : {
@@ -32835,7 +32835,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Общее для всех сеансов в этом наборе."
+            "value" : "Общее для всех сеансов в этой колоде."
           }
         },
         "tr" : {
@@ -32847,7 +32847,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спільне для всіх сеансів у цьому наборі."
+            "value" : "Спільне для всіх сеансів у цій колоді."
           }
         },
         "vi" : {
@@ -33024,7 +33024,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Покажите набор или свою подборку слов. Добавьте несколько виджетов для разных подборок."
+            "value" : "Покажите колоду или свой набор слов. Добавьте несколько виджетов для разных наборов."
           }
         },
         "tr" : {
@@ -33036,7 +33036,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Покажіть набір або власну добірку слів. Додайте кілька віджетів для різних добірок."
+            "value" : "Покажіть колоду або власний набір слів. Додайте кілька віджетів для різних наборів."
           }
         },
         "vi" : {
@@ -34254,7 +34254,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор"
+            "value" : "Колода"
           }
         },
         "tr" : {
@@ -34266,7 +34266,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набір"
+            "value" : "Колода"
           }
         },
         "vi" : {
@@ -34349,7 +34349,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Название набора"
+            "value" : "Название колоды"
           }
         },
         "tr" : {
@@ -34361,7 +34361,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Назва набору"
+            "value" : "Назва колоди"
           }
         },
         "vi" : {
@@ -34444,7 +34444,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Названия наборов ограничены 60 символами."
+            "value" : "Название колоды - не больше 60 символов."
           }
         },
         "tr" : {
@@ -34456,7 +34456,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Назви наборів обмежено 60 символами."
+            "value" : "Назва колоди - не більше 60 символів."
           }
         },
         "vi" : {
@@ -34539,7 +34539,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Правила набора"
+            "value" : "Правила колоды"
           }
         },
         "tr" : {
@@ -34551,7 +34551,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Правила набору"
+            "value" : "Правила колоди"
           }
         },
         "vi" : {
@@ -34634,7 +34634,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Настройки набора"
+            "value" : "Настройки колоды"
           }
         },
         "tr" : {
@@ -34646,7 +34646,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Налаштування набору"
+            "value" : "Налаштування колоди"
           }
         },
         "vi" : {
@@ -34729,7 +34729,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор недоступен"
+            "value" : "Колода недоступна"
           }
         },
         "tr" : {
@@ -34741,7 +34741,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набір недоступний"
+            "value" : "Колода недоступна"
           }
         },
         "vi" : {
@@ -34823,7 +34823,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор недоступен · показан %@"
+            "value" : "Колода недоступна · показано: %@"
           }
         },
         "tr" : {
@@ -34835,7 +34835,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набір недоступний · показано %@"
+            "value" : "Колода недоступна · показано: %@"
           }
         },
         "vi" : {
@@ -34918,7 +34918,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Наборы"
+            "value" : "Колоды"
           }
         },
         "tr" : {
@@ -34930,7 +34930,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набори"
+            "value" : "Колоди"
           }
         },
         "vi" : {
@@ -35013,7 +35013,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Наборы объединяют слова и их настройки тренировки."
+            "value" : "Колоды объединяют слова и их настройки тренировки."
           }
         },
         "tr" : {
@@ -35025,7 +35025,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набори об’єднують слова та їхні налаштування тренування."
+            "value" : "Колоди об'єднують слова та їхні налаштування тренування."
           }
         },
         "vi" : {
@@ -36259,7 +36259,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перемикайте мови без перезапуску додатка."
+            "value" : "Перемикайте мови без перезапуску застосунку."
           }
         },
         "vi" : {
@@ -37482,7 +37482,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот набор больше недоступен. Показаны все наборы."
+            "value" : "Эта колода больше недоступна. Показаны все колоды."
           }
         },
         "tr" : {
@@ -37494,7 +37494,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей набір більше недоступний. Показано всі набори."
+            "value" : "Ця колода більше недоступна. Показано всі колоди."
           }
         },
         "vi" : {
@@ -37897,91 +37897,91 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Stapel My words kann nicht gelöscht werden."
+            "value" : "Der Stapel „Meine Wörter“ kann nicht gelöscht werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El mazo My words no se puede eliminar."
+            "value" : "El mazo «Mis palabras» no se puede eliminar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le paquet My words ne peut pas être supprimé."
+            "value" : "Le paquet « Mes mots » ne peut pas être supprimé."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tumpukan My words tidak dapat dihapus."
+            "value" : "Tumpukan “Kataku” tidak dapat dihapus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il mazzo My words non può essere eliminato."
+            "value" : "Il mazzo «Le mie parole» non può essere eliminato."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "My wordsスタックは削除できません。"
+            "value" : "「マイ単語」スタックは削除できません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "My words 스택은 삭제할 수 없습니다."
+            "value" : "'내 단어' 스택은 삭제할 수 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De stapel My words kan niet worden verwijderd."
+            "value" : "De stapel ‘Mijn woorden’ kan niet worden verwijderd."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie można usunąć zestawu My words."
+            "value" : "Nie można usunąć zestawu „Moje słowa”."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O baralho My words não pode ser excluído."
+            "value" : "O baralho “Minhas palavras” não pode ser excluído."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор My words нельзя удалить."
+            "value" : "Колоду «Мои слова» нельзя удалить."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "My words destesi silinemez."
+            "value" : "“Kelimelerim” destesi silinemez."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набір My words не можна видалити."
+            "value" : "Колоду «Мої слова» не можна видалити."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể xóa bộ thẻ My words."
+            "value" : "Không thể xóa bộ thẻ “Từ của tôi”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法删除 My words 单词本。"
+            "value" : "无法删除“我的单词”单词本。"
           }
         }
       }
@@ -38337,7 +38337,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Такое же слово и перевод уже есть в этом наборе."
+            "value" : "Такое же слово с этим переводом уже есть в этой колоде."
           }
         },
         "tr" : {
@@ -38349,7 +38349,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Таке саме слово й переклад уже є в цьому наборі."
+            "value" : "Таке саме слово з цим перекладом уже є в цій колоді."
           }
         },
         "vi" : {
@@ -38622,7 +38622,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эти значения по умолчанию задают новые виджеты-списки. Существующие виджеты могут сохранять свои источник, сортировку, переводы и подборку слов."
+            "value" : "Эти значения по умолчанию задают новые виджеты-списки. Существующие виджеты могут сохранять свои источник, сортировку, переводы и набор слов."
           }
         },
         "tr" : {
@@ -38634,7 +38634,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ці значення за замовчуванням задають нові віджети-списки. Наявні віджети можуть зберігати свої джерело, сортування, переклади й добірку слів."
+            "value" : "Ці значення за замовчуванням задають нові віджети-списки. Наявні віджети можуть зберігати свої джерело, сортування, переклади й набір слів."
           }
         },
         "vi" : {
@@ -38717,7 +38717,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эти значения по умолчанию задают новые виджеты-списки. Существующие виджеты могут сохранять свои набор, сортировку и настройки перевода."
+            "value" : "Эти значения по умолчанию задают новые виджеты-списки. Существующие виджеты могут сохранять свои колоду, сортировку и настройки перевода."
           }
         },
         "tr" : {
@@ -38729,7 +38729,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ці значення за замовчуванням задають нові віджети-списки. Наявні віджети можуть зберігати свої набір, сортування й налаштування перекладу."
+            "value" : "Ці значення за замовчуванням задають нові віджети-списки. Наявні віджети можуть зберігати свої колоду, сортування й налаштування перекладу."
           }
         },
         "vi" : {
@@ -39287,7 +39287,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набор будет удалён безвозвратно. Выберите, что делать с его словами."
+            "value" : "Колода будет удалена безвозвратно. Выберите, что делать с её словами."
           }
         },
         "tr" : {
@@ -39299,7 +39299,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Набір буде видалено назавжди. Виберіть, що робити з його словами."
+            "value" : "Колоду буде видалено назавжди. Виберіть, що робити з її словами."
           }
         },
         "vi" : {
@@ -39667,7 +39667,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот набор использует стандартные правила приложения."
+            "value" : "Эта колода использует стандартные правила приложения."
           }
         },
         "tr" : {
@@ -39679,7 +39679,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей набір використовує стандартні правила додатка."
+            "value" : "Ця колода використовує стандартні правила застосунку."
           }
         },
         "vi" : {
@@ -39762,7 +39762,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У этого набора свои правила изучения."
+            "value" : "У этой колоды свои правила изучения."
           }
         },
         "tr" : {
@@ -39774,7 +39774,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей набір має власні правила вивчення."
+            "value" : "Ця колода має власні правила вивчення."
           }
         },
         "vi" : {
@@ -39857,7 +39857,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот набор больше недоступен."
+            "value" : "Эта колода больше недоступна."
           }
         },
         "tr" : {
@@ -39869,7 +39869,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей набір більше недоступний."
+            "value" : "Ця колода більше недоступна."
           }
         },
         "vi" : {
@@ -39952,7 +39952,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот набор удалён или перемещён."
+            "value" : "Эта колода удалена или перемещена."
           }
         },
         "tr" : {
@@ -39964,7 +39964,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей набір видалено або переміщено."
+            "value" : "Цю колоду видалено або переміщено."
           }
         },
         "vi" : {
@@ -40142,7 +40142,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Это слово и перевод уже есть в выбранном наборе."
+            "value" : "Это слово с этим переводом уже есть в выбранной колоде."
           }
         },
         "tr" : {
@@ -40154,7 +40154,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Це слово та переклад уже є у вибраному наборі."
+            "value" : "Це слово з цим перекладом уже є у вибраній колоді."
           }
         },
         "vi" : {
@@ -41472,7 +41472,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попробуйте другой фильтр или набор."
+            "value" : "Попробуйте другой фильтр или колоду."
           }
         },
         "tr" : {
@@ -41484,7 +41484,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спробуйте інший фільтр або набір."
+            "value" : "Спробуйте інший фільтр або колоду."
           }
         },
         "vi" : {
@@ -42054,7 +42054,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Використовувати налаштування додатка"
+            "value" : "Використовувати налаштування застосунку"
           }
         },
         "vi" : {
@@ -43371,7 +43371,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подборка слов"
+            "value" : "Набор слов"
           }
         },
         "tr" : {
@@ -43383,7 +43383,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добірка слів"
+            "value" : "Набір слів"
           }
         },
         "vi" : {
@@ -43466,7 +43466,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подборки слов"
+            "value" : "Наборы слов"
           }
         },
         "tr" : {
@@ -43478,7 +43478,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добірки слів"
+            "value" : "Набори слів"
           }
         },
         "vi" : {
@@ -43561,7 +43561,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подборки слов общие: изменение подборки обновляет все виджеты, которые её используют."
+            "value" : "Наборы слов общие: изменение набора обновляет все виджеты, которые его используют."
           }
         },
         "tr" : {
@@ -43573,7 +43573,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добірки слів спільні: редагування добірки оновлює всі віджети, які її використовують."
+            "value" : "Набори слів спільні: редагування набору оновлює всі віджети, які його використовують."
           }
         },
         "vi" : {
@@ -43939,7 +43939,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вы можете добавить на экран «Домой» несколько виджетов «Список слов». Каждый виджет может показывать свою подборку слов, набор, сортировку и настройку переводов, в том числе на разных страницах экрана «Домой»."
+            "value" : "Вы можете добавить на экран «Домой» несколько виджетов «Список слов». Каждый виджет может показывать свой набор слов, колоду, сортировку и настройку переводов, в том числе на разных страницах экрана «Домой»."
           }
         },
         "tr" : {
@@ -43951,7 +43951,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На початковий екран можна додати більше ніж один віджет «Список слів». Кожен віджет може показувати іншу добірку слів, набір, сортування й налаштування перекладів, навіть на різних сторінках початкового екрана."
+            "value" : "На початковий екран можна додати більше ніж один віджет «Список слів». Кожен віджет може показувати інший набір слів, колоду, сортування й налаштування перекладів, навіть на різних сторінках початкового екрана."
           }
         },
         "vi" : {
