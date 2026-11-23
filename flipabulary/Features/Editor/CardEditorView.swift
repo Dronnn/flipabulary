@@ -758,7 +758,9 @@ struct CardEditorView: View {
                 .lineLimit(axis == .vertical ? 2...5 : 1...1)
                 .focused($focus, equals: field)
                 .textInputAutocapitalization(.sentences)
-                .autocorrectionDisabled()
+                // Spelling check and autocorrection follow the learner's iOS keyboard settings;
+                // phonetic notation (IPA) is never a dictionary word.
+                .autocorrectionDisabled(field == .phonetic)
                 .accessibilityLabel(Text(LocalizedStringKey(label)))
                 .accessibilityIdentifier(identifier ?? "")
             HStack {
