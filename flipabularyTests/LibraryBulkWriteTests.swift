@@ -264,6 +264,16 @@ final class LibraryBulkWriteTests: XCTestCase {
         XCTAssertEqual(card.snapshot.stepIndex, 0, "the 10 minute interval is still ahead")
         XCTAssertEqual(card.snapshot.repeatCount, 2)
         XCTAssertEqual(card.snapshot.nextDueAt, due)
+
+        harness.clock.now = due
+        guard case .started(let id) = harness.review.requestReview(scopeID: stack.id),
+              let session = harness.review.session(id: id) else { return XCTFail("session should start") }
+        harness.review.pause(session)
+        XCTAssertNoThrow(try harness.library.saveSteps(minutes([1, 10, 30]), for: stack).get())
+        harness.review.resume(session)
+        _ = harness.review.grade(session, grade: .good, allowUnrevealed: true)
+        XCTAssertEqual(card.snapshot.stepIndex, 1)
+        XCTAssertEqual(card.snapshot.nextDueAt, due.addingTimeInterval(600), "a paused review goes on with the new steps")
     }
 
     /// Libraries merged by version 1.5 have sessions that point at a stack that is gone.

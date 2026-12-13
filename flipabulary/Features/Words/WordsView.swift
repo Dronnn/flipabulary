@@ -185,7 +185,9 @@ struct WordsView: View {
                 calendar: calendar
             )
             isBuildingSnapshot = false
-            if let snapshot {
+            // Something changed meanwhile: a new pass follows, and this one could bring back a deleted word.
+            let isOutdated = indexNeedsRefresh && !listIndex.entries.isEmpty
+            if let snapshot, !isOutdated {
                 listIndex = snapshot.index
                 if preferences.selectedStackID == scopeID {
                     dueCountCache = snapshot.dueCount

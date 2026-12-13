@@ -253,7 +253,8 @@ final class ReminderService {
 
     func nextScheduledText() -> String {
         let language = preferences.preferences.language
-        guard prefs.enabled, authorization.allowsScheduling else {
+        let failed = nextScheduledAt == nil && lastError != nil
+        guard prefs.enabled, authorization.allowsScheduling, !failed else {
             return L10n.string("No reminder is scheduled.", language: language)
         }
         guard let nextScheduledAt else {

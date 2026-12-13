@@ -98,9 +98,10 @@ final class MaintenanceService {
     func reconcileDecay() {
         let now = clock.now
         let learned = CardLifecycle.learned.rawValue
-        let descriptor = FetchDescriptor<CardLearningState>(predicate: #Predicate { state in
+        var descriptor = FetchDescriptor<CardLearningState>(predicate: #Predicate { state in
             if let due = state.nextDueAt { state.lifecycleRaw == learned && due <= now } else { false }
         })
+        descriptor.relationshipKeyPathsForPrefetching = [\.card]
         var changed = false
         for state in (try? modelContext.fetch(descriptor)) ?? [] {
             guard let stack = state.card?.stack else { continue }

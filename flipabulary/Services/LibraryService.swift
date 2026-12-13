@@ -410,7 +410,7 @@ final class LibraryService {
         let word = SearchNormalizer.normalize(draft.trimmedWord)
         let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
         guard !word.isEmpty, !translation.isEmpty else { return nil }
-        return maintenance.cardsForList().first { card in
+        return maintenance.cards().first { card in
             card.id != cardID
                 && SearchNormalizer.normalize(card.word) == word
                 && SearchNormalizer.normalize(card.translation) == translation
@@ -732,6 +732,19 @@ final class LibraryService {
         for state in stack.cards.compactMap(\.learningState) where state.lifecycle == .learning {
             let index = LearningEngine.stepIndex(state.stepIndex, from: old, to: new)
             if index != state.stepIndex { state.stepIndex = index }
+        }
+        // A paused review counts the steps of its words in its own copy, so that copy changes with them.
+        let stackID = stack.id
+        let active = ReviewSessionStatus.active.rawValue
+        let sessions = try? modelContext.fetch(
+            FetchDescriptor<ReviewSession>(predicate: #Predicate { $0.stackID == stackID && $0.statusRaw == active })
+        )
+        for session in sessions ?? [] {
+            guard var config = session.config else { continue }
+            config.steps = new
+            config.rules.steps = new
+            guard let data = try? JSONEncoder().encode(config) else { continue }
+            session.configData = data
         }
         return saveStackSettings(stack)
     }

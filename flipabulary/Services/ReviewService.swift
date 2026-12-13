@@ -87,17 +87,6 @@ final class ReviewService {
             guard let stack = library.stack(id: scopeID) else {
                 return .failure("This stack is no longer available.")
             }
-            let consumed = maintenance.consumedNewCardIDs(stackID: stack.id)
-            let due = LibraryProjection.dueCount(
-                stack: stack,
-                consumed: consumed,
-                globalRules: preferences.preferences.rules,
-                now: clock.now,
-                calendar: calendar
-            )
-            guard due > 0 else {
-                return .empty(nextDueAt: maintenance.nextDueDate(scopeID: scopeID))
-            }
             return startSession(stack: stack)
         }
 

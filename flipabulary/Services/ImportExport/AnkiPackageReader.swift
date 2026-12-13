@@ -54,14 +54,17 @@ enum AnkiPackageReader {
         let fieldNames = modelFieldNames(from: models)
         let noteRows: [[String?]]
         do {
+            func notes(deck: String) throws -> [[String?]] {
+                try database.rows("""
+                    SELECT DISTINCT n.id, n.mid, n.flds, n.tags, \(deck) AS home
+                    FROM notes n
+                    JOIN cards c ON c.nid = n.id
+                    ORDER BY n.id, home
+                    """)
+            }
             // A note goes to every deck that has a card of it. "odid" is the home deck of a card that is now in a
-            // temporary filtered deck.
-            noteRows = try database.rows("""
-                SELECT DISTINCT n.id, n.mid, n.flds, n.tags, CASE WHEN c.odid != 0 THEN c.odid ELSE c.did END AS home
-                FROM notes n
-                JOIN cards c ON c.nid = n.id
-                ORDER BY n.id, home
-                """)
+            // temporary filtered deck; files made by other programs may not have it.
+            noteRows = try (try? notes(deck: "CASE WHEN c.odid != 0 THEN c.odid ELSE c.did END")) ?? notes(deck: "c.did")
         } catch {
             throw ImportExportError.invalidAnki
         }
