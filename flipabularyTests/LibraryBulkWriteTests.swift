@@ -242,6 +242,30 @@ final class LibraryBulkWriteTests: XCTestCase {
         XCTAssertEqual(Set(card.translatedExample?.components(separatedBy: "\n") ?? []), ["translated 1", "translated 2"])
     }
 
+    /// Changing the steps must not skip an interval for words that are being learned, nor repeat one.
+    @MainActor
+    func testChangedStepsKeepThePlaceOfWordsInProgress() throws {
+        let minutes: ([Double]) -> [TimeInterval] = { $0.map { $0 * 60 } }
+        XCTAssertEqual(LearningEngine.stepIndex(1, from: minutes([1, 5, 10]), to: minutes([1, 10])), 0)
+        XCTAssertEqual(LearningEngine.stepIndex(1, from: minutes([1, 10]), to: minutes([1, 5, 10])), 2)
+        XCTAssertEqual(LearningEngine.stepIndex(0, from: minutes([1, 10]), to: minutes([2, 10])), 0)
+        XCTAssertEqual(LearningEngine.stepIndex(2, from: minutes([1, 5, 10]), to: minutes([1, 5])), 1)
+
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        let stack = harness.makeStack()
+        stack.steps = minutes([1, 5, 10])
+        let due = harness.clock.now.addingTimeInterval(300)
+        let card = harness.makeCard(word: "a", stack: stack, lifecycle: .learning, repeatCount: 2, nextDueAt: due)
+        card.learningState?.stepIndex = 1
+        try harness.save()
+        XCTAssertNoThrow(try harness.library.saveSteps(minutes([1, 10]), for: stack).get())
+        XCTAssertEqual(stack.steps, minutes([1, 10]))
+        XCTAssertEqual(card.snapshot.stepIndex, 0, "the 10 minute interval is still ahead")
+        XCTAssertEqual(card.snapshot.repeatCount, 2)
+        XCTAssertEqual(card.snapshot.nextDueAt, due)
+    }
+
     /// Libraries merged by version 1.5 have sessions that point at a stack that is gone.
     @MainActor
     func testStatisticsFindAnswersOfAStackThatNoLongerExists() async throws {

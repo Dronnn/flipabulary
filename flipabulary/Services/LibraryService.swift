@@ -724,6 +724,18 @@ final class LibraryService {
         return .success(())
     }
 
+    /// Words in the middle of learning keep their place: each goes on from the interval it waits for now.
+    func saveSteps(_ steps: [TimeInterval], for stack: VocabularyStack) -> Result<Void, LibraryWriteError> {
+        let old = stack.steps
+        stack.steps = steps
+        let new = stack.steps
+        for state in stack.cards.compactMap(\.learningState) where state.lifecycle == .learning {
+            let index = LearningEngine.stepIndex(state.stepIndex, from: old, to: new)
+            if index != state.stepIndex { state.stepIndex = index }
+        }
+        return saveStackSettings(stack)
+    }
+
     func saveStackSettings(_ stack: VocabularyStack) -> Result<Void, LibraryWriteError> {
         stack.cardsPerSession = min(max(stack.cardsPerSession, 1), 100)
         stack.newCardsPerDay = min(max(stack.newCardsPerDay, 0), 100)

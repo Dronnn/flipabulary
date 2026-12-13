@@ -230,8 +230,9 @@ final class ReminderService {
         await notifications.removeDelivered(identifiers: delivered)
     }
 
-    func sendTestReminder() async {
-        guard prefs.enabled, authorization.allowsScheduling else { return }
+    /// True when iOS accepted the reminder.
+    func sendTestReminder() async -> Bool {
+        guard prefs.enabled, authorization.allowsScheduling else { return false }
         let request = ReminderRequest(
             identifier: ReminderRequest.testIdentifier,
             fireDate: clock.now.addingTimeInterval(5),
@@ -242,8 +243,11 @@ final class ReminderService {
         do {
             await notifications.removePending(identifiers: [ReminderRequest.testIdentifier])
             try await notifications.add(request)
+            lastError = nil
+            return true
         } catch {
             lastError = L10n.format("The test reminder could not be scheduled: %@", error.localizedDescription)
+            return false
         }
     }
 

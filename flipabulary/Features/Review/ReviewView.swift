@@ -273,6 +273,7 @@ struct ReviewView: View {
             Spacer()
 
             Button {
+                finishThrow?()
                 app.review.pause(session)
                 showSettings = true
             } label: {

@@ -867,7 +867,15 @@ struct StepsEditorView: View {
         var unit: Unit
 
         var seconds: TimeInterval { TimeInterval(value) * unit.seconds }
+
+        init(interval: TimeInterval) {
+            // The largest unit that divides the interval exactly.
+            unit = Unit.allCases.last { interval >= $0.seconds && interval.truncatingRemainder(dividingBy: $0.seconds) == 0 } ?? .minutes
+            value = max(1, Int(interval / unit.seconds))
+        }
     }
+
+    private static let maximumValue = 999
 
     @State private var steps: [StepDraft] = []
     @State private var error: String?
@@ -902,7 +910,7 @@ struct StepsEditorView: View {
                                         get: { steps[index].value },
                                         set: { steps[index].value = $0 }
                                     ),
-                                    range: 1...999
+                                    range: 1...Self.maximumValue
                                 )
                                 Picker("Unit", selection: Binding(
                                     get: { steps[index].unit },
@@ -944,7 +952,7 @@ struct StepsEditorView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(.plain)
-                        .disabled(nextStepSeconds == nil)
+                        .disabled(nextStep == nil)
                     }
 
                     if !isValid, !steps.isEmpty {
@@ -970,45 +978,24 @@ struct StepsEditorView: View {
             .task {
                 guard !didLoad else { return }
                 didLoad = true
-                steps = stack.steps.map { interval in
-                    if interval >= 604_800, interval.truncatingRemainder(dividingBy: 604_800) == 0 {
-                        return StepDraft(value: Int(interval / 604_800), unit: .weeks)
-                    }
-                    if interval >= 86_400, interval.truncatingRemainder(dividingBy: 86_400) == 0 {
-                        return StepDraft(value: Int(interval / 86_400), unit: .days)
-                    }
-                    if interval >= 3_600, interval.truncatingRemainder(dividingBy: 3_600) == 0 {
-                        return StepDraft(value: Int(interval / 3_600), unit: .hours)
-                    }
-                    return StepDraft(value: max(1, Int(interval / 60)), unit: .minutes)
-                }
+                steps = stack.steps.map(StepDraft.init(interval:))
             }
         }
     }
 
-    /// Nil when the next step would be longer than the steppers allow.
-    private var nextStepSeconds: TimeInterval? {
-        let next = (steps.last?.seconds ?? 60) * 2
-        return next <= 999 * Unit.weeks.seconds ? next : nil
+    /// Twice the last step, or nil when that is more than the steppers allow.
+    private var nextStep: StepDraft? {
+        let next = StepDraft(interval: (steps.last?.seconds ?? 60) * 2)
+        return next.value <= Self.maximumValue ? next : nil
     }
 
     private func addStep() {
-        guard let next = nextStepSeconds else { return }
-        if next >= 604_800, next.truncatingRemainder(dividingBy: 604_800) == 0 {
-            steps.append(StepDraft(value: Int(next / 604_800), unit: .weeks))
-        } else if next >= 86_400, next.truncatingRemainder(dividingBy: 86_400) == 0 {
-            steps.append(StepDraft(value: Int(next / 86_400), unit: .days))
-        } else if next >= 3_600, next.truncatingRemainder(dividingBy: 3_600) == 0 {
-            steps.append(StepDraft(value: Int(next / 3_600), unit: .hours))
-        } else {
-            steps.append(StepDraft(value: max(1, Int(next / 60)), unit: .minutes))
-        }
+        if let nextStep { steps.append(nextStep) }
     }
 
     private func save() {
         let intervals = steps.map(\.seconds)
-        stack.steps = intervals
-        switch app.library.saveStackSettings(stack) {
+        switch app.library.saveSteps(intervals, for: stack) {
         case .success:
             app.haptics.success()
             dismiss()

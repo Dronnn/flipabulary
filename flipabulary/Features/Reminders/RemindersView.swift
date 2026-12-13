@@ -229,8 +229,9 @@ struct RemindersView: View {
                         SettingsDivider(inset: 16)
                         Button {
                             Task {
-                                await app.reminders.sendTestReminder()
-                                testMessage = "Test reminder scheduled for 5 seconds from now."
+                                testMessage = await app.reminders.sendTestReminder()
+                                    ? "Test reminder scheduled for 5 seconds from now."
+                                    : nil
                             }
                         } label: {
                             HStack {

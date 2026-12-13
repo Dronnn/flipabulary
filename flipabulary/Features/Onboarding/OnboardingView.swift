@@ -480,6 +480,8 @@ struct OnboardingView: View {
 
     private func demoRatingButton(title: String, subtitle: String, grade: ReviewGrade, filled: Bool) -> some View {
         Button {
+            // The card of a swipe is still flying away and already has its answer.
+            guard !demoIsThrowing else { return }
             app.haptics.impact(grade == .good ? .medium : .rigid)
             withAnimation(animation) {
                 learningDemo.rate(grade)

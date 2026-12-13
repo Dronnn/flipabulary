@@ -70,6 +70,13 @@ enum LearningEngine {
         )
     }
 
+    /// Where a word that waits for the interval `index` of the old steps stands in the new ones: at the longest
+    /// interval that is not longer, so no new interval after it is skipped and none before it is repeated.
+    static func stepIndex(_ index: Int, from old: [TimeInterval], to new: [TimeInterval]) -> Int {
+        guard old.indices.contains(index) else { return index }
+        return new.lastIndex { $0 <= old[index] } ?? 0
+    }
+
     // MARK: Due review decay
 
     /// A long review decays once when due. Only an answer can move to the next stage.
