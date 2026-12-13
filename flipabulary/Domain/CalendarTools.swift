@@ -31,8 +31,8 @@ enum CalendarTools {
     }
 
     static func nextMidnight(after date: Date, calendar: Calendar) -> Date {
-        let start = calendar.startOfDay(for: date)
-        return calendar.date(byAdding: .day, value: 1, to: start) ?? date.addingTimeInterval(86_400)
+        // Not "start of today plus a day": where clocks skip midnight, that day starts at 01:00.
+        calendar.dateInterval(of: .day, for: date)?.end ?? date.addingTimeInterval(86_400)
     }
 
     static func date(
@@ -50,11 +50,5 @@ enum CalendarTools {
             repeatedTimePolicy: .first,
             direction: .forward
         )
-    }
-
-    static func localDayRange(for date: Date, calendar: Calendar) -> (start: Date, end: Date) {
-        let start = calendar.startOfDay(for: date)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
-        return (start, end)
     }
 }

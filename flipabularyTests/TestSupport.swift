@@ -220,6 +220,12 @@ final class TestHarness {
         return stack
     }
 
+    /// The widget data after every requested background pass has finished.
+    func publishedSnapshot() async -> WidgetSnapshot? {
+        await maintenance.waitForPublication()
+        return snapshotStore.load()
+    }
+
     @discardableResult
     func makeCard(
         word: String,

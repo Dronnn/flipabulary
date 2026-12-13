@@ -604,7 +604,7 @@ final class StackMergeTests: XCTestCase {
         XCTAssertEqual(copy.learningState?.repeatCount, 0)
     }
 
-    func testMergePublishesUpdatedWidgetSnapshot() throws {
+    func testMergePublishesUpdatedWidgetSnapshot() async throws {
         let first = harness.makeStack(name: "First", isDefault: false)
         let second = harness.makeStack(name: "Second", isDefault: false)
         harness.makeCard(word: "cat", translation: "кошка", stack: first)
@@ -613,7 +613,8 @@ final class StackMergeTests: XCTestCase {
         try harness.save()
 
         let result = try requireMerge([first.id, second.id], name: "Merged", deleteOriginals: true)
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         let stackSnapshot = try XCTUnwrap(snapshot.stacks.first(where: { $0.id == result.stack.id }))
 
         XCTAssertEqual(stackSnapshot.name, "Merged")

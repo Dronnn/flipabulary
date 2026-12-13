@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Observation
 import UIKit
 import UserNotifications
@@ -121,7 +122,7 @@ final class ReminderService {
         maintenance: MaintenanceService,
         notifications: NotificationCenterAdapter? = nil,
         clock: DateProviding = SystemClock(),
-        calendar: Calendar = .current
+        calendar: Calendar = .autoupdatingCurrent
     ) {
         self.preferences = preferences
         self.maintenance = maintenance
@@ -195,13 +196,8 @@ final class ReminderService {
 
         let desired: [ReminderRequest]
         if prefs.enabled, status.allowsScheduling {
-            desired = ReminderScheduler.desiredRequests(
-                preferences: prefs,
-                authorization: status,
-                work: workSnapshot(),
-                now: clock.now,
-                calendar: calendar
-            )
+            guard let requests = await desiredRequests(authorization: status) else { return }
+            desired = requests
         } else {
             desired = []
         }
@@ -260,39 +256,63 @@ final class ReminderService {
         return L10n.date(nextScheduledAt, language: language)
     }
 
-    private func workSnapshot() -> ReminderWorkSnapshot {
+    /// Reads the whole library, so it works in the background. Returns nil when the library cannot be read:
+    /// the reminders already scheduled then stay as they are.
+    private func desiredRequests(authorization: ReminderAuthorization) async -> [ReminderRequest]? {
+        let container = maintenance.container
+        let reminderPreferences = prefs
+        let globalRules = preferences.preferences.rules
         let now = clock.now
-        let key = CalendarTools.dayKey(for: now, calendar: calendar)
-        let records = maintenance.records()
-        var recordsByStack: [UUID: DailyAdmissionRecord] = [:]
-        for record in records where record.dayKey == key {
-            recordsByStack[record.stackID] = record
-        }
+        let calendar = calendar
+        return await Task.detached(priority: .utility) {
+            guard let work = try? Self.workSnapshot(
+                context: ModelContext(container),
+                globalRules: globalRules,
+                dayKey: CalendarTools.dayKey(for: now, calendar: calendar)
+            ) else { return nil }
+            return ReminderScheduler.desiredRequests(
+                preferences: reminderPreferences,
+                authorization: authorization,
+                work: work,
+                now: now,
+                calendar: calendar
+            )
+        }.value
+    }
+
+    private nonisolated static func workSnapshot(
+        context: ModelContext,
+        globalRules: LearningRules,
+        dayKey: String
+    ) throws -> ReminderWorkSnapshot {
+        let records = try context.fetch(
+            FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.dayKey == dayKey })
+        )
+        let consumedByStack = Dictionary(records.map { ($0.stackID, $0.cardIDs) }, uniquingKeysWith: { first, _ in first })
+        var descriptor = FetchDescriptor<VocabularyCard>()
+        descriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
         var cardsByStack: [UUID: [VocabularyCard]] = [:]
-        for card in maintenance.cardsForList() {
+        for card in try context.fetch(descriptor) {
             guard let stackID = card.stack?.id else { continue }
             cardsByStack[stackID, default: []].append(card)
         }
-        let stacks = maintenance.stacks().map { stack -> ReminderStackWork in
-            let rules = stack.effectiveRules(global: preferences.preferences.rules)
-            let consumed = recordsByStack[stack.id]?.cardIDs ?? []
-            let cards = (cardsByStack[stack.id] ?? []).map { card -> ReminderCardWork in
-                let state = card.learningState?.snapshot ?? .fresh
-                return ReminderCardWork(
-                    lifecycle: state.lifecycle,
-                    repeatCount: state.repeatCount,
-                    nextDueAt: state.nextDueAt,
-                    learnedAnchor: state.learnedAnchor,
-                    appliedMilestones: state.appliedMilestones
-                )
-            }
-            return ReminderStackWork(
+        let stacks = try context.fetch(FetchDescriptor<VocabularyStack>()).map { stack in
+            ReminderStackWork(
                 id: stack.id,
                 name: stack.displayName,
                 newPerDay: stack.newCardsPerDay,
-                consumedToday: consumed,
-                rules: rules,
-                cards: cards
+                consumedToday: consumedByStack[stack.id] ?? [],
+                rules: stack.effectiveRules(global: globalRules),
+                cards: (cardsByStack[stack.id] ?? []).map { card in
+                    let state = card.snapshot
+                    return ReminderCardWork(
+                        lifecycle: state.lifecycle,
+                        repeatCount: state.repeatCount,
+                        nextDueAt: state.nextDueAt,
+                        learnedAnchor: state.learnedAnchor,
+                        appliedMilestones: state.appliedMilestones
+                    )
+                }
             )
         }
         return ReminderWorkSnapshot(stacks: stacks)

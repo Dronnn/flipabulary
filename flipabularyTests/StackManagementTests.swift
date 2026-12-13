@@ -21,7 +21,7 @@ final class StackManagementTests: XCTestCase {
         return nil
     }
 
-    func testRenameValidatesAndPublishesTheNewName() throws {
+    func testRenameValidatesAndPublishesTheNewName() async throws {
         let stack = harness.makeStack(name: "My words")
         let other = harness.makeStack(name: "Español", isDefault: false)
         try harness.save()
@@ -36,7 +36,8 @@ final class StackManagementTests: XCTestCase {
         XCTAssertNoThrow(try harness.library.renameStack(stack, to: "  Basics  ").get())
         XCTAssertEqual(stack.name, "Basics")
 
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         XCTAssertEqual(Set(snapshot.stacks.map(\.name)), ["Basics", String(repeating: "б", count: 60)])
     }
 

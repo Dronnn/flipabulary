@@ -28,6 +28,7 @@ final class ReviewService {
     let seedProvider: () -> UInt64
 
     var onSessionCompleted: (() -> Void)?
+    private var hasUnpublishedAnswers = false
     /// Test hook. When set, replaces the SwiftData save step so retry/failure paths can be verified.
     var saveOverride: (() throws -> Void)?
 
@@ -37,7 +38,7 @@ final class ReviewService {
         library: LibraryService,
         maintenance: MaintenanceService,
         clock: DateProviding = SystemClock(),
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         seedProvider: @escaping () -> UInt64 = { UInt64.random(in: 1...UInt64.max) }
     ) {
         self.modelContext = modelContext
@@ -252,12 +253,15 @@ final class ReviewService {
         guard let config = session.config else {
             return .failure("This session is missing its saved settings.")
         }
-        guard let card = library.card(id: presentation.cardID) else {
-            return skipCurrent(session, reason: "A deleted card was skipped.")
-        }
         guard library.stack(id: session.stackID) != nil else {
             _ = endSession(session, preserveSummary: true)
             return .completed
+        }
+        guard let card = library.card(id: presentation.cardID) else {
+            return skipCurrent(session, reason: "A deleted card was skipped.")
+        }
+        guard belongs(card, to: session) else {
+            return skipCurrent(session, reason: nil)
         }
 
         let before = card.snapshot
@@ -341,8 +345,9 @@ final class ReviewService {
             return .failure(L10n.format("The rating could not be saved. Nothing was lost. %@", error.localizedDescription))
         }
 
-        maintenance.publishSnapshot()
+        hasUnpublishedAnswers = true
         if session.status == .completed {
+            publishAnswers()
             onSessionCompleted?()
             return .completed
         }
@@ -365,9 +370,25 @@ final class ReviewService {
             _ = saveSilently()
             return
         }
-        if library.card(id: presentation.cardID) == nil {
-            _ = skipCurrent(session, reason: "A deleted card was skipped.")
+        if !isAvailable(presentation, in: session) {
+            _ = skipCurrent(session, reason: nil)
         }
+    }
+
+    /// A word moved to another stack leaves the session: it is learned there, by that stack's rules and limit.
+    private func belongs(_ card: VocabularyCard, to session: ReviewSession) -> Bool {
+        card.stack?.id == session.stackID
+    }
+
+    private func isAvailable(_ presentation: ReviewPresentation, in session: ReviewSession) -> Bool {
+        library.card(id: presentation.cardID).map { belongs($0, to: session) } ?? false
+    }
+
+    /// Widgets are out of sight during a review, so answers reach them when the learner leaves it.
+    private func publishAnswers() {
+        guard hasUnpublishedAnswers else { return }
+        hasUnpublishedAnswers = false
+        maintenance.publishSnapshot()
     }
 
     private func skipCurrent(_ session: ReviewSession, reason: String?) -> ReviewGradeResult {
@@ -385,6 +406,7 @@ final class ReviewService {
             return .failure("The session could not be updated.")
         }
         if session.status == .completed {
+            publishAnswers()
             onSessionCompleted?()
             return .completed
         }
@@ -396,7 +418,7 @@ final class ReviewService {
 
     private func selectNext(in session: ReviewSession, queue: inout ReviewQueueEnvelope, now: Date) {
         let ungraded = queue.presentations.filter { $0.gradedAt == nil }
-        if let initial = ungraded.first(where: { !$0.isRetry }) {
+        if let initial = ungraded.first(where: { !$0.isRetry && isAvailable($0, in: session) }) {
             session.currentPresentationID = initial.id
             session.revealed = false
             session.showingBack = false
@@ -407,7 +429,7 @@ final class ReviewService {
         let dueRetries = ungraded
             .filter { $0.isRetry && $0.availableAt <= now }
             .sorted { $0.availableAt < $1.availableAt }
-        if let retry = dueRetries.first {
+        if let retry = dueRetries.first(where: { isAvailable($0, in: session) }) {
             session.currentPresentationID = retry.id
             session.revealed = false
             session.showingBack = false
@@ -422,7 +444,9 @@ final class ReviewService {
         session.currentFaceStartedAt = nil
         session.currentFrontSeconds = 0
         session.currentBackSeconds = 0
-        let futureRetries = ungraded.filter(\.isRetry).map(\.availableAt)
+        let futureRetries = ungraded
+            .filter { $0.isRetry && $0.availableAt > now && isAvailable($0, in: session) }
+            .map(\.availableAt)
         queue.nextRetryAt = futureRetries.min()
         if futureRetries.isEmpty {
             session.status = .completed
@@ -441,6 +465,7 @@ final class ReviewService {
         session.store(queue: queue)
         guard saveSilently() else { return false }
         if session.status == .completed {
+            publishAnswers()
             onSessionCompleted?()
         }
         return session.currentPresentationID != nil || session.status == .completed
@@ -455,6 +480,7 @@ final class ReviewService {
             modelContext.rollback()
             return false
         }
+        hasUnpublishedAnswers = false
         maintenance.publishSnapshot()
         onSessionCompleted?()
         return true
@@ -471,6 +497,7 @@ final class ReviewService {
     }
 
     func pause(_ session: ReviewSession) {
+        defer { publishAnswers() }
         guard session.status == .active else { return }
         pauseActive(session, now: clock.now)
         session.lastActiveAt = clock.now

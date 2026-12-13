@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import UIKit
 import WidgetKit
 
 protocol WidgetReloading: Sendable {
@@ -19,6 +20,8 @@ struct NoopWidgetReloader: WidgetReloading {
 @MainActor
 final class MaintenanceService {
     let modelContext: ModelContext
+    /// Held here because background work can outlive the context, which does not keep its container alive.
+    let container: ModelContainer
     let preferences: PreferencesStore
     let clock: DateProviding
     var calendar: Calendar
@@ -27,16 +30,19 @@ final class MaintenanceService {
 
     var lastError: String?
     var onSnapshotPublished: (() -> Void)?
+    private var publicationTask: Task<Void, Never>?
+    private var needsPublication = false
 
     init(
         modelContext: ModelContext,
         preferences: PreferencesStore,
         clock: DateProviding = SystemClock(),
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         snapshotStore: WidgetSnapshotStore = .shared,
         widgetReloader: WidgetReloading = SystemWidgetReloader()
     ) {
         self.modelContext = modelContext
+        container = modelContext.container
         self.preferences = preferences
         self.clock = clock
         self.calendar = calendar
@@ -65,37 +71,27 @@ final class MaintenanceService {
     }
 
     func refresh() {
-        let stacks = stacks()
-        reconcileDecay(stacks: stacks)
-        publishSnapshot(stacks: stacks)
+        reconcileDecay()
+        publishSnapshot()
     }
 
     func reconcileDecay() {
-        reconcileDecay(stacks: stacks())
-    }
-
-    private func reconcileDecay(stacks: [VocabularyStack]) {
         let now = clock.now
-        guard !stacks.isEmpty else { return }
+        let learned = CardLifecycle.learned.rawValue
+        let descriptor = FetchDescriptor<CardLearningState>(predicate: #Predicate { state in
+            if let due = state.nextDueAt { state.lifecycleRaw == learned && due <= now } else { false }
+        })
         var changed = false
-        for stack in stacks {
+        for state in (try? modelContext.fetch(descriptor)) ?? [] {
+            guard let stack = state.card?.stack else { continue }
             let rules = stack.effectiveRules(global: preferences.preferences.rules)
-            for card in stack.cards {
-                guard let state = card.learningState, state.lifecycle == .learned else { continue }
-                let transition = LearningEngine.reconcileDecay(
-                    state.snapshot,
-                    rules: rules,
-                    at: now,
-                    calendar: calendar
-                )
-                if transition.after != transition.before {
-                    state.apply(transition.after, rulesVersion: rules.version)
-                    changed = true
-                }
+            let transition = LearningEngine.reconcileDecay(state.snapshot, rules: rules, at: now, calendar: calendar)
+            if transition.after != transition.before {
+                state.apply(transition.after, rulesVersion: rules.version)
+                changed = true
             }
         }
-        if changed {
-            save()
+        if changed, save() {
             publishSnapshot()
         }
     }
@@ -163,49 +159,93 @@ final class MaintenanceService {
         return max(0, stack.newCardsPerDay - consumed)
     }
 
+    /// Rebuilds the widget data from the saved library in the background. Passes run one at a time and a request
+    /// made during a pass starts one more, so the newest saved state always wins.
     func publishSnapshot() {
-        publishSnapshot(stacks: stacks())
+        needsPublication = true
+        guard publicationTask == nil else { return }
+        // The app may be on its way to the background: ask for the time to finish.
+        let application = UIApplication.shared
+        var assertion = UIBackgroundTaskIdentifier.invalid
+        let endAssertion = {
+            guard assertion != .invalid else { return }
+            application.endBackgroundTask(assertion)
+            assertion = .invalid
+        }
+        assertion = application.beginBackgroundTask(expirationHandler: endAssertion)
+        publicationTask = Task {
+            while needsPublication {
+                needsPublication = false
+                await publishSavedLibrary()
+            }
+            publicationTask = nil
+            endAssertion()
+        }
     }
 
-    private func publishSnapshot(stacks: [VocabularyStack]) {
-        let snapshot = LibraryProjection.widgetSnapshot(
-            stacks: stacks,
-            cards: cardsForList(),
-            records: records(),
-            preferences: preferences.preferences,
-            now: clock.now,
-            calendar: calendar
-        )
-        do {
-            try snapshotStore.save(snapshot)
+    /// Returns once every snapshot requested so far is written.
+    func waitForPublication() async {
+        await publicationTask?.value
+    }
+
+    private func publishSavedLibrary() async {
+        let container = container
+        let preferences = preferences.preferences
+        let now = clock.now
+        let calendar = calendar
+        let store = snapshotStore
+        let result = await Task.detached(priority: .utility) {
+            Result {
+                // A failed read must keep the last good widget data, not replace it with an empty library.
+                let context = ModelContext(container)
+                var cards = FetchDescriptor<VocabularyCard>()
+                cards.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
+                let snapshot = LibraryProjection.widgetSnapshot(
+                    stacks: try context.fetch(FetchDescriptor<VocabularyStack>(
+                        sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
+                    )),
+                    cards: try context.fetch(cards),
+                    records: try context.fetch(FetchDescriptor<DailyAdmissionRecord>()),
+                    preferences: preferences,
+                    now: now,
+                    calendar: calendar
+                )
+                try store.save(snapshot)
+            }
+        }.value
+        switch result {
+        case .success:
             widgetReloader.reloadAll()
             lastError = nil
             onSnapshotPublished?()
-        } catch {
+        case .failure(let error):
             lastError = L10n.format("Widget data could not be published: %@", error.localizedDescription)
         }
     }
 
+    /// When something will be waiting again, asked while nothing is: the nearest scheduled word, or midnight
+    /// when only today's new-word limit holds new words back.
     func nextDueDate(scopeID: UUID?) -> Date? {
-        let stacks = stacks().filter { scopeID == nil || $0.id == scopeID }
         let now = clock.now
-        var earliest: Date?
-        for stack in stacks {
-            let rules = stack.effectiveRules(global: preferences.preferences.rules)
-            for card in stack.cards {
-                let state = card.learningState?.snapshot ?? .fresh
-                let reconciled = LearningEngine.reconcileDecay(
-                    state,
-                    rules: rules,
-                    at: now,
-                    calendar: calendar
-                ).after
-                if let due = reconciled.nextDueAt, due > now {
-                    earliest = earliest.map { min($0, due) } ?? due
-                }
-            }
+        let descriptor = FetchDescriptor<CardLearningState>(
+            predicate: #Predicate { state in
+                if let due = state.nextDueAt { due > now } else { false }
+            },
+            sortBy: [SortDescriptor(\.nextDueAt)]
+        )
+        let scheduled = (try? modelContext.fetch(descriptor))?
+            .first { state in
+                guard let stack = state.card?.stack else { return false }
+                return scopeID == nil || stack.id == scopeID
+            }?
+            .nextDueAt
+        let newWordsWait = stacks().contains { stack in
+            (scopeID == nil || stack.id == scopeID)
+                && stack.newCardsPerDay > 0
+                && stack.cards.contains { $0.snapshot.lifecycle == .new }
         }
-        return earliest
+        let tomorrow = newWordsWait ? CalendarTools.nextMidnight(after: now, calendar: calendar) : nil
+        return [scheduled, tomorrow].compactMap { $0 }.min()
     }
 
     @discardableResult

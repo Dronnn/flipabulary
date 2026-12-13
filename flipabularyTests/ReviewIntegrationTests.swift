@@ -752,7 +752,7 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertEqual(event.backSeconds, 0)
     }
 
-    func testEntireSequenceAcrossSessionsUpdatesQueuesWidgetsAndMastery() throws {
+    func testEntireSequenceAcrossSessionsUpdatesQueuesWidgetsAndMastery() async throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "complete", stack: stack)
         for answer in 0..<14 {
@@ -763,7 +763,8 @@ final class ReviewIntegrationTests: XCTestCase {
             XCTAssertTrue(harness.review.reveal(session))
             XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
             XCTAssertEqual(card.snapshot.isFullyMastered, answer == 13)
-            let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+            let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
             XCTAssertEqual(snapshot.stacks.first?.dueCount, 0)
             if answer < 13 {
                 XCTAssertNotNil(card.snapshot.nextDueAt)
@@ -804,5 +805,4 @@ private extension Result {
         if case .success = self { return true }
         return false
     }
-
 }

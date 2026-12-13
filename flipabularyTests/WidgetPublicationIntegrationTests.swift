@@ -14,7 +14,7 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         harness = nil
     }
 
-    func testCardChangesPublishSnapshotWithCountsAndProjection() throws {
+    func testCardChangesPublishSnapshotWithCountsAndProjection() async throws {
         let stack = harness.makeStack(newCardsPerDay: 10)
         harness.prefer(stack)
         harness.makeCard(word: "due-one", stack: stack, lifecycle: .learning, repeatCount: 2, nextDueAt: harness.clock.now.addingTimeInterval(-10))
@@ -23,7 +23,8 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         try harness.save()
 
         harness.maintenance.publishSnapshot()
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         XCTAssertEqual(snapshot.schemaVersion, WidgetSnapshot.currentSchemaVersion)
         XCTAssertEqual(snapshot.stacks.count, 1)
         XCTAssertEqual(snapshot.stacks[0].savedCount, 3)
@@ -37,7 +38,7 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         XCTAssertFalse(entry.missingConfiguredStack)
     }
 
-    func testWordSetsPublishAcrossStacksInManualOrder() throws {
+    func testWordSetsPublishAcrossStacksInManualOrder() async throws {
         let stackA = harness.makeStack(name: "A", newCardsPerDay: 0)
         let stackB = harness.makeStack(name: "B", isDefault: false, newCardsPerDay: 0)
         _ = harness.makeCard(word: "a1", stack: stackA)
@@ -51,7 +52,8 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         harness.preferences.preferences.widgetDefaults.sort = .manual
         harness.maintenance.publishSnapshot()
 
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         XCTAssertEqual(snapshot.wordSets.count, 1)
         XCTAssertEqual(snapshot.wordSets[0].name, "Mix")
         XCTAssertEqual(snapshot.wordSets[0].cards.map(\.word), ["b1", "a2"])
@@ -68,7 +70,7 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         XCTAssertFalse(entry.missingConfiguredWordSet)
     }
 
-    func testRatingAndDeletionRepublishSnapshot() throws {
+    func testRatingAndDeletionRepublishSnapshot() async throws {
         let stack = harness.makeStack(newCardsPerDay: 0)
         harness.prefer(stack)
         harness.makeCard(word: "first", stack: stack, lifecycle: .learning, repeatCount: 1, nextDueAt: harness.clock.now.addingTimeInterval(-10))
@@ -83,18 +85,20 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         XCTAssertTrue(harness.review.reveal(session))
         XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
 
-        var snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let published1 = await harness.publishedSnapshot()
+        var snapshot = try XCTUnwrap(published1)
         XCTAssertEqual(snapshot.stacks[0].dueCount, 0)
         XCTAssertEqual(snapshot.stacks[0].cards[0].repeatCount, 2)
 
         let card = try XCTUnwrap(harness.library.cards().first)
         _ = harness.library.deleteCard(card)
-        snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let published2 = await harness.publishedSnapshot()
+        snapshot = try XCTUnwrap(published2)
         XCTAssertEqual(snapshot.stacks[0].cards.count, 0)
         XCTAssertEqual(snapshot.stacks[0].savedCount, 0)
     }
 
-    func testSettingsChangePublishesDefaultScopeSortAndTranslations() throws {
+    func testSettingsChangePublishesDefaultScopeSortAndTranslations() async throws {
         let stack = harness.makeStack()
         harness.prefer(stack)
         harness.makeCard(word: "first", stack: stack)
@@ -107,7 +111,8 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         harness.preferences.preferences = prefs
         harness.maintenance.publishSnapshot()
 
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         XCTAssertEqual(snapshot.defaultSort, .alphabetical)
         XCTAssertTrue(snapshot.defaultShowTranslations)
         XCTAssertEqual(snapshot.defaultStackID, stack.id)
@@ -123,13 +128,14 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         XCTAssertEqual(store.load()?.schemaVersion, snapshot.schemaVersion)
     }
 
-    func testRemovedScopeFallsBackInProjection() throws {
+    func testRemovedScopeFallsBackInProjection() async throws {
         let stack = harness.makeStack()
         harness.prefer(stack)
         harness.makeCard(word: "first", stack: stack)
         try harness.save()
         harness.maintenance.publishSnapshot()
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
 
         let missing = WidgetSourceEntity(id: UUID().uuidString, name: "Gone", kind: .stack)
         let entry = WidgetData.makeEntry(

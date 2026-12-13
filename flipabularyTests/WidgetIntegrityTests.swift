@@ -16,7 +16,7 @@ final class WidgetIntegrityTests: XCTestCase {
         harness = nil
     }
 
-    func testWordSetSkipsDeletedCardsAndKeepsManualOrder() throws {
+    func testWordSetSkipsDeletedCardsAndKeepsManualOrder() async throws {
         let stack = harness.makeStack()
         let first = harness.makeCard(word: "first", stack: stack)
         let gone = harness.makeCard(word: "gone", stack: stack)
@@ -27,7 +27,8 @@ final class WidgetIntegrityTests: XCTestCase {
         try harness.save()
 
         XCTAssertNoThrow(try harness.library.deleteCard(gone).get())
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         let projected = try XCTUnwrap(snapshot.wordSet(id: set.id))
         XCTAssertEqual(projected.cards.map(\.word), ["last", "first"], "deleted and repeated IDs are skipped, manual order is kept")
         XCTAssertEqual(projected.savedCount, 2)
@@ -35,7 +36,7 @@ final class WidgetIntegrityTests: XCTestCase {
         XCTAssertEqual(snapshot.defaultWordSetID, set.id)
     }
 
-    func testDeletingAStackWithItsCardsEmptiesWordSetsAndRepointsDefaults() throws {
+    func testDeletingAStackWithItsCardsEmptiesWordSetsAndRepointsDefaults() async throws {
         let home = harness.makeStack()
         let doomed = harness.makeStack(name: "Doomed", isDefault: false)
         let kept = harness.makeCard(word: "kept", stack: home)
@@ -50,14 +51,15 @@ final class WidgetIntegrityTests: XCTestCase {
         XCTAssertEqual(harness.preferences.preferences.selectedStackID, home.id)
         XCTAssertEqual(harness.preferences.preferences.widgetDefaults.stackID, home.id)
 
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         XCTAssertEqual(snapshot.stacks.map(\.id), [home.id])
         XCTAssertEqual(snapshot.wordSet(id: set.id)?.cards.map(\.word), ["kept"])
         XCTAssertTrue(snapshot.missingRequestedStack(doomed.id))
         XCTAssertEqual(snapshot.resolvedStackID(doomed.id), home.id, "a widget configured for the removed stack falls back to the default")
     }
 
-    func testMovingCardsToDefaultKeepsThemInWordSets() throws {
+    func testMovingCardsToDefaultKeepsThemInWordSets() async throws {
         let home = harness.makeStack()
         let other = harness.makeStack(name: "Other", isDefault: false)
         let moved = harness.makeCard(word: "moved", stack: other)
@@ -67,12 +69,13 @@ final class WidgetIntegrityTests: XCTestCase {
 
         XCTAssertNoThrow(try harness.library.deleteStack(other, mode: .moveCardsToDefault).get())
         XCTAssertEqual(moved.stack?.id, home.id)
-        let snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let snapshotData = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(snapshotData)
         XCTAssertEqual(snapshot.wordSet(id: set.id)?.cards.map(\.word), ["moved"])
         XCTAssertEqual(snapshot.stack(id: home.id)?.savedCount, 1)
     }
 
-    func testRemovedWordSetFallsBackToDefaultThenFirstNonEmptySet() throws {
+    func testRemovedWordSetFallsBackToDefaultThenFirstNonEmptySet() async throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "word", stack: stack)
         let empty = WidgetWordSet(name: "Empty", cardIDs: [])
@@ -81,7 +84,8 @@ final class WidgetIntegrityTests: XCTestCase {
         try harness.save()
         harness.maintenance.publishSnapshot()
 
-        var snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let published1 = await harness.publishedSnapshot()
+        var snapshot = try XCTUnwrap(published1)
         let removed = UUID()
         XCTAssertTrue(snapshot.missingRequestedWordSet(removed))
         XCTAssertFalse(snapshot.missingRequestedWordSet(nil))
@@ -90,12 +94,14 @@ final class WidgetIntegrityTests: XCTestCase {
 
         harness.preferences.preferences.widgetDefaults.wordSetID = empty.id
         harness.maintenance.publishSnapshot()
-        snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let published2 = await harness.publishedSnapshot()
+        snapshot = try XCTUnwrap(published2)
         XCTAssertEqual(snapshot.resolvedWordSetID(removed), empty.id, "the app default wins over the first non-empty set")
 
         harness.preferences.preferences.widgetDefaults.wordSetID = removed
         harness.maintenance.publishSnapshot()
-        snapshot = try XCTUnwrap(harness.snapshotStore.load())
+        let published3 = await harness.publishedSnapshot()
+        snapshot = try XCTUnwrap(published3)
         XCTAssertNil(snapshot.defaultWordSetID, "a default pointing at a removed set is dropped")
     }
 
