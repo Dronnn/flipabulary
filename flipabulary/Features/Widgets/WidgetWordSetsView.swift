@@ -153,13 +153,14 @@ struct WidgetWordSetEditorView: View {
     }
 
     private func persist() {
-        // The same set can be open in a second iPad window. Only a change made here may be written.
-        let edited = WidgetWordSet(id: setID, name: normalizedName, cardIDs: cardIDs)
-        guard edited != stored else { return }
+        // The same set can be open in a second iPad window. Only what was changed here may be written.
         var preferences = app.preferences.preferences
         guard let index = preferences.widgetWordSets.firstIndex(where: { $0.id == setID }) else { return }
-        preferences.widgetWordSets[index] = edited
+        let edited = WidgetWordSet(id: setID, name: normalizedName, cardIDs: cardIDs)
+        if edited.name != stored?.name { preferences.widgetWordSets[index].name = edited.name }
+        if edited.cardIDs != stored?.cardIDs { preferences.widgetWordSets[index].cardIDs = edited.cardIDs }
         stored = edited
+        guard preferences != app.preferences.preferences else { return }
         app.preferences.preferences = preferences
         app.maintenance.publishSnapshot()
     }

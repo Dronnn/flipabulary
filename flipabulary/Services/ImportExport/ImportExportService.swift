@@ -31,7 +31,7 @@ enum ImportExportService {
             let deckName: String
             if let stackIndex = columns.stack, row.indices.contains(stackIndex) {
                 let raw = row[stackIndex].trimmingCharacters(in: .whitespacesAndNewlines)
-                deckName = raw.isEmpty ? baseName : String(raw.prefix(60))
+                deckName = raw.isEmpty ? baseName : raw
             } else {
                 deckName = baseName
             }
@@ -42,9 +42,16 @@ enum ImportExportService {
             decks[deckName]?.append(card)
         }
 
+        // Short names stay as they are: equal ones mean the same stack on purpose. Only a name that has to be
+        // shortened could become equal to another by accident.
+        var usedNames = Set<String>()
         let importedDecks = order.compactMap { name -> ImportedDeck? in
             guard let cards = decks[name], !cards.isEmpty else { return nil }
-            return ImportedDeck(name: name, cards: cards)
+            guard name.count > 60 else {
+                usedNames.insert(SearchNormalizer.normalize(name))
+                return ImportedDeck(name: name, cards: cards)
+            }
+            return ImportedDeck(name: ImportedDeck.stackName(for: name, avoiding: &usedNames), cards: cards)
         }
         guard !importedDecks.isEmpty else {
             throw ImportExportError.noValidRows

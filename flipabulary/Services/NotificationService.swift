@@ -202,8 +202,6 @@ final class ReminderService {
         } else {
             desired = []
         }
-        nextScheduledAt = ReminderScheduler.nextScheduledDate(in: desired)
-
         let pending = await notifications.pendingFeatureRequests()
         let desiredIDs = Set(desired.map(\.identifier))
         let stale = pending.filter { identifier in
@@ -215,13 +213,18 @@ final class ReminderService {
         await notifications.removePending(identifiers: stale)
 
         // Adding a request with the same ID replaces it, so a reminder is never gone in between.
+        lastError = nil
+        var scheduled: [ReminderRequest] = []
         for request in desired {
             do {
                 try await notifications.add(request)
+                scheduled.append(request)
             } catch {
                 lastError = L10n.format("A reminder could not be scheduled: %@", error.localizedDescription)
             }
         }
+
+        nextScheduledAt = ReminderScheduler.nextScheduledDate(in: scheduled)
 
         let delivered = await notifications.deliveredFeatureRequests()
         await notifications.removeDelivered(identifiers: delivered)

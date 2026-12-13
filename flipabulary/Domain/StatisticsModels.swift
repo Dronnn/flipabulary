@@ -17,13 +17,6 @@ enum DurationFormatting {
         return format(TimeInterval(max(1, Int(interval / 60)) * 60), units: [.minute], count: 1)
     }
 
-    /// The interval in its largest whole unit, rounded down ("3 d", "2 h", "5 min").
-    static func largestUnit(_ seconds: TimeInterval) -> String {
-        if seconds >= 86_400 { return format(Double(Int(seconds / 86_400)) * 86_400, units: [.day], count: 1) }
-        if seconds >= 3_600 { return format(Double(Int(seconds / 3_600)) * 3_600, units: [.hour], count: 1) }
-        return format(TimeInterval(max(1, Int(seconds / 60)) * 60), units: [.minute], count: 1)
-    }
-
     /// Abbreviated units in the in-app language.
     private static func format(_ seconds: TimeInterval, units: NSCalendar.Unit, count: Int) -> String {
         var calendar = Calendar(identifier: .gregorian)

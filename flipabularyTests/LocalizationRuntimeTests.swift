@@ -50,7 +50,7 @@ final class LocalizationRuntimeTests: XCTestCase {
         XCTAssertTrue(L10n.dateTime(date).contains("нояб"), L10n.dateTime(date))
         XCTAssertEqual(DurationFormatting.step(86_400), "1 д.")
         XCTAssertEqual(DurationFormatting.step(600), "10 мин")
-        XCTAssertEqual(DurationFormatting.largestUnit(3 * 3_600 + 59), "3 ч")
+        XCTAssertEqual(DurationFormatting.step(3 * 3_600), "3 ч")
         XCTAssertTrue(L10n.percent(0.45).hasPrefix("45"), L10n.percent(0.45))
 
         L10n.language = .english

@@ -35,6 +35,19 @@ extension ImportedCard {
 struct ImportedDeck: Equatable, Sendable {
     var name: String
     var cards: [ImportedCard]
+
+    /// A stack name that fits the limit. Two decks never share one, or their words would end up in one stack.
+    static func stackName(for raw: String, avoiding used: inout Set<String>) -> String {
+        // Subdecks differ at the end of the name, so a long one loses its beginning.
+        let base = raw.count <= 60 ? raw : "…" + raw.suffix(59)
+        var unique = base
+        var number = 2
+        while !used.insert(SearchNormalizer.normalize(unique)).inserted {
+            unique = "\(base.prefix(55)) \(number)"
+            number += 1
+        }
+        return unique
+    }
 }
 
 struct ImportPlan: Equatable, Sendable, Identifiable {

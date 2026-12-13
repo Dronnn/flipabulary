@@ -212,14 +212,34 @@ final class LibraryBulkWriteTests: XCTestCase {
         XCTAssertEqual(statistics.stacks.first?.activeSessionSeconds ?? 0, 30, accuracy: 0.1)
     }
 
-    func testJoinedExamplesKeepBothOnceAndStayWithinTheLimit() {
+    func testJoinedExamplesKeepBothOnce() {
         XCTAssertEqual(CardDraft.joinedExamples("One.", "Two."), "One.\nTwo.")
         XCTAssertEqual(CardDraft.joinedExamples("One.\nTwo.", " Two. "), "One.\nTwo.")
         XCTAssertEqual(CardDraft.joinedExamples("Two.", "One.\nTwo."), "One.\nTwo.")
         XCTAssertEqual(CardDraft.joinedExamples("  ", "Two."), "Two.")
         XCTAssertNil(CardDraft.joinedExamples(nil, ""))
         let long = String(repeating: "a", count: 1_500)
-        XCTAssertEqual(CardDraft.joinedExamples(long, String(repeating: "b", count: 1_500)), long)
+        XCTAssertEqual(CardDraft.joinedExamples(long, String(repeating: "b", count: 1_500))?.count, 3_001, "a merge never cuts")
+    }
+
+    /// "hotel" to "hotel" matches in both directions; the examples must stay on their own sides.
+    @MainActor
+    func testMergeOfAWordEqualToItsTranslationKeepsExampleSides() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        harness.makeStack()
+        let first = harness.makeStack(name: "A", isDefault: false)
+        let second = harness.makeStack(name: "B", isDefault: false)
+        for (stack, number) in [(first, 1), (second, 2)] {
+            let card = harness.makeCard(word: "hotel", translation: "hotel", stack: stack)
+            card.sourceExample = "source \(number)"
+            card.translatedExample = "translated \(number)"
+        }
+        try harness.save()
+        let result = try harness.library.mergeStacks([first.id, second.id], named: "M", deleteOriginals: true).get()
+        let card = try XCTUnwrap(result.stack.cards.first)
+        XCTAssertEqual(Set(card.sourceExample?.components(separatedBy: "\n") ?? []), ["source 1", "source 2"])
+        XCTAssertEqual(Set(card.translatedExample?.components(separatedBy: "\n") ?? []), ["translated 1", "translated 2"])
     }
 
     /// Libraries merged by version 1.5 have sessions that point at a stack that is gone.

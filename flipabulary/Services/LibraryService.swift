@@ -26,14 +26,13 @@ struct CardDraft: Equatable, Sendable {
         tagNames = card.tags.map(\.name).sorted()
     }
 
-    /// Both examples of one word, each on its own line, unless one already holds the other. The first one stays
-    /// alone when the two together would be longer than the editor accepts.
+    /// Both examples of one word, each on its own line, unless one already holds the other. Nothing is cut: if
+    /// the two together are too long, the editor asks to shorten them at the next change.
     static func joinedExamples(_ first: String?, _ second: String?) -> String? {
         guard let first = first.nonBlank else { return second.nonBlank }
         guard let second = second.nonBlank, !first.contains(second) else { return first }
         if second.contains(first) { return second }
-        let joined = first + "\n" + second
-        return joined.count <= exampleLimit ? joined : first
+        return first + "\n" + second
     }
 
     /// Keeps what this draft has and takes the rest from another draft of the same word.
@@ -297,10 +296,9 @@ final class LibraryService {
                 FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.id == targetID })
             ).first else { return nil }
 
-            var cardDescriptor = FetchDescriptor<VocabularyCard>()
-            cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
-            let cards = ((try? context.fetch(cardDescriptor)) ?? [])
-                .filter { $0.stack?.id == stackID }
+            var cardDescriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.stack?.id == targetID })
+            cardDescriptor.relationshipKeyPathsForPrefetching = [\.learningState]
+            guard let cards = try? context.fetch(cardDescriptor) else { return nil }
             let learned = cards.reduce(0) { total, card in
                 total + (card.learningState?.lifecycle == .learned ? 1 : 0)
             }

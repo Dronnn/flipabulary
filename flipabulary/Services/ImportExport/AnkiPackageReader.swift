@@ -99,7 +99,7 @@ enum AnkiPackageReader {
         var usedNames = Set<String>()
         let importedDecks = deckOrder.compactMap { id -> ImportedDeck? in
             guard let cards = decksByID[id], !cards.isEmpty else { return nil }
-            let name = displayDeckName(deckNames[id] ?? L10n.text("Imported deck"), avoiding: &usedNames)
+            let name = ImportedDeck.stackName(for: displayDeckName(deckNames[id] ?? ""), avoiding: &usedNames)
             return ImportedDeck(name: name, cards: cards)
         }
         guard importedDecks.contains(where: { !$0.cards.isEmpty }) else {
@@ -182,21 +182,11 @@ enum AnkiPackageReader {
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
-    /// Two decks never share a name, or their words would end up in one stack.
-    private static func displayDeckName(_ raw: String, avoiding used: inout Set<String>) -> String {
+    private static func displayDeckName(_ raw: String) -> String {
         let cleaned = raw
             .replacingOccurrences(of: "::", with: " · ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = cleaned.isEmpty ? L10n.text("Imported deck") : cleaned
-        // Subdecks differ at the end of the name, so a long one loses its beginning.
-        let base = name.count <= 60 ? name : "…" + name.suffix(59)
-        var unique = base
-        var number = 2
-        while !used.insert(SearchNormalizer.normalize(unique)).inserted {
-            unique = "\(base.prefix(55)) \(number)"
-            number += 1
-        }
-        return unique
+        return cleaned.isEmpty ? L10n.text("Imported deck") : cleaned
     }
 
     private static func cleanTags(_ tags: [String]) -> [String] {

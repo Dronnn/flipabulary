@@ -65,10 +65,20 @@ final class AnkiImportTests: XCTestCase {
         XCTAssertEqual(HTMLText.clean("&amp;lt;"), "&lt;")
     }
 
-    func testCSVHeaderInAnyOrderAndTagsWithSignsSurviveTheRoundTrip() throws {
+    func testCSVHeaderWorksInAnyOrder() throws {
         let csv = "Example translation,Example,Translation,Word\nБольшой дом.,A big house.,дом,house\n"
         let card = try XCTUnwrap(ImportExportService.parseCSV(data: Data(csv.utf8), fileName: "a.csv").decks.first?.cards.first)
         XCTAssertEqual([card.word, card.translation, card.example, card.translatedExample], ["house", "дом", "A big house.", "Большой дом."])
+    }
+
+    func testLongCSVStackNamesDoNotMerge() throws {
+        let long = String(repeating: "x", count: 70)
+        let csv = "Word,Translation,Stack\na,b,\(long) 1\na,b,\(long) 2\nc,d,Short\n"
+        let plan = try ImportExportService.parseCSV(data: Data(csv.utf8), fileName: "a.csv")
+        XCTAssertEqual(plan.decks.count, 3)
+        XCTAssertEqual(Set(plan.decks.map(\.name)).count, 3)
+        XCTAssertTrue(plan.decks.allSatisfy { $0.name.count <= 60 })
+        XCTAssertEqual(plan.decks.last?.name, "Short")
     }
 
     @MainActor

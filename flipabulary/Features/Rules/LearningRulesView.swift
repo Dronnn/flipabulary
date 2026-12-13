@@ -61,6 +61,6 @@ struct LearningRulesView: View {
     }
 
     private func duration(_ seconds: TimeInterval) -> String {
-        DurationFormatting.largestUnit(seconds)
+        DurationFormatting.step(seconds)
     }
 }

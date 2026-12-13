@@ -222,11 +222,12 @@ final class AppEnvironment {
             router.push(.reminders)
         case .words(let stackID):
             router.popToRoot()
+            // Without a stack the link shows all words, as the widget does.
+            preferences.preferences.selectedStackID = nil
             if let stackID {
                 if let stack = library.stack(id: stackID) {
                     preferences.preferences.selectedStackID = stack.id
                 } else {
-                    preferences.preferences.selectedStackID = nil
                     router.showToast("That stack is no longer available. Showing all stacks.")
                 }
             }

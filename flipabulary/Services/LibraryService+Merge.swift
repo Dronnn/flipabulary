@@ -265,14 +265,15 @@ private extension LibraryService {
             let word = SearchNormalizer.normalize(card.word)
             let translation = SearchNormalizer.normalize(card.translation)
 
-            if word == winnerTranslation && translation == winnerWord {
-                target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.translatedExample)
-                target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.sourceExample)
-            } else if word == winnerWord && translation == winnerTranslation {
+            // The same direction first: "hotel" to "hotel" matches both ways.
+            if word == winnerWord && translation == winnerTranslation {
                 target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.sourceExample)
                 target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.translatedExample)
                 target.phonetic = target.phonetic.nonBlank ?? card.phonetic.nonBlank
                 target.partOfSpeech = target.partOfSpeech.nonBlank ?? card.partOfSpeech.nonBlank
+            } else if word == winnerTranslation && translation == winnerWord {
+                target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.translatedExample)
+                target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.sourceExample)
             }
         }
 

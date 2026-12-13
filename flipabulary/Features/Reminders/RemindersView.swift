@@ -247,6 +247,10 @@ struct RemindersView: View {
                         .buttonStyle(.plain)
                         .disabled(!app.reminders.isEnabled)
                         .accessibilityIdentifier("reminders.test")
+                        if let error = app.reminders.lastError {
+                            InlineMessage(text: error)
+                                .padding(16)
+                        }
                         if let testMessage {
                             InlineMessage(text: testMessage, kind: .success)
                                 .padding(16)
@@ -272,18 +276,6 @@ struct RemindersView: View {
         .task {
             await app.reminders.refreshAuthorization()
         }
-        .onChange(of: prefs.allTimes) { _, _ in
-            Task { await app.reminders.reconcile() }
-        }
-        .onChange(of: prefs.weekdays) { _, _ in
-            Task { await app.reminders.reconcile() }
-        }
-        .onChange(of: prefs.stackID) { _, _ in
-            Task { await app.reminders.reconcile() }
-        }
-        .onChange(of: prefs.soundEnabled) { _, _ in
-            Task { await app.reminders.reconcile() }
-        }
     }
 
     private var scopeName: String {
@@ -295,6 +287,8 @@ struct RemindersView: View {
         app.haptics.selection()
         var updated = prefs
         if updated.weekdays.contains(weekday) {
+            // Without any day there would be no reminders, and that is what the switch above is for.
+            guard updated.weekdays.count > 1 else { return }
             updated.weekdays.remove(weekday)
         } else {
             updated.weekdays.insert(weekday)
@@ -320,7 +314,9 @@ struct RemindersView: View {
         var updated = prefs
         var times = updated.allTimes
         let last = times.last ?? ReminderTime(hour: 20, minute: 0)
-        let totalMinutes = (last.hour * 60 + last.minute + 30) % (24 * 60)
+        let taken = Set(times.map { $0.hour * 60 + $0.minute })
+        var totalMinutes = last.hour * 60 + last.minute
+        repeat { totalMinutes = (totalMinutes + 30) % (24 * 60) } while taken.contains(totalMinutes) && taken.count < 48
         times.append(ReminderTime(hour: totalMinutes / 60, minute: totalMinutes % 60))
         updated.times = times
         updated.hour = times[0].hour

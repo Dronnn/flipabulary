@@ -94,7 +94,9 @@ enum ReminderScheduler {
                     hour: time.hour,
                     minute: time.minute,
                     calendar: calendar
-                ), fireDate > now, fireDate <= horizon else { continue }
+                ), fireDate > now, fireDate <= horizon,
+                    // Two equal times give one reminder.
+                    !requests.contains(where: { $0.fireDate == fireDate }) else { continue }
 
                 let weekday = calendar.component(.weekday, from: fireDate)
                 guard preferences.weekdays.contains(weekday) else { continue }

@@ -581,6 +581,9 @@ struct StackSettingsView: View {
         let now = app.maintenance.clock.now
         let calendar = app.maintenance.calendar
         statsTask = Task { @MainActor in
+            // A held stepper changes the value many times a second.
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
             guard let stats = await app.library.computeStackStats(
                 stackID: stack.id,
                 rules: rules,
@@ -941,6 +944,7 @@ struct StepsEditorView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(.plain)
+                        .disabled(nextStepSeconds == nil)
                     }
 
                     if !isValid, !steps.isEmpty {
@@ -982,9 +986,14 @@ struct StepsEditorView: View {
         }
     }
 
+    /// Nil when the next step would be longer than the steppers allow.
+    private var nextStepSeconds: TimeInterval? {
+        let next = (steps.last?.seconds ?? 60) * 2
+        return next <= 999 * Unit.weeks.seconds ? next : nil
+    }
+
     private func addStep() {
-        let last = steps.last?.seconds ?? 60
-        let next = last * 2
+        guard let next = nextStepSeconds else { return }
         if next >= 604_800, next.truncatingRemainder(dividingBy: 604_800) == 0 {
             steps.append(StepDraft(value: Int(next / 604_800), unit: .weeks))
         } else if next >= 86_400, next.truncatingRemainder(dividingBy: 86_400) == 0 {
