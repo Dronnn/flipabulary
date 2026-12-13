@@ -38,6 +38,17 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         XCTAssertFalse(entry.missingConfiguredStack)
     }
 
+    func testAllStacksInWidgetSettingsMeansAllStacks() async throws {
+        let stack = harness.makeStack()
+        harness.makeCard(word: "a", stack: stack)
+        try harness.save()
+        harness.preferences.preferences.selectedStackID = stack.id
+        harness.preferences.preferences.widgetDefaults.stackID = nil
+        harness.maintenance.publishSnapshot()
+        let published = await harness.publishedSnapshot()
+        XCTAssertNil(try XCTUnwrap(published).defaultStackID)
+    }
+
     func testWordSetsPublishAcrossStacksInManualOrder() async throws {
         let stackA = harness.makeStack(name: "A", newCardsPerDay: 0)
         let stackB = harness.makeStack(name: "B", isDefault: false, newCardsPerDay: 0)

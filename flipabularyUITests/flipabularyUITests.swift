@@ -863,6 +863,9 @@ final class FlipabularyUITests: XCTestCase {
         let delete = app.buttons["Delete"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 3))
         delete.tap()
+        let confirm = app.alerts.buttons["Delete word"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3), "a swipe must not delete learning history without asking")
+        confirm.tap()
         XCTAssertFalse(app.staticTexts["ephemeral"].waitForExistence(timeout: 2))
     }
 

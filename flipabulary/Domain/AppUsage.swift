@@ -19,14 +19,7 @@ enum AppUsageDaySplitter {
         var totals: [String: Double] = [:]
         var cursor = start
         while cursor < end {
-            let dayStart = calendar.startOfDay(for: cursor)
-            guard let nextDay = calendar.date(byAdding: .day, value: 1, to: dayStart),
-                  nextDay > cursor else {
-                let key = CalendarTools.dayKey(for: cursor, calendar: calendar)
-                totals[key, default: 0] += end.timeIntervalSince(cursor)
-                break
-            }
-            let segmentEnd = min(end, nextDay)
+            let segmentEnd = min(end, CalendarTools.nextMidnight(after: cursor, calendar: calendar))
             let key = CalendarTools.dayKey(for: cursor, calendar: calendar)
             totals[key, default: 0] += segmentEnd.timeIntervalSince(cursor)
             cursor = segmentEnd

@@ -21,23 +21,29 @@ struct StacksView: View {
     @State private var mergeName = ""
     @State private var pendingMergeName: String?
     @State private var showMergeDeletePrompt = false
+    /// Counts by stack; nil until the first calculation is ready.
+    @State private var displaysByID: [UUID: StackDisplayModel]?
+    @State private var dataVersion = 0
     private let allStacksTileID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
     private var isEditing: Bool { editMode?.wrappedValue.isEditing == true }
     private var canMerge: Bool { mergeSelection.count >= 2 }
 
-    var body: some View {
-        let displays = LibraryProjection.stackDisplays(
-            stacks: stacks,
-            cards: app.maintenance.cardsForList(),
-            records: app.maintenance.records(),
-            globalRules: app.preferences.preferences.rules,
+    private var defaultStackName: String {
+        stacks.first(where: \.isDefault)?.displayName ?? L10n.text(VocabularyStack.defaultName)
+    }
+
+    private func reloadDisplays() async {
+        let displays = await app.library.computeStackDisplays(
+            rules: app.preferences.preferences.rules,
             now: app.maintenance.clock.now,
             calendar: app.maintenance.calendar
         )
-        let displaysByID = Dictionary(displays.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let allSaved = displays.reduce(0) { $0 + $1.savedCount }
-        let allDue = displays.reduce(0) { $0 + $1.dueCount }
-        return List {
+        guard !Task.isCancelled, let displays else { return }
+        displaysByID = Dictionary(displays.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    var body: some View {
+        List {
             Section {
                 Text(
                     LocalizedStringKey(
@@ -59,8 +65,8 @@ struct StacksView: View {
                     } label: {
                         stackRow(
                             name: L10n.text("All stacks"),
-                            saved: allSaved,
-                            due: allDue,
+                            saved: displaysByID?.values.reduce(0) { $0 + $1.savedCount },
+                            due: displaysByID?.values.reduce(0) { $0 + $1.dueCount },
                             isSelected: app.preferences.preferences.selectedStackID == nil,
                             tileID: allStacksTileID
                         )
@@ -82,8 +88,8 @@ struct StacksView: View {
                         } label: {
                             stackRow(
                                 name: stack.displayName,
-                                saved: displaysByID[stack.id]?.savedCount ?? 0,
-                                due: displaysByID[stack.id]?.dueCount ?? 0,
+                                saved: displaysByID.map { $0[stack.id]?.savedCount ?? 0 },
+                                due: displaysByID.map { $0[stack.id]?.dueCount ?? 0 },
                                 isSelected: app.preferences.preferences.selectedStackID == stack.id,
                                 isDefault: stack.isDefault,
                                 tileID: stack.id,
@@ -214,6 +220,10 @@ struct StacksView: View {
                 mergeBar
             }
         }
+        .task(id: dataVersion) { await reloadDisplays() }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+            dataVersion += 1
+        }
         .navigationTitle("Stacks")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
@@ -246,7 +256,7 @@ struct StacksView: View {
             Button("Keep originals") { performMerge(deleteOriginals: false) }
             Button("Cancel", role: .cancel) { pendingMergeName = nil }
         } message: {
-            Text("The merged stack keeps one copy of matching words. My words is never deleted.")
+            Text("The merged stack keeps one copy of matching words. “\(defaultStackName)” is never deleted.")
         }
         .alert("Rename stack", isPresented: Binding(
             get: { renameStack != nil },
@@ -264,7 +274,7 @@ struct StacksView: View {
             ),
             titleVisibility: .visible
         ) {
-            Button("Move words to My words") { performDelete(.moveCardsToDefault) }
+            Button("Move words to “\(defaultStackName)”") { performDelete(.moveCardsToDefault) }
             Button("Delete words too", role: .destructive) { performDelete(.deleteCards) }
             Button("Cancel", role: .cancel) { deleteStack = nil }
         } message: {
@@ -316,8 +326,8 @@ struct StacksView: View {
 
     private func stackRow(
         name: String,
-        saved: Int,
-        due: Int,
+        saved: Int?,
+        due: Int?,
         isSelected: Bool,
         isDefault: Bool = false,
         tileID: UUID,
@@ -346,10 +356,11 @@ struct StacksView: View {
                 } else {
                     stackName(name)
                 }
-                Text("\(saved) saved · \(due) due")
+                Text("\(saved ?? 0) saved · \(due ?? 0) due")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
                     .lineLimit(2)
+                    .opacity(saved == nil ? 0 : 1)
             }
             .padding(.vertical, 8)
             Spacer()
@@ -362,7 +373,7 @@ struct StacksView: View {
         .frame(minHeight: 64)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(saved) saved, \(due) due")
+        .accessibilityLabel(saved == nil ? Text(name) : Text("\(name), \(saved ?? 0) saved, \(due ?? 0) due"))
         .accessibilityAddTraits(isSelected && mergeSelected == nil ? .isSelected : [])
     }
 

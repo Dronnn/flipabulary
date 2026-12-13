@@ -213,10 +213,11 @@ struct CardEditorView: View {
             sameWordHint = nil
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled, draft.word != initialDraft.word,
-                  let card = app.library.sameWordWithAnotherTranslation(of: draft, excluding: existingCard?.id) else { return }
+                  let card = await app.library.sameWordWithAnotherTranslation(of: draft, excluding: existingCard?.id),
+                  !Task.isCancelled else { return }
             let hint = String(
                 format: app.localized("“%1$@” is already saved as “%2$@” in %3$@."),
-                card.word, card.translation, card.stack?.displayName ?? app.localized("My words")
+                card.word, card.translation, card.stackName ?? app.localized("My words")
             )
             withAnimation { sameWordHint = hint }
             guard !voiceOverEnabled else {
@@ -231,10 +232,12 @@ struct CardEditorView: View {
             // Quiet and non-blocking: look it up after typing pauses, never on save.
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            reversedPairHint = app.library.reversedPair(of: draft, excluding: existingCard?.id).map { card in
+            let card = await app.library.reversedPair(of: draft, excluding: existingCard?.id)
+            guard !Task.isCancelled else { return }
+            reversedPairHint = card.map { card in
                 String(
                     format: app.localized("This pair is already saved the other way round in %@. You can still save it."),
-                    card.stack?.displayName ?? app.localized("My words")
+                    card.stackName ?? app.localized("My words")
                 )
             }
         }

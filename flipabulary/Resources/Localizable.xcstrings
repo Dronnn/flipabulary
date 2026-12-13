@@ -38169,100 +38169,6 @@
         }
       }
     },
-    "Move words to My words" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wörter nach „Meine Wörter“ verschieben"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover palabras a «Mis palabras»"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer les mots vers « Mes mots »"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pindahkan kata ke “Kataku”"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sposta le parole in «Le mie parole»"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "単語を「マイ単語」に移動"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "단어를 '내 단어'로 이동"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verplaats woorden naar ‘Mijn woorden’"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przenieś słowa do „Moje słowa”"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover palavras para “Minhas palavras”"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Переместить слова в «Мои слова»"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kelimeleri “Kelimelerim” destesine taşı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перемістити слова в «Мої слова»"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chuyển từ sang “Từ của tôi”"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将单词移至“我的单词”"
-          }
-        }
-      }
-    },
     "Multiple widgets" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -57552,106 +57458,6 @@
         }
       }
     },
-    "The merged stack keeps one copy of matching words. My words is never deleted." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der zusammengeführte Stapel behält eine Kopie übereinstimmender Wörter. „Meine Wörter“ wird nie gelöscht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The merged stack keeps one copy of matching words. My words is never deleted."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El mazo combinado conserva una copia de las palabras coincidentes. «Mis palabras» nunca se elimina."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le paquet fusionné conserve une copie des mots correspondants. « Mes mots » n'est jamais supprimé."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tumpukan gabungan menyimpan satu salinan kata yang cocok. “Kataku” tidak pernah dihapus."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il mazzo unito conserva una copia delle parole corrispondenti. «Le mie parole» non viene mai eliminato."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "統合後のスタックには一致する単語が1つずつ残ります。「マイ単語」は削除されません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "병합된 스택에는 일치하는 단어의 사본이 하나씩 유지됩니다. '내 단어'는 삭제되지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De samengevoegde stapel houdt één kopie van overeenkomende woorden. ‘Mijn woorden’ wordt nooit verwijderd."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scalony zestaw zachowuje jedną kopię pasujących słów. „Moje słowa” nigdy nie jest usuwany."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O baralho mesclado mantém uma cópia das palavras correspondentes. “Minhas palavras” nunca é excluído."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В объединённой колоде остаётся одна копия совпадающих слов. Колода «Мои слова» никогда не удаляется."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birleştirilen deste eşleşen kelimelerin bir kopyasını tutar. “Kelimelerim” asla silinmez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В об'єднаній колоді залишається одна копія слів, що збігаються. Колода «Мої слова» ніколи не видаляється."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bộ thẻ đã hợp nhất giữ một bản sao của các từ trùng khớp. Bộ thẻ “Từ của tôi” không bao giờ bị xóa."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合并后的单词本保留匹配单词的一份副本。“我的单词”永远不会被删除。"
-          }
-        }
-      }
-    },
     "The My words stack can't be deleted." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -67614,6 +67420,200 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overdue words stay due until answered. Early practice does not skip an interval. A correct final monthly review completes learning."
+          }
+        }
+      }
+    },
+    "Move words to “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörter nach „%@“ verschieben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover palabras a «%@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer les mots vers « %@ »"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pindahkan kata ke “%@”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta le parole in «%@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語を「%@」に移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어를 '%@'로 이동"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verplaats woorden naar ‘%@’"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś słowa do „%@”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover palavras para “%@”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить слова в «%@»"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelimeleri “%@” destesine taşı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити слова в «%@»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển từ sang “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将单词移至“%@”"
+          }
+        }
+      }
+    },
+    "The merged stack keeps one copy of matching words. “%@” is never deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der zusammengeführte Stapel behält eine Kopie übereinstimmender Wörter. „%@“ wird nie gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The merged stack keeps one copy of matching words. “%@” is never deleted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mazo combinado conserva una copia de las palabras coincidentes. «%@» nunca se elimina."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le paquet fusionné conserve une copie des mots correspondants. « %@ » n'est jamais supprimé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tumpukan gabungan menyimpan satu salinan kata yang cocok. “%@” tidak pernah dihapus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mazzo unito conserva una copia delle parole corrispondenti. «%@» non viene mai eliminato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統合後のスタックには一致する単語が1つずつ残ります。「%@」は削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "병합된 스택에는 일치하는 단어의 사본이 하나씩 유지됩니다. '%@'는 삭제되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De samengevoegde stapel houdt één kopie van overeenkomende woorden. ‘%@’ wordt nooit verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scalony zestaw zachowuje jedną kopię pasujących słów. „%@” nigdy nie jest usuwany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O baralho mesclado mantém uma cópia das palavras correspondentes. “%@” nunca é excluído."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В объединённой колоде остаётся одна копия совпадающих слов. Колода «%@» никогда не удаляется."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birleştirilen deste eşleşen kelimelerin bir kopyasını tutar. “%@” asla silinmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В об'єднаній колоді залишається одна копія слів, що збігаються. Колода «%@» ніколи не видаляється."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ thẻ đã hợp nhất giữ một bản sao của các từ trùng khớp. Bộ thẻ “%@” không bao giờ bị xóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并后的单词本保留匹配单词的一份副本。“%@”永远不会被删除。"
           }
         }
       }

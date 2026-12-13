@@ -67,21 +67,10 @@ final class WidgetSnapshotTests: XCTestCase {
         )
         let showing = ListWidgetView(entry: entry, familyOverride: .systemMedium)
             .frame(width: 364, height: 170)
-        let hiding = ListWidgetView(
-            entry: FlipWidgetEntry(
-                date: entry.date,
-                snapshot: entry.snapshot,
-                stackID: entry.stackID,
-                wordSetID: nil,
-                sort: entry.sort,
-                showTranslations: false,
-                missingConfiguredStack: false,
-                missingConfiguredWordSet: false,
-                isPlaceholder: true
-            ),
-            familyOverride: .systemMedium
-        )
-        .frame(width: 364, height: 170)
+        var hidingEntry = entry
+        hidingEntry.showTranslations = false
+        let hiding = ListWidgetView(entry: hidingEntry, familyOverride: .systemMedium)
+            .frame(width: 364, height: 170)
 
         let rendererShowing = ImageRenderer(content: showing)
         rendererShowing.scale = 1

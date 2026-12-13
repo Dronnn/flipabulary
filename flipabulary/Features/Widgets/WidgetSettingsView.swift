@@ -6,21 +6,10 @@ struct WidgetSettingsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var editingSet: WidgetWordSet?
+    /// Nil until it is ready for the first time.
+    @State private var snapshot: WidgetSnapshot?
 
     private var defaults: WidgetDefaults { app.preferences.preferences.widgetDefaults }
-
-    private var snapshot: WidgetSnapshot {
-        var prefs = app.preferences.preferences
-        prefs.widgetDefaults = defaults
-        return LibraryProjection.widgetSnapshot(
-            stacks: app.maintenance.stacks(),
-            cards: app.maintenance.cardsForList(),
-            records: app.maintenance.records(),
-            preferences: prefs,
-            now: app.maintenance.clock.now,
-            calendar: app.maintenance.calendar
-        )
-    }
 
     private var wordSets: [WidgetWordSet] {
         app.preferences.preferences.widgetWordSets
@@ -67,6 +56,10 @@ struct WidgetSettingsView: View {
                 .padding(.bottom, 28)
             }
             .pageBackground()
+            .task(id: wordSets) {
+                guard let built = try? await app.maintenance.buildSnapshot().get(), !Task.isCancelled else { return }
+                snapshot = built
+            }
             .navigationTitle("List widget")
             .navigationBarTitleDisplayMode(.large)
             .sheet(item: $editingSet) { set in
@@ -312,8 +305,8 @@ struct WidgetSettingsView: View {
 
     private func preview(mode: AppMetrics.LayoutMode) -> some View {
         let rows = mode == .compact ? 4 : (mode == .duo ? 5 : 7)
-        let projection = snapshot
-        let stackID = defaults.wordSetID == nil ? projection.resolvedStackID(defaults.stackID) : nil
+        let projection = snapshot ?? .empty
+        let stackID = defaults.wordSetID == nil ? projection.stack(id: defaults.stackID)?.id : nil
         let wordSetID = defaults.wordSetID.flatMap { projection.wordSet(id: $0)?.id }
         let cards = Array(projection.projectedCards(stackID: stackID, wordSetID: wordSetID, sort: defaults.sort).prefix(rows))
         let summary = projection.summary(stackID: stackID, wordSetID: wordSetID)
@@ -332,7 +325,7 @@ struct WidgetSettingsView: View {
                     .foregroundStyle(AppColor.textPrimary)
                 Divider().overlay(AppColor.divider)
                 if cards.isEmpty {
-                    Text("No words to show yet.")
+                    Text(snapshot == nil ? "" : "No words to show yet.")
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 80)

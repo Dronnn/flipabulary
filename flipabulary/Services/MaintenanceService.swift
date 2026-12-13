@@ -198,19 +198,18 @@ final class MaintenanceService {
         await publicationTask?.value
     }
 
-    private func publishSavedLibrary() async {
+    /// The widget data for the saved library, built in the background.
+    func buildSnapshot() async -> Result<WidgetSnapshot, Error> {
         let container = container
         let preferences = preferences.preferences
         let now = clock.now
         let calendar = calendar
-        let store = snapshotStore
-        let result = await Task.detached(priority: .utility) {
+        return await Task.detached(priority: .utility) {
             Result {
-                // A failed read must keep the last good widget data, not replace it with an empty library.
                 let context = ModelContext(container)
                 var cards = FetchDescriptor<VocabularyCard>()
                 cards.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
-                let snapshot = LibraryProjection.widgetSnapshot(
+                return LibraryProjection.widgetSnapshot(
                     stacks: try context.fetch(FetchDescriptor<VocabularyStack>(
                         sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
                     )),
@@ -220,8 +219,16 @@ final class MaintenanceService {
                     now: now,
                     calendar: calendar
                 )
-                try store.save(snapshot)
             }
+        }.value
+    }
+
+    private func publishSavedLibrary() async {
+        let store = snapshotStore
+        // A failed read must keep the last good widget data, not replace it with an empty library.
+        let snapshot = await buildSnapshot()
+        let result = await Task.detached(priority: .utility) {
+            Result { try store.save(snapshot.get()) }
         }.value
         switch result {
         case .success:

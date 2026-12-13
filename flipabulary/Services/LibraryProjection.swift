@@ -342,7 +342,7 @@ enum LibraryProjection {
                 nextDueAt: activeCards.compactMap(\.dueAt).min()
             )
         }
-        let validDefault = preferences.widgetDefaults.stackID ?? preferences.selectedStackID
+        let validDefault = preferences.widgetDefaults.stackID
         let validDefaultSet = preferences.widgetDefaults.wordSetID.flatMap { id in
             wordSetSnapshots.contains(where: { $0.id == id }) ? id : nil
         }

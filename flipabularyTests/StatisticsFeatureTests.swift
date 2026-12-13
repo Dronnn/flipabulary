@@ -1104,8 +1104,8 @@ final class StatisticsFeatureTests: XCTestCase {
     // MARK: - Duration formatting
 
     func testDurationFormattingTreatsZeroNegativeAndSubSecondAsOneSecond() {
-        XCTAssertEqual(DurationFormatting.short(0), DurationFormatting.short(1))
-        XCTAssertEqual(DurationFormatting.short(-10), DurationFormatting.short(1))
+        XCTAssertTrue(DurationFormatting.short(0).hasPrefix("0"), "no activity must not look like a second of it")
+        XCTAssertEqual(DurationFormatting.short(-10), DurationFormatting.short(0))
         XCTAssertEqual(DurationFormatting.short(0.4), DurationFormatting.short(1))
     }
 

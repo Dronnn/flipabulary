@@ -298,7 +298,7 @@ final class StackMergeTests: XCTestCase {
             merged.first(where: { $0.word == "graded" })?.learningState?.lastGradedAt,
             now.addingTimeInterval(-1_800)
         )
-        XCTAssertEqual(merged.first(where: { $0.word == "created" })?.sourceExample, "older wins")
+        XCTAssertEqual(merged.first(where: { $0.word == "created" })?.sourceExample, "older wins\nnewer loses")
     }
 
     func testMergeFillsMissingFieldsUnionsTagsAndKeepsDifficult() throws {
@@ -487,7 +487,7 @@ final class StackMergeTests: XCTestCase {
         let result = try requireMerge([first.id, second.id], name: "Merged", deleteOriginals: false)
         let card = try XCTUnwrap(cards(in: result.stack).first)
 
-        XCTAssertEqual(card.sourceExample, "winner example")
+        XCTAssertEqual(card.sourceExample, "winner example\nloser example", "no example is lost")
         XCTAssertEqual(card.phonetic, "winner phonetic")
     }
 

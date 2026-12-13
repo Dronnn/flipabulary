@@ -266,13 +266,13 @@ private extension LibraryService {
             let translation = SearchNormalizer.normalize(card.translation)
 
             if word == winnerTranslation && translation == winnerWord {
-                target.sourceExample = nonEmpty(target.sourceExample) ?? nonEmpty(card.translatedExample)
-                target.translatedExample = nonEmpty(target.translatedExample) ?? nonEmpty(card.sourceExample)
+                target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.translatedExample)
+                target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.sourceExample)
             } else if word == winnerWord && translation == winnerTranslation {
-                target.sourceExample = nonEmpty(target.sourceExample) ?? nonEmpty(card.sourceExample)
-                target.translatedExample = nonEmpty(target.translatedExample) ?? nonEmpty(card.translatedExample)
-                target.phonetic = nonEmpty(target.phonetic) ?? nonEmpty(card.phonetic)
-                target.partOfSpeech = nonEmpty(target.partOfSpeech) ?? nonEmpty(card.partOfSpeech)
+                target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.sourceExample)
+                target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.translatedExample)
+                target.phonetic = target.phonetic.nonBlank ?? card.phonetic.nonBlank
+                target.partOfSpeech = target.partOfSpeech.nonBlank ?? card.partOfSpeech.nonBlank
             }
         }
 
@@ -297,11 +297,5 @@ private extension LibraryService {
         source.reviewEvents = []
         events.forEach { $0.cardID = target.id }
         target.reviewEvents.append(contentsOf: events)
-    }
-
-    func nonEmpty(_ value: String?) -> String? {
-        guard let value else { return nil }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
     }
 }

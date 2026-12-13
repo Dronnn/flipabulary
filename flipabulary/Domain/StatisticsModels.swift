@@ -3,7 +3,7 @@ import Foundation
 enum DurationFormatting {
     static func short(_ seconds: Double) -> String {
         let safe = max(0, seconds)
-        return format(safe < 1 ? 1 : safe, units: [.hour, .minute, .second], count: 2)
+        return format(safe > 0 && safe < 1 ? 1 : safe, units: [.hour, .minute, .second], count: 2)
     }
 
     /// A learning step: days, hours or minutes, whichever divides the interval exactly ("1 d", "4 h", "10 min").

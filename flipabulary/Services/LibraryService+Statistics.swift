@@ -98,14 +98,14 @@ extension LibraryService {
                 }
             let sessions = (try? context.fetch(FetchDescriptor<ReviewSession>())) ?? []
             let sessionsByID = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            let events = (try? context.fetch(
-                FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp)])
-            )) ?? []
-            let usageRecords = (try? context.fetch(FetchDescriptor<AppUsageRecord>())) ?? []
-
             let range = min(max(rangeDays, 1), 366)
             let today = calendar.startOfDay(for: now)
             let rangeStart = calendar.date(byAdding: .day, value: -(range - 1), to: today) ?? today
+            let events = (try? context.fetch(
+                FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.timestamp >= rangeStart && $0.timestamp <= now })
+            )) ?? []
+            let usageRecords = (try? context.fetch(FetchDescriptor<AppUsageRecord>())) ?? []
+
             var dayPoints: [String: DayStatistics] = [:]
             for offset in stride(from: range - 1, through: 0, by: -1) {
                 guard let date = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
@@ -186,11 +186,13 @@ extension LibraryService {
             var totalGood = 0
             var totalAgain = 0
             var totalReviewSeconds = 0.0
-            for event in events where event.timestamp >= rangeStart && event.timestamp <= now {
+            var stackBySession: [UUID: UUID] = [:]
+            for event in events {
                 // A stack merged or deleted later no longer exists: its answers count where the word lives now.
                 let sessionStackID = sessionsByID[event.sessionID]?.stackID
                 let eventStackID = sessionStackID.flatMap { allStackIDs.contains($0) ? $0 : nil }
                     ?? cardStackByID[event.cardID]
+                stackBySession[event.sessionID] = eventStackID
                 if let stackID, eventStackID != stackID { continue }
 
                 let front = event.frontSeconds ?? 0
@@ -223,10 +225,11 @@ extension LibraryService {
             }
 
             for session in sessions where session.startedAt >= rangeStart && session.startedAt <= now {
-                if let stackID, session.stackID != stackID { continue }
-                guard var stats = stackStats[session.stackID] else { continue }
+                // The time goes to the same stack as the answers given in it.
+                let sessionStackID = allStackIDs.contains(session.stackID) ? session.stackID : stackBySession[session.id]
+                guard let sessionStackID, var stats = stackStats[sessionStackID] else { continue }
                 stats.activeSessionSeconds += session.activeSeconds
-                stackStats[session.stackID] = stats
+                stackStats[sessionStackID] = stats
             }
 
             let saved = cards.count

@@ -15,6 +15,7 @@ struct WordsView: View {
     @State private var searchText = ""
     @State private var now = Date()
     @State private var pendingEndSession: ReviewSession?
+    @State private var pendingDeletion: CardDisplayModel?
     @State private var listIndex = CardListIndex()
     @State private var dueCountCache = 0
     @State private var indexNeedsRefresh = true
@@ -82,6 +83,15 @@ struct WordsView: View {
             Button("Continue learning", role: .cancel) { pendingEndSession = nil }
         } message: {
             Text("Reviewed answers are kept. Only the ungraded card is discarded.")
+        }
+        .alert("Delete this word?", isPresented: Binding(
+            get: { pendingDeletion != nil },
+            set: { if !$0 { pendingDeletion = nil } }
+        ), presenting: pendingDeletion) { card in
+            Button("Delete word", role: .destructive) { delete(card) }
+            Button("Cancel", role: .cancel) {}
+        } message: { card in
+            Text(verbatim: card.word + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
         }
         .task {
             isVisible = true
@@ -480,11 +490,12 @@ struct WordsView: View {
                     .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 72 }
                     .listRowSeparatorTint(AppColor.divider)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) {
-                            delete(card)
+                        Button {
+                            pendingDeletion = card
                         } label: {
                             Label("Delete", systemImage: "trash")
                         }
+                        .tint(AppColor.danger)
                     }
                     .onAppear {
                         loadMore(after: card.id, in: cards)
@@ -539,10 +550,8 @@ struct WordsView: View {
         switch app.library.deleteCard(model) {
         case .success:
             app.haptics.warning()
-            refreshTask?.cancel()
+            // The row leaves at once; the refresh that follows every save brings the rest up to date.
             listIndex = listIndex.removing(cardID: card.id)
-            indexNeedsRefresh = false
-            refreshDueCount()
             app.router.showToast("Word deleted.")
         case .failure(let error):
             app.haptics.error()

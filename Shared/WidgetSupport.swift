@@ -2,28 +2,53 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
+/// Holds only what the widget draws. A timeline has up to 50 entries, and 50 copies of a large library would not
+/// fit into the memory a widget gets.
 struct FlipWidgetEntry: TimelineEntry {
     let date: Date
-    let snapshot: WidgetSnapshot
+    let generatedAt: Date
+    let languageCode: String?
+    let sourceName: String?
+    let summary: WidgetSummary
+    let cards: [WidgetCardSnapshot]
     let stackID: UUID?
     let wordSetID: UUID?
     let sort: WidgetSort
-    let showTranslations: Bool
+    var showTranslations: Bool
     let missingConfiguredStack: Bool
     let missingConfiguredWordSet: Bool
     let isPlaceholder: Bool
 
+    init(
+        date: Date,
+        snapshot: WidgetSnapshot,
+        stackID: UUID?,
+        wordSetID: UUID?,
+        sort: WidgetSort,
+        showTranslations: Bool,
+        missingConfiguredStack: Bool,
+        missingConfiguredWordSet: Bool,
+        isPlaceholder: Bool
+    ) {
+        self.date = date
+        generatedAt = snapshot.generatedAt
+        languageCode = snapshot.languageCode
+        sourceName = snapshot.wordSet(id: wordSetID)?.name ?? snapshot.stack(id: stackID)?.name
+        var summary = snapshot.summary(stackID: stackID, wordSetID: wordSetID)
+        summary.cards = Array(summary.upcomingCards.prefix(WidgetSizeClass.extraLarge.entryCapacity))
+        self.summary = summary
+        cards = snapshot.listCards(stackID: stackID, wordSetID: wordSetID, sort: sort, size: .extraLarge)
+        self.stackID = stackID
+        self.wordSetID = wordSetID
+        self.sort = sort
+        self.showTranslations = showTranslations
+        self.missingConfiguredStack = missingConfiguredStack
+        self.missingConfiguredWordSet = missingConfiguredWordSet
+        self.isPlaceholder = isPlaceholder
+    }
+
     var scopeName: String {
-        if let wordSet = snapshot.wordSet(id: wordSetID) { return wordSet.name }
-        return snapshot.stack(id: stackID)?.name ?? WidgetL10n.string("All stacks", locale: locale)
-    }
-
-    var summary: WidgetSummary {
-        snapshot.summary(stackID: stackID, wordSetID: wordSetID)
-    }
-
-    var cards: [WidgetCardSnapshot] {
-        snapshot.projectedCards(stackID: stackID, wordSetID: wordSetID, sort: sort)
+        sourceName ?? WidgetL10n.string("All stacks", locale: locale)
     }
 
     var wordsURL: URL {
@@ -31,7 +56,7 @@ struct FlipWidgetEntry: TimelineEntry {
     }
 
     var locale: Locale {
-        if let languageCode = snapshot.languageCode {
+        if let languageCode {
             return Locale(identifier: languageCode)
         }
         return Locale.current
@@ -46,8 +71,8 @@ struct FlipWidgetEntry: TimelineEntry {
     }
 
     var isStale: Bool {
-        guard !isPlaceholder, snapshot.generatedAt != .distantPast else { return false }
-        return date.timeIntervalSince(snapshot.generatedAt) > 7 * 86_400
+        guard !isPlaceholder, generatedAt != .distantPast else { return false }
+        return date.timeIntervalSince(generatedAt) > 7 * 86_400
     }
 }
 
@@ -126,22 +151,21 @@ enum WidgetData {
         )
     }
 
+    private static let maxChanges = 48
+
     static func timeline(
         snapshot: WidgetSnapshot,
         now: Date,
         makeEntry: (Date) -> FlipWidgetEntry
     ) -> Timeline<FlipWidgetEntry> {
-        var dates: [Date] = [now]
-        let upcoming = Set(snapshot.stacks.flatMap(\.cards).compactMap(\.dueAt))
-            .filter { $0 > now }
-            .sorted()
-            .prefix(48)
-        dates.append(contentsOf: upcoming)
         let calendar = Calendar.current
         let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86_400)
-        dates.append(midnight)
-        let unique = Array(Set(dates.filter { $0 >= now })).sorted()
-        let entries = unique.map(makeEntry)
+        let changes = Set(snapshot.stacks.flatMap(\.cards).compactMap(\.dueAt))
+            .filter { $0 > now && $0 < midnight }
+            .union([midnight])
+            .sorted()
+        // When the day has more changes than fit, the widget asks for new entries after the last one here.
+        let entries = ([now] + changes.prefix(maxChanges)).map(makeEntry)
         return Timeline(entries: entries, policy: .atEnd)
     }
 }

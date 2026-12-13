@@ -212,6 +212,16 @@ final class LibraryBulkWriteTests: XCTestCase {
         XCTAssertEqual(statistics.stacks.first?.activeSessionSeconds ?? 0, 30, accuracy: 0.1)
     }
 
+    func testJoinedExamplesKeepBothOnceAndStayWithinTheLimit() {
+        XCTAssertEqual(CardDraft.joinedExamples("One.", "Two."), "One.\nTwo.")
+        XCTAssertEqual(CardDraft.joinedExamples("One.\nTwo.", " Two. "), "One.\nTwo.")
+        XCTAssertEqual(CardDraft.joinedExamples("Two.", "One.\nTwo."), "One.\nTwo.")
+        XCTAssertEqual(CardDraft.joinedExamples("  ", "Two."), "Two.")
+        XCTAssertNil(CardDraft.joinedExamples(nil, ""))
+        let long = String(repeating: "a", count: 1_500)
+        XCTAssertEqual(CardDraft.joinedExamples(long, String(repeating: "b", count: 1_500)), long)
+    }
+
     /// Libraries merged by version 1.5 have sessions that point at a stack that is gone.
     @MainActor
     func testStatisticsFindAnswersOfAStackThatNoLongerExists() async throws {
@@ -224,11 +234,13 @@ final class LibraryBulkWriteTests: XCTestCase {
               let session = harness.review.session(id: id) else { return XCTFail("session should start") }
         XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
         session.stackID = UUID()
+        session.activeSeconds = 42
         try harness.save()
         let statistics = await harness.library.libraryStatistics(
             stackID: stack.id, rangeDays: 7, now: harness.clock.now, calendar: harness.calendar, liveAppUsage: nil
         )
         XCTAssertEqual(statistics.totalReviews, 1)
         XCTAssertEqual(statistics.stacks.first?.reviews, 1)
+        XCTAssertEqual(statistics.stacks.first?.activeSessionSeconds, 42)
     }
 }

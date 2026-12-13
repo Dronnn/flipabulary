@@ -2,6 +2,8 @@ import Foundation
 import SwiftData
 
 struct CardDraft: Equatable, Sendable {
+    static let exampleLimit = 2_000
+
     var word: String = ""
     var sourceExample: String = ""
     var translation: String = ""
@@ -24,14 +26,24 @@ struct CardDraft: Equatable, Sendable {
         tagNames = card.tags.map(\.name).sorted()
     }
 
+    /// Both examples of one word, each on its own line, unless one already holds the other. The first one stays
+    /// alone when the two together would be longer than the editor accepts.
+    static func joinedExamples(_ first: String?, _ second: String?) -> String? {
+        guard let first = first.nonBlank else { return second.nonBlank }
+        guard let second = second.nonBlank, !first.contains(second) else { return first }
+        if second.contains(first) { return second }
+        let joined = first + "\n" + second
+        return joined.count <= exampleLimit ? joined : first
+    }
+
     /// Keeps what this draft has and takes the rest from another draft of the same word.
     func filled(from other: CardDraft) -> CardDraft {
         func pick(_ own: String, _ typed: String) -> String {
             own.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? typed : own
         }
         var result = self
-        result.sourceExample = pick(sourceExample, other.sourceExample)
-        result.translatedExample = pick(translatedExample, other.translatedExample)
+        result.sourceExample = Self.joinedExamples(sourceExample, other.sourceExample) ?? ""
+        result.translatedExample = Self.joinedExamples(translatedExample, other.translatedExample) ?? ""
         result.phonetic = pick(phonetic, other.phonetic)
         result.partOfSpeech = pick(partOfSpeech, other.partOfSpeech)
         result.tagNames = tagNames + other.tagNames
@@ -71,10 +83,10 @@ extension CardDraft {
         } else if trimmedTranslation.count > 200 {
             result.translationError = L10n.format("Use %lld fewer characters.", trimmedTranslation.count - 200)
         }
-        if trimmedSourceExample.count > 2_000 {
+        if trimmedSourceExample.count > Self.exampleLimit {
             result.sourceExampleError = L10n.text("Examples are limited to 2,000 characters.")
         }
-        if trimmedTranslatedExample.count > 2_000 {
+        if trimmedTranslatedExample.count > Self.exampleLimit {
             result.translatedExampleError = L10n.text("Examples are limited to 2,000 characters.")
         }
         if !stackExists {
@@ -204,14 +216,14 @@ final class LibraryService {
         let container = modelContext.container
         return await Task.detached(priority: .userInitiated) {
             let context = ModelContext(container)
-            let stacks = (try? context.fetch(
+            var cardDescriptor = FetchDescriptor<VocabularyCard>()
+            cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState, \.tags]
+            // A failed read must not look like an empty library; the list keeps what it shows.
+            guard let stacks = try? context.fetch(
                 FetchDescriptor<VocabularyStack>(
                     sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
                 )
-            )) ?? []
-            var cardDescriptor = FetchDescriptor<VocabularyCard>()
-            cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState, \.tags]
-            let cards = (try? context.fetch(cardDescriptor)) ?? []
+            ), let cards = try? context.fetch(cardDescriptor) else { return nil }
             let records = (try? context.fetch(FetchDescriptor<DailyAdmissionRecord>())) ?? []
             let events = (try? context.fetch(
                 FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
@@ -243,6 +255,31 @@ final class LibraryService {
                 calendar: calendar
             )
             return LibraryListSnapshot(index: index, dueCount: dueCount)
+        }.value
+    }
+
+    /// Nil when the library could not be read, so that the caller keeps what it shows.
+    func computeStackDisplays(
+        rules: LearningRules,
+        now: Date,
+        calendar: Calendar
+    ) async -> [StackDisplayModel]? {
+        let container = modelContext.container
+        return await Task.detached(priority: .userInitiated) {
+            let context = ModelContext(container)
+            var cardDescriptor = FetchDescriptor<VocabularyCard>()
+            cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
+            guard let stacks = try? context.fetch(FetchDescriptor<VocabularyStack>()),
+                  let cards = try? context.fetch(cardDescriptor),
+                  let records = try? context.fetch(FetchDescriptor<DailyAdmissionRecord>()) else { return nil }
+            return LibraryProjection.stackDisplays(
+                stacks: stacks,
+                cards: cards,
+                records: records,
+                globalRules: rules,
+                now: now,
+                calendar: calendar
+            )
         }.value
     }
 
@@ -382,30 +419,40 @@ final class LibraryService {
         }
     }
 
-    /// A card anywhere in the library with the same pair the other way round. The learner may want both
+    /// A word anywhere in the library with the same pair the other way round. The learner may want both
     /// directions on purpose, so this only feeds a quiet hint and never blocks saving.
-    func reversedPair(of draft: CardDraft, excluding cardID: UUID? = nil) -> VocabularyCard? {
+    func reversedPair(of draft: CardDraft, excluding cardID: UUID? = nil) async -> SavedWord? {
         let word = SearchNormalizer.normalize(draft.trimmedWord)
         let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
         guard !word.isEmpty, !translation.isEmpty, word != translation else { return nil }
-        return maintenance.cardsForList().first { card in
-            card.id != cardID
-                && SearchNormalizer.normalize(card.word) == translation
+        return await firstSavedWord(excluding: cardID) { card in
+            SearchNormalizer.normalize(card.word) == translation
                 && SearchNormalizer.normalize(card.translation) == word
         }
     }
 
-    /// A card anywhere in the library with the same word (ignoring case, accents and width, as merge does) but
+    /// A word anywhere in the library that is the same (ignoring case, accents and width, as merge does) but has
     /// another translation, so the learner sees the meaning they saved before. Feeds a quiet hint only.
-    func sameWordWithAnotherTranslation(of draft: CardDraft, excluding cardID: UUID? = nil) -> VocabularyCard? {
+    func sameWordWithAnotherTranslation(of draft: CardDraft, excluding cardID: UUID? = nil) async -> SavedWord? {
         let word = SearchNormalizer.normalize(draft.trimmedWord)
         let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
         guard !word.isEmpty else { return nil }
-        return maintenance.cardsForList().first { card in
-            card.id != cardID
-                && SearchNormalizer.normalize(card.word) == word
+        return await firstSavedWord(excluding: cardID) { card in
+            SearchNormalizer.normalize(card.word) == word
                 && SearchNormalizer.normalize(card.translation) != translation
         }
+    }
+
+    /// Reads every word, so it runs in the background: the learner is typing meanwhile.
+    private func firstSavedWord(
+        excluding cardID: UUID?,
+        where matches: @escaping @Sendable (VocabularyCard) -> Bool
+    ) async -> SavedWord? {
+        let container = modelContext.container
+        return await Task.detached(priority: .userInitiated) {
+            let cards = (try? ModelContext(container).fetch(FetchDescriptor<VocabularyCard>())) ?? []
+            return cards.first { $0.id != cardID && matches($0) }.map(SavedWord.init(card:))
+        }.value
     }
 
     func pairChanged(draft: CardDraft, from existing: VocabularyCard?) -> Bool {
@@ -681,5 +728,28 @@ final class LibraryService {
 private extension String {
     var nilIfEmpty: String? {
         isEmpty ? nil : self
+    }
+}
+
+/// A saved word as a hint shows it.
+struct SavedWord: Equatable, Sendable {
+    let id: UUID
+    let word: String
+    let translation: String
+    let stackName: String?
+
+    init(card: VocabularyCard) {
+        id = card.id
+        word = card.word
+        translation = card.translation
+        stackName = card.stack?.displayName
+    }
+}
+
+extension Optional where Wrapped == String {
+    /// The trimmed text, or nil when there is nothing to show.
+    var nonBlank: String? {
+        guard let text = self?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
     }
 }

@@ -192,7 +192,7 @@ final class LibraryIntegrationTests: XCTestCase {
     }
 
     /// A reversed pair (дом/house next to house/дом) gets a quiet hint in the editor, never a block.
-    func testReversedPairIsFoundAcrossStacksAndStillSaves() throws {
+    func testReversedPairIsFoundAcrossStacksAndStillSaves() async throws {
         let first = harness.makeStack(name: "First")
         let second = harness.makeStack(name: "Second", isDefault: false)
         let existing = harness.makeCard(word: "house", translation: "дом", stack: first)
@@ -203,7 +203,8 @@ final class LibraryIntegrationTests: XCTestCase {
         draft.translation = "HOUSE"
         draft.stackID = second.id
 
-        let reversed = try XCTUnwrap(harness.library.reversedPair(of: draft))
+        let found = await harness.library.reversedPair(of: draft)
+        let reversed = try XCTUnwrap(found)
         XCTAssertEqual(reversed.id, existing.id)
         XCTAssertNil(harness.library.duplicateWarning(for: draft, existing: nil), "a reversed pair is not a duplicate")
         guard case .success = harness.library.saveCard(draft: draft, existing: nil) else {
@@ -215,7 +216,7 @@ final class LibraryIntegrationTests: XCTestCase {
         }
     }
 
-    func testSameWordWithAnotherTranslationIsFoundAcrossStacks() throws {
+    func testSameWordWithAnotherTranslationIsFoundAcrossStacks() async throws {
         let first = harness.makeStack(name: "First")
         let second = harness.makeStack(name: "Second", isDefault: false)
         let existing = harness.makeCard(word: "bank", translation: "берег", stack: first)
@@ -224,15 +225,17 @@ final class LibraryIntegrationTests: XCTestCase {
         var draft = CardDraft()
         draft.stackID = second.id
         draft.word = "  BANK "
-        XCTAssertEqual(harness.library.sameWordWithAnotherTranslation(of: draft)?.id, existing.id, "found before the translation is typed")
+        let found1 = await harness.library.sameWordWithAnotherTranslation(of: draft)
+        XCTAssertEqual(found1?.id, existing.id, "found before the translation is typed")
         draft.translation = "банк"
-        XCTAssertEqual(harness.library.sameWordWithAnotherTranslation(of: draft)?.id, existing.id)
+        let found2 = await harness.library.sameWordWithAnotherTranslation(of: draft)
+        XCTAssertEqual(found2?.id, existing.id)
         guard case .success = harness.library.saveCard(draft: draft, existing: nil) else {
             return XCTFail("The hint never blocks saving")
         }
     }
 
-    func testSameWordHintIgnoresTheSameTranslationTheCardItselfAndOtherWords() throws {
+    func testSameWordHintIgnoresTheSameTranslationTheCardItselfAndOtherWords() async throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "bank", translation: "берег", stack: stack)
         try harness.save()
@@ -240,19 +243,23 @@ final class LibraryIntegrationTests: XCTestCase {
         var draft = CardDraft()
         draft.stackID = stack.id
         draft.word = "banks"
-        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: draft), "a different word is not the same word")
+        let found3 = await harness.library.sameWordWithAnotherTranslation(of: draft)
+        XCTAssertNil(found3, "a different word is not the same word")
         draft.word = "Bänk"
         draft.translation = "Берег"
-        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: draft), "the same pair is a duplicate, not a hint")
+        let found4 = await harness.library.sameWordWithAnotherTranslation(of: draft)
+        XCTAssertNil(found4, "the same pair is a duplicate, not a hint")
         draft.word = " "
-        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: draft))
+        let found5 = await harness.library.sameWordWithAnotherTranslation(of: draft)
+        XCTAssertNil(found5)
 
         var edit = CardDraft(card: card)
         edit.translation = "банк"
-        XCTAssertNil(harness.library.sameWordWithAnotherTranslation(of: edit, excluding: card.id), "a card never hints at itself")
+        let found6 = await harness.library.sameWordWithAnotherTranslation(of: edit, excluding: card.id)
+        XCTAssertNil(found6, "a card never hints at itself")
     }
 
-    func testReversedPairHintIgnoresTheSameDirectionTheCardItselfAndEmptyFields() throws {
+    func testReversedPairHintIgnoresTheSameDirectionTheCardItselfAndEmptyFields() async throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "house", translation: "дом", stack: stack)
         let symmetric = harness.makeCard(word: "ok", translation: "ok", stack: stack)
@@ -262,17 +269,21 @@ final class LibraryIntegrationTests: XCTestCase {
         draft.stackID = stack.id
         draft.word = "house"
         draft.translation = "дом"
-        XCTAssertNil(harness.library.reversedPair(of: draft), "same direction is a duplicate, not a reversed pair")
+        let found7 = await harness.library.reversedPair(of: draft)
+        XCTAssertNil(found7, "same direction is a duplicate, not a reversed pair")
 
-        XCTAssertNil(harness.library.reversedPair(of: CardDraft(card: symmetric), excluding: symmetric.id))
+        let found8 = await harness.library.reversedPair(of: CardDraft(card: symmetric), excluding: symmetric.id)
+        XCTAssertNil(found8)
         var edit = CardDraft(card: card)
         edit.word = "дом"
         edit.translation = "house"
-        XCTAssertNil(harness.library.reversedPair(of: edit, excluding: card.id), "a card is never its own reversed pair")
+        let found9 = await harness.library.reversedPair(of: edit, excluding: card.id)
+        XCTAssertNil(found9, "a card is never its own reversed pair")
 
         draft.word = "дом"
         draft.translation = ""
-        XCTAssertNil(harness.library.reversedPair(of: draft))
+        let found10 = await harness.library.reversedPair(of: draft)
+        XCTAssertNil(found10)
     }
 
     func testEditingMetadataDoesNotWarnAboutDuplicatePairElsewhere() throws {

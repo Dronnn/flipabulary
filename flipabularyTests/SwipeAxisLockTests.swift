@@ -70,7 +70,7 @@ final class SwipeAxisLockTests: XCTestCase {
         typed.phonetic = "haʊs"
         typed.tagNames = ["A1", "home"]
         let result = existing.filled(from: typed)
-        XCTAssertEqual(result.sourceExample, "My house.")
+        XCTAssertEqual(result.sourceExample, "My house.\nA big house.")
         XCTAssertEqual(result.phonetic, "haʊs")
         XCTAssertEqual(result.tagNames, ["a1", "home"])
     }

@@ -10,6 +10,9 @@ struct WidgetWordSetEditorView: View {
 
     @State private var name = ""
     @State private var cardIDs: [UUID] = []
+    @State private var rowsByID: [UUID: WidgetWordSetDisplayRow] = [:]
+    /// The set as this screen last read or saved it.
+    @State private var stored: WidgetWordSet?
     @State private var didLoad = false
     @State private var isPickerPresented = false
     @State private var isDeleteConfirmationPresented = false
@@ -20,17 +23,19 @@ struct WidgetWordSetEditorView: View {
     }
 
     private var selectedRows: [WidgetWordSetDisplayRow] {
-        let cards = app.maintenance.cards()
-        let lookup = Dictionary(uniqueKeysWithValues: cards.map { ($0.id, $0) })
-        return cardIDs.compactMap { id in
-            guard let card = lookup[id] else { return nil }
-            return WidgetWordSetDisplayRow(
+        cardIDs.compactMap { rowsByID[$0] }
+    }
+
+    private func loadRows() {
+        let rows = app.maintenance.cards().map { card in
+            WidgetWordSetDisplayRow(
                 id: card.id,
                 word: card.word,
                 translation: card.translation,
                 stackName: card.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
             )
         }
+        rowsByID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     var body: some View {
@@ -115,7 +120,10 @@ struct WidgetWordSetEditorView: View {
             Button("Delete", role: .destructive) { deleteSet() }
             Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $isPickerPresented, onDismiss: persist) {
+        .sheet(isPresented: $isPickerPresented, onDismiss: {
+            loadRows()
+            persist()
+        }) {
             NavigationStack {
                 WidgetWordPickerView(selectedCardIDs: $cardIDs)
                     .environment(app)
@@ -138,16 +146,20 @@ struct WidgetWordSetEditorView: View {
             return
         }
         name = set.name
-        let validIDs = Set(app.maintenance.cards().map(\.id))
-        cardIDs = set.cardIDs.filter { validIDs.contains($0) }
+        loadRows()
+        // No words at all means that the library could not be read. Keep the set as it is then.
+        cardIDs = rowsByID.isEmpty ? set.cardIDs : set.cardIDs.filter { rowsByID[$0] != nil }
+        stored = WidgetWordSet(id: setID, name: normalizedName, cardIDs: cardIDs)
     }
 
     private func persist() {
+        // The same set can be open in a second iPad window. Only a change made here may be written.
+        let edited = WidgetWordSet(id: setID, name: normalizedName, cardIDs: cardIDs)
+        guard edited != stored else { return }
         var preferences = app.preferences.preferences
         guard let index = preferences.widgetWordSets.firstIndex(where: { $0.id == setID }) else { return }
-        preferences.widgetWordSets[index].name = normalizedName
-        preferences.widgetWordSets[index].cardIDs = cardIDs
-        guard preferences != app.preferences.preferences else { return }
+        preferences.widgetWordSets[index] = edited
+        stored = edited
         app.preferences.preferences = preferences
         app.maintenance.publishSnapshot()
     }

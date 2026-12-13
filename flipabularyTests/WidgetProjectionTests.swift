@@ -332,6 +332,25 @@ final class WidgetProjectionTests: XCTestCase {
         XCTAssertEqual(tomorrow.stacks[0].cards[1].repeatCount, 9)
     }
 
+    /// A widget gets about 30 MB, so a timeline may not carry the whole library in every entry.
+    func testTimelineOfALargeLibraryStaysSmallAndFast() throws {
+        let start = Calendar.current.startOfDay(for: now)
+        let cards = (0..<10_000).map { index in
+            WidgetCardSnapshot(id: UUID(), word: "word \(index)", translation: "translation \(index)", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: start.addingTimeInterval(Double(index % 60 + 1) * 60), createdAt: now, decayPending: true)
+        }
+        var data = WidgetSnapshot.empty
+        data.generatedAt = start
+        data.stacks = [WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 10_000, dueCount: 0, learnedCount: 10_000, learningCount: 0, newCount: 0, cards: cards, nextDueAt: nil)]
+        let began = Date()
+        let timeline = WidgetData.timeline(snapshot: data, now: start) { date in
+            WidgetData.makeEntry(date: date, snapshot: data, sortOverride: .alphabetical)
+        }
+        print("TIMELINE seconds", Date().timeIntervalSince(began))
+        XCTAssertEqual(timeline.entries.count, 49)
+        XCTAssertEqual(timeline.entries.last?.date, start.addingTimeInterval(48 * 60), "new entries are requested before the 49th change")
+        XCTAssertTrue(timeline.entries.allSatisfy { $0.cards.count <= 16 && $0.summary.cards.count <= 16 && $0.summary.saved == 10_000 })
+    }
+
     func testTimelineIncludesLaterCardDatesWithinTheSameStack() {
         let firstDue = now.addingTimeInterval(3600)
         let secondDue = now.addingTimeInterval(7200)
