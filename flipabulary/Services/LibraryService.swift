@@ -587,6 +587,18 @@ final class LibraryService {
         return .success(())
     }
 
+    /// Finished reviews of a stack that is going away follow its cards, so statistics keep them. An unfinished
+    /// one stays behind and ends, because its stack and settings are gone.
+    func moveSessions(from stackIDs: [UUID], to destinationID: UUID) {
+        let active = ReviewSessionStatus.active.rawValue
+        let descriptor = FetchDescriptor<ReviewSession>(
+            predicate: #Predicate { stackIDs.contains($0.stackID) && $0.statusRaw != active }
+        )
+        for session in (try? modelContext.fetch(descriptor)) ?? [] {
+            session.stackID = destinationID
+        }
+    }
+
     /// Deletes many cards. Tags let go of them in one step first; otherwise every card updates its tags alone.
     func deleteCards(_ cards: [VocabularyCard]) {
         let doomed = Set(cards.map(\.id))
@@ -609,6 +621,7 @@ final class LibraryService {
             let moving = detachCards(from: stack)
             moving.forEach { $0.updatedAt = now }
             destination.cards.append(contentsOf: moving)
+            moveSessions(from: [stack.id], to: destination.id)
         case .deleteCards:
             deleteCards(detachCards(from: stack))
         }

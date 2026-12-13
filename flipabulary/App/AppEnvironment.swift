@@ -93,7 +93,7 @@ final class AppEnvironment {
 
         maintenance.onSnapshotPublished = { [weak self] in
             guard let self else { return }
-            Task { @MainActor in
+            Task.finishingInBackground {
                 await self.reminders.reconcile()
             }
         }

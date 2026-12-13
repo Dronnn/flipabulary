@@ -43,6 +43,7 @@ struct SettingsView: View {
                         .font(AppFont.fieldValue())
                         .foregroundStyle(AppColor.textPrimary)
                     Text("Switch languages without restarting the app.")
+                        .multilineTextAlignment(.leading)
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
                 }
@@ -127,7 +128,7 @@ struct SettingsView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Learning")
+                    SectionHeader(title: "Learning section")
                     GroupedSurface {
                         SettingsRow(title: "Learning rules", detail: "Learning intervals and long-term reviews.") {
                             app.router.push(.learningRules)

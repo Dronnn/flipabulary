@@ -85,8 +85,9 @@ extension LibraryService {
         let container = modelContext.container
         return await Task.detached(priority: .userInitiated) {
             let context = ModelContext(container)
-            let stacks = ((try? context.fetch(FetchDescriptor<VocabularyStack>())) ?? [])
-                .filter { stackID == nil || $0.id == stackID }
+            let allStacks = (try? context.fetch(FetchDescriptor<VocabularyStack>())) ?? []
+            let allStackIDs = Set(allStacks.map(\.id))
+            let stacks = allStacks.filter { stackID == nil || $0.id == stackID }
             let stackIDs = Set(stacks.map(\.id))
             var cardDescriptor = FetchDescriptor<VocabularyCard>()
             cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
@@ -186,7 +187,10 @@ extension LibraryService {
             var totalAgain = 0
             var totalReviewSeconds = 0.0
             for event in events where event.timestamp >= rangeStart && event.timestamp <= now {
-                let eventStackID = sessionsByID[event.sessionID]?.stackID ?? cardStackByID[event.cardID]
+                // A stack merged or deleted later no longer exists: its answers count where the word lives now.
+                let sessionStackID = sessionsByID[event.sessionID]?.stackID
+                let eventStackID = sessionStackID.flatMap { allStackIDs.contains($0) ? $0 : nil }
+                    ?? cardStackByID[event.cardID]
                 if let stackID, eventStackID != stackID { continue }
 
                 let front = event.frontSeconds ?? 0

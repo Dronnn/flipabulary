@@ -190,7 +190,8 @@ final class ReminderService {
         if prefs.enabled && !status.allowsScheduling {
             prefs.enabled = false
         }
-        if let scopeID = prefs.stackID, !maintenance.stacks().contains(where: { $0.id == scopeID }) {
+        let stackIDs = maintenance.stacks().map(\.id)
+        if let scopeID = prefs.stackID, !stackIDs.isEmpty, !stackIDs.contains(scopeID) {
             prefs.stackID = nil
         }
 
@@ -213,9 +214,7 @@ final class ReminderService {
         }
         await notifications.removePending(identifiers: stale)
 
-        // Re-add desired requests so a changed time replaces the old fire date even when the ID is stable.
-        let toReplace = pending.filter { desiredIDs.contains($0) }
-        await notifications.removePending(identifiers: toReplace)
+        // Adding a request with the same ID replaces it, so a reminder is never gone in between.
         for request in desired {
             do {
                 try await notifications.add(request)

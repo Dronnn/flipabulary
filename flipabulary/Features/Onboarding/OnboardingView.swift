@@ -605,6 +605,7 @@ struct OnboardingView: View {
                         .font(AppFont.fieldValue())
                         .foregroundStyle(AppColor.textPrimary)
                     Text("Tap to choose now. You can change it later in Settings.")
+                        .multilineTextAlignment(.leading)
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

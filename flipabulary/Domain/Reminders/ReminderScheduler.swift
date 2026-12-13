@@ -82,9 +82,11 @@ enum ReminderScheduler {
         }
 
         let todayKey = CalendarTools.dayKey(for: now, calendar: calendar)
+        let horizon = calendar.date(byAdding: .day, value: horizonDays, to: now) ?? now.addingTimeInterval(Double(horizonDays) * 86_400)
         var requests: [ReminderRequest] = []
         for time in preferences.allTimes {
-            for offset in 0..<horizonDays {
+            // Through the same weekday next week: a once-a-week reminder must not wait for the next app launch.
+            for offset in 0...horizonDays {
                 guard let day = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
                 let dayKey = CalendarTools.dayKey(for: day, calendar: calendar)
                 guard let fireDate = CalendarTools.date(
@@ -92,7 +94,7 @@ enum ReminderScheduler {
                     hour: time.hour,
                     minute: time.minute,
                     calendar: calendar
-                ), fireDate > now else { continue }
+                ), fireDate > now, fireDate <= horizon else { continue }
 
                 let weekday = calendar.component(.weekday, from: fireDate)
                 guard preferences.weekdays.contains(weekday) else { continue }

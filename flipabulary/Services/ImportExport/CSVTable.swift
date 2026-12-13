@@ -75,6 +75,7 @@ enum CSVParser {
         var row: [String] = []
         var field = ""
         var inQuotes = false
+        var openingQuote = text.startIndex
         var index = text.startIndex
 
         func endField() {
@@ -88,7 +89,16 @@ enum CSVParser {
             row = []
         }
 
-        while index < text.endIndex {
+        while true {
+            if index == text.endIndex {
+                guard inQuotes else { break }
+                // The quote never closed, so it is part of the text. Read on from it; otherwise this one field
+                // would swallow every row after it.
+                inQuotes = false
+                field = "\""
+                index = text.index(after: openingQuote)
+                continue
+            }
             let character = text[index]
             if inQuotes {
                 if character == "\"" {
@@ -104,6 +114,7 @@ enum CSVParser {
                 }
             } else if character == "\"", field.isEmpty {
                 inQuotes = true
+                openingQuote = index
             } else if character == delimiter {
                 endField()
             } else if character == "\n" || character == "\r\n" {

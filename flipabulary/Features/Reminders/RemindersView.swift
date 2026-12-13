@@ -176,6 +176,7 @@ struct RemindersView: View {
                                         .font(AppFont.fieldValue())
                                         .foregroundStyle(AppColor.textPrimary)
                                     Text("Only remind me when this scope has work.")
+                                        .multilineTextAlignment(.leading)
                                         .font(AppFont.caption())
                                         .foregroundStyle(AppColor.textSecondary)
                                 }

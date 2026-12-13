@@ -331,24 +331,27 @@ struct StacksView: View {
             }
             InitialTile(word: name, id: tileID, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(name)
-                        .font(AppFont.fieldValue())
-                        .foregroundStyle(AppColor.textPrimary)
-                    if isDefault {
-                        Text("DEFAULT")
-                            .font(AppFont.font(8, .semibold))
-                            .tracking(0.8)
-                            .foregroundStyle(AppColor.accentInk)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppColor.accentSoft, in: Capsule())
+                if isDefault {
+                    // The badge goes under the name in languages where the two do not fit in one line.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            stackName(name)
+                            defaultBadge
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            stackName(name)
+                            defaultBadge
+                        }
                     }
+                } else {
+                    stackName(name)
                 }
                 Text("\(saved) saved · \(due) due")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
+                    .lineLimit(2)
             }
+            .padding(.vertical, 8)
             Spacer()
             if isSelected && mergeSelected == nil {
                 Image(systemName: "checkmark.circle.fill")
@@ -356,11 +359,30 @@ struct StacksView: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(height: 64)
+        .frame(minHeight: 64)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(saved) saved, \(due) due")
         .accessibilityAddTraits(isSelected && mergeSelected == nil ? .isSelected : [])
+    }
+
+    private func stackName(_ name: String) -> some View {
+        Text(name)
+            .font(AppFont.fieldValue())
+            .foregroundStyle(AppColor.textPrimary)
+            .lineLimit(1)
+    }
+
+    private var defaultBadge: some View {
+        Text("DEFAULT")
+            .font(AppFont.font(8, .semibold))
+            .tracking(0.8)
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundStyle(AppColor.accentInk)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(AppColor.accentSoft, in: Capsule())
     }
 
     private func select(_ id: UUID?) {
@@ -611,7 +633,7 @@ struct StackSettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "Learning")
+                        SectionHeader(title: "Learning section")
                         GroupedSurface {
                             SettingsRow(
                                 title: "Steps",
@@ -708,6 +730,9 @@ struct StackSettingsView: View {
                     Text("due")
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: mode == .compact ? 50 : 112)
                 }
             }
         }

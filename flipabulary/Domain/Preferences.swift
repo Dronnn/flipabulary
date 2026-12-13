@@ -316,6 +316,8 @@ final class PreferencesStore {
     }
 
     func reconcile(validStackIDs: Set<UUID>) {
+        // There is always a starting stack: an empty list means the library could not be read.
+        guard !validStackIDs.isEmpty else { return }
         var updated = preferences
         if let selected = updated.selectedStackID, !validStackIDs.contains(selected) {
             updated.selectedStackID = nil

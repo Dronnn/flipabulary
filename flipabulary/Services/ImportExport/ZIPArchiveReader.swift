@@ -94,6 +94,9 @@ struct ZIPArchiveReader {
 
         switch entry.method {
         case 0:
+            guard entry.compressedSize == entry.uncompressedSize else {
+                throw ZIPArchiveError.invalidArchive
+            }
             return Data(compressed)
         case 8:
             return try inflate(Data(compressed), expectedSize: entry.uncompressedSize)

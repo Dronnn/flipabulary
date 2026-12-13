@@ -18,6 +18,20 @@ final class PreferencesAndRoutingTests: XCTestCase {
         suiteName = nil
     }
 
+    /// There is always a starting stack, so no stacks means the library could not be read.
+    @MainActor
+    func testScopesSurviveALibraryThatCouldNotBeRead() {
+        let suite = "scopes.\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let store = PreferencesStore(defaults: UserDefaults(suiteName: suite)!, reset: true)
+        let id = UUID()
+        store.preferences.selectedStackID = id
+        store.preferences.reminders.stackID = id
+        store.reconcile(validStackIDs: [])
+        XCTAssertEqual(store.preferences.selectedStackID, id)
+        XCTAssertEqual(store.preferences.reminders.stackID, id)
+    }
+
     func testPreferencesRoundTripAndReconcileMissingScopes() {
         let store = PreferencesStore(defaults: defaults)
         let stackID = UUID()
@@ -39,7 +53,7 @@ final class PreferencesAndRoutingTests: XCTestCase {
         XCTAssertTrue(reloaded.preferences.reminders.enabled)
         XCTAssertEqual(reloaded.preferences.language, .german)
 
-        reloaded.reconcile(validStackIDs: [])
+        reloaded.reconcile(validStackIDs: [UUID()])
         XCTAssertNil(reloaded.preferences.selectedStackID)
         XCTAssertNil(reloaded.preferences.widgetDefaults.stackID)
         XCTAssertNil(reloaded.preferences.reminders.stackID)

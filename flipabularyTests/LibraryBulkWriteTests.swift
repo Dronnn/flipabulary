@@ -186,4 +186,49 @@ final class LibraryBulkWriteTests: XCTestCase {
             XCTAssertEqual(try count(VocabularyCard.self, in: harness), 101)
         }
     }
+
+    @MainActor
+    func testStatisticsFollowTheWordsIntoTheMergedStack() async throws {
+        let harness = try TestHarness(storeURL: storeURL)
+        defer { harness.finish() }
+        harness.makeStack(name: "Home", isDefault: true)
+        let a = harness.makeStack(name: "A", isDefault: false), b = harness.makeStack(name: "B", isDefault: false)
+        for index in 0..<3 {
+            harness.makeCard(word: "a\(index)", stack: a, lifecycle: .learning, repeatCount: 1, nextDueAt: harness.clock.now.addingTimeInterval(-10))
+        }
+        harness.makeCard(word: "b", stack: b)
+        try harness.save()
+        guard case .started(let id) = harness.review.requestReview(scopeID: a.id),
+              let session = harness.review.session(id: id) else { return XCTFail("session should start") }
+        XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .advanced)
+        harness.clock.advance(by: 30)
+        XCTAssertTrue(harness.review.endSession(session))
+
+        let merged = try harness.library.mergeStacks([a.id, b.id], named: "All", deleteOriginals: true).get().stack
+        let statistics = await harness.library.libraryStatistics(
+            stackID: merged.id, rangeDays: 7, now: harness.clock.now, calendar: harness.calendar, liveAppUsage: nil
+        )
+        XCTAssertEqual(statistics.totalReviews, 1)
+        XCTAssertEqual(statistics.stacks.first?.activeSessionSeconds ?? 0, 30, accuracy: 0.1)
+    }
+
+    /// Libraries merged by version 1.5 have sessions that point at a stack that is gone.
+    @MainActor
+    func testStatisticsFindAnswersOfAStackThatNoLongerExists() async throws {
+        let harness = try TestHarness(storeURL: storeURL)
+        defer { harness.finish() }
+        let stack = harness.makeStack()
+        harness.makeCard(word: "a", stack: stack, lifecycle: .learning, repeatCount: 1, nextDueAt: harness.clock.now.addingTimeInterval(-10))
+        try harness.save()
+        guard case .started(let id) = harness.review.requestReview(scopeID: stack.id),
+              let session = harness.review.session(id: id) else { return XCTFail("session should start") }
+        XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
+        session.stackID = UUID()
+        try harness.save()
+        let statistics = await harness.library.libraryStatistics(
+            stackID: stack.id, rangeDays: 7, now: harness.clock.now, calendar: harness.calendar, liveAppUsage: nil
+        )
+        XCTAssertEqual(statistics.totalReviews, 1)
+        XCTAssertEqual(statistics.stacks.first?.reviews, 1)
+    }
 }

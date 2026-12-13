@@ -14,6 +14,8 @@ enum ImportExportService {
 
         let columns = detectColumns(in: table.rows[0])
         let hasHeader = columns.hasHeader
+        // Our own file holds plain text: cleaning HTML out of it would change words such as "<div>" or "&amp;".
+        let isPlainText = table.rows[0] == exportHeader
         let dataRows = hasHeader ? Array(table.rows.dropFirst()) : table.rows
         let baseName = defaultStackName(from: fileName)
 
@@ -22,7 +24,7 @@ enum ImportExportService {
         var skipped = 0
 
         for row in dataRows {
-            guard let card = makeCard(from: row, columns: columns) else {
+            guard let card = makeCard(from: row, columns: columns, isPlainText: isPlainText) else {
                 skipped += 1
                 continue
             }
@@ -63,16 +65,18 @@ enum ImportExportService {
 
     // MARK: Export
 
+    private static let exportHeader = [
+        "Word",
+        "Translation",
+        "Example",
+        "Translated example",
+        "Phonetic",
+        "Part of speech",
+        "Tags"
+    ]
+
     static func exportCSV(stack: VocabularyStack) -> Data {
-        var rows: [[String]] = [[
-            "Word",
-            "Translation",
-            "Example",
-            "Translated example",
-            "Phonetic",
-            "Part of speech",
-            "Tags"
-        ]]
+        var rows = [exportHeader]
         for card in stack.cards.sorted(by: { $0.createdAt < $1.createdAt }) {
             rows.append([
                 card.word,
@@ -81,7 +85,8 @@ enum ImportExportService {
                 card.translatedExample ?? "",
                 card.phonetic ?? "",
                 card.partOfSpeech ?? "",
-                card.tags.map(\.name).sorted().joined(separator: "; ")
+                // Every tag ends with ";", so one tag of two words comes back as one tag.
+                card.tags.map(\.name).sorted().map { $0 + ";" }.joined(separator: " ")
             ])
         }
         return CSVWriter.data(rows: rows)
@@ -124,15 +129,18 @@ enum ImportExportService {
     }
 
     private static func detectColumns(in firstRow: [String]) -> CSVColumns {
-        let normalized = firstRow.map(normalizeHeader)
-        func index(of synonyms: [String]) -> Int? {
-            normalized.firstIndex { value in
-                synonyms.contains { value == $0 || value.contains($0) }
+        let normalized = firstRow.map { " \(normalizeHeader($0)) " }
+        // Whole words only: "password" and "backpack" are vocabulary, not the "word" and "back" columns.
+        func index(of synonyms: [String], excluding taken: Int? = nil) -> Int? {
+            normalized.indices.first { column in
+                column != taken && synonyms.contains {
+                    normalized[column].contains(" \($0) ") || normalized[column].contains(" \($0)s ")
+                }
             }
         }
 
         let word = index(of: ["word", "front", "term", "question", "prompt", "source", "expression", "phrase"])
-        let translation = index(of: ["translation", "back", "definition", "answer", "meaning", "target"])
+        let translation = index(of: ["translation", "back", "definition", "answer", "meaning", "target"], excluding: word)
         let example = index(of: ["example", "sentence", "usage", "context", "notes", "note"])
         let translatedExample = index(of: ["translated example", "example translation", "target example", "translation example"])
         let phonetic = index(of: ["phonetic", "pronunciation", "ipa", "reading", "transcription"])
@@ -174,11 +182,14 @@ enum ImportExportService {
 
     private static func makeCard(
         from row: [String],
-        columns: CSVColumns
+        columns: CSVColumns,
+        isPlainText: Bool
     ) -> ImportedCard? {
         func value(_ index: Int?) -> String? {
             guard let index, row.indices.contains(index) else { return nil }
-            let cleaned = HTMLText.clean(row[index])
+            let cleaned = isPlainText
+                ? row[index].trimmingCharacters(in: .whitespacesAndNewlines)
+                : HTMLText.clean(row[index])
             return cleaned.isEmpty ? nil : cleaned
         }
 
@@ -187,7 +198,11 @@ enum ImportExportService {
             return nil
         }
 
-        let tags = value(columns.tags)?.components(separatedBy: CharacterSet(charactersIn: ",;|").union(.whitespacesAndNewlines)) ?? []
+        let tagText = value(columns.tags) ?? ""
+        let separators = CharacterSet(charactersIn: ",;|")
+        let tags = tagText.components(
+            separatedBy: tagText.rangeOfCharacter(from: separators) == nil ? .whitespacesAndNewlines : separators
+        )
 
         let card = ImportedCard(
             word: word,
@@ -211,8 +226,16 @@ enum ImportExportService {
         if data.starts(with: [0xFE, 0xFF]) {
             return String(data: data, encoding: .utf16BigEndian)
         }
-        return String(data: data, encoding: .utf8)
-            ?? String(data: data, encoding: .isoLatin1)
+        if let text = String(data: data, encoding: .utf8) { return text }
+        // Excel on Windows saves CSV in the regional encoding (Cyrillic, Central European…), not UTF-8.
+        var detected: NSString?
+        _ = NSString.stringEncoding(
+            for: data,
+            encodingOptions: [.allowLossyKey: false],
+            convertedString: &detected,
+            usedLossyConversion: nil
+        )
+        return detected as String? ?? String(data: data, encoding: .isoLatin1)
     }
 
     private static func defaultStackName(from fileName: String) -> String {
@@ -224,9 +247,7 @@ enum ImportExportService {
     private static func normalizeHeader(_ value: String) -> String {
         value
             .lowercased()
-            .replacingOccurrences(of: "_", with: " ")
-            .replacingOccurrences(of: "-", with: " ")
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "[^\\p{L}\\p{N}]+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 

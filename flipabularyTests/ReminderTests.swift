@@ -71,6 +71,18 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(requests.first?.fireDate, testDate("2026-11-07T20:00:00Z"))
     }
 
+    /// 7 November 2026 is a Saturday. The app is opened on it after the reminder time and not again that week.
+    func testWeeklyReminderAlreadyPastTodayIsScheduledForNextWeek() {
+        let requests = ReminderScheduler.desiredRequests(
+            preferences: prefs(hour: 9, weekdays: [7]),
+            authorization: .authorized,
+            work: work(cards: [newCard()]),
+            now: harness.clock.now,
+            calendar: calendar
+        )
+        XCTAssertEqual(requests.map(\.fireDate), [testDate("2026-11-14T09:00:00Z")])
+    }
+
     func testMultipleTimesCreateRequestsForEachTime() {
         var p = prefs()
         p.times = [

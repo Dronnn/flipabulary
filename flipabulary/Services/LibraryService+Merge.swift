@@ -89,6 +89,7 @@ extension LibraryService {
                 modelContext.delete(stack)
             }
             deleteCards(duplicates)
+            moveSessions(from: removedStacks.map(\.id), to: merged.id)
         } else {
             removedStacks = []
         }

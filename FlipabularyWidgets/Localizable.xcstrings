@@ -12294,7 +12294,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle einen Stapel oder ein eigenes Wortset und dann die Reihenfolge."
+            "value" : "Wähle einen Stapel oder ein eigenes Wörterset und dann die Reihenfolge."
           }
         },
         "es" : {
@@ -13244,7 +13244,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle die Standardquelle für neue Listen-Widgets. Jedes Widget kann unter „Widget bearbeiten“ weiterhin eigene Quelle, Sortierung, Übersetzungen und Wortset wählen."
+            "value" : "Wähle die Standardquelle für neue Listen-Widgets. Jedes Widget kann unter „Widget bearbeiten“ weiterhin eigene Quelle, Sortierung, Übersetzungen und Wörterset wählen."
           }
         },
         "es" : {

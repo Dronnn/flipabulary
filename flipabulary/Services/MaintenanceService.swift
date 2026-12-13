@@ -17,6 +17,26 @@ struct NoopWidgetReloader: WidgetReloading {
     func reloadAll() {}
 }
 
+extension Task where Success == Void, Failure == Never {
+    /// Starts work that iOS lets finish when the learner leaves the app meanwhile.
+    @MainActor
+    @discardableResult
+    static func finishingInBackground(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let application = UIApplication.shared
+        var assertion = UIBackgroundTaskIdentifier.invalid
+        let endAssertion = { @MainActor in
+            guard assertion != .invalid else { return }
+            application.endBackgroundTask(assertion)
+            assertion = .invalid
+        }
+        assertion = application.beginBackgroundTask(expirationHandler: endAssertion)
+        return Task { @MainActor in
+            await work()
+            endAssertion()
+        }
+    }
+}
+
 @MainActor
 final class MaintenanceService {
     let modelContext: ModelContext
@@ -164,22 +184,12 @@ final class MaintenanceService {
     func publishSnapshot() {
         needsPublication = true
         guard publicationTask == nil else { return }
-        // The app may be on its way to the background: ask for the time to finish.
-        let application = UIApplication.shared
-        var assertion = UIBackgroundTaskIdentifier.invalid
-        let endAssertion = {
-            guard assertion != .invalid else { return }
-            application.endBackgroundTask(assertion)
-            assertion = .invalid
-        }
-        assertion = application.beginBackgroundTask(expirationHandler: endAssertion)
-        publicationTask = Task {
-            while needsPublication {
-                needsPublication = false
-                await publishSavedLibrary()
+        publicationTask = Task.finishingInBackground {
+            while self.needsPublication {
+                self.needsPublication = false
+                await self.publishSavedLibrary()
             }
-            publicationTask = nil
-            endAssertion()
+            self.publicationTask = nil
         }
     }
 

@@ -10896,7 +10896,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wortset %lld"
+            "value" : "Wörterset %lld"
           }
         },
         "es" : {
@@ -19951,7 +19951,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle einen Stapel oder ein eigenes Wortset und dann die Reihenfolge."
+            "value" : "Wähle einen Stapel oder ein eigenes Wörterset und dann die Reihenfolge."
           }
         },
         "es" : {
@@ -20992,7 +20992,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle die Standardquelle für neue Listen-Widgets. Jedes Widget kann unter „Widget bearbeiten“ weiterhin eigene Quelle, Sortierung, Übersetzungen und Wortset wählen."
+            "value" : "Wähle die Standardquelle für neue Listen-Widgets. Jedes Widget kann unter „Widget bearbeiten“ weiterhin eigene Quelle, Sortierung, Übersetzungen und Wörterset wählen."
           }
         },
         "es" : {
@@ -21937,67 +21937,67 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schließe jede Lernstufe ab, als wären alle Antworten Good gewesen."
+            "value" : "Schließe jede Lernstufe ab, als wären alle Antworten „Gut“ gewesen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completa todas las etapas como si todas las respuestas hubieran sido Good."
+            "value" : "Completa todas las etapas como si todas las respuestas hubieran sido «Bien»."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terminez toutes les étapes comme si toutes les réponses étaient Good."
+            "value" : "Terminez toutes les étapes comme si toutes les réponses étaient « Bien »."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selesaikan semua tahap seolah semua jawaban adalah Good."
+            "value" : "Selesaikan semua tahap seolah semua jawaban adalah “Bagus”."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completa tutte le fasi come se tutte le risposte fossero Good."
+            "value" : "Completa tutte le fasi come se tutte le risposte fossero «Bene»."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべての回答が Good だったものとして全段階を完了します。"
+            "value" : "すべての回答が「良い」だったものとして全段階を完了します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모든 답이 Good이었던 것처럼 모든 단계를 완료합니다."
+            "value" : "모든 답이 “좋아요”였던 것처럼 모든 단계를 완료합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voltooi elke leerfase alsof alle antwoorden Good waren."
+            "value" : "Voltooi elke leerfase alsof alle antwoorden ‘Goed’ waren."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ukończ wszystkie etapy, jakby wszystkie odpowiedzi były Good."
+            "value" : "Ukończ wszystkie etapy, jakby wszystkie odpowiedzi były „Dobrze”."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conclua todas as etapas como se todas as respostas fossem Good."
+            "value" : "Conclua todas as etapas como se todas as respostas fossem “Bom”."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пройдите все этапы, как будто все ответы были Good."
+            "value" : "Пройдите все этапы, как будто все ответы были «Хорошо»."
           }
         },
         "tr" : {
@@ -22009,19 +22009,19 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пройдіть усі етапи, ніби всі відповіді були Good."
+            "value" : "Пройдіть усі етапи, ніби всі відповіді були «Добре»."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoàn thành mọi giai đoạn như thể mọi câu trả lời đều là Good."
+            "value" : "Hoàn thành mọi giai đoạn như thể mọi câu trả lời đều là “Tốt”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完成所有阶段，就像所有回答都是 Good。"
+            "value" : "完成所有阶段，就像所有回答都是“良好”。"
           }
         }
       }
@@ -32169,7 +32169,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importieren & Exportieren"
+            "value" : "Import & Export"
           }
         },
         "es" : {
@@ -34919,6 +34919,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "学习中"
+          }
+        }
+      }
+    },
+    "Learning section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learning"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprendizaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprentissage"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembelajaran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprendimento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nauka"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprendizado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обучение"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öğrenme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Навчання"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Học tập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学习"
           }
         }
       }
@@ -51168,7 +51269,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Время сессии"
+            "value" : "Время сеанса"
           }
         },
         "tr" : {
@@ -51180,7 +51281,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Час сесії"
+            "value" : "Час сеансу"
           }
         },
         "vi" : {
@@ -66082,7 +66183,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В сессию сначала попадают карточки «Изучается» с наступившим сроком и запланированные повторения карточек «Выучено», затем карточки «Новое» в пределах дневного лимита. Каждая карточка появляется один раз и может быть показана повторно ещё до трёх раз. Раскрытие ответа не меняет прогресс; его меняют только «Заново» или «Хорошо». При выходе из сессии все выставленные оценки сохраняются."
+            "value" : "В сеанс сначала попадают карточки «Изучается» с наступившим сроком и запланированные повторения карточек «Выучено», затем карточки «Новое» в пределах дневного лимита. Каждая карточка появляется один раз и может быть показана повторно ещё до трёх раз. Раскрытие ответа не меняет прогресс; его меняют только «Заново» или «Хорошо». При выходе из сеанса все выставленные оценки сохраняются."
           }
         },
         "tr" : {
@@ -66094,7 +66195,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "До сесії спочатку потрапляють картки «Вивчається», час яких настав, і заплановані повторення карток «Вивчено», а потім картки «Нове» у межах денного ліміту. Кожна картка з’являється один раз і може бути показана повторно ще до трьох разів. Розкриття відповіді не змінює прогрес; його змінюють лише «Знову» або «Добре». При виході із сесії всі виставлені оцінки зберігаються."
+            "value" : "До сеансу спочатку потрапляють картки «Вивчається», час яких настав, і заплановані повторення карток «Вивчено», а потім картки «Нове» у межах денного ліміту. Кожна картка з’являється один раз і може бути показана повторно ще до трьох разів. Розкриття відповіді не змінює прогрес; його змінюють лише «Знову» або «Добре». При виході із сеансу всі виставлені оцінки зберігаються."
           }
         },
         "vi" : {
@@ -66758,7 +66859,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“좋아요”를 선택하면 다음 간격으로 진행합니다. 어느 단계에서든 “다시”을 선택하면 첫 번째 간격부터 학습을 다시 시작합니다."
+            "value" : "“좋아요”를 선택하면 다음 간격으로 진행합니다. 어느 단계에서든 “다시”를 선택하면 첫 번째 간격부터 학습을 다시 시작합니다."
           }
         },
         "nl" : {
