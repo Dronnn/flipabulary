@@ -239,8 +239,9 @@ struct ReviewView: View {
             Spacer()
 
             if session.status == .active {
+                let counter = session.progressCounter
                 VStack(spacing: 1) {
-                    Text("\(session.progressCounter.position) of \(session.progressCounter.total)")
+                    Text("\(counter.position) of \(counter.total)")
                         .font(AppFont.font(14, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .monospacedDigit()
@@ -270,7 +271,8 @@ struct ReviewView: View {
     }
 
     private func progressHeader(_ session: ReviewSession) -> some View {
-        VStack(spacing: 6) {
+        let counter = session.progressCounter
+        return VStack(spacing: 6) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(AppColor.divider)
@@ -282,7 +284,7 @@ struct ReviewView: View {
             .frame(height: 5)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Session progress")
-            .accessibilityValue("\(session.progressCounter.position) of \(session.progressCounter.total)")
+            .accessibilityValue("\(counter.position) of \(counter.total)")
         }
         .padding(.horizontal, 20)
     }

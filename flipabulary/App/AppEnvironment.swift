@@ -110,10 +110,11 @@ final class AppEnvironment {
             startAppUsage()
         }
         maintenance.refresh()
-        await reminders.refreshAndReconcile()
         let stackIDs = Set(maintenance.stacks().map(\.id))
         preferences.reconcile(validStackIDs: stackIDs)
         await review.repairIfNeeded()
+        // Reminders wait on iOS notification settings, which can answer late; launch work must not wait for them.
+        Task { await reminders.refreshAndReconcile() }
         #if DEBUG
         try? await Task.sleep(for: .milliseconds(1_200))
         applyDebugRouteIfRequested()
