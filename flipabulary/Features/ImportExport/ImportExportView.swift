@@ -172,7 +172,7 @@ struct ImportExportView: View {
                             .font(AppFont.fieldValue())
                             .foregroundStyle(AppColor.textPrimary)
                         Spacer()
-                        Text(selectedStack?.displayName ?? "Choose stack")
+                        Text(selectedStack?.displayName ?? L10n.text("Choose stack"))
                             .font(AppFont.font(14, .regular))
                             .foregroundStyle(AppColor.textSecondary)
                             .lineLimit(1)

@@ -446,7 +446,8 @@ struct StatCard: View {
             Text(LocalizedStringKey(label))
                 .font(AppFont.font(12, .medium))
                 .foregroundStyle(AppColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
@@ -617,7 +618,7 @@ struct CardPreview: View {
                             RoundedRectangle(cornerRadius: 12).fill(AppColor.accentSoft).frame(width: 40, height: 40)
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(card?.word.isEmpty == false ? card!.word : "Your word")
+                            Text(card?.word.isEmpty == false ? card!.word : L10n.text("Your word"))
                                 .font(AppFont.font(22, .semibold))
                                 .foregroundStyle(AppColor.textPrimary)
                             if let phonetic = card?.phonetic, !phonetic.isEmpty {
@@ -637,7 +638,7 @@ struct CardPreview: View {
                         }
                     }
                     Divider().overlay(AppColor.divider)
-                    Text(card?.translation.isEmpty == false ? card!.translation : "Translation")
+                    Text(card?.translation.isEmpty == false ? card!.translation : L10n.text("Translation"))
                         .font(AppFont.font(24, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                     if let example = card?.sourceExample, !example.isEmpty {

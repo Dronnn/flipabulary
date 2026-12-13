@@ -139,7 +139,7 @@ struct SupportView: View {
                 Text(LocalizedStringKey(slot.title))
                     .font(AppFont.font(14, .semibold))
                     .foregroundStyle(selected ? AppColor.onAccent : AppColor.textPrimary)
-                Text(product?.displayPrice ?? "Unavailable")
+                Text(product?.displayPrice ?? L10n.text("Unavailable"))
                     .font(AppFont.font(12, .regular))
                     .foregroundStyle(selected ? AppColor.onAccent : AppColor.textSecondary)
             }

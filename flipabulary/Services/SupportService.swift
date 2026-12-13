@@ -228,7 +228,7 @@ final class SupportViewModel {
     }
 
     func displayPrice(for slot: SupportSlot) -> String {
-        product(for: slot)?.displayPrice ?? "Unavailable"
+        product(for: slot)?.displayPrice ?? L10n.text("Unavailable")
     }
 
     func load() async {

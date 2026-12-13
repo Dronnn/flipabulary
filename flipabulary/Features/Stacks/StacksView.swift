@@ -682,6 +682,7 @@ struct StackSettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .frame(maxWidth: min(proxy.size.width, 820), alignment: .center)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, mode.inset)
                 .padding(.top, 12)
                 .padding(.bottom, 28)
