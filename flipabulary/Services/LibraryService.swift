@@ -48,7 +48,10 @@ struct CardDraft: Equatable, Sendable {
         update(\.phonetic)
         update(\.partOfSpeech)
         update(\.stackID)
-        update(\.tagNames)
+        // Tags add up: one window may add one and the other window another.
+        result.tagNames = saved.tagNames.filter { !opened.tagNames.contains($0) || tagNames.contains($0) }
+            + tagNames.filter { !opened.tagNames.contains($0) }
+        result.tagNames = result.normalizedTagNames
         return result
     }
 

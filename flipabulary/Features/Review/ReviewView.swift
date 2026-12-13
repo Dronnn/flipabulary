@@ -127,8 +127,9 @@ struct ReviewView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
-            // The word on screen was deleted in another window: go on with the next one.
-            guard let session, let card, card.modelContext == nil else { return }
+            // The word on screen was deleted or moved to another stack in another window: go on with the next one.
+            guard let session, let card,
+                  card.modelContext == nil || card.stack?.id != session.stackID else { return }
             self.card = nil
             Task {
                 app.review.repair(session)

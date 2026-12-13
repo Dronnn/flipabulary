@@ -80,16 +80,20 @@ final class WindowTests: XCTestCase {
         opened.word = "word"
         opened.translation = "old"
         opened.sourceExample = "example"
+        opened.tagNames = ["old"]
         var saved = opened
         saved.translation = "new"
         saved.phonetic = "wɜːd"
+        saved.tagNames = ["travel"]
         var typed = opened
+        typed.tagNames = ["old", "work"]
         typed.sourceExample = "better example"
 
         let result = typed.rebased(from: opened, onto: saved)
         XCTAssertEqual(result.translation, "new")
         XCTAssertEqual(result.phonetic, "wɜːd")
         XCTAssertEqual(result.sourceExample, "better example")
+        XCTAssertEqual(result.tagNames, ["travel", "work"], "a tag removed in one window stays removed")
     }
 
     /// Open screens rely on this to notice a word deleted in another window.

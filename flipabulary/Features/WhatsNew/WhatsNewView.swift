@@ -98,7 +98,6 @@ struct WhatsNewView: View {
                 .padding(.vertical, 12)
         }
         .background(AppColor.page.ignoresSafeArea())
-        .onAppear { WhatsNew.markSeen() }
     }
 
     private func row(_ item: WhatsNew.Item) -> some View {

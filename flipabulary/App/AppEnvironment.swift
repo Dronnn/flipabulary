@@ -96,6 +96,7 @@ final class AppEnvironment {
         #endif
         guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil,
               !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }
+        WhatsNew.markSeen()
         router.whatsNewVisible = true
     }
 
