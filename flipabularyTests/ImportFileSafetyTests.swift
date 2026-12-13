@@ -14,6 +14,12 @@ final class ImportFileSafetyTests: XCTestCase {
         XCTAssertEqual(cards[1].translation, "\"5 inch")
     }
 
+    func testTwoBrokenQuotesInARowKeepBothRows() throws {
+        let cards = try cards("\"apple,pomme\n\"pear\",poire\n\"a, b\" ,c\n")
+        XCTAssertEqual(cards.map(\.word), ["\"apple", "pear", "a, b"])
+        XCTAssertEqual(cards.map(\.translation), ["pomme", "poire", "c"])
+    }
+
     func testWordsThatContainColumnNamesAreNotAHeader() throws {
         XCTAssertEqual(try cards("password,backpack\nHund,dog\n").map(\.word), ["password", "Hund"])
     }

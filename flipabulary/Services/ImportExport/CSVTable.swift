@@ -89,14 +89,24 @@ enum CSVParser {
             row = []
         }
 
+        /// A quote without a proper closing one is part of the text. Read on from it; otherwise this one field
+        /// would swallow the rows after it.
+        func rereadOpeningQuoteAsText() {
+            inQuotes = false
+            field = "\""
+            index = text.index(after: openingQuote)
+        }
+
+        /// A closing quote is followed, maybe after spaces, by the next field, the next row or the end.
+        func closesField(at position: String.Index) -> Bool {
+            guard let next = text[position...].first(where: { $0 != " " }) else { return true }
+            return next == delimiter || next.isNewline
+        }
+
         while true {
             if index == text.endIndex {
                 guard inQuotes else { break }
-                // The quote never closed, so it is part of the text. Read on from it; otherwise this one field
-                // would swallow every row after it.
-                inQuotes = false
-                field = "\""
-                index = text.index(after: openingQuote)
+                rereadOpeningQuoteAsText()
                 continue
             }
             let character = text[index]
@@ -108,7 +118,12 @@ enum CSVParser {
                         index = text.index(after: next)
                         continue
                     }
-                    inQuotes = false
+                    if closesField(at: next) {
+                        inQuotes = false
+                    } else {
+                        rereadOpeningQuoteAsText()
+                        continue
+                    }
                 } else {
                     field.append(character)
                 }

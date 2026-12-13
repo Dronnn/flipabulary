@@ -730,7 +730,8 @@ struct StackSettingsView: View {
                     Text("due")
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.6)
                         .frame(maxWidth: mode == .compact ? 50 : 112)
                 }
@@ -757,6 +758,8 @@ struct StackSettingsView: View {
                     } label: {
                         Text(LocalizedStringKey(mode.title))
                             .font(AppFont.font(12, .semibold))
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 6)
                             .foregroundStyle(stack.presentationMode == mode ? AppColor.onAccent : AppColor.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 40)

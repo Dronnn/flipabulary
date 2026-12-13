@@ -30251,7 +30251,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала лицевая сторона"
+            "value" : "Сначала слово"
           }
         },
         "tr" : {
@@ -30263,7 +30263,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спочатку лицьова сторона"
+            "value" : "Спочатку слово"
           }
         },
         "vi" : {
