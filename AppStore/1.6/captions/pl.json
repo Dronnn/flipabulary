@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Wszystkie słowa",
+   "w jednym miejscu",
+   "Zestawy, tagi, wyszukiwanie i postępy."
+  ],
+  "review": [
+   "Zapamiętaj więcej",
+   "dzięki fiszkom",
+   "Krótkie powtórki w odstępach czasu."
+  ],
+  "widgets": [
+   "Twoje słowa",
+   "na ekranie początkowym",
+   "Widżet dla każdego zbioru słów."
+  ],
+  "editor": [
+   "Dodawaj słowa",
+   "z przykładami",
+   "Fonetyka, tagi, pisownia i podpowiedzi."
+  ],
+  "statistics": [
+   "Śledź swoje",
+   "postępy",
+   "Czas, odpowiedzi i skuteczność każdego dnia."
+  ],
+  "stackSettings": [
+   "Nauka",
+   "we własnym tempie",
+   "Dzienne limity, kierunek fiszek i etapy nauki."
+  ]
+ },
+ "stacks": {
+  "english": "Angielski B2",
+  "travel": "Podróże",
+  "work": "Praca"
+ },
+ "words": {
+  "ephemeral": [
+   "ulotny",
+   "Sława bywa ulotna."
+  ],
+  "ubiquitous": [
+   "wszechobecny",
+   "Telefony są dziś wszechobecne."
+  ],
+  "resilient": [
+   "odporny",
+   "Dzieci są zadziwiająco odporne."
+  ],
+  "mitigate": [
+   "złagodzić",
+   "Możemy złagodzić ryzyko."
+  ],
+  "ambiguous": [
+   "niejednoznaczny",
+   "Odpowiedź była niejednoznaczna."
+  ],
+  "serendipity": [
+   "szczęśliwy traf",
+   "Spotkaliśmy się szczęśliwym trafem."
+  ],
+  "thorough": [
+   "dokładny",
+   "Zrobiła dokładną kontrolę."
+  ],
+  "reluctant": [
+   "niechętny",
+   "Był niechętny, by wyjść."
+  ],
+  "boarding pass": [
+   "karta pokładowa",
+   "Proszę okazać kartę pokładową."
+  ],
+  "itinerary": [
+   "plan podróży",
+   "Nasz plan podróży jest wypełniony."
+  ],
+  "luggage": [
+   "bagaż",
+   "Mój bagaż zginął."
+  ],
+  "deadline": [
+   "termin",
+   "Termin mija w piątek."
+  ],
+  "negotiate": [
+   "negocjować",
+   "Zgodzili się negocjować."
+  ],
+  "feedback": [
+   "opinia",
+   "Dzięki za Twoją opinię."
+  ]
+ }
+}

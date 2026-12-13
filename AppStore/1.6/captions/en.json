@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "All your words",
+   "in one place",
+   "Stacks, tags, search and progress."
+  ],
+  "review": [
+   "Remember more",
+   "with flashcards",
+   "Short reviews with spaced repetition."
+  ],
+  "widgets": [
+   "Your words on",
+   "the Home Screen",
+   "A widget for every word set."
+  ],
+  "editor": [
+   "Add words",
+   "with examples",
+   "Phonetics, tags, spelling check and hints."
+  ],
+  "statistics": [
+   "See how far",
+   "you have come",
+   "Time, answers and accuracy for every day."
+  ],
+  "stackSettings": [
+   "Learn at",
+   "your own pace",
+   "Daily limits, card direction and learning steps."
+  ]
+ },
+ "stacks": {
+  "english": "Spanish B1",
+  "travel": "Travel",
+  "work": "Work"
+ },
+ "words": {
+  "ephemeral": [
+   "efímero",
+   "La fama puede ser efímera."
+  ],
+  "ubiquitous": [
+   "omnipresente",
+   "Hoy los móviles son omnipresentes."
+  ],
+  "resilient": [
+   "resiliente",
+   "Los niños son maravillosamente resilientes."
+  ],
+  "mitigate": [
+   "mitigar",
+   "Podemos mitigar el riesgo."
+  ],
+  "ambiguous": [
+   "ambiguo",
+   "La respuesta fue ambigua."
+  ],
+  "serendipity": [
+   "feliz casualidad",
+   "Nos conocimos por una feliz casualidad."
+  ],
+  "thorough": [
+   "minucioso",
+   "Hizo una revisión minuciosa."
+  ],
+  "reluctant": [
+   "reacio",
+   "Estaba reacio a irse."
+  ],
+  "boarding pass": [
+   "tarjeta de embarque",
+   "Muestra tu tarjeta de embarque."
+  ],
+  "itinerary": [
+   "itinerario",
+   "Nuestro itinerario está lleno."
+  ],
+  "luggage": [
+   "equipaje",
+   "Mi equipaje no aparece."
+  ],
+  "deadline": [
+   "plazo",
+   "El plazo es el viernes."
+  ],
+  "negotiate": [
+   "negociar",
+   "Acordaron negociar."
+  ],
+  "feedback": [
+   "comentarios",
+   "Gracias por tus comentarios."
+  ]
+ }
+}

@@ -1,0 +1,49 @@
+What is new in 1.6
+- On the first launch after an update from 1.5, a What's New screen appears once.
+- The word editor shows a hint when a word is already saved, and checks spelling.
+- In a review, a word answered Again returns as soon as its interval is over.
+- On iPad, two windows of the app work independently.
+- Speed, import and localization improvements. No change to purchases, data collection or permissions.
+
+1. What the app is and who it is for
+Flipabulary is an offline vocabulary and flashcard app for iPhone and iPad. Its key feature is the Home Screen experience: you can add multiple Word list widgets, and each widget can show a different word set, configured independently. The in-app Words and Review screens maintain the words that the widgets display.
+
+Target audience: language learners who want several vocabulary lists visible at a glance. The app works fully offline, with no account, subscription, ads, or internet connection. All data is stored locally.
+
+2. How to access the main features
+No account or login is required.
+
+Widgets and word sets:
+- Open Settings > Widgets. This screen explains multiple widgets and lets you create Word sets.
+- Tap New word set, name it, tap Add words, and select words from any stack. Drag the rows to set the manual order. A set can mix words from different stacks.
+- On the Home Screen, touch and hold an empty area, tap Edit or Add Widget, search for Flipabulary, and choose Word list.
+- Touch and hold the widget, choose Edit Widget, and set Source (All stacks, a stack, or a word set), Sort (Due first, Alphabetical, Recently added, or Manual), and Show translations.
+- Add more Word list widgets with different sources and settings, even on different Home Screen pages. Each widget keeps its own configuration.
+
+Words and review:
+- Launch the app. The Words screen shows saved and due words.
+- Tap + to add a word and its translation. Examples, tags, stack, and learning settings are optional.
+- Tap a word to open it, or start a review session. The card flips; swipe left for Again or right for Good. The rating buttons are also available.
+- Statistics shows review time, accuracy, learned words, and per-stack breakdowns.
+
+Import:
+- Settings > Import & Export > CSV or text file. Each row holds a word and its translation; examples and tags are optional.
+- Settings > Import & Export > Anki deck (.apkg) for legacy Anki exports.
+
+Support:
+- Settings > Support Flipabulary, or Words menu > Support. Six optional one-time tips are shown. They are donations and do not unlock content.
+
+3. Accounts and content
+The app has no account registration, login, or account deletion. It has no user-generated content shared between users, so no reporting or blocking mechanisms exist.
+
+4. External services, tools, and platforms
+- Apple StoreKit 2 for optional one-time tips.
+- Apple WidgetKit and an App Group for Home Screen widgets.
+- Apple UserNotifications for optional local reminders.
+No third-party SDKs, analytics, advertising, authentication, payment processors other than Apple In-App Purchase, data providers, or AI services are used. There are no servers or network APIs.
+
+5. Regional differences
+None. All features, including widgets, are available in every region. The interface is localized into 16 languages and can follow the system language or be changed in Settings.
+
+6. Regulated industry and third-party material
+Not applicable. The app does not operate in a regulated industry and does not include protected third-party content. Users enter their own vocabulary.

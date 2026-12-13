@@ -49,6 +49,12 @@ enum SeedService {
             let shouldSeedLargeLibrary = false
             #endif
             var didSeed = false
+            #if DEBUG
+            if isFreshLibrary, let file = StoreDemo.file {
+                try StoreDemo.seed(from: file, context: context, stack: defaultStack, now: now, calendar: calendar)
+                didSeed = true
+            }
+            #endif
             if shouldSeedLargeLibrary && defaultStack.cards.isEmpty && stacks.allSatisfy({ $0.cards.isEmpty }) {
                 defaultStack.shuffleOrder = false
                 seedLargeLibrary(context: context, stack: defaultStack, now: now)

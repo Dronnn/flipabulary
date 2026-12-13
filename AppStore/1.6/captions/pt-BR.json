@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Todas as palavras",
+   "em um só lugar",
+   "Baralhos, etiquetas, busca e progresso."
+  ],
+  "review": [
+   "Lembre-se de mais",
+   "com flashcards",
+   "Revisões curtas com repetição espaçada."
+  ],
+  "widgets": [
+   "Suas palavras",
+   "na Tela de Início",
+   "Um widget para cada conjunto de palavras."
+  ],
+  "editor": [
+   "Adicione palavras",
+   "com exemplos",
+   "Fonética, etiquetas, ortografia e dicas."
+  ],
+  "statistics": [
+   "Veja até onde",
+   "você chegou",
+   "Tempo, respostas e precisão de cada dia."
+  ],
+  "stackSettings": [
+   "Estude",
+   "no seu ritmo",
+   "Limites diários, direção e etapas."
+  ]
+ },
+ "stacks": {
+  "english": "Inglês B2",
+  "travel": "Viagem",
+  "work": "Trabalho"
+ },
+ "words": {
+  "ephemeral": [
+   "efêmero",
+   "A fama pode ser efêmera."
+  ],
+  "ubiquitous": [
+   "onipresente",
+   "Os celulares agora são onipresentes."
+  ],
+  "resilient": [
+   "resiliente",
+   "As crianças são incrivelmente resilientes."
+  ],
+  "mitigate": [
+   "mitigar",
+   "Podemos mitigar o risco."
+  ],
+  "ambiguous": [
+   "ambíguo",
+   "A resposta foi ambígua."
+  ],
+  "serendipity": [
+   "feliz acaso",
+   "Nós nos conhecemos por um feliz acaso."
+  ],
+  "thorough": [
+   "minucioso",
+   "Ela fez uma checagem minuciosa."
+  ],
+  "reluctant": [
+   "relutante",
+   "Ele estava relutante em sair."
+  ],
+  "boarding pass": [
+   "cartão de embarque",
+   "Mostre seu cartão de embarque."
+  ],
+  "itinerary": [
+   "roteiro",
+   "Nosso roteiro está cheio."
+  ],
+  "luggage": [
+   "bagagem",
+   "Minha bagagem sumiu."
+  ],
+  "deadline": [
+   "prazo",
+   "O prazo é na sexta."
+  ],
+  "negotiate": [
+   "negociar",
+   "Eles concordaram em negociar."
+  ],
+  "feedback": [
+   "feedback",
+   "Obrigado pelo seu feedback."
+  ]
+ }
+}

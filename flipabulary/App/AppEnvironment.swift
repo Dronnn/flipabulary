@@ -65,6 +65,8 @@ final class AppEnvironment {
             router.push(.reminders)
         case "stacks":
             router.push(.stacks)
+        case "statistics":
+            router.push(.statistics(nil))
         case "stackSettings":
             if let stack = selectedStack() {
                 router.push(.stackSettings(stack.id))
@@ -72,7 +74,7 @@ final class AppEnvironment {
         case "editor":
             router.presentEditor(.new(stackID: selectedScopeID() ?? library.defaultStack()?.id))
         case "editorEdit":
-            if let card = library.cards().first {
+            if let card = library.cards().first(where: { $0.word == "ephemeral" }) ?? library.cards().first {
                 router.presentEditor(.edit(card.id))
             }
         case "support":

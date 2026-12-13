@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Tüm kelimeleriniz",
+   "tek bir yerde",
+   "Desteler, etiketler, arama ve ilerleme."
+  ],
+  "review": [
+   "Daha çok hatırlayın",
+   "kartlarla",
+   "Aralıklı tekrarla kısa çalışmalar."
+  ],
+  "widgets": [
+   "Kelimeleriniz",
+   "ana ekranda",
+   "Her kelime seti için bir araç takımı."
+  ],
+  "editor": [
+   "Örneklerle",
+   "kelime ekleyin",
+   "Fonetik, etiket, yazım denetimi, ipuçları."
+  ],
+  "statistics": [
+   "Ne kadar yol",
+   "aldığınızı görün",
+   "Her gün için süre, yanıt ve doğruluk."
+  ],
+  "stackSettings": [
+   "Kendi hızınızda",
+   "öğrenin",
+   "Günlük sınır, kart yönü ve öğrenme adımı."
+  ]
+ },
+ "stacks": {
+  "english": "İngilizce B2",
+  "travel": "Seyahat",
+  "work": "İş"
+ },
+ "words": {
+  "ephemeral": [
+   "geçici",
+   "Şöhret geçici olabilir."
+  ],
+  "ubiquitous": [
+   "yaygın",
+   "Telefonlar artık çok yaygın."
+  ],
+  "resilient": [
+   "dirençli",
+   "Çocuklar harika derecede dirençli."
+  ],
+  "mitigate": [
+   "hafifletmek",
+   "Riski hafifletebiliriz."
+  ],
+  "ambiguous": [
+   "belirsiz",
+   "Cevap belirsizdi."
+  ],
+  "serendipity": [
+   "tesadüf",
+   "Tamamen tesadüf eseri tanıştık."
+  ],
+  "thorough": [
+   "titiz",
+   "Titiz bir kontrol yaptı."
+  ],
+  "reluctant": [
+   "isteksiz",
+   "Ayrılmaya isteksizdi."
+  ],
+  "boarding pass": [
+   "biniş kartı",
+   "Lütfen biniş kartınızı gösterin."
+  ],
+  "itinerary": [
+   "seyahat planı",
+   "Seyahat planımız dolu."
+  ],
+  "luggage": [
+   "bagaj",
+   "Bagajım kayıp."
+  ],
+  "deadline": [
+   "son tarih",
+   "Son tarih cuma."
+  ],
+  "negotiate": [
+   "müzakere etmek",
+   "Müzakere etmeyi kabul ettiler."
+  ],
+  "feedback": [
+   "geri bildirim",
+   "Geri bildiriminiz için teşekkürler."
+  ]
+ }
+}

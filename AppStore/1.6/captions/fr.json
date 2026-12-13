@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Tous vos mots",
+   "au même endroit",
+   "Paquets, étiquettes, recherche et progrès."
+  ],
+  "review": [
+   "Retenez plus",
+   "avec les cartes",
+   "Des révisions courtes à répétition espacée."
+  ],
+  "widgets": [
+   "Vos mots",
+   "sur l’écran d’accueil",
+   "Un widget pour chaque ensemble de mots."
+  ],
+  "editor": [
+   "Ajoutez des mots",
+   "avec exemples",
+   "Phonétique, étiquettes, orthographe, astuces."
+  ],
+  "statistics": [
+   "Voyez le chemin",
+   "parcouru",
+   "Temps, réponses et précision chaque jour."
+  ],
+  "stackSettings": [
+   "Apprenez à",
+   "votre rythme",
+   "Limites, sens des cartes et étapes."
+  ]
+ },
+ "stacks": {
+  "english": "Anglais B2",
+  "travel": "Voyage",
+  "work": "Travail"
+ },
+ "words": {
+  "ephemeral": [
+   "éphémère",
+   "La gloire peut être éphémère."
+  ],
+  "ubiquitous": [
+   "omniprésent",
+   "Les téléphones sont omniprésents."
+  ],
+  "resilient": [
+   "résilient",
+   "Les enfants sont étonnamment résilients."
+  ],
+  "mitigate": [
+   "atténuer",
+   "Nous pouvons atténuer le risque."
+  ],
+  "ambiguous": [
+   "ambigu",
+   "La réponse était ambiguë."
+  ],
+  "serendipity": [
+   "heureux hasard",
+   "Nous nous sommes rencontrés par un heureux hasard."
+  ],
+  "thorough": [
+   "minutieux",
+   "Elle a fait un contrôle minutieux."
+  ],
+  "reluctant": [
+   "réticent",
+   "Il était réticent à partir."
+  ],
+  "boarding pass": [
+   "carte d'embarquement",
+   "Montrez votre carte d'embarquement."
+  ],
+  "itinerary": [
+   "itinéraire",
+   "Notre itinéraire est chargé."
+  ],
+  "luggage": [
+   "bagage",
+   "Mon bagage est perdu."
+  ],
+  "deadline": [
+   "échéance",
+   "L'échéance est vendredi."
+  ],
+  "negotiate": [
+   "négocier",
+   "Ils ont accepté de négocier."
+  ],
+  "feedback": [
+   "retour",
+   "Merci pour votre retour."
+  ]
+ }
+}

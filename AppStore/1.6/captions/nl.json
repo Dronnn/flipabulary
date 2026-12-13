@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Al je woorden",
+   "op één plek",
+   "Stapels, tags, zoeken en voortgang."
+  ],
+  "review": [
+   "Onthoud meer",
+   "met flashcards",
+   "Korte herhalingen met spaced repetition."
+  ],
+  "widgets": [
+   "Je woorden",
+   "op je beginscherm",
+   "Een widget voor elke woordenset."
+  ],
+  "editor": [
+   "Voeg woorden toe",
+   "met voorbeelden",
+   "Fonetiek, tags, spellingcontrole en hints."
+  ],
+  "statistics": [
+   "Zie hoe ver",
+   "je al bent",
+   "Tijd, antwoorden en nauwkeurigheid per dag."
+  ],
+  "stackSettings": [
+   "Leer in",
+   "je eigen tempo",
+   "Daglimieten, kaartrichting en leerstappen."
+  ]
+ },
+ "stacks": {
+  "english": "Engels B2",
+  "travel": "Reizen",
+  "work": "Werk"
+ },
+ "words": {
+  "ephemeral": [
+   "vluchtig",
+   "Roem kan vluchtig zijn."
+  ],
+  "ubiquitous": [
+   "alomtegenwoordig",
+   "Telefoons zijn nu alomtegenwoordig."
+  ],
+  "resilient": [
+   "veerkrachtig",
+   "Kinderen zijn verrassend veerkrachtig."
+  ],
+  "mitigate": [
+   "beperken",
+   "We kunnen het risico beperken."
+  ],
+  "ambiguous": [
+   "dubbelzinnig",
+   "Het antwoord was dubbelzinnig."
+  ],
+  "serendipity": [
+   "gelukkig toeval",
+   "We ontmoetten elkaar door een gelukkig toeval."
+  ],
+  "thorough": [
+   "grondig",
+   "Ze deed een grondige controle."
+  ],
+  "reluctant": [
+   "onwillig",
+   "Hij was onwillig om te vertrekken."
+  ],
+  "boarding pass": [
+   "instapkaart",
+   "Toon je instapkaart alsjeblieft."
+  ],
+  "itinerary": [
+   "reisschema",
+   "Ons reisschema zit vol."
+  ],
+  "luggage": [
+   "bagage",
+   "Mijn bagage is zoek."
+  ],
+  "deadline": [
+   "deadline",
+   "De deadline is vrijdag."
+  ],
+  "negotiate": [
+   "onderhandelen",
+   "Ze waren het eens om te onderhandelen."
+  ],
+  "feedback": [
+   "feedback",
+   "Bedankt voor je feedback."
+  ]
+ }
+}

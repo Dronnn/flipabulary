@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Semua kata Anda",
+   "di satu tempat",
+   "Tumpukan, tag, pencarian, dan kemajuan."
+  ],
+  "review": [
+   "Ingat lebih banyak",
+   "dengan kartu",
+   "Ulasan singkat dengan pengulangan berjarak."
+  ],
+  "widgets": [
+   "Kata-kata Anda",
+   "di Layar Utama",
+   "Widget untuk setiap set kata."
+  ],
+  "editor": [
+   "Tambah kata",
+   "beserta contoh",
+   "Fonetik, tag, cek ejaan, dan petunjuk."
+  ],
+  "statistics": [
+   "Lihat sejauh mana",
+   "Anda melangkah",
+   "Waktu, jawaban, dan akurasi setiap hari."
+  ],
+  "stackSettings": [
+   "Belajar sesuai",
+   "kecepatan Anda",
+   "Batas harian, arah kartu, dan tahap belajar."
+  ]
+ },
+ "stacks": {
+  "english": "Inggris B2",
+  "travel": "Perjalanan",
+  "work": "Pekerjaan"
+ },
+ "words": {
+  "ephemeral": [
+   "fana",
+   "Ketenaran bisa sangat fana."
+  ],
+  "ubiquitous": [
+   "di mana-mana",
+   "Ponsel kini ada di mana-mana."
+  ],
+  "resilient": [
+   "tangguh",
+   "Anak-anak sangat tangguh."
+  ],
+  "mitigate": [
+   "memitigasi",
+   "Kita bisa memitigasi risiko itu."
+  ],
+  "ambiguous": [
+   "ambigu",
+   "Jawabannya ambigu."
+  ],
+  "serendipity": [
+   "kebetulan indah",
+   "Kami bertemu karena kebetulan yang indah."
+  ],
+  "thorough": [
+   "teliti",
+   "Dia melakukan pemeriksaan yang teliti."
+  ],
+  "reluctant": [
+   "enggan",
+   "Dia enggan pergi."
+  ],
+  "boarding pass": [
+   "boarding pass",
+   "Tolong tunjukkan boarding pass Anda."
+  ],
+  "itinerary": [
+   "jadwal perjalanan",
+   "Jadwal perjalanan kami penuh."
+  ],
+  "luggage": [
+   "bagasi",
+   "Bagasi saya hilang."
+  ],
+  "deadline": [
+   "tenggat",
+   "Tenggat waktunya hari Jumat."
+  ],
+  "negotiate": [
+   "bernegosiasi",
+   "Mereka setuju untuk bernegosiasi."
+  ],
+  "feedback": [
+   "masukan",
+   "Terima kasih atas masukan Anda."
+  ]
+ }
+}

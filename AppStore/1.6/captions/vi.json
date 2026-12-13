@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Mọi từ vựng",
+   "ở một nơi",
+   "Bộ thẻ, nhãn, tìm kiếm và tiến độ."
+  ],
+  "review": [
+   "Nhớ lâu hơn",
+   "với thẻ ghi nhớ",
+   "Ôn tập ngắn theo lặp lại ngắt quãng."
+  ],
+  "widgets": [
+   "Từ vựng của bạn",
+   "ở Màn hình chính",
+   "Tiện ích cho mỗi bộ từ."
+  ],
+  "editor": [
+   "Thêm từ",
+   "kèm ví dụ",
+   "Phiên âm, nhãn, kiểm tra chính tả, gợi ý."
+  ],
+  "statistics": [
+   "Xem bạn đã",
+   "tiến xa đến đâu",
+   "Thời gian, đáp án và độ chính xác mỗi ngày."
+  ],
+  "stackSettings": [
+   "Học theo",
+   "nhịp của bạn",
+   "Giới hạn mỗi ngày, chiều thẻ và các bước học."
+  ]
+ },
+ "stacks": {
+  "english": "Tiếng Anh B2",
+  "travel": "Du lịch",
+  "work": "Công việc"
+ },
+ "words": {
+  "ephemeral": [
+   "phù du",
+   "Danh tiếng có thể phù du."
+  ],
+  "ubiquitous": [
+   "phổ biến",
+   "Điện thoại giờ đã rất phổ biến."
+  ],
+  "resilient": [
+   "kiên cường",
+   "Trẻ em kiên cường đến bất ngờ."
+  ],
+  "mitigate": [
+   "giảm thiểu",
+   "Chúng ta có thể giảm thiểu rủi ro."
+  ],
+  "ambiguous": [
+   "mơ hồ",
+   "Câu trả lời khá mơ hồ."
+  ],
+  "serendipity": [
+   "tình cờ",
+   "Chúng tôi gặp nhau hoàn toàn tình cờ."
+  ],
+  "thorough": [
+   "kỹ lưỡng",
+   "Cô ấy kiểm tra rất kỹ lưỡng."
+  ],
+  "reluctant": [
+   "miễn cưỡng",
+   "Anh ấy miễn cưỡng rời đi."
+  ],
+  "boarding pass": [
+   "thẻ lên máy bay",
+   "Vui lòng xuất trình thẻ lên máy bay."
+  ],
+  "itinerary": [
+   "lịch trình",
+   "Lịch trình của chúng tôi kín rồi."
+  ],
+  "luggage": [
+   "hành lý",
+   "Hành lý của tôi bị mất."
+  ],
+  "deadline": [
+   "hạn chót",
+   "Hạn chót là thứ Sáu."
+  ],
+  "negotiate": [
+   "đàm phán",
+   "Họ đồng ý đàm phán."
+  ],
+  "feedback": [
+   "phản hồi",
+   "Cảm ơn phản hồi của bạn."
+  ]
+ }
+}

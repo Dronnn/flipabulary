@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Tutte le parole",
+   "in un solo posto",
+   "Mazzi, tag, ricerca e progressi."
+  ],
+  "review": [
+   "Ricorda di più",
+   "con le flashcard",
+   "Ripassi brevi con ripetizione dilazionata."
+  ],
+  "widgets": [
+   "Le tue parole",
+   "sulla schermata Home",
+   "Un widget per ogni set di parole."
+  ],
+  "editor": [
+   "Aggiungi parole",
+   "con esempi",
+   "Fonetica, tag, ortografia e suggerimenti."
+  ],
+  "statistics": [
+   "Guarda quanta",
+   "strada hai fatto",
+   "Tempo, risposte e precisione ogni giorno."
+  ],
+  "stackSettings": [
+   "Impara",
+   "al tuo ritmo",
+   "Limiti giornalieri, verso delle carte e fasi."
+  ]
+ },
+ "stacks": {
+  "english": "Inglese B2",
+  "travel": "Viaggi",
+  "work": "Lavoro"
+ },
+ "words": {
+  "ephemeral": [
+   "effimero",
+   "La fama può essere effimera."
+  ],
+  "ubiquitous": [
+   "onnipresente",
+   "I telefoni ora sono onnipresenti."
+  ],
+  "resilient": [
+   "resiliente",
+   "I bambini sono meravigliosamente resilienti."
+  ],
+  "mitigate": [
+   "mitigare",
+   "Possiamo mitigare il rischio."
+  ],
+  "ambiguous": [
+   "ambiguo",
+   "La risposta era ambigua."
+  ],
+  "serendipity": [
+   "caso fortunato",
+   "Ci siamo incontrati per un caso fortunato."
+  ],
+  "thorough": [
+   "accurato",
+   "Ha fatto un controllo accurato."
+  ],
+  "reluctant": [
+   "riluttante",
+   "Era riluttante ad andarsene."
+  ],
+  "boarding pass": [
+   "carta d'imbarco",
+   "Mostra la tua carta d'imbarco."
+  ],
+  "itinerary": [
+   "itinerario",
+   "Il nostro itinerario è pieno."
+  ],
+  "luggage": [
+   "bagaglio",
+   "Il mio bagaglio è sparito."
+  ],
+  "deadline": [
+   "scadenza",
+   "La scadenza è venerdì."
+  ],
+  "negotiate": [
+   "negoziare",
+   "Hanno accettato di negoziare."
+  ],
+  "feedback": [
+   "feedback",
+   "Grazie per il tuo feedback."
+  ]
+ }
+}

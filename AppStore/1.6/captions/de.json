@@ -1,0 +1,97 @@
+{
+ "captions": {
+  "words": [
+   "Alle deine Wörter",
+   "an einem Ort",
+   "Stapel, Tags, Suche und Fortschritt."
+  ],
+  "review": [
+   "Mehr behalten",
+   "mit Karteikarten",
+   "Kurze Wiederholungen mit Spaced Repetition."
+  ],
+  "widgets": [
+   "Deine Wörter",
+   "auf dem Home-Bildschirm",
+   "Ein Widget für jedes Wörterset."
+  ],
+  "editor": [
+   "Wörter hinzufügen",
+   "mit Beispielen",
+   "Phonetik, Tags, Rechtschreibprüfung, Tipps."
+  ],
+  "statistics": [
+   "Sieh, wie weit",
+   "du gekommen bist",
+   "Zeit, Antworten und Genauigkeit pro Tag."
+  ],
+  "stackSettings": [
+   "Lerne in",
+   "deinem Tempo",
+   "Tageslimits, Kartenrichtung und Lernschritte."
+  ]
+ },
+ "stacks": {
+  "english": "Englisch B2",
+  "travel": "Reisen",
+  "work": "Arbeit"
+ },
+ "words": {
+  "ephemeral": [
+   "flüchtig",
+   "Ruhm kann flüchtig sein."
+  ],
+  "ubiquitous": [
+   "allgegenwärtig",
+   "Handys sind heute allgegenwärtig."
+  ],
+  "resilient": [
+   "widerstandsfähig",
+   "Kinder sind erstaunlich widerstandsfähig."
+  ],
+  "mitigate": [
+   "mildern",
+   "Wir können das Risiko mildern."
+  ],
+  "ambiguous": [
+   "mehrdeutig",
+   "Die Antwort war mehrdeutig."
+  ],
+  "serendipity": [
+   "glücklicher Zufall",
+   "Wir trafen uns durch einen glücklichen Zufall."
+  ],
+  "thorough": [
+   "gründlich",
+   "Sie hat gründlich geprüft."
+  ],
+  "reluctant": [
+   "widerwillig",
+   "Er ging nur widerwillig."
+  ],
+  "boarding pass": [
+   "Bordkarte",
+   "Bitte zeig deine Bordkarte."
+  ],
+  "itinerary": [
+   "Reiseplan",
+   "Unser Reiseplan ist voll."
+  ],
+  "luggage": [
+   "Gepäck",
+   "Mein Gepäck fehlt."
+  ],
+  "deadline": [
+   "Frist",
+   "Die Frist endet am Freitag."
+  ],
+  "negotiate": [
+   "verhandeln",
+   "Sie einigten sich darauf, zu verhandeln."
+  ],
+  "feedback": [
+   "Feedback",
+   "Danke für dein Feedback."
+  ]
+ }
+}

@@ -476,7 +476,7 @@ struct WordsView: View {
     }
 
     @ViewBuilder
-    private func wordSection(cards: [CardDisplayModel]) -> some View {
+    private func wordSection(cards: [CardDisplayModel], showsChevron: Bool = true) -> some View {
         Section {
             if isBuildingSnapshot && listIndex.entries.isEmpty {
                 ProgressView()
@@ -488,7 +488,7 @@ struct WordsView: View {
                     .listRowBackground(AppColor.surface)
             } else {
                 ForEach(Array(cards.enumerated()), id: \.element.id) { _, card in
-                    WordRow(card: card) {
+                    WordRow(card: card, showsChevron: showsChevron) {
                         app.router.presentEditor(.edit(card.id))
                     }
                     .accessibilityIdentifier("words.row")
@@ -537,9 +537,9 @@ struct WordsView: View {
         }
     }
 
-    private func wordList(cards: [CardDisplayModel]) -> some View {
+    private func wordList(cards: [CardDisplayModel], showsChevron: Bool) -> some View {
         List {
-            wordSection(cards: cards)
+            wordSection(cards: cards, showsChevron: showsChevron)
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -570,9 +570,8 @@ struct WordsView: View {
 
     private func expandedContent(width: CGFloat, mode: AppMetrics.LayoutMode, cards: [CardDisplayModel]) -> some View {
         let gap = mode.gap
-        let leftWidth = mode == .duo
-            ? min(mode.leftWidth, max(200, width * 0.35))
-            : min(mode.leftWidth, max(240, width * 0.36))
+        // Wide enough for a word next to its progress; a narrower column breaks words in the middle.
+        let leftWidth = min(380, width * 0.42)
         return VStack(alignment: .leading, spacing: 12) {
             header
                 .padding(.horizontal, mode.inset)
@@ -584,7 +583,7 @@ struct WordsView: View {
             HStack(alignment: .top, spacing: gap) {
                 VStack(alignment: .leading, spacing: 12) {
                     searchAndFilters
-                    wordList(cards: cards)
+                    wordList(cards: cards, showsChevron: mode == .pad)
                 }
                 .frame(width: leftWidth)
 
