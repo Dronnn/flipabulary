@@ -435,12 +435,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg słowo"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -451,6 +445,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg słów"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg słowo"
                     }
                   },
                   "other" : {
@@ -503,12 +503,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg слово"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -519,6 +513,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg слов"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg слово"
                     }
                   },
                   "other" : {
@@ -549,12 +549,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg слово"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -565,6 +559,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg слів"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg слово"
                     }
                   },
                   "other" : {
@@ -747,12 +747,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg zapisane"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -763,6 +757,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg zapisanych"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg zapisane"
                     }
                   },
                   "other" : {
@@ -1057,12 +1057,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg pokazane słowo"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1073,6 +1067,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg pokazanych słów"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pokazane słowo"
                     }
                   },
                   "other" : {
@@ -1125,12 +1125,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg слово"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1141,6 +1135,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg слов"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg слово"
                     }
                   },
                   "other" : {
@@ -1171,12 +1171,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg слово"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1187,6 +1181,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg слів"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg слово"
                     }
                   },
                   "other" : {
@@ -1604,12 +1604,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg powtórka"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1620,6 +1614,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg powtórek"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg powtórka"
                     }
                   },
                   "other" : {
@@ -1672,12 +1672,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg повтор"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1688,6 +1682,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg повторов"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg повтор"
                     }
                   },
                   "other" : {
@@ -1718,12 +1718,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg повтор"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1734,6 +1728,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg повторів"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg повтор"
                     }
                   },
                   "other" : {
@@ -1889,12 +1889,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg odpowiedź"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1905,6 +1899,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg odpowiedzi"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg odpowiedź"
                     }
                   },
                   "other" : {
@@ -1969,12 +1969,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg відповідь"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -1985,6 +1979,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg відповідей"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg відповідь"
                     }
                   },
                   "other" : {
@@ -2483,12 +2483,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg zapisane"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -2499,6 +2493,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg zapisanych"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg zapisane"
                     }
                   },
                   "other" : {
@@ -2515,12 +2515,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg opanowane"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -2531,6 +2525,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg opanowanych"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg opanowane"
                     }
                   },
                   "other" : {
@@ -2776,12 +2776,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld wpis"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -2792,6 +2786,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld wpisów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wpis"
                 }
               },
               "other" : {
@@ -2824,12 +2824,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld запись"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -2840,6 +2834,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld записей"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запись"
                 }
               },
               "other" : {
@@ -2860,12 +2860,6 @@
         "uk" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld запис"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -2876,6 +2870,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld записів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld запис"
                 }
               },
               "other" : {
@@ -3179,6 +3179,7 @@
       }
     },
     "%lld of %lld learned" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3471,12 +3472,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg powtórki"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -3487,6 +3482,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg powtórek"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg powtórki"
                     }
                   },
                   "other" : {
@@ -3539,12 +3540,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg повтора"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -3555,6 +3550,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg повторов"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg повтора"
                     }
                   },
                   "other" : {
@@ -3585,12 +3586,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg повтору"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -3601,6 +3596,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg повторів"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg повтору"
                     }
                   },
                   "other" : {
@@ -3827,12 +3828,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg słowa"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -3843,6 +3838,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg słów"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg słowa"
                     }
                   },
                   "other" : {
@@ -3895,12 +3896,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg слова"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -3911,6 +3906,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg слов"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg слова"
                     }
                   },
                   "other" : {
@@ -3941,12 +3942,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg слова"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -3957,6 +3952,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg слів"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg слова"
                     }
                   },
                   "other" : {
@@ -4317,12 +4318,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg zapisane"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -4333,6 +4328,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg zapisanych"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg zapisane"
                     }
                   },
                   "other" : {
@@ -4573,12 +4574,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg zapisane"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -4589,6 +4584,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg zapisanych"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg zapisane"
                     }
                   },
                   "other" : {
@@ -4810,12 +4811,6 @@
               "formatSpecifier" : "lld",
               "variations" : {
                 "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg zapisane"
-                    }
-                  },
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
@@ -4826,6 +4821,12 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg zapisanych"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg zapisane"
                     }
                   },
                   "other" : {
@@ -5051,12 +5052,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld zapisane słowo"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -5067,6 +5062,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld zapisanych słów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zapisane słowo"
                 }
               },
               "other" : {
@@ -5099,12 +5100,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld сохранённое слово"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -5115,6 +5110,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld сохранённых слов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld сохранённое слово"
                 }
               },
               "other" : {
@@ -5135,12 +5136,6 @@
         "uk" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld збережене слово"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -5151,6 +5146,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld збережених слів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld збережене слово"
                 }
               },
               "other" : {
@@ -5481,12 +5482,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld słowo"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -5497,6 +5492,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld słów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld słowo"
                 }
               },
               "other" : {
@@ -5529,12 +5530,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld слово"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -5545,6 +5540,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld слов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слово"
                 }
               },
               "other" : {
@@ -5565,12 +5566,6 @@
         "uk" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld слово"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -5581,6 +5576,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld слів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слово"
                 }
               },
               "other" : {
@@ -6972,12 +6973,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Opanowane słowo wraca do nauki, gdy pozostaje mniej niż %lld powtórka."
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -6988,6 +6983,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Opanowane słowo wraca do nauki, gdy pozostaje mniej niż %lld powtórek."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Opanowane słowo wraca do nauki, gdy pozostaje mniej niż %lld powtórka."
                 }
               },
               "other" : {
@@ -7020,12 +7021,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Выученное слово возвращается в изучение, когда остаётся меньше %lld повтора."
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -7036,6 +7031,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Выученное слово возвращается в изучение, когда остаётся меньше %lld повторов."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Выученное слово возвращается в изучение, когда остаётся меньше %lld повтора."
                 }
               },
               "other" : {
@@ -7056,12 +7057,6 @@
         "uk" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Вивчене слово повертається до вивчення, коли залишається менше %lld повтору."
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -7072,6 +7067,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Вивчене слово повертається до вивчення, коли залишається менше %lld повторів."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вивчене слово повертається до вивчення, коли залишається менше %lld повтору."
                 }
               },
               "other" : {
@@ -7514,12 +7515,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Słowo zostaje opanowane po %lld poprawnej odpowiedzi z rzędu."
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -7530,6 +7525,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Słowo zostaje opanowane po %lld poprawnych odpowiedziach z rzędu."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Słowo zostaje opanowane po %lld poprawnej odpowiedzi z rzędu."
                 }
               },
               "other" : {
@@ -7562,12 +7563,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Слово становится выученным после %lld правильного ответа подряд."
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -7578,6 +7573,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Слово становится выученным после %lld правильных ответов подряд."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Слово становится выученным после %lld правильного ответа подряд."
                 }
               },
               "other" : {
@@ -7598,12 +7599,6 @@
         "uk" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Слово стає вивченим після %lld правильної відповіді поспіль."
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -7614,6 +7609,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Слово стає вивченим після %lld правильних відповідей поспіль."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Слово стає вивченим після %lld правильної відповіді поспіль."
                 }
               },
               "other" : {
@@ -34057,12 +34058,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Powtórz %lld kartę"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -34073,6 +34068,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Powtórz %lld kart"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Powtórz %lld kartę"
                 }
               },
               "other" : {
@@ -34105,12 +34106,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Повторить %lld карточку"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -34121,6 +34116,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Повторить %lld карточек"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Повторить %lld карточку"
                 }
               },
               "other" : {
@@ -34141,12 +34142,6 @@
         "uk" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Повторити %lld картку"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -34157,6 +34152,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Повторити %lld карток"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Повторити %lld картку"
                 }
               },
               "other" : {
