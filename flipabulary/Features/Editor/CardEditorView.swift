@@ -995,6 +995,7 @@ struct CardEditorView: View {
 
     private func startCardReview() {
         if isDirty {
+            takeChangesFromOtherWindows()
             validation = app.library.validate(draft, excluding: existingCard?.id)
             generalError = nil
             guard validation.isValid else {

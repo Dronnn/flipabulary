@@ -89,7 +89,10 @@ final class AppEnvironment {
     func showWhatsNewIfNeeded() {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-UITestInMemory"), !arguments.contains("-UITestWhatsNew") { return }
+        if arguments.contains("-UITestInMemory") {
+            router.whatsNewVisible = arguments.contains("-UITestWhatsNew")
+            return
+        }
         #endif
         guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil,
               !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }

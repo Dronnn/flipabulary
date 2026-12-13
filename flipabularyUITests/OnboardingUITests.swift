@@ -315,4 +315,14 @@ final class OnboardingUITests: XCTestCase {
     private func settle() {
         Thread.sleep(forTimeInterval: 0.6)
     }
+
+    func testWhatsNewOpensAfterAnUpdateAndCloses() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestInMemory", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let button = app.buttons["whatsNew.continue"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        XCTAssertTrue(button.waitForNonExistence(timeout: 5))
+    }
 }
