@@ -279,24 +279,29 @@ struct ImportExportView: View {
             errorMessage = app.localized("The file could not be read.")
         case .success(let urls):
             guard let url = urls.first else { return }
+            isLoadingFile = true
+            Task {
+                do {
+                    pendingPlan = try await Self.plan(from: url, format: format)
+                } catch {
+                    errorMessage = errorMessage(for: error)
+                }
+                isLoadingFile = false
+            }
+        }
+    }
+
+    /// Reads and parses in the background: a large deck takes seconds.
+    private nonisolated static func plan(from url: URL, format: ImportFormat) async throws -> ImportPlan {
+        try await Task.detached(priority: .userInitiated) {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
-            isLoadingFile = true
-            do {
-                let data = try Data(contentsOf: url)
-                let plan: ImportPlan
-                switch format {
-                case .csv:
-                    plan = try ImportExportService.parseCSV(data: data, fileName: url.lastPathComponent)
-                case .anki:
-                    plan = try ImportExportService.parseAnki(data: data, fileName: url.lastPathComponent)
-                }
-                pendingPlan = plan
-            } catch {
-                errorMessage = errorMessage(for: error)
+            let data = try Data(contentsOf: url)
+            return switch format {
+            case .csv: try ImportExportService.parseCSV(data: data, fileName: url.lastPathComponent)
+            case .anki: try ImportExportService.parseAnki(data: data, fileName: url.lastPathComponent)
             }
-            isLoadingFile = false
-        }
+        }.value
     }
 
     private func errorMessage(for error: Error) -> String {
@@ -322,7 +327,8 @@ struct ImportExportView: View {
             format: app.localized("Imported %lld words."),
             summary.imported
         )
-        app.router.showToast(message)
+        guard summary.skipped > 0 else { return app.router.showToast(message) }
+        app.router.showToast(message + " " + String(format: app.localized("%lld rows were skipped."), summary.skipped))
     }
 
     private enum ExportFormat {
@@ -379,6 +385,9 @@ struct ImportPreviewView: View {
 
     private var stacks: [VocabularyStack] { app.library.stacks() }
 
+    /// "New stack" must be a new one, so its name may not be taken.
+    private var newStackName: String { app.library.unusedStackName(plan.suggestedStackName) }
+
     private var destinationName: String {
         if plan.usesDeckNames {
             return app.localized("Each deck becomes its own stack.")
@@ -386,7 +395,7 @@ struct ImportPreviewView: View {
         if let destinationStackID, let stack = app.library.stack(id: destinationStackID) {
             return stack.displayName
         }
-        return plan.suggestedStackName
+        return newStackName
     }
 
     var body: some View {
@@ -418,11 +427,26 @@ struct ImportPreviewView: View {
                 .padding(20)
             }
             .pageBackground()
+            .overlay {
+                if isImporting {
+                    ProgressView()
+                        .padding(20)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+            }
+            .interactiveDismissDisabled(isImporting)
+            .onAppear {
+                // The file was probably imported before: go on with that stack and skip what it already has.
+                if !plan.usesDeckNames {
+                    destinationStackID = app.library.stack(named: plan.suggestedStackName)?.id
+                }
+            }
             .navigationTitle("Preview")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .disabled(isImporting)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import") { importPlan() }
@@ -456,7 +480,7 @@ struct ImportPreviewView: View {
                 Button {
                     destinationStackID = nil
                 } label: {
-                    Text(String(format: app.localized("New stack: %@"), plan.suggestedStackName))
+                    Text(String(format: app.localized("New stack: %@"), newStackName))
                 }
                 ForEach(stacks) { stack in
                     Button(stack.displayName) { destinationStackID = stack.id }
@@ -583,6 +607,17 @@ struct ImportPreviewView: View {
         guard !isImporting else { return }
         isImporting = true
         errorMessage = nil
+        var plan = plan
+        plan.newStackName = newStackName
+        Task {
+            // Lets the progress appear: the words are written in one step that cannot stop halfway.
+            try? await Task.sleep(for: .milliseconds(50))
+            write(plan)
+            isImporting = false
+        }
+    }
+
+    private func write(_ plan: ImportPlan) {
         let result = app.library.importPlan(
             plan,
             destinationStackID: plan.usesDeckNames ? nil : destinationStackID
@@ -596,7 +631,6 @@ struct ImportPreviewView: View {
             app.haptics.error()
             errorMessage = error.localizedDescription
         }
-        isImporting = false
     }
 }
 

@@ -15,4 +15,18 @@ final class UnreadableLibraryTests: XCTestCase {
         XCTAssertNil(PersistenceContainer.make(at: url))
         XCTAssertEqual(try Data(contentsOf: url), content)
     }
+
+    /// No selected stack means "All stacks". Only a new library starts with its first stack selected.
+    @MainActor
+    func testAllStacksChoiceSurvivesTheNextLaunch() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        SeedService.prepare(context: harness.context, preferences: harness.preferences)
+        XCTAssertNotNil(harness.preferences.preferences.selectedStackID)
+        harness.preferences.preferences.selectedStackID = nil
+        harness.preferences.preferences.widgetDefaults.stackID = nil
+        SeedService.prepare(context: harness.context, preferences: harness.preferences)
+        XCTAssertNil(harness.preferences.preferences.selectedStackID)
+        XCTAssertNil(harness.preferences.preferences.widgetDefaults.stackID)
+    }
 }

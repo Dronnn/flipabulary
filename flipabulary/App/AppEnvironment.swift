@@ -203,6 +203,13 @@ final class AppEnvironment {
     }
 
     func handle(destination: AppDestination) async {
+        // Typed text comes first: the learner stays in the editor and can follow the link again later.
+        guard !router.hasUnsavedText else { return }
+        if case .review = destination, router.reviewLaunch != nil { return }
+        if router.closeCovers() {
+            // The next cover can open only after the previous one is gone.
+            try? await Task.sleep(for: .milliseconds(600))
+        }
         switch destination {
         case .settings:
             router.popToRoot()
@@ -214,7 +221,6 @@ final class AppEnvironment {
             router.popToRoot()
             router.push(.reminders)
         case .words(let stackID):
-            router.reviewLaunch = nil
             router.popToRoot()
             if let stackID {
                 if let stack = library.stack(id: stackID) {
@@ -234,7 +240,6 @@ final class AppEnvironment {
             preferences.preferences.selectedStackID = stack.id
             router.presentEditor(.edit(card.id))
         case .review(let stackID):
-            if router.reviewLaunch != nil { return }
             var effectiveScopeID = stackID
             if let stackID {
                 if let stack = library.stack(id: stackID) {
@@ -245,7 +250,13 @@ final class AppEnvironment {
                     effectiveScopeID = nil
                 }
             }
-            startReview(scopeID: effectiveScopeID)
+            // Go on with an unfinished review of these words instead of ending it.
+            if let session = review.latestActiveSession(),
+               effectiveScopeID == nil || session.stackID == effectiveScopeID {
+                router.reviewLaunch = ReviewLaunch(id: session.id)
+            } else {
+                startReview(scopeID: effectiveScopeID)
+            }
         }
     }
 

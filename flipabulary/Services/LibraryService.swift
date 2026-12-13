@@ -588,6 +588,23 @@ final class LibraryService {
         return cards
     }
 
+    func stack(named name: String) -> VocabularyStack? {
+        let key = SearchNormalizer.normalize(name)
+        return stacks().first { $0.nameKeys.contains(key) }
+    }
+
+    /// The name itself, or with the first number that makes it different from every stack.
+    func unusedStackName(_ name: String) -> String {
+        let taken = stacks().reduce(into: Set<String>()) { $0.formUnion($1.nameKeys) }
+        var unused = name
+        var number = 2
+        while taken.contains(SearchNormalizer.normalize(unused)) {
+            unused = "\(name.prefix(55)) \(number)"
+            number += 1
+        }
+        return unused
+    }
+
     func createStack(named rawName: String) -> Result<VocabularyStack, LibraryWriteError> {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return .failure(.invalidName("Enter a stack name.")) }

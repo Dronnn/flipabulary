@@ -18,7 +18,8 @@ enum SeedService {
         do {
             var stacks = try context.fetch(FetchDescriptor<VocabularyStack>(sortBy: [SortDescriptor(\.createdAt)]))
             let defaultStack: VocabularyStack
-            if stacks.isEmpty {
+            let isFreshLibrary = stacks.isEmpty
+            if isFreshLibrary {
                 defaultStack = VocabularyStack(name: VocabularyStack.defaultName, isDefault: true, createdAt: now)
                 context.insert(defaultStack)
                 stacks = [defaultStack]
@@ -32,10 +33,9 @@ enum SeedService {
                 defaultStack = fallback
             }
 
-            if preferences.preferences.selectedStackID == nil {
+            // Later on, no stack means "All stacks", and that is the learner's choice.
+            if isFreshLibrary {
                 preferences.preferences.selectedStackID = defaultStack.id
-            }
-            if preferences.preferences.widgetDefaults.stackID == nil {
                 preferences.preferences.widgetDefaults.stackID = defaultStack.id
             }
             preferences.reconcile(validStackIDs: Set(stacks.map(\.id)))

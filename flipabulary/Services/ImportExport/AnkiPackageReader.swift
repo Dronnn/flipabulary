@@ -54,18 +54,19 @@ enum AnkiPackageReader {
         let fieldNames = modelFieldNames(from: models)
         let noteRows: [[String?]]
         do {
+            // A note goes to every deck that has a card of it. "odid" is the home deck of a card that is now in a
+            // temporary filtered deck.
             noteRows = try database.rows("""
-                SELECT n.id, n.mid, n.flds, n.tags, MIN(c.did) AS did
+                SELECT DISTINCT n.id, n.mid, n.flds, n.tags, CASE WHEN c.odid != 0 THEN c.odid ELSE c.did END AS home
                 FROM notes n
                 JOIN cards c ON c.nid = n.id
-                GROUP BY n.id
-                ORDER BY n.id
+                ORDER BY n.id, home
                 """)
         } catch {
             throw ImportExportError.invalidAnki
         }
 
-        var decksByName: [String: [ImportedCard]] = [:]
+        var decksByID: [String: [ImportedCard]] = [:]
         var deckOrder: [String] = []
         var skipped = 0
 
@@ -91,17 +92,14 @@ enum AnkiPackageReader {
                 continue
             }
 
-            let rawDeckName = deckNames[deckID] ?? L10n.text("Imported deck")
-            let deckName = displayDeckName(rawDeckName)
-            if decksByName[deckName] == nil {
-                deckOrder.append(deckName)
-                decksByName[deckName] = []
-            }
-            decksByName[deckName]?.append(card)
+            if decksByID[deckID] == nil { deckOrder.append(deckID) }
+            decksByID[deckID, default: []].append(card)
         }
 
-        let importedDecks = deckOrder.compactMap { name -> ImportedDeck? in
-            guard let cards = decksByName[name], !cards.isEmpty else { return nil }
+        var usedNames = Set<String>()
+        let importedDecks = deckOrder.compactMap { id -> ImportedDeck? in
+            guard let cards = decksByID[id], !cards.isEmpty else { return nil }
+            let name = displayDeckName(deckNames[id] ?? L10n.text("Imported deck"), avoiding: &usedNames)
             return ImportedDeck(name: name, cards: cards)
         }
         guard importedDecks.contains(where: { !$0.cards.isEmpty }) else {
@@ -124,32 +122,21 @@ enum AnkiPackageReader {
     ) -> ImportedCard? {
         guard !fields.isEmpty else { return nil }
 
-        func index(for synonyms: [String]) -> Int? {
-            for (index, name) in fieldNames.enumerated() {
-                let normalized = normalizeName(name)
-                if synonyms.contains(where: { normalized.contains($0) }) {
-                    return index
-                }
-            }
-            return nil
+        let columns = ImportField.columns(named: fieldNames, looseMatch: true)
+        let named = Set(columns.values)
+        /// A field without a telling name is used in the order of the note: first the word, then the translation.
+        func fallback(excluding other: Int?) -> Int? {
+            fields.indices.first { $0 != other && !named.contains($0) } ?? fields.indices.first { $0 != other }
         }
-
-        let wordIndex = index(for: ["word", "front", "term", "question", "prompt", "expression", "phrase"]) ?? 0
-        let translationIndex = index(for: ["translation", "back", "definition", "answer", "meaning", "target"])
-            ?? (fields.count > 1 ? 1 : nil)
-        guard fields.indices.contains(wordIndex),
-              let translationIndex,
+        guard let wordIndex = columns[.word] ?? fallback(excluding: columns[.translation]),
+              let translationIndex = columns[.translation] ?? fallback(excluding: wordIndex),
+              fields.indices.contains(wordIndex),
               fields.indices.contains(translationIndex) else {
             return nil
         }
 
         let word = fields[wordIndex]
         let translation = fields[translationIndex]
-
-        let exampleIndex = index(for: ["example", "sentence", "usage", "context"])
-        let translatedExampleIndex = index(for: ["translated example", "example translation", "target example"])
-        let phoneticIndex = index(for: ["phonetic", "pronunciation", "ipa", "reading", "transcription"])
-        let partOfSpeechIndex = index(for: ["part of speech", "pos", "type"])
 
         func value(_ index: Int?) -> String? {
             guard let index, fields.indices.contains(index) else { return nil }
@@ -160,10 +147,10 @@ enum AnkiPackageReader {
         let card = ImportedCard(
             word: word,
             translation: translation,
-            example: value(exampleIndex),
-            translatedExample: value(translatedExampleIndex),
-            phonetic: value(phoneticIndex),
-            partOfSpeech: value(partOfSpeechIndex),
+            example: value(columns[.example]),
+            translatedExample: value(columns[.translatedExample]),
+            phonetic: value(columns[.phonetic]),
+            partOfSpeech: value(columns[.partOfSpeech]),
             tags: cleanTags(tags)
         )
         return card.fitsCardLimits ? card : nil
@@ -195,20 +182,21 @@ enum AnkiPackageReader {
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
-    private static func displayDeckName(_ raw: String) -> String {
+    /// Two decks never share a name, or their words would end up in one stack.
+    private static func displayDeckName(_ raw: String, avoiding used: inout Set<String>) -> String {
         let cleaned = raw
             .replacingOccurrences(of: "::", with: " · ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty ? L10n.text("Imported deck") : String(cleaned.prefix(60))
-    }
-
-    private static func normalizeName(_ value: String) -> String {
-        value
-            .lowercased()
-            .replacingOccurrences(of: "_", with: " ")
-            .replacingOccurrences(of: "-", with: " ")
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = cleaned.isEmpty ? L10n.text("Imported deck") : cleaned
+        // Subdecks differ at the end of the name, so a long one loses its beginning.
+        let base = name.count <= 60 ? name : "…" + name.suffix(59)
+        var unique = base
+        var number = 2
+        while !used.insert(SearchNormalizer.normalize(unique)).inserted {
+            unique = "\(base.prefix(55)) \(number)"
+            number += 1
+        }
+        return unique
     }
 
     private static func cleanTags(_ tags: [String]) -> [String] {
@@ -231,6 +219,8 @@ enum HTMLText {
         text = text.replacingOccurrences(of: "(?is)<(script|style)[^>]*>.*?</\\1>", with: " ", options: .regularExpression)
         text = text.replacingOccurrences(of: "(?i)<br\\s*/?>", with: "\n", options: .regularExpression)
         text = text.replacingOccurrences(of: "(?i)</(div|p|li|tr|h[1-6])>", with: "\n", options: .regularExpression)
+        // Formatting inside a word must not split it.
+        text = text.replacingOccurrences(of: "(?i)</?(b|i|u|s|em|strong|span|font|mark|small|sub|sup|a)(\\s[^>]*)?>", with: "", options: .regularExpression)
         text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
         text = text.replacingOccurrences(of: "\\[sound:[^\\]]+\\]", with: " ", options: .regularExpression)
         text = stripCloze(text)
@@ -254,7 +244,6 @@ enum HTMLText {
             "&nbsp;": " ",
             "&iquest;": "¿",
             "&iexcl;": "¡",
-            "&amp;": "&",
             "&lt;": "<",
             "&gt;": ">",
             "&quot;": "\"",
@@ -285,7 +274,8 @@ enum HTMLText {
         for (entity, replacement) in entities {
             result = result.replacingOccurrences(of: entity, with: replacement)
         }
-        return result
+        // Last, so that "&amp;lt;" stays the text "&lt;".
+        return result.replacingOccurrences(of: "&amp;", with: "&")
     }
 }
 

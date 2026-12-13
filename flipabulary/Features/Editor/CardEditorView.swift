@@ -132,6 +132,8 @@ struct CardEditorView: View {
                     .environment(app)
             }
             .interactiveDismissDisabled(isDirty || isSaving)
+            .onChange(of: isDirty) { _, isDirty in app.router.hasUnsavedText = isDirty }
+            .onDisappear { app.router.hasUnsavedText = false }
             .task {
                 loadIfNeeded()
             }

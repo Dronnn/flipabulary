@@ -129,40 +129,17 @@ enum ImportExportService {
     }
 
     private static func detectColumns(in firstRow: [String]) -> CSVColumns {
-        let normalized = firstRow.map { " \(normalizeHeader($0)) " }
-        // Whole words only: "password" and "backpack" are vocabulary, not the "word" and "back" columns.
-        func index(of synonyms: [String], excluding taken: Int? = nil) -> Int? {
-            normalized.indices.first { column in
-                column != taken && synonyms.contains {
-                    normalized[column].contains(" \($0) ") || normalized[column].contains(" \($0)s ")
-                }
-            }
-        }
-
-        let word = index(of: ["word", "front", "term", "question", "prompt", "source", "expression", "phrase"])
-        let translation = index(of: ["translation", "back", "definition", "answer", "meaning", "target"], excluding: word)
-        let example = index(of: ["example", "sentence", "usage", "context", "notes", "note"])
-        let translatedExample = index(of: ["translated example", "example translation", "target example", "translation example"])
-        let phonetic = index(of: ["phonetic", "pronunciation", "ipa", "reading", "transcription"])
-        let partOfSpeech = index(of: ["part of speech", "pos", "type", "category"])
-        let tags = index(of: ["tags", "tag", "keywords", "keyword"])
-        let stack = index(of: ["stack", "deck", "list", "folder", "set"])
-
-        let matched = [word, translation, example, translatedExample, phonetic, partOfSpeech, tags, stack]
-            .compactMap { $0 }
-            .count
-        let hasHeader = matched >= 2 && word != nil && translation != nil
-
-        if hasHeader {
+        let columns = ImportField.columns(named: firstRow)
+        if columns[.word] != nil, columns[.translation] != nil {
             return CSVColumns(
-                word: word,
-                translation: translation,
-                example: example,
-                translatedExample: translatedExample,
-                phonetic: phonetic,
-                partOfSpeech: partOfSpeech,
-                tags: tags,
-                stack: stack,
+                word: columns[.word],
+                translation: columns[.translation],
+                example: columns[.example],
+                translatedExample: columns[.translatedExample],
+                phonetic: columns[.phonetic],
+                partOfSpeech: columns[.partOfSpeech],
+                tags: columns[.tags],
+                stack: columns[.stack],
                 hasHeader: true
             )
         }
@@ -199,7 +176,8 @@ enum ImportExportService {
         }
 
         let tagText = value(columns.tags) ?? ""
-        let separators = CharacterSet(charactersIn: ",;|")
+        // Our own file ends every tag with ";", so other signs belong to the tag.
+        let separators = CharacterSet(charactersIn: isPlainText ? ";" : ",;|")
         let tags = tagText.components(
             separatedBy: tagText.rangeOfCharacter(from: separators) == nil ? .whitespacesAndNewlines : separators
         )
@@ -242,13 +220,6 @@ enum ImportExportService {
         let name = (fileName as NSString).deletingPathExtension
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return String((trimmed.isEmpty ? L10n.text("Imported words") : trimmed).prefix(60))
-    }
-
-    private static func normalizeHeader(_ value: String) -> String {
-        value
-            .lowercased()
-            .replacingOccurrences(of: "[^\\p{L}\\p{N}]+", with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func cleanTags(_ raw: [String]) -> [String] {

@@ -429,21 +429,8 @@ struct StacksView: View {
 
     private func beginMergeNamePrompt() {
         guard canMerge else { return }
-        mergeName = suggestedMergeName()
+        mergeName = app.library.unusedStackName(L10n.text("Merged stack"))
         showMergeNameAlert = true
-    }
-
-    private func suggestedMergeName() -> String {
-        let base = L10n.text("Merged stack")
-        let existing = Set(stacks.map { SearchNormalizer.normalize($0.name) })
-        if !existing.contains(SearchNormalizer.normalize(base)) {
-            return base
-        }
-        var index = 2
-        while existing.contains(SearchNormalizer.normalize(L10n.format("%@ %lld", base, index))) {
-            index += 1
-        }
-        return L10n.format("%@ %lld", base, index)
     }
 
     private func continueMerge() {

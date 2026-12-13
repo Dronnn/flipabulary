@@ -54,7 +54,8 @@ final class AppRouter {
     var reviewLaunch: ReviewLaunch?
     var scopePicker: ScopePickerState?
     var toast: ToastMessage?
-    var showResumePrompt = false
+    /// An open editor holds text that is not saved yet.
+    var hasUnsavedText = false
 
     func push(_ route: AppRoute) {
         path.append(route)
@@ -73,6 +74,16 @@ final class AppRouter {
                 toast = nil
             }
         }
+    }
+
+    /// Closes everything that covers the main screen. True when something was open.
+    func closeCovers() -> Bool {
+        let wasCovered = editorTarget != nil || reviewLaunch != nil || scopePicker != nil || supportVisible
+        editorTarget = nil
+        reviewLaunch = nil
+        scopePicker = nil
+        supportVisible = false
+        return wasCovered
     }
 
     func presentEditor(_ target: EditorTarget) {

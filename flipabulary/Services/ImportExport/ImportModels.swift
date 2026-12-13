@@ -52,8 +52,11 @@ struct ImportPlan: Equatable, Sendable, Identifiable {
         decks.reduce(0) { $0 + $1.cards.count }
     }
 
+    /// The name the learner chose for a new stack; otherwise the name of the first deck.
+    var newStackName: String?
+
     var suggestedStackName: String {
-        decks.first?.name ?? L10n.text("Imported words")
+        newStackName ?? decks.first?.name ?? L10n.text("Imported words")
     }
 }
 
