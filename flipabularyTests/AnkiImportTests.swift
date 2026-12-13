@@ -126,13 +126,22 @@ final class AnkiImportTests: XCTestCase {
 
     /// One stored (uncompressed) file.
     private func zip(_ name: String, _ content: Data) -> Data {
-        func le16(_ value: Int) -> Data { Data([UInt8(value & 0xff), UInt8(value >> 8 & 0xff)]) }
-        func le32(_ value: Int) -> Data { le16(value & 0xffff) + le16(value >> 16) }
-        let sizes = le32(0) + le32(content.count) + le32(content.count) + le16(name.utf8.count) + le16(0)
-        let local = le32(0x0403_4b50) + le16(20) + le16(0) + le16(0) + le32(0) + sizes + Data(name.utf8) + content
-        let central = le32(0x0201_4b50) + le16(20) + le16(20) + le16(0) + le16(0) + le32(0) + sizes
-            + le16(0) + le16(0) + le16(0) + le32(0) + le32(0) + Data(name.utf8)
-        let end = le32(0x0605_4b50) + le16(0) + le16(0) + le16(1) + le16(1) + le32(central.count) + le32(local.count) + le16(0)
+        func bytes(_ values: [(value: Int, size: Int)]) -> Data {
+            var data = Data()
+            for item in values {
+                for index in 0..<item.size { data.append(UInt8((item.value >> (8 * index)) & 0xff)) }
+            }
+            return data
+        }
+        let size = content.count
+        let length = name.utf8.count
+        var local = bytes([(0x0403_4b50, 4), (20, 2), (0, 2), (0, 2), (0, 4), (0, 4), (size, 4), (size, 4), (length, 2), (0, 2)])
+        local.append(Data(name.utf8))
+        local.append(content)
+        var central = bytes([(0x0201_4b50, 4), (20, 2), (20, 2), (0, 2), (0, 2), (0, 4), (0, 4), (size, 4), (size, 4), (length, 2), (0, 2)])
+        central.append(bytes([(0, 2), (0, 2), (0, 2), (0, 4), (0, 4)]))
+        central.append(Data(name.utf8))
+        let end = bytes([(0x0605_4b50, 4), (0, 2), (0, 2), (1, 2), (1, 2), (central.count, 4), (local.count, 4), (0, 2)])
         return local + central + end
     }
 }
