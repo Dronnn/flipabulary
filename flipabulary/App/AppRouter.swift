@@ -51,6 +51,7 @@ final class AppRouter {
     var path: [AppRoute] = []
     var editorTarget: EditorTarget?
     var supportVisible = false
+    var whatsNewVisible = false
     var reviewLaunch: ReviewLaunch?
     var scopePicker: ScopePickerState?
     var toast: ToastMessage?
@@ -80,12 +81,17 @@ final class AppRouter {
 
     /// Closes everything that covers the main screen. True when something was open.
     func closeCovers() -> Bool {
-        let wasCovered = editorTarget != nil || reviewLaunch != nil || scopePicker != nil || supportVisible
+        let wasCovered = isCovered
         editorTarget = nil
         reviewLaunch = nil
         scopePicker = nil
         supportVisible = false
+        whatsNewVisible = false
         return wasCovered
+    }
+
+    var isCovered: Bool {
+        editorTarget != nil || reviewLaunch != nil || scopePicker != nil || supportVisible || whatsNewVisible
     }
 
     func presentEditor(_ target: EditorTarget) {

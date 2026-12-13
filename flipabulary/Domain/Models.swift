@@ -440,28 +440,28 @@ final class ReviewSession {
         return try JSONDecoder().decode(ReviewQueueEnvelope.self, from: data)
     }
 
+    /// The place in the session. While a word is repeated it stays at the last new presentation.
     var distinctPosition: Int {
         let queue = queue()
-        guard let current = queue.presentations.first(where: { $0.id == currentPresentationID }),
-              let index = queue.admittedCardIDs.firstIndex(of: current.cardID) else {
-            return queue.admittedCardIDs.isEmpty ? 0 : queue.admittedCardIDs.count
-        }
-        return index + 1
+        let initials = queue.presentations.filter { !$0.isRetry }
+        if let index = initials.firstIndex(where: { $0.id == currentPresentationID }) { return index + 1 }
+        guard currentPresentationID != nil else { return queue.admittedCardIDs.count }
+        return (initials.lastIndex { $0.gradedAt != nil } ?? 0) + 1
     }
 
-    /// "Position of total" for the session counter. Retries come only after every new presentation, so a retry
-    /// round counts just the cards repeated in that round ("1 of 2"), not the card's place in the whole session.
+    /// "Position of total" for the session counter. Once every word was shown, it counts just the repeats
+    /// that are left for the end ("1 of 2").
     var progressCounter: (position: Int, total: Int) {
         let queue = queue()
-        guard let current = queue.presentations.first(where: { $0.id == currentPresentationID }), current.isRetry else {
+        let initials = queue.presentations.filter { !$0.isRetry }
+        guard let current = queue.presentations.first(where: { $0.id == currentPresentationID }), current.isRetry,
+              initials.allSatisfy({ $0.gradedAt != nil }),
+              let lastShown = initials.compactMap(\.gradedAt).max() else {
             return (distinctPosition, max(1, queue.admittedCardIDs.count))
         }
-        var round: [UUID] = []
-        for presentation in queue.presentations
-        where presentation.isRetry && presentation.retryNumber == current.retryNumber && !round.contains(presentation.cardID) {
-            round.append(presentation.cardID)
-        }
-        return ((round.firstIndex(of: current.cardID) ?? 0) + 1, round.count)
+        // Repeats answered before the last new word belong to the first part of the session.
+        let round = queue.presentations.filter { $0.isRetry && ($0.gradedAt ?? .distantFuture) > lastShown }
+        return ((round.firstIndex { $0.id == current.id } ?? 0) + 1, round.count)
     }
 
     var isSummary: Bool {

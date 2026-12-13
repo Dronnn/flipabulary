@@ -11,7 +11,7 @@ struct SettingsView: View {
     }
 
     private var selectedStackName: String {
-        app.library.selectedStack()?.displayName ?? L10n.text(VocabularyStack.defaultName)
+        app.selectedStack()?.displayName ?? L10n.text(VocabularyStack.defaultName)
     }
 
     private var selectedLanguage: AppLanguage {
@@ -136,7 +136,7 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.rules")
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Stack settings", value: selectedStackName) {
-                            if let stack = app.library.selectedStack() {
+                            if let stack = app.selectedStack() {
                                 app.router.push(.stackSettings(stack.id))
                             } else if let stack = app.library.defaultStack() {
                                 app.router.push(.stackSettings(stack.id))

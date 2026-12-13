@@ -67,7 +67,7 @@ struct StatisticsView: View {
     }
 
     private func load() async {
-        let live = stackID == nil ? app.currentAppUsageInterval() : nil
+        let live = stackID == nil ? app.services.currentAppUsageInterval() : nil
         let result = await app.library.libraryStatistics(
             stackID: stackID,
             rangeDays: rangeDays,

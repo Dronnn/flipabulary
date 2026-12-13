@@ -303,7 +303,7 @@ struct WidgetWordPickerView: View {
                     } actions: {
                         Button("New word") {
                             editorTarget = .new(
-                                stackID: app.preferences.preferences.selectedStackID
+                                stackID: app.selectedStackID
                                     ?? app.library.defaultStack()?.id
                             )
                         }
@@ -356,7 +356,7 @@ struct WidgetWordPickerView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     editorTarget = .new(
-                        stackID: app.preferences.preferences.selectedStackID
+                        stackID: app.selectedStackID
                             ?? app.library.defaultStack()?.id
                     )
                 } label: {

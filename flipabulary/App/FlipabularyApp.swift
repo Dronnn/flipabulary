@@ -6,22 +6,35 @@ import UIKit
 struct FlipabularyApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    @State private var environment = PersistenceContainer.make().map(AppEnvironment.init(container:))
+    @State private var services = PersistenceContainer.make().map { AppServices(container: $0) }
 
     var body: some Scene {
         WindowGroup {
-            if let environment {
-                RootView()
-                    .environment(environment)
-                    .modelContainer(environment.container)
-                    .environment(\.locale, environment.preferences.preferences.language?.locale ?? Locale.current)
-                    .preferredColorScheme(environment.preferences.preferences.appearance.colorScheme)
+            if let services {
+                WindowView(services: services)
             } else {
                 StorageFailureView {
-                    environment = PersistenceContainer.make().map(AppEnvironment.init(container:))
+                    services = PersistenceContainer.make().map { AppServices(container: $0) }
                 }
             }
         }
+    }
+}
+
+/// Keeps what belongs to one window, so two windows on iPad work independently.
+private struct WindowView: View {
+    @State private var app: AppEnvironment
+
+    init(services: AppServices) {
+        _app = State(initialValue: AppEnvironment(services: services))
+    }
+
+    var body: some View {
+        RootView()
+            .environment(app)
+            .modelContainer(app.container)
+            .environment(\.locale, app.preferences.preferences.language?.locale ?? Locale.current)
+            .preferredColorScheme(app.preferences.preferences.appearance.colorScheme)
     }
 }
 
@@ -88,6 +101,10 @@ struct RootView: View {
                 .environment(app)
                 .presentationDetents([.medium, .large])
         }
+        .sheet(isPresented: $router.whatsNewVisible) {
+            WhatsNewView()
+                .environment(app)
+        }
         .fullScreenCover(item: $router.reviewLaunch) { launch in
             ReviewView(sessionID: launch.id) {
                 router.reviewLaunch = nil
@@ -114,18 +131,15 @@ struct RootView: View {
         .task {
             await app.bootstrap()
             try? await Task.sleep(for: .milliseconds(450))
-            app.notificationInbox.startDelivering { destination in
-                Task { await app.handle(destination: destination) }
-            }
+            app.showWhatsNewIfNeeded()
+            app.services.startDeliveringNotifications()
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                Task { await app.appDidBecomeActive() }
-            case .inactive:
-                app.appDidBecomeInactive()
-            case .background:
-                app.appDidEnterBackground()
+                Task { await app.didBecomeActive() }
+            case .inactive, .background:
+                app.didBecomeInactive()
             default:
                 break
             }

@@ -100,7 +100,7 @@ struct ReviewView: View {
         }
         .preferredColorScheme(app.preferences.preferences.appearance.colorScheme)
         .onAppear {
-            NotificationInbox.shared.activeReviewStackID = session?.stackID
+            NotificationInbox.shared.activeReviews[sessionID] = session?.stackID
         }
         .onDisappear {
             finishThrow?()
@@ -108,9 +108,7 @@ struct ReviewView: View {
             if let session, session.status == .active {
                 app.review.pause(session)
             }
-            if NotificationInbox.shared.activeReviewStackID == session?.stackID {
-                NotificationInbox.shared.activeReviewStackID = nil
-            }
+            NotificationInbox.shared.activeReviews[sessionID] = nil
         }
         .task {
             loadSession()
@@ -126,6 +124,15 @@ struct ReviewView: View {
                     StackSettingsView(stackID: session.stackID, showsClose: true)
                         .environment(app)
                 }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+            // The word on screen was deleted in another window: go on with the next one.
+            guard let session, let card, card.modelContext == nil else { return }
+            self.card = nil
+            Task {
+                app.review.repair(session)
+                self.card = app.review.currentCard(for: session)
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -165,7 +172,7 @@ struct ReviewView: View {
             return
         }
         session = loaded
-        NotificationInbox.shared.activeReviewStackID = loaded.stackID
+        NotificationInbox.shared.activeReviews[sessionID] = loaded.stackID
         app.review.repair(loaded)
         card = app.review.currentCard(for: loaded)
         now = Date()

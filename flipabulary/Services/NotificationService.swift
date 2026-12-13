@@ -332,7 +332,8 @@ final class NotificationInbox {
     static let shared = NotificationInbox()
 
     var pendingDestination: AppDestination?
-    var activeReviewStackID: UUID?
+    /// The stack of every review on screen, by session.
+    var activeReviews: [UUID: UUID] = [:]
 
     @ObservationIgnored private var deliver: ((AppDestination) -> Void)?
 
@@ -387,11 +388,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) async -> UNNotificationPresentationOptions {
         let stackID = (notification.request.content.userInfo["stack"] as? String).flatMap(UUID.init(uuidString:))
         return await MainActor.run {
-            if let active = NotificationInbox.shared.activeReviewStackID {
-                if stackID == nil || stackID == active {
-                    return []
-                }
-            }
+            let stacks = NotificationInbox.shared.activeReviews.values
+            if stacks.contains(where: { stackID == nil || stackID == $0 }) { return [] }
             return [.banner, .sound]
         }
     }

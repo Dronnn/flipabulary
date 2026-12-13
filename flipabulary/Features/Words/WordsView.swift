@@ -28,18 +28,18 @@ struct WordsView: View {
     private var preferences: AppPreferences { app.preferences.preferences }
 
     private var selectedStack: VocabularyStack? {
-        guard let id = preferences.selectedStackID else { return nil }
+        guard let id = app.selectedStackID else { return nil }
         return stacks.first(where: { $0.id == id })
     }
 
     private var dueCount: Int { dueCountCache }
 
     private var summary: LibrarySummary {
-        listIndex.aggregate(stackID: preferences.selectedStackID).summary(due: dueCountCache)
+        listIndex.aggregate(stackID: app.selectedStackID).summary(due: dueCountCache)
     }
 
     private var categories: [CategorySummary] {
-        listIndex.aggregate(stackID: preferences.selectedStackID).categories
+        listIndex.aggregate(stackID: app.selectedStackID).categories
     }
 
     private var scopeName: String {
@@ -52,8 +52,8 @@ struct WordsView: View {
             let mode = AppMetrics.LayoutMode.resolve(width: width)
             let effectiveMode: AppMetrics.LayoutMode = dynamicTypeSize.isAccessibilitySize ? .compact : mode
             let cards = listIndex.filter(
-                stackID: preferences.selectedStackID,
-                filter: preferences.filter,
+                stackID: app.selectedStackID,
+                filter: app.filter,
                 search: searchText,
                 limit: visibleLimit
             )
@@ -74,7 +74,8 @@ struct WordsView: View {
             titleVisibility: .visible
         ) {
             Button("End session", role: .destructive) {
-                if let session = pendingEndSession {
+                // It may have been continued in another window meanwhile.
+                if let session = pendingEndSession, app.unfinishedReview()?.id == session.id {
                     app.router.showToast(app.review.endSession(session)
                         ? "Session ended. Completed ratings were kept."
                         : "The session could not be updated.")
@@ -128,11 +129,12 @@ struct WordsView: View {
             indexNeedsRefresh = true
             refreshListCacheIfNeeded()
         }
-        .onChange(of: preferences.selectedStackID) { _, _ in
+        .onChange(of: stacks.map(\.id)) { _, _ in app.dropMissingStack() }
+        .onChange(of: app.selectedStackID) { _, _ in
             visibleLimit = 150
             refreshDueCount()
         }
-        .onChange(of: preferences.filter) { _, _ in
+        .onChange(of: app.filter) { _, _ in
             visibleLimit = 150
         }
         .onChange(of: searchText) { _, _ in
@@ -173,7 +175,7 @@ struct WordsView: View {
         indexNeedsRefresh = false
         // The snapshot brings a newer number.
         dueTask?.cancel()
-        let scopeID = preferences.selectedStackID
+        let scopeID = app.selectedStackID
         let rules = preferences.rules
         let now = Date()
         let calendar = app.maintenance.calendar
@@ -189,7 +191,7 @@ struct WordsView: View {
             let isOutdated = indexNeedsRefresh && !listIndex.entries.isEmpty
             if let snapshot, !isOutdated {
                 listIndex = snapshot.index
-                if preferences.selectedStackID == scopeID {
+                if app.selectedStackID == scopeID {
                     dueCountCache = snapshot.dueCount
                 } else {
                     refreshDueCount()
@@ -204,7 +206,7 @@ struct WordsView: View {
     private func refreshDueCount() {
         guard !indexNeedsRefresh else { return }
         dueTask?.cancel()
-        let scopeID = preferences.selectedStackID
+        let scopeID = app.selectedStackID
         let rules = preferences.rules
         let now = Date()
         let calendar = app.maintenance.calendar
@@ -215,7 +217,7 @@ struct WordsView: View {
                 now: now,
                 calendar: calendar
             )
-            guard !Task.isCancelled, preferences.selectedStackID == scopeID else { return }
+            guard !Task.isCancelled, app.selectedStackID == scopeID else { return }
             dueCountCache = due
         }
     }
@@ -233,7 +235,7 @@ struct WordsView: View {
                     Button {
                         selectScope(nil)
                     } label: {
-                        if preferences.selectedStackID == nil {
+                        if app.selectedStackID == nil {
                             Label("All stacks", systemImage: "checkmark")
                         } else {
                             Text("All stacks")
@@ -247,7 +249,7 @@ struct WordsView: View {
                         Button {
                             selectScope(stack.id)
                         } label: {
-                            if preferences.selectedStackID == stack.id {
+                            if app.selectedStackID == stack.id {
                                 Label(stack.displayName, systemImage: "checkmark")
                             } else {
                                 Text(stack.displayName)
@@ -288,7 +290,7 @@ struct WordsView: View {
             Spacer(minLength: 4)
             Menu {
                 Button("Review due cards") {
-                    app.startReview(scopeID: preferences.selectedStackID)
+                    app.startReview(scopeID: app.selectedStackID)
                 }
                 Button("Stacks") { app.router.push(.stacks) }
                 Button("Statistics") { app.router.push(.statistics(nil)) }
@@ -298,9 +300,9 @@ struct WordsView: View {
                 Button("Support") { app.router.supportVisible = true }
                 Divider()
                 Button {
-                    app.preferences.preferences.filter = preferences.filter == .difficult ? .all : .difficult
+                    app.filter = app.filter == .difficult ? .all : .difficult
                 } label: {
-                    Text(LocalizedStringKey(preferences.filter == .difficult ? "Show all words" : "Difficult words"))
+                    Text(LocalizedStringKey(app.filter == .difficult ? "Show all words" : "Difficult words"))
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -314,7 +316,7 @@ struct WordsView: View {
             .accessibilityIdentifier("words.more")
 
             CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {
-                app.router.presentEditor(.new(stackID: preferences.selectedStackID ?? app.library.defaultStack()?.id))
+                app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
             }
             .accessibilityIdentifier("words.add")
 
@@ -323,7 +325,7 @@ struct WordsView: View {
                 accessibilityLabel: "Review due cards",
                 filled: true
             ) {
-                app.startReview(scopeID: preferences.selectedStackID)
+                app.startReview(scopeID: app.selectedStackID)
             }
             .accessibilityIdentifier("words.review")
         }
@@ -395,12 +397,12 @@ struct WordsView: View {
             Section {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    if let session = app.review.latestActiveSession() {
+                    if let session = app.unfinishedReview() {
                         activeSessionBanner(session)
                     }
                     if width >= 440 {
                         DueHero(due: dueCount, total: summary.saved, label: scopeName) {
-                            app.startReview(scopeID: preferences.selectedStackID)
+                            app.startReview(scopeID: app.selectedStackID)
                         }
                     } else {
                         statCards
@@ -449,12 +451,12 @@ struct WordsView: View {
                     FilterChip(
                         title: filter.title,
                         count: filter == .all ? summary.saved : categories.first(where: { $0.filter == filter })?.count,
-                        isSelected: preferences.filter == filter,
+                        isSelected: app.filter == filter,
                         action: { select(filter) }
                     )
                 }
             }
-            if preferences.filter == .difficult {
+            if app.filter == .difficult {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.circle.fill")
                     Text("Difficult filter is on")
@@ -518,7 +520,7 @@ struct WordsView: View {
                 message: "Save a word and its translation to start practicing.",
                 actionTitle: "Add your first word",
                 action: {
-                    app.router.presentEditor(.new(stackID: preferences.selectedStackID ?? app.library.defaultStack()?.id))
+                    app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
                 }
             )
             .accessibilityIdentifier("words.empty")
@@ -575,7 +577,7 @@ struct WordsView: View {
             header
                 .padding(.horizontal, mode.inset)
                 .padding(.top, 12)
-            if let session = app.review.latestActiveSession() {
+            if let session = app.unfinishedReview() {
                 activeSessionBanner(session)
                     .padding(.horizontal, mode.inset)
             }
@@ -594,7 +596,7 @@ struct WordsView: View {
                             label: scopeName,
                             ringSize: mode == .pad ? 150 : 130
                         ) {
-                            app.startReview(scopeID: preferences.selectedStackID)
+                            app.startReview(scopeID: app.selectedStackID)
                         }
                         HStack(spacing: 11) {
                             StatCard(count: summary.new, label: "New")
@@ -608,7 +610,7 @@ struct WordsView: View {
                                 CategoryTile(
                                     summary: category,
                                     total: summary.saved,
-                                    isSelected: preferences.filter == category.filter
+                                    isSelected: app.filter == category.filter
                                 ) {
                                     select(category.filter)
                                 }
@@ -629,20 +631,20 @@ struct WordsView: View {
 
     private func selectScope(_ id: UUID?) {
         app.haptics.selection()
-        app.preferences.preferences.selectedStackID = id
+        app.selectedStackID = id
     }
 
     private func select(_ filter: CardFilter) {
         app.haptics.selection()
-        app.preferences.preferences.filter = filter
+        app.filter = filter
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     private func resetFilters() {
         searchText = ""
         visibleLimit = 150
-        app.preferences.preferences.filter = .all
-        app.preferences.preferences.selectedStackID = app.library.defaultStack()?.id
+        app.filter = .all
+        app.selectedStackID = app.library.defaultStack()?.id
     }
 }
 
@@ -662,7 +664,7 @@ struct ReviewScopePickerView: View {
                         ForEach(Array(picker.stacks.enumerated()), id: \.element.id) { index, stack in
                             Button {
                                 dismiss()
-                                app.preferences.preferences.selectedStackID = stack.id
+                                app.selectedStackID = stack.id
                                 app.startReview(scopeID: stack.id)
                             } label: {
                                 HStack(spacing: 12) {

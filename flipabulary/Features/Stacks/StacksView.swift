@@ -67,7 +67,7 @@ struct StacksView: View {
                             name: L10n.text("All stacks"),
                             saved: displaysByID?.values.reduce(0) { $0 + $1.savedCount },
                             due: displaysByID?.values.reduce(0) { $0 + $1.dueCount },
-                            isSelected: app.preferences.preferences.selectedStackID == nil,
+                            isSelected: app.selectedStackID == nil,
                             tileID: allStacksTileID
                         )
                     }
@@ -90,7 +90,7 @@ struct StacksView: View {
                                 name: stack.displayName,
                                 saved: displaysByID.map { $0[stack.id]?.savedCount ?? 0 },
                                 due: displaysByID.map { $0[stack.id]?.dueCount ?? 0 },
-                                isSelected: app.preferences.preferences.selectedStackID == stack.id,
+                                isSelected: app.selectedStackID == stack.id,
                                 isDefault: stack.isDefault,
                                 tileID: stack.id,
                                 mergeSelected: isMergeMode ? mergeSelection.contains(stack.id) : nil
@@ -399,7 +399,7 @@ struct StacksView: View {
     private func select(_ id: UUID?) {
         guard !isEditing else { return }
         app.haptics.selection()
-        app.preferences.preferences.selectedStackID = id
+        app.selectedStackID = id
         app.router.popToRoot()
     }
 
@@ -451,7 +451,7 @@ struct StacksView: View {
         guard let name = pendingMergeName else { return }
         switch app.library.mergeStacks(mergeSelection, named: name, deleteOriginals: deleteOriginals) {
         case .success(let result):
-            app.preferences.preferences.selectedStackID = result.stack.id
+            app.selectedStackID = result.stack.id
             app.haptics.success()
             endMergeMode()
             error = nil
@@ -478,7 +478,7 @@ struct StacksView: View {
     private func createStack() {
         switch app.library.createStack(named: newStackName) {
         case .success(let stack):
-            app.preferences.preferences.selectedStackID = stack.id
+            app.selectedStackID = stack.id
             app.haptics.success()
             error = nil
         case .failure(let error):
@@ -503,6 +503,7 @@ struct StacksView: View {
         switch app.library.deleteStack(stack, mode: mode) {
         case .success:
             deleteStack = nil
+            app.dropMissingStack()
             app.haptics.warning()
             error = nil
             if app.router.path.last == .stackSettings(stack.id) {

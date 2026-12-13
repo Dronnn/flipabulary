@@ -133,6 +133,10 @@ struct CardEditorView: View {
             }
             .interactiveDismissDisabled(isDirty || isSaving)
             .onChange(of: isDirty) { _, isDirty in app.router.hasUnsavedText = isDirty }
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+                // Deleted in another window: the text stays here and can be saved as a new word.
+                if let existingCard, existingCard.modelContext == nil { self.existingCard = nil }
+            }
             .onDisappear { app.router.hasUnsavedText = false }
             .task {
                 loadIfNeeded()
@@ -800,7 +804,7 @@ struct CardEditorView: View {
         switch target {
         case .new(let stackID):
             draft = CardDraft()
-            draft.stackID = stackID ?? app.library.selectedStack()?.id ?? app.library.defaultStack()?.id
+            draft.stackID = stackID ?? app.selectedStack()?.id ?? app.library.defaultStack()?.id
             initialDraft = draft
             updateStackName()
         case .edit(let id):
@@ -814,6 +818,14 @@ struct CardEditorView: View {
             updateStackName()
             refreshWordStatistics()
         }
+    }
+
+    private func takeChangesFromOtherWindows() {
+        guard let existingCard else { return }
+        let saved = CardDraft(card: existingCard)
+        draft = draft.rebased(from: initialDraft, onto: saved)
+        initialDraft = saved
+        updateStackName()
     }
 
     private func updateStackName() {
@@ -889,6 +901,7 @@ struct CardEditorView: View {
 
     private func attemptSave(addAnyway: Bool) {
         guard !isSaving else { return }
+        takeChangesFromOtherWindows()
         validation = app.library.validate(draft, excluding: existingCard?.id)
         generalError = nil
         guard validation.isValid else {

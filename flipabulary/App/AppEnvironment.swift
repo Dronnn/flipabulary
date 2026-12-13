@@ -3,115 +3,47 @@ import Observation
 import SwiftData
 import UIKit
 
+/// One window of the app. Windows share the library and the settings; each has its own navigation, editor,
+/// review, chosen stack and filter.
 @MainActor
 @Observable
 final class AppEnvironment {
-    let container: ModelContainer
-    let modelContext: ModelContext
-    let preferences: PreferencesStore
-    let haptics: HapticsService
-    let maintenance: MaintenanceService
-    let library: LibraryService
-    let review: ReviewService
-    let reminders: ReminderService
-    let purchasing: SupportPurchasing
-    let router: AppRouter
-    let notificationInbox: NotificationInbox
-    let onboarding: OnboardingStore
+    let services: AppServices
+    let router = AppRouter()
+    @ObservationIgnored private(set) lazy var onboarding = OnboardingStore()
 
-    private(set) var didBootstrap = false
-    @ObservationIgnored private let usageTracker = AppUsageTracker()
+    /// The stack whose words this window shows, nil for all. A new window starts with the last choice.
+    var selectedStackID: UUID? {
+        didSet { preferences.preferences.selectedStackID = selectedStackID }
+    }
+    var filter: CardFilter {
+        didSet { preferences.preferences.filter = filter }
+    }
 
-    init(container: ModelContainer) {
-        self.container = container
-        modelContext = container.mainContext
+    private(set) var isActive = false
 
-        #if DEBUG
-        let resetPreferences = ProcessInfo.processInfo.arguments.contains("-UITestResetPreferences")
-        #else
-        let resetPreferences = false
-        #endif
-        preferences = PreferencesStore(reset: resetPreferences)
-        #if DEBUG
-        if resetPreferences {
-            // A fresh install has never handed a language to iOS.
-            UserDefaults.standard.removeObject(forKey: L10n.systemLanguagesKey)
-            UserDefaults.standard.removeObject(forKey: L10n.handedToSystemKey)
-        }
-        // UI tests: choose the in-app language while the device stays in English.
-        let arguments = ProcessInfo.processInfo.arguments
-        if let index = arguments.firstIndex(of: "-DebugLanguage"), arguments.indices.contains(index + 1),
-           let language = AppLanguage(rawValue: arguments[index + 1]) {
-            preferences.preferences.language = language
-        }
-        #endif
-        #if DEBUG
-        // Hosting unit tests: they check English text and must not touch the app's language settings.
-        let isHostingUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        #else
-        let isHostingUnitTests = false
-        #endif
-        if isHostingUnitTests {
-            L10n.language = .english
-        } else {
-            let language = L10n.syncWithSystem(preferences.preferences.language)
-            if language != preferences.preferences.language {
-                preferences.preferences.language = language
-            }
-            L10n.language = language
-        }
-        haptics = HapticsService(preferences: preferences)
-        maintenance = MaintenanceService(modelContext: modelContext, preferences: preferences)
-        library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance)
-        review = ReviewService(
-            modelContext: modelContext,
-            preferences: preferences,
-            library: library,
-            maintenance: maintenance
-        )
-        reminders = ReminderService(preferences: preferences, maintenance: maintenance)
-        #if DEBUG
-        purchasing = ProcessInfo.processInfo.arguments.contains("-DebugSupportPreview")
-            ? PreviewSupportService()
-            : StoreKitSupportService()
-        #else
-        purchasing = StoreKitSupportService()
-        #endif
-        router = AppRouter()
-        notificationInbox = .shared
-        onboarding = OnboardingStore()
+    var container: ModelContainer { services.container }
+    var preferences: PreferencesStore { services.preferences }
+    var haptics: HapticsService { services.haptics }
+    var maintenance: MaintenanceService { services.maintenance }
+    var library: LibraryService { services.library }
+    var review: ReviewService { services.review }
+    var reminders: ReminderService { services.reminders }
+    var purchasing: SupportPurchasing { services.purchasing }
 
-        let seed = SeedService.prepare(context: modelContext, preferences: preferences)
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-DebugDark") {
-            preferences.preferences.appearance = .dark
-        }
-        #endif
-        if let seedError = seed.error {
-            maintenance.lastError = seedError
-        }
-
-        maintenance.onSnapshotPublished = { [weak self] in
-            guard let self else { return }
-            Task.finishingInBackground {
-                await self.reminders.reconcile()
-            }
-        }
+    init(services: AppServices) {
+        self.services = services
+        selectedStackID = services.preferences.preferences.selectedStackID
+        filter = services.preferences.preferences.filter
     }
 
     func bootstrap() async {
-        guard !didBootstrap else { return }
-        didBootstrap = true
-        if UIApplication.shared.applicationState == .active {
-            startAppUsage()
-        }
-        maintenance.refresh()
-        let stackIDs = Set(maintenance.stacks().map(\.id))
-        preferences.reconcile(validStackIDs: stackIDs)
-        await review.repairIfNeeded()
-        // Reminders wait on iOS notification settings, which can answer late; launch work must not wait for them.
-        Task { await reminders.refreshAndReconcile() }
+        services.windowDidOpen(self)
+        if UIApplication.shared.applicationState == .active { becomeActive() }
+        let isFirstWindow = await services.bootstrap()
+        dropMissingStack()
         #if DEBUG
+        guard isFirstWindow else { return }
         try? await Task.sleep(for: .milliseconds(1_200))
         applyDebugRouteIfRequested()
         #endif
@@ -134,7 +66,7 @@ final class AppEnvironment {
         case "stacks":
             router.push(.stacks)
         case "stackSettings":
-            if let stack = library.selectedStack() ?? library.defaultStack() {
+            if let stack = selectedStack() {
                 router.push(.stackSettings(stack.id))
             }
         case "editor":
@@ -153,8 +85,30 @@ final class AppEnvironment {
     }
     #endif
 
-    func appDidBecomeActive() async {
-        startAppUsage()
+    /// Once after an update. When a link has already opened something, the screen waits for the next launch.
+    func showWhatsNewIfNeeded() {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-UITestInMemory"), !arguments.contains("-UITestWhatsNew") { return }
+        #endif
+        guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil,
+              !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }
+        router.whatsNewVisible = true
+    }
+
+    private func becomeActive() {
+        isActive = true
+        services.windowDidBecomeActive(self)
+    }
+
+    /// The stack this window shows may have been deleted or merged, also in another window.
+    func dropMissingStack() {
+        guard let id = selectedStackID, library.stack(id: id) == nil, let home = library.defaultStack() else { return }
+        selectedStackID = home.id
+    }
+
+    func didBecomeActive() async {
+        becomeActive()
         maintenance.refresh()
         if !router.reviewIsCovered,
            let launch = router.reviewLaunch,
@@ -165,37 +119,17 @@ final class AppEnvironment {
         await reminders.refreshAndReconcile()
     }
 
-    func appDidBecomeInactive() {
-        stopAppUsage()
-        if let session = review.latestActiveSession() {
+    func didBecomeInactive() {
+        isActive = false
+        services.windowDidBecomeInactive()
+        if let launch = router.reviewLaunch, let session = review.session(id: launch.id) {
             review.pause(session)
         }
-    }
-
-    func appDidEnterBackground() {
-        appDidBecomeInactive()
     }
 
     func handleTimeChange() async {
         maintenance.refresh()
         await reminders.refreshAndReconcile()
-    }
-
-    func startAppUsage() {
-        usageTracker.start()
-    }
-
-    func stopAppUsage() {
-        guard let interval = usageTracker.stop() else { return }
-        maintenance.addAppUsage(from: interval.start, to: interval.end)
-    }
-
-    func currentAppUsageSeconds(now: Date = Date()) -> Double {
-        usageTracker.liveSeconds(now: now)
-    }
-
-    func currentAppUsageInterval(now: Date = Date()) -> AppUsageInterval? {
-        usageTracker.liveInterval(now: now)
     }
 
     func handle(url: URL) async {
@@ -230,10 +164,10 @@ final class AppEnvironment {
         case .words(let stackID):
             router.popToRoot()
             // Without a stack the link shows all words, as the widget does.
-            preferences.preferences.selectedStackID = nil
+            selectedStackID = nil
             if let stackID {
                 if let stack = library.stack(id: stackID) {
-                    preferences.preferences.selectedStackID = stack.id
+                    selectedStackID = stack.id
                 } else {
                     router.showToast("That stack is no longer available. Showing all stacks.")
                 }
@@ -245,21 +179,21 @@ final class AppEnvironment {
                 return
             }
             router.popToRoot()
-            preferences.preferences.selectedStackID = stack.id
+            selectedStackID = stack.id
             router.presentEditor(.edit(card.id))
         case .review(let stackID):
             var effectiveScopeID = stackID
             if let stackID {
                 if let stack = library.stack(id: stackID) {
-                    preferences.preferences.selectedStackID = stack.id
+                    selectedStackID = stack.id
                 } else {
                     router.showToast("That stack is no longer available. Showing all stacks.")
-                    preferences.preferences.selectedStackID = nil
+                    selectedStackID = nil
                     effectiveScopeID = nil
                 }
             }
             // Go on with an unfinished review of these words instead of ending it.
-            if let session = review.latestActiveSession(),
+            if let session = unfinishedReview(),
                effectiveScopeID == nil || session.stackID == effectiveScopeID {
                 router.reviewLaunch = ReviewLaunch(id: session.id)
             } else {
@@ -269,7 +203,11 @@ final class AppEnvironment {
     }
 
     func startReview(scopeID: UUID?, singleCardID: UUID? = nil) {
-        switch review.requestReview(scopeID: scopeID, singleCardID: singleCardID) {
+        switch review.requestReview(
+            scopeID: scopeID,
+            singleCardID: singleCardID,
+            keeping: services.reviewsOpen(besides: self)
+        ) {
         case .started(let id):
             router.reviewLaunch = ReviewLaunch(id: id)
         case .needsScope(let stacks):
@@ -287,9 +225,16 @@ final class AppEnvironment {
     }
 
     func selectedScopeID() -> UUID? {
-        let selected = preferences.preferences.selectedStackID
-        if let selected, library.stack(id: selected) != nil { return selected }
-        return nil
+        library.stack(id: selectedStackID)?.id
+    }
+
+    func selectedStack() -> VocabularyStack? {
+        library.stack(id: selectedStackID) ?? library.defaultStack()
+    }
+
+    /// The newest review left unfinished, unless another window shows it.
+    func unfinishedReview() -> ReviewSession? {
+        review.latestActiveSession(besides: services.reviewsOpen(besides: self))
     }
 
     /// Switches the in-app language everywhere: views, messages made by services, and widgets.
@@ -308,15 +253,5 @@ final class AppEnvironment {
 
     func createOrEditReviewCard() {
         router.presentEditor(.new(stackID: selectedScopeID() ?? library.defaultStack()?.id))
-    }
-}
-
-extension ReviewService {
-    func repairIfNeeded() async {
-        for session in activeSessions() {
-            recoverAfterRelaunch(session)
-            repair(session)
-        }
-        try? modelContext.save()
     }
 }

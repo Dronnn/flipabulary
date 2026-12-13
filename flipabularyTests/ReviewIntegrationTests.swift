@@ -357,6 +357,35 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertEqual(session.status, .completed)
     }
 
+    /// A forgotten word comes back when its first interval is over, not after the whole session.
+    func testForgottenWordReturnsAsSoonAsItsTimeHasCome() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        for word in ["one", "two", "three", "four"] { _ = dueCard(word: word, stack: stack) }
+        try harness.save()
+        let session = try start(stack)
+        func answer(_ grade: ReviewGrade, after seconds: TimeInterval) {
+            harness.clock.advance(by: seconds)
+            XCTAssertTrue(harness.review.reveal(session))
+            _ = harness.review.grade(session, grade: grade)
+        }
+
+        let forgotten = session.currentPresentation()?.cardID
+        answer(.again, after: 5)
+        answer(.good, after: 30)
+        XCTAssertEqual(session.currentPresentation()?.isRetry, false, "its minute is not over yet")
+        XCTAssertEqual(session.progressCounter.position, 3)
+        answer(.good, after: 31)
+        XCTAssertEqual(session.currentPresentation()?.cardID, forgotten)
+        XCTAssertEqual(session.currentPresentation()?.isRetry, true)
+        XCTAssertEqual(session.progressCounter.position, 3, "a repeat does not move the session back or forward")
+        XCTAssertEqual(session.progressCounter.total, 4)
+        answer(.good, after: 5)
+        XCTAssertEqual(session.currentPresentation()?.isRetry, false)
+        XCTAssertEqual(session.progressCounter.position, 4)
+        answer(.good, after: 5)
+        XCTAssertEqual(session.status, .completed)
+    }
+
     func testRepeatedFlipsPersistWithoutCreatingAnswerEventsAndGateRating() throws {
         let stack = harness.makeStack(newCardsPerDay: 0)
         _ = dueCard(word: "flip", stack: stack)
@@ -508,6 +537,24 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertEqual(try harness.context.fetch(FetchDescriptor<ReviewEvent>()).count, 1, "answers from the old session are kept")
         XCTAssertEqual(harness.review.activeSessions().map(\.id), [id])
         XCTAssertEqual(harness.review.latestActiveSession()?.id, id)
+    }
+
+    /// On iPad another window may show its own review: a new one here must not end it.
+    func testNewReviewKeepsTheOneOpenInAnotherWindow() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        _ = dueCard(word: "first", stack: stack)
+        _ = dueCard(word: "second", stack: stack)
+        try harness.save()
+        let other = try start(stack)
+
+        guard case .started(let id) = harness.review.requestReview(scopeID: stack.id, keeping: [other.id]) else {
+            return XCTFail("A second window must get its own session")
+        }
+        XCTAssertEqual(other.status, .active)
+        XCTAssertNotNil(other.currentPresentationID)
+        XCTAssertEqual(Set(harness.review.activeSessions().map(\.id)), [id, other.id])
+        XCTAssertEqual(harness.review.latestActiveSession(besides: [other.id])?.id, id)
+        XCTAssertNil(harness.review.latestActiveSession(besides: [id, other.id]))
     }
 
     func testSingleCardRequestReplacesUnfinishedStackSession() throws {

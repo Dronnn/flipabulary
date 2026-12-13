@@ -35,6 +35,23 @@ struct CardDraft: Equatable, Sendable {
         return first + "\n" + second
     }
 
+    /// The same word may be open in two windows. Fields not touched here take what was saved meanwhile.
+    func rebased(from opened: CardDraft, onto saved: CardDraft) -> CardDraft {
+        var result = self
+        func update<Value: Equatable>(_ field: WritableKeyPath<CardDraft, Value>) {
+            if self[keyPath: field] == opened[keyPath: field] { result[keyPath: field] = saved[keyPath: field] }
+        }
+        update(\.word)
+        update(\.sourceExample)
+        update(\.translation)
+        update(\.translatedExample)
+        update(\.phonetic)
+        update(\.partOfSpeech)
+        update(\.stackID)
+        update(\.tagNames)
+        return result
+    }
+
     /// Keeps what this draft has and takes the rest from another draft of the same word.
     func filled(from other: CardDraft) -> CardDraft {
         func pick(_ own: String, _ typed: String) -> String {
@@ -375,10 +392,6 @@ final class LibraryService {
         let targetID = id
         let descriptor = FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.id == targetID })
         return try? modelContext.fetch(descriptor).first
-    }
-
-    func selectedStack() -> VocabularyStack? {
-        stack(id: preferences.preferences.selectedStackID) ?? defaultStack()
     }
 
     func card(id: UUID) -> VocabularyCard? {

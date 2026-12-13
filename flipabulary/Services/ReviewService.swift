@@ -57,8 +57,8 @@ final class ReviewService {
         return try? modelContext.fetch(descriptor).first
     }
 
-    func latestActiveSession() -> ReviewSession? {
-        activeSessions().first
+    func latestActiveSession(besides excluded: Set<UUID> = []) -> ReviewSession? {
+        activeSessions().first { !excluded.contains($0.id) }
     }
 
     /// Active sessions, newest first. Finished sessions are kept for statistics, so never fetch them all.
@@ -73,21 +73,22 @@ final class ReviewService {
 
     // MARK: Starting
 
-    func requestReview(scopeID: UUID?, singleCardID: UUID? = nil) -> ReviewStartResult {
+    /// `openElsewhere`: reviews that other windows show. They go on.
+    func requestReview(scopeID: UUID?, singleCardID: UUID? = nil, keeping openElsewhere: Set<UUID> = []) -> ReviewStartResult {
         maintenance.reconcileDecay()
 
         if let singleCardID {
             guard let card = library.card(id: singleCardID), let stack = card.stack else {
                 return .failure("This card is no longer available.")
             }
-            return startSession(stack: stack, singleCard: card)
+            return startSession(stack: stack, singleCard: card, keeping: openElsewhere)
         }
 
         if let scopeID {
             guard let stack = library.stack(id: scopeID) else {
                 return .failure("This stack is no longer available.")
             }
-            return startSession(stack: stack)
+            return startSession(stack: stack, keeping: openElsewhere)
         }
 
         let displays = LibraryProjection.stackDisplays(
@@ -102,12 +103,12 @@ final class ReviewService {
             return .empty(nextDueAt: maintenance.nextDueDate(scopeID: nil))
         }
         if eligible.count == 1, let stack = library.stack(id: eligible[0].id) {
-            return startSession(stack: stack)
+            return startSession(stack: stack, keeping: openElsewhere)
         }
         return .needsScope(eligible)
     }
 
-    private func startSession(stack: VocabularyStack, singleCard: VocabularyCard? = nil) -> ReviewStartResult {
+    private func startSession(stack: VocabularyStack, singleCard: VocabularyCard? = nil, keeping openElsewhere: Set<UUID>) -> ReviewStartResult {
         let now = clock.now
         let seed = seedProvider()
         let config = stack.makeSessionConfig(globalRules: preferences.preferences.rules, seed: seed)
@@ -165,7 +166,7 @@ final class ReviewService {
         )
         resetFaceTiming(session, now: now)
         // The learner chose something new: finish any unfinished session first. Its answers are already saved.
-        for old in activeSessions() {
+        for old in activeSessions() where !openElsewhere.contains(old.id) {
             markEnded(old, now: now)
         }
         modelContext.insert(session)
@@ -407,19 +408,13 @@ final class ReviewService {
 
     private func selectNext(in session: ReviewSession, queue: inout ReviewQueueEnvelope, now: Date) {
         let ungraded = queue.presentations.filter { $0.gradedAt == nil }
-        if let initial = ungraded.first(where: { !$0.isRetry && isAvailable($0, in: session) }) {
-            session.currentPresentationID = initial.id
-            session.revealed = false
-            session.showingBack = false
-            resetFaceTiming(session, now: now)
-            queue.nextRetryAt = nil
-            return
-        }
+        // A word answered Again returns as soon as its time has come, before the words not shown yet.
         let dueRetries = ungraded
             .filter { $0.isRetry && $0.availableAt <= now }
             .sorted { $0.availableAt < $1.availableAt }
-        if let retry = dueRetries.first(where: { isAvailable($0, in: session) }) {
-            session.currentPresentationID = retry.id
+        let initials = ungraded.filter { !$0.isRetry }
+        if let next = (dueRetries + initials).first(where: { isAvailable($0, in: session) }) {
+            session.currentPresentationID = next.id
             session.revealed = false
             session.showingBack = false
             resetFaceTiming(session, now: now)

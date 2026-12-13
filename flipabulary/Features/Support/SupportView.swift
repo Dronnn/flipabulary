@@ -183,5 +183,5 @@ struct SupportView: View {
 
 #Preview {
     SupportView(purchasing: PreviewSupportService())
-        .environment(AppEnvironment(container: PersistenceContainer.make()!))
+        .environment(AppEnvironment(services: AppServices(container: PersistenceContainer.make()!)))
 }
