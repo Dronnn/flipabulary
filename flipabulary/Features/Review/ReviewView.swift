@@ -44,6 +44,7 @@ struct SwipeAxisLock {
 struct ReviewView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
 
     let sessionID: UUID
     let onClose: () -> Void
@@ -60,6 +61,8 @@ struct ReviewView: View {
     @State private var swipeAxis = SwipeAxisLock()
     @State private var isThrowing = false
     @State private var throwTask: Task<Void, Never>?
+    /// Saves the answer of a card that is still flying away.
+    @State private var finishThrow: (() -> Void)?
     @State private var didCrossSwipeThreshold = false
 
     private let swipeThreshold: CGFloat = 120
@@ -100,8 +103,8 @@ struct ReviewView: View {
             NotificationInbox.shared.activeReviewStackID = session?.stackID
         }
         .onDisappear {
-            throwTask?.cancel()
-            isThrowing = false
+            finishThrow?()
+            app.router.reviewIsCovered = false
             if let session, session.status == .active {
                 app.review.pause(session)
             }
@@ -125,7 +128,12 @@ struct ReviewView: View {
                 }
             }
         }
+        .onChange(of: scenePhase) { _, phase in
+            // The app may be closed from the app switcher before the card has left the screen.
+            if phase != .active { finishThrow?() }
+        }
         .onChange(of: showSettings) { _, isShowing in
+            app.router.reviewIsCovered = isShowing
             if !isShowing, let session, session.status == .active {
                 app.review.resume(session)
             }
@@ -138,7 +146,7 @@ struct ReviewView: View {
             Button("End session", role: .destructive) {
                 guard let session else { return }
                 app.haptics.warning()
-                _ = app.review.endSession(session)
+                end(session)
                 ratingLocked = false
             }
             Button("Continue learning", role: .cancel) {}
@@ -610,12 +618,16 @@ struct ReviewView: View {
         withAnimation(.easeOut(duration: 0.28)) {
             dragOffset = CGSize(width: direction * 900, height: dragOffset.height)
         }
-        throwTask = Task { @MainActor in
-            do { try await Task.sleep(for: .milliseconds(260)) } catch { return }
+        finishThrow = {
+            finishThrow = nil
+            throwTask?.cancel()
             isThrowing = false
             rate(session, grade: grade, allowUnrevealed: true, expectedPresentationID: presentationID)
             dragOffset = .zero
-            isThrowing = false
+        }
+        throwTask = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(260)) } catch { return }
+            finishThrow?()
         }
     }
 
@@ -821,7 +833,7 @@ struct ReviewView: View {
             Spacer()
             VStack(spacing: 8) {
                 PrimaryActionButton(title: "End session", isEnabled: true) {
-                    _ = app.review.endSession(session)
+                    end(session)
                 }
                 .accessibilityIdentifier("review.waiting.end")
                 Text("You can finish now. Ratings already saved are kept.")
@@ -841,7 +853,7 @@ struct ReviewView: View {
                 title: "This card is no longer available",
                 message: "It was deleted or moved while the session was open.",
                 actionTitle: "End session",
-                action: { _ = app.review.endSession(session) }
+                action: { end(session) }
             )
             Spacer()
         }
@@ -905,6 +917,10 @@ struct ReviewView: View {
             app.router.showToast(message)
         }
         ratingLocked = false
+    }
+
+    private func end(_ session: ReviewSession) {
+        if !app.review.endSession(session) { app.router.showToast("The session could not be updated.") }
     }
 
     private func refresh(_ session: ReviewSession) {

@@ -56,6 +56,8 @@ final class AppRouter {
     var toast: ToastMessage?
     /// An open editor holds text that is not saved yet.
     var hasUnsavedText = false
+    /// The settings sheet is open over a review, so its time does not run.
+    var reviewIsCovered = false
 
     func push(_ route: AppRoute) {
         path.append(route)

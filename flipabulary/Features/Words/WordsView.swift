@@ -75,8 +75,9 @@ struct WordsView: View {
         ) {
             Button("End session", role: .destructive) {
                 if let session = pendingEndSession {
-                    _ = app.review.endSession(session)
-                    app.router.showToast("Session ended. Completed ratings were kept.")
+                    app.router.showToast(app.review.endSession(session)
+                        ? "Session ended. Completed ratings were kept."
+                        : "The session could not be updated.")
                 }
                 pendingEndSession = nil
             }
@@ -170,6 +171,8 @@ struct WordsView: View {
         }
         isBuildingSnapshot = true
         indexNeedsRefresh = false
+        // The snapshot brings a newer number.
+        dueTask?.cancel()
         let scopeID = preferences.selectedStackID
         let rules = preferences.rules
         let now = Date()

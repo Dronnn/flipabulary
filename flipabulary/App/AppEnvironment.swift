@@ -156,7 +156,8 @@ final class AppEnvironment {
     func appDidBecomeActive() async {
         startAppUsage()
         maintenance.refresh()
-        if let launch = router.reviewLaunch,
+        if !router.reviewIsCovered,
+           let launch = router.reviewLaunch,
            let session = review.session(id: launch.id),
            session.status == .active {
             review.resume(session)
@@ -202,13 +203,19 @@ final class AppEnvironment {
         await handle(destination: destination)
     }
 
+    private var linkNumber = 0
+
     func handle(destination: AppDestination) async {
         // Typed text comes first: the learner stays in the editor and can follow the link again later.
         guard !router.hasUnsavedText else { return }
         if case .review = destination, router.reviewLaunch != nil { return }
+        linkNumber += 1
+        let number = linkNumber
         if router.closeCovers() {
             // The next cover can open only after the previous one is gone.
             try? await Task.sleep(for: .milliseconds(600))
+            // A newer link wins, and so does text typed meanwhile.
+            guard number == linkNumber, !router.hasUnsavedText else { return }
         }
         switch destination {
         case .settings:
