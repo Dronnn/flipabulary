@@ -18,13 +18,12 @@ final class AppEnvironment {
     let router: AppRouter
     let notificationInbox: NotificationInbox
     let onboarding: OnboardingStore
-    let storageError: String?
 
     private(set) var didBootstrap = false
     @ObservationIgnored private let usageTracker = AppUsageTracker()
 
-    init(bootstrap: PersistenceBootstrap) {
-        container = bootstrap.container
+    init(container: ModelContainer) {
+        self.container = container
         modelContext = container.mainContext
 
         #if DEBUG
@@ -60,9 +59,6 @@ final class AppEnvironment {
                 preferences.preferences.language = language
             }
             L10n.language = language
-        }
-        storageError = bootstrap.storageErrorDetail.map {
-            L10n.format("Your library could not be opened. Changes are temporary until the storage problem is fixed. %@", $0)
         }
         haptics = HapticsService(preferences: preferences)
         maintenance = MaintenanceService(modelContext: modelContext, preferences: preferences)

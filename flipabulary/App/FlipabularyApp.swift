@@ -6,18 +6,7 @@ import UIKit
 struct FlipabularyApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    @State private var environment: AppEnvironment?
-    @State private var failureMessage: String?
-
-    init() {
-        if let bootstrap = PersistenceContainer.make() {
-            _environment = State(initialValue: AppEnvironment(bootstrap: bootstrap))
-        } else {
-            _failureMessage = State(
-                initialValue: "Flipabulary could not open its local library. Restart the app after freeing some storage."
-            )
-        }
-    }
+    @State private var environment = PersistenceContainer.make().map(AppEnvironment.init(container:))
 
     var body: some Scene {
         WindowGroup {
@@ -28,14 +17,17 @@ struct FlipabularyApp: App {
                     .environment(\.locale, environment.preferences.preferences.language?.locale ?? Locale.current)
                     .preferredColorScheme(environment.preferences.preferences.appearance.colorScheme)
             } else {
-                StorageFailureView(message: failureMessage ?? "Storage is unavailable.")
+                StorageFailureView {
+                    environment = PersistenceContainer.make().map(AppEnvironment.init(container:))
+                }
             }
         }
     }
 }
 
 struct StorageFailureView: View {
-    let message: String
+    let retry: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -47,12 +39,20 @@ struct StorageFailureView: View {
                 Text("Library unavailable")
                     .font(AppFont.screenTitle())
                     .foregroundStyle(AppColor.textPrimary)
-                Text(message)
+                Text("Flipabulary could not open its local library. Restart the app after freeing some storage.")
                     .font(AppFont.body())
                     .multilineTextAlignment(.center)
                     .foregroundStyle(AppColor.textSecondary)
+                Button("Try again", action: retry)
+                    .font(AppFont.body())
+                    .tint(AppColor.accentStrong)
+                    .accessibilityIdentifier("storage.retry")
             }
             .padding(32)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // The learner may be back from freeing storage.
+            if phase == .active { retry() }
         }
     }
 }
@@ -75,11 +75,6 @@ struct RootView: View {
         }
         .tint(AppColor.accent)
         .preferredColorScheme(app.preferences.preferences.appearance.colorScheme)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if let error = app.storageError {
-                StorageBanner(message: error)
-            }
-        }
         .fullScreenCover(item: $router.editorTarget) { target in
             CardEditorView(target: target)
                 .environment(app)
@@ -167,27 +162,6 @@ struct RootView: View {
             ImportExportView()
         case .statistics(let stackID):
             StatisticsView(stackID: stackID)
-        }
-    }
-}
-
-struct StorageBanner: View {
-    let message: String
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(AppColor.accentStrong)
-            Text(message)
-                .font(AppFont.font(12, .medium))
-                .foregroundStyle(AppColor.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppColor.accentSoft)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(AppColor.divider).frame(height: 1)
         }
     }
 }

@@ -1,36 +1,19 @@
 import Foundation
 import SwiftData
 
-struct PersistenceBootstrap {
-    let container: ModelContainer
-    /// The system's description of why the library could not be opened; the app words the message.
-    let storageErrorDetail: String?
-    let isUsingFallback: Bool
-}
-
 enum PersistenceContainer {
-    static func make() -> PersistenceBootstrap? {
+    /// Returns nil when the library cannot be opened. The file is left as it is, and the app must not run on a
+    /// temporary library instead: words added there would be gone after closing the app.
+    static func make(at url: URL? = nil) -> ModelContainer? {
         let schema = FlipabularySchema.schema
-
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-UITestInMemory") {
-            return makeInMemory(schema: schema)
+            return try? ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         }
+        if ProcessInfo.processInfo.arguments.contains("-DebugStorageFailure") { return nil }
         #endif
-
-        do {
-            let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-            let container = try open(configuration)
-            return PersistenceBootstrap(container: container, storageErrorDetail: nil, isUsingFallback: false)
-        } catch {
-            // Do not delete or recreate the store. Fall back to memory and show a recoverable message.
-            guard let fallback = makeInMemory(schema: schema) else { return nil }
-            return PersistenceBootstrap(
-                container: fallback.container,
-                storageErrorDetail: error.localizedDescription,
-                isUsingFallback: true
-            )
-        }
+        if let url { return try? openStore(at: url) }
+        return try? open(ModelConfiguration(schema: schema, isStoredInMemoryOnly: false))
     }
 
     /// Opens a library file the way the app does. Used by the shipped-store migration test.
@@ -44,15 +27,5 @@ enum PersistenceContainer {
             migrationPlan: FlipabularyMigrationPlan.self,
             configurations: [configuration]
         )
-    }
-
-    private static func makeInMemory(schema: Schema) -> PersistenceBootstrap? {
-        do {
-            let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            let container = try ModelContainer(for: schema, configurations: [configuration])
-            return PersistenceBootstrap(container: container, storageErrorDetail: nil, isUsingFallback: false)
-        } catch {
-            return nil
-        }
     }
 }
