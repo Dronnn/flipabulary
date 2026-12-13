@@ -87,7 +87,15 @@ final class LocalizationSweepUITests: XCTestCase {
         for route in ["settings", "rules", "widgets", "reminders", "stacks", "stackSettings", "editor", "editorEdit", "support", "review"] {
             app.terminate()
             app = launch(["-DebugRoute", route])
-            sleep(3)
+            // A route that silently fails leaves the Words screen up, and the sweep would check it again.
+            let opened: XCUIElement = switch route {
+            case "editor", "editorEdit": app.textFields["card.word"]
+            case "review": app.descendants(matching: .any)["review.card"]
+            case "support": app.descendants(matching: .any)["support.donate"]
+            default: app.navigationBars.firstMatch
+            }
+            XCTAssertTrue(opened.waitForExistence(timeout: 8), "route \(route) did not open")
+            sleep(1)
             check(app, route)
             if route == "review" {
                 let card = app.descendants(matching: .any)["review.card"]
