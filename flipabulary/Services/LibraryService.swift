@@ -24,6 +24,21 @@ struct CardDraft: Equatable, Sendable {
         tagNames = card.tags.map(\.name).sorted()
     }
 
+    /// Keeps what this draft has and takes the rest from another draft of the same word.
+    func filled(from other: CardDraft) -> CardDraft {
+        func pick(_ own: String, _ typed: String) -> String {
+            own.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? typed : own
+        }
+        var result = self
+        result.sourceExample = pick(sourceExample, other.sourceExample)
+        result.translatedExample = pick(translatedExample, other.translatedExample)
+        result.phonetic = pick(phonetic, other.phonetic)
+        result.partOfSpeech = pick(partOfSpeech, other.partOfSpeech)
+        result.tagNames = tagNames + other.tagNames
+        result.tagNames = result.normalizedTagNames
+        return result
+    }
+
     var trimmedWord: String { word.trimmingCharacters(in: .whitespacesAndNewlines) }
     var trimmedTranslation: String { translation.trimmingCharacters(in: .whitespacesAndNewlines) }
     var trimmedSourceExample: String { sourceExample.trimmingCharacters(in: .whitespacesAndNewlines) }

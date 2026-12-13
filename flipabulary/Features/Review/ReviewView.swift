@@ -6,6 +6,17 @@ import UIKit
 /// the dominant axis on every update makes the card stall at the centre when
 /// the swipe reverses direction.
 struct SwipeAxisLock {
+    /// The answer a finished swipe gives, or nil when the card should go back.
+    static func grade(translation: CGSize, predictedWidth: CGFloat, threshold: CGFloat) -> ReviewGrade? {
+        let actual = translation.width
+        // Past the threshold the card already shows an answer. Pulling it back at the last moment must not
+        // record the opposite one.
+        if abs(actual) >= threshold, actual * predictedWidth < 0 { return nil }
+        let width = abs(predictedWidth) > abs(actual) ? predictedWidth : actual
+        guard abs(width) >= threshold, abs(width) > abs(translation.height) else { return nil }
+        return width > 0 ? .good : .again
+    }
+
     enum Axis {
         case horizontal, vertical
     }
@@ -575,18 +586,18 @@ struct ReviewView: View {
                     didCrossSwipeThreshold = false
                     return
                 }
-                let actual = value.translation.width
-                let predicted = value.predictedEndTranslation.width
-                let horizontal = abs(predicted) > abs(actual) ? predicted : actual
-                guard abs(horizontal) >= swipeThreshold,
-                      abs(horizontal) > abs(value.translation.height) else {
+                guard let grade = SwipeAxisLock.grade(
+                    translation: value.translation,
+                    predictedWidth: value.predictedEndTranslation.width,
+                    threshold: swipeThreshold
+                ) else {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                         dragOffset = .zero
                     }
                     didCrossSwipeThreshold = false
                     return
                 }
-                throwCard(session, grade: horizontal > 0 ? .good : .again)
+                throwCard(session, grade: grade)
             }
     }
 
@@ -637,7 +648,7 @@ struct ReviewView: View {
                     .font(AppFont.font(15, .regular))
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 26)
                     .padding(.top, 4)
             }
@@ -670,7 +681,7 @@ struct ReviewView: View {
                     .font(AppFont.font(15, .regular))
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 26)
             }
             Rectangle()
@@ -691,7 +702,7 @@ struct ReviewView: View {
                     .font(AppFont.font(12.5, .regular))
                     .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 26)
             }
             if expanded, let pos = card.partOfSpeech {

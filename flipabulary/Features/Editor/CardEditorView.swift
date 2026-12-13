@@ -935,9 +935,10 @@ struct CardEditorView: View {
 
     private func editDuplicate() {
         guard let duplicate = duplicateCard else { return }
+        let typed = draft
         existingCard = duplicate
-        draft = CardDraft(card: duplicate)
-        initialDraft = draft
+        initialDraft = CardDraft(card: duplicate)
+        draft = initialDraft.filled(from: typed)
         updateStackName()
         refreshWordStatistics()
         validation = .valid

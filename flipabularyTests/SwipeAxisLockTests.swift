@@ -38,4 +38,40 @@ final class SwipeAxisLockTests: XCTestCase {
         XCTAssertFalse(lock.tracksHorizontal(.zero))
         XCTAssertNil(lock.axis)
     }
+
+    private func grade(_ width: CGFloat, predicted: CGFloat, height: CGFloat = 0) -> ReviewGrade? {
+        SwipeAxisLock.grade(translation: CGSize(width: width, height: height), predictedWidth: predicted, threshold: 100)
+    }
+
+    func testSwipePastTheThresholdAnswers() {
+        XCTAssertEqual(grade(120, predicted: 130), .good)
+        XCTAssertEqual(grade(-120, predicted: -130), .again)
+    }
+
+    func testShortFlickAnswersByItsDirection() {
+        XCTAssertEqual(grade(40, predicted: 300), .good)
+        XCTAssertEqual(grade(-40, predicted: -300), .again)
+        XCTAssertNil(grade(40, predicted: 60))
+    }
+
+    func testPullingTheCardBackNeverRecordsTheOppositeAnswer() {
+        XCTAssertNil(grade(150, predicted: -400))
+        XCTAssertNil(grade(-150, predicted: 400))
+    }
+
+    func testEditingTheExistingWordKeepsTextTypedForIt() {
+        var existing = CardDraft()
+        existing.word = "house"
+        existing.translation = "дом"
+        existing.sourceExample = "My house."
+        existing.tagNames = ["a1"]
+        var typed = existing
+        typed.sourceExample = "A big house."
+        typed.phonetic = "haʊs"
+        typed.tagNames = ["A1", "home"]
+        let result = existing.filled(from: typed)
+        XCTAssertEqual(result.sourceExample, "My house.")
+        XCTAssertEqual(result.phonetic, "haʊs")
+        XCTAssertEqual(result.tagNames, ["a1", "home"])
+    }
 }
