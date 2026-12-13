@@ -476,8 +476,8 @@ final class LibraryService {
 
     /// Tags live only through their words: once no word uses a tag, it leaves the tag picker.
     func removeUnusedTags() {
-        let unused = tags().filter { $0.cards.isEmpty }
-        guard !unused.isEmpty else { return }
+        let descriptor = FetchDescriptor<VocabularyTag>(predicate: #Predicate { $0.cards.isEmpty })
+        guard let unused = try? modelContext.fetch(descriptor), !unused.isEmpty else { return }
         unused.forEach(modelContext.delete)
         do {
             try modelContext.save()
@@ -517,6 +517,14 @@ final class LibraryService {
     }
 
     // MARK: Stack writes
+
+    /// Empties a stack and hands over its cards in one step. Moving thousands of cards with `card.stack = …`
+    /// updates both stacks once per card and freezes the app for many seconds.
+    func detachCards(from stack: VocabularyStack) -> [VocabularyCard] {
+        let cards = stack.cards
+        stack.cards = []
+        return cards
+    }
 
     func createStack(named rawName: String) -> Result<VocabularyStack, LibraryWriteError> {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -579,6 +587,15 @@ final class LibraryService {
         return .success(())
     }
 
+    /// Deletes many cards. Tags let go of them in one step first; otherwise every card updates its tags alone.
+    func deleteCards(_ cards: [VocabularyCard]) {
+        let doomed = Set(cards.map(\.id))
+        for tag in tags() where tag.cards.contains(where: { doomed.contains($0.id) }) {
+            tag.cards = tag.cards.filter { !doomed.contains($0.id) }
+        }
+        cards.forEach(modelContext.delete)
+    }
+
     func deleteStack(_ stack: VocabularyStack, mode: StackDeletionMode) -> Result<Void, LibraryWriteError> {
         if stack.isDefault {
             return .failure(.invalidName("The My words stack can't be deleted."))
@@ -588,30 +605,29 @@ final class LibraryService {
             guard let destination = defaultStack(), destination.id != stack.id else {
                 return .failure(.invalidName("A destination stack is unavailable."))
             }
-            for card in stack.cards {
-                card.stack = destination
-                card.updatedAt = clock.now
-            }
+            let now = clock.now
+            let moving = detachCards(from: stack)
+            moving.forEach { $0.updatedAt = now }
+            destination.cards.append(contentsOf: moving)
         case .deleteCards:
-            for card in stack.cards {
-                modelContext.delete(card)
-            }
+            deleteCards(detachCards(from: stack))
         }
-        if preferences.preferences.selectedStackID == stack.id {
-            preferences.preferences.selectedStackID = defaultStack()?.id
-        }
-        if preferences.preferences.widgetDefaults.stackID == stack.id {
-            preferences.preferences.widgetDefaults.stackID = defaultStack()?.id
-        }
-        if preferences.preferences.reminders.stackID == stack.id {
-            preferences.preferences.reminders.stackID = nil
-        }
+        let stackID = stack.id
         modelContext.delete(stack)
         do {
             try modelContext.save()
         } catch {
             modelContext.rollback()
             return .failure(.storage(L10n.format("The stack could not be deleted. %@", error.localizedDescription)))
+        }
+        if preferences.preferences.selectedStackID == stackID {
+            preferences.preferences.selectedStackID = defaultStack()?.id
+        }
+        if preferences.preferences.widgetDefaults.stackID == stackID {
+            preferences.preferences.widgetDefaults.stackID = defaultStack()?.id
+        }
+        if preferences.preferences.reminders.stackID == stackID {
+            preferences.preferences.reminders.stackID = nil
         }
         removeUnusedTags()
         maintenance.publishSnapshot()

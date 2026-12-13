@@ -1,0 +1,189 @@
+import SwiftData
+import XCTest
+@testable import flipabulary
+
+/// Deleting, moving, merging and importing on a real library file: the learner's words, progress, answers
+/// and tags must be there after the app is closed and opened again.
+final class LibraryBulkWriteTests: XCTestCase {
+    private var directory: URL!
+    private var storeURL: URL { directory.appendingPathComponent("library.store") }
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("bulk-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try FileManager.default.removeItem(at: directory)
+    }
+
+    /// "Home" (starting stack) with 1 word, "A" with 60 words, "B" with 30 of them again plus 10 of its own.
+    /// Every word of A is learning with 2 repeats, one answer and a tag; B is new and tagged "b".
+    @MainActor
+    private func seed() throws {
+        let harness = try TestHarness(storeURL: storeURL)
+        defer { harness.finish() }
+        let home = harness.makeStack(name: "Home", isDefault: true)
+        harness.makeCard(word: "home", stack: home)
+        let a = harness.makeStack(name: "A", isDefault: false), b = harness.makeStack(name: "B", isDefault: false)
+        let tagA = VocabularyTag(name: "a"), tagB = VocabularyTag(name: "b")
+        harness.context.insert(tagA)
+        harness.context.insert(tagB)
+        for index in 0..<60 {
+            let card = harness.makeCard(word: "word \(index)", translation: "t \(index)", stack: a, lifecycle: .learning, repeatCount: 2)
+            card.tags = [tagA]
+            harness.context.insert(ReviewEvent(
+                presentationID: UUID(), sessionID: UUID(), cardID: card.id, grade: .good, timestamp: harness.clock.now,
+                beforeRepeatCount: 1, afterRepeatCount: 2, beforeLifecycle: .learning, afterLifecycle: .learning,
+                rulesVersion: 1, card: card
+            ))
+        }
+        for index in 30..<70 {
+            harness.makeCard(word: "word \(index)", translation: "t \(index)", stack: b).tags = [tagB]
+        }
+        try harness.save()
+    }
+
+    @MainActor
+    private func reopen(_ work: (TestHarness) throws -> Void) throws {
+        let harness = try TestHarness(storeURL: storeURL)
+        defer { harness.finish() }
+        try work(harness)
+    }
+
+    @MainActor
+    private func stack(_ name: String, in harness: TestHarness) throws -> VocabularyStack {
+        try XCTUnwrap(harness.library.stacks().first { $0.name == name })
+    }
+
+    @MainActor
+    private func count<T: PersistentModel>(_ type: T.Type, in harness: TestHarness) throws -> Int {
+        try harness.context.fetchCount(FetchDescriptor<T>())
+    }
+
+    @MainActor
+    func testDeletingAStackKeepsItsWordsInTheStartingStack() throws {
+        try seed()
+        try reopen { harness in
+            _ = try harness.library.deleteStack(stack("A", in: harness), mode: .moveCardsToDefault).get()
+        }
+        try reopen { harness in
+            let home = try stack("Home", in: harness)
+            XCTAssertEqual(Set(home.cards.map(\.word)), Set(["home"] + (0..<60).map { "word \($0)" }))
+            let moved = home.cards.filter { $0.word != "home" }
+            XCTAssertTrue(moved.allSatisfy { $0.learningState?.repeatCount == 2 && $0.reviewEvents.count == 1 && $0.tags.map(\.name) == ["a"] })
+            XCTAssertEqual(try stack("B", in: harness).cards.count, 40)
+            XCTAssertEqual(try count(VocabularyCard.self, in: harness), 101)
+        }
+    }
+
+    @MainActor
+    func testDeletingAStackWithItsWordsLeavesOtherStacksAlone() throws {
+        try seed()
+        try reopen { harness in
+            _ = try harness.library.deleteStack(stack("A", in: harness), mode: .deleteCards).get()
+        }
+        try reopen { harness in
+            XCTAssertEqual(try count(VocabularyCard.self, in: harness), 41)
+            XCTAssertEqual(try count(CardLearningState.self, in: harness), 41)
+            XCTAssertEqual(try count(ReviewEvent.self, in: harness), 0)
+            XCTAssertEqual(try stack("B", in: harness).cards.filter { $0.tags.map(\.name) == ["b"] }.count, 40)
+            XCTAssertEqual(harness.library.tags().map(\.name), ["b"])
+        }
+    }
+
+    @MainActor
+    func testMergingStacksKeepsEveryWordWithItsProgressAnswersAndTags() throws {
+        try seed()
+        try reopen { harness in
+            let ids = try [stack("A", in: harness).id, stack("B", in: harness).id]
+            let result = try harness.library.mergeStacks(ids, named: "All", deleteOriginals: true).get()
+            XCTAssertEqual(result.mergedCardCount, 70)
+            XCTAssertEqual(result.duplicateCount, 30)
+        }
+        try reopen { harness in
+            XCTAssertEqual(Set(harness.library.stacks().map(\.name)), ["Home", "All"])
+            let cards = try stack("All", in: harness).cards
+            XCTAssertEqual(Set(cards.map(\.word)), Set((0..<70).map { "word \($0)" }))
+            XCTAssertEqual(cards.count, 70)
+            XCTAssertEqual(cards.filter { $0.learningState?.repeatCount == 2 && $0.reviewEvents.count == 1 }.count, 60)
+            let shared = try XCTUnwrap(cards.first { $0.word == "word 40" })
+            XCTAssertEqual(Set(shared.tags.map(\.name)), ["a", "b"])
+            XCTAssertEqual(try count(ReviewEvent.self, in: harness), 60)
+        }
+    }
+
+    @MainActor
+    func testMergingIntoACopyLeavesTheOriginalsAsTheyWere() throws {
+        try seed()
+        try reopen { harness in
+            let ids = try [stack("A", in: harness).id, stack("B", in: harness).id]
+            _ = try harness.library.mergeStacks(ids, named: "All", deleteOriginals: false).get()
+        }
+        try reopen { harness in
+            XCTAssertEqual(try stack("A", in: harness).cards.filter { $0.reviewEvents.count == 1 && $0.tags.count == 1 }.count, 60)
+            XCTAssertEqual(try stack("B", in: harness).cards.count, 40)
+            let copies = try stack("All", in: harness).cards
+            XCTAssertEqual(copies.count, 70)
+            XCTAssertEqual(copies.filter { $0.learningState?.repeatCount == 2 }.count, 60)
+            XCTAssertTrue(copies.allSatisfy { !$0.tags.isEmpty })
+        }
+    }
+
+    @MainActor
+    func testImportAddsWordsWithTagsAndKeepsTheOldOnes() throws {
+        try seed()
+        let cards = (50..<90).map {
+            ImportedCard(word: "word \($0)", translation: "t \($0)", example: nil, translatedExample: nil, phonetic: nil, partOfSpeech: nil, tags: ["a", "A", "new"])
+        }
+        let plan = ImportPlan(format: .csv, sourceName: "A", decks: [ImportedDeck(name: "A", cards: cards)], skippedRows: 0, usesDeckNames: true)
+        try reopen { harness in
+            let summary = try harness.library.importPlan(plan, destinationStackID: nil).get()
+            XCTAssertEqual(summary.imported, 30)
+            XCTAssertEqual(summary.skipped, 10)
+        }
+        try reopen { harness in
+            let a = try stack("A", in: harness).cards
+            XCTAssertEqual(Set(a.map(\.word)), Set((0..<90).map { "word \($0)" }))
+            XCTAssertEqual(a.filter { $0.reviewEvents.count == 1 }.count, 60)
+            let added = try XCTUnwrap(a.first { $0.word == "word 80" })
+            XCTAssertEqual(Set(added.tags.map(\.name)), ["a", "new"])
+            XCTAssertEqual(added.tags.count, 2)
+            XCTAssertEqual(added.learningState?.lifecycle, .new)
+        }
+    }
+
+    @MainActor
+    func testImportIntoAStackThatIsGoneChangesNothing() throws {
+        try seed()
+        let plan = ImportPlan(
+            format: .csv, sourceName: "A",
+            decks: [ImportedDeck(name: "A", cards: [ImportedCard(word: "x", translation: "y", example: nil, translatedExample: nil, phonetic: nil, partOfSpeech: nil, tags: [])])],
+            skippedRows: 0, usesDeckNames: false
+        )
+        try reopen { harness in
+            guard case .failure = harness.library.importPlan(plan, destinationStackID: UUID()) else { return XCTFail("must not import elsewhere") }
+            XCTAssertEqual(try count(VocabularyCard.self, in: harness), 101)
+        }
+    }
+
+    /// The library rolls back when a save fails; nothing may be half moved afterwards.
+    @MainActor
+    func testRollingBackABulkMoveRestoresBothStacks() throws {
+        try seed()
+        try reopen { harness in
+            let a = try stack("A", in: harness), home = try stack("Home", in: harness)
+            home.cards.append(contentsOf: harness.library.detachCards(from: a))
+            harness.context.delete(a)
+            harness.context.rollback()
+            XCTAssertEqual(try stack("A", in: harness).cards.count, 60)
+            XCTAssertEqual(try stack("Home", in: harness).cards.count, 1)
+            try harness.context.save()
+        }
+        try reopen { harness in
+            XCTAssertEqual(try stack("A", in: harness).cards.count, 60)
+            XCTAssertEqual(try stack("Home", in: harness).cards.count, 1)
+            XCTAssertEqual(try count(VocabularyCard.self, in: harness), 101)
+        }
+    }
+}

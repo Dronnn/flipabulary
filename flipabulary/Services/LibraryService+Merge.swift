@@ -52,6 +52,8 @@ extension LibraryService {
         let groups = groupedCards(in: selected)
         var removedCardIDMap: [UUID: UUID] = [:]
         var duplicateCount = 0
+        var joining: [VocabularyCard] = []
+        var duplicates: [VocabularyCard] = []
         let now = clock.now
 
         for group in groups {
@@ -62,11 +64,10 @@ extension LibraryService {
             let mergedCard: VocabularyCard
             if deleteOriginals && !winnerIsProtected {
                 mergedCard = winner
-                mergedCard.stack = merged
-                mergedCard.updatedAt = now
             } else {
-                mergedCard = copyCard(winner, into: merged, now: now)
+                mergedCard = copyCard(winner, now: now)
             }
+            joining.append(mergedCard)
 
             mergeFields(from: group, into: mergedCard, winner: winner, now: now)
 
@@ -74,7 +75,7 @@ extension LibraryService {
                 for card in group where card.id != winner.id && !isProtected(card, protectedStackIDs: protectedStackIDs) {
                     removedCardIDMap[card.id] = mergedCard.id
                     moveReviewEvents(from: card, to: mergedCard)
-                    modelContext.delete(card)
+                    duplicates.append(card)
                 }
             }
         }
@@ -82,12 +83,16 @@ extension LibraryService {
         let removedStacks: [VocabularyStack]
         if deleteOriginals {
             removedStacks = selected.filter { !$0.isDefault }
+            // Detached first, so deleting a stack can never take the words that moved to the merged one with it.
             for stack in removedStacks {
+                _ = detachCards(from: stack)
                 modelContext.delete(stack)
             }
+            deleteCards(duplicates)
         } else {
             removedStacks = []
         }
+        merged.cards = joining
 
         do {
             try modelContext.save()
@@ -219,7 +224,7 @@ private extension LibraryService {
         return protectedStackIDs.contains(stackID)
     }
 
-    func copyCard(_ source: VocabularyCard, into stack: VocabularyStack, now: Date) -> VocabularyCard {
+    func copyCard(_ source: VocabularyCard, now: Date) -> VocabularyCard {
         let copy = VocabularyCard(
             word: source.word,
             translation: source.translation,
@@ -227,8 +232,7 @@ private extension LibraryService {
             translatedExample: source.translatedExample,
             phonetic: source.phonetic,
             partOfSpeech: source.partOfSpeech,
-            stack: stack,
-            tags: source.tags,
+            stack: nil,
             createdAt: now
         )
         copy.difficultOverride = source.difficultOverride
@@ -271,17 +275,14 @@ private extension LibraryService {
             }
         }
 
-        var tagNames: [String] = []
+        var tags: [VocabularyTag] = []
         var seenTags = Set<String>()
-        for card in group {
-            for tag in card.tags {
-                let key = SearchNormalizer.normalize(tag.name)
-                if seenTags.insert(key).inserted {
-                    tagNames.append(tag.name)
-                }
-            }
+        for tag in group.flatMap(\.tags) where seenTags.insert(SearchNormalizer.normalize(tag.name)).inserted {
+            tags.append(tag)
         }
-        target.tags = resolveTags(tagNames)
+        if Set(target.tags.map(\.id)) != Set(tags.map(\.id)) {
+            target.tags = tags
+        }
 
         if group.contains(where: { $0.difficultOverride == true }) {
             target.difficultOverride = true
@@ -290,10 +291,11 @@ private extension LibraryService {
     }
 
     func moveReviewEvents(from source: VocabularyCard, to target: VocabularyCard) {
-        for event in source.reviewEvents {
-            event.card = target
-            event.cardID = target.id
-        }
+        let events = source.reviewEvents
+        guard !events.isEmpty else { return }
+        source.reviewEvents = []
+        events.forEach { $0.cardID = target.id }
+        target.reviewEvents.append(contentsOf: events)
     }
 
     func nonEmpty(_ value: String?) -> String? {

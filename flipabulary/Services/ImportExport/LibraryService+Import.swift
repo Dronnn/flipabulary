@@ -60,6 +60,9 @@ extension LibraryService {
         }
 
         var duplicateKeys: [UUID: Set<String>] = [:]
+        // Cards join their stacks and tags in one step at the end; one by one is slow for thousands of cards.
+        var newCards: [UUID: (stack: VocabularyStack, cards: [VocabularyCard])] = [:]
+        var taggedCards: [UUID: (tag: VocabularyTag, cards: [VocabularyCard])] = [:]
 
         func importCards(_ cards: [ImportedCard], into stack: VocabularyStack) {
             let stackID = stack.id
@@ -88,12 +91,16 @@ extension LibraryService {
                     translatedExample: card.translatedExample,
                     phonetic: card.phonetic,
                     partOfSpeech: card.partOfSpeech,
-                    stack: stack,
-                    tags: card.tags.compactMap(tag(named:)),
+                    stack: nil,
                     createdAt: created
                 )
                 model.updatedAt = created
                 modelContext.insert(model)
+                newCards[stackID, default: (stack, [])].cards.append(model)
+                var seenTags = Set<UUID>()
+                for tag in card.tags.compactMap(tag(named:)) where seenTags.insert(tag.id).inserted {
+                    taggedCards[tag.id, default: (tag, [])].cards.append(model)
+                }
                 imported += 1
                 usedStacks.insert(stack.name)
             }
@@ -106,7 +113,10 @@ extension LibraryService {
             }
         } else {
             let destination: VocabularyStack
-            if let destinationStackID, let existing = self.stack(id: destinationStackID) {
+            if let destinationStackID {
+                guard let existing = self.stack(id: destinationStackID) else {
+                    return .failure(.missingStack)
+                }
                 destination = existing
             } else {
                 destination = stack(named: plan.suggestedStackName)
@@ -114,6 +124,13 @@ extension LibraryService {
             for deck in plan.decks {
                 importCards(deck.cards, into: destination)
             }
+        }
+
+        for (stack, cards) in newCards.values {
+            stack.cards.append(contentsOf: cards)
+        }
+        for (tag, cards) in taggedCards.values {
+            tag.cards.append(contentsOf: cards)
         }
 
         for stack in newStacks where !usedStacks.contains(stack.name) {

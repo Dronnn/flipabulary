@@ -133,7 +133,8 @@ final class TestHarness {
 
     init(
         now: Date = testDate("2026-11-07T10:00:00Z"),
-        calendar: Calendar = testCalendar()
+        calendar: Calendar = testCalendar(),
+        storeURL: URL? = nil
     ) throws {
         self.calendar = calendar
         clock = MutableClock(now: now)
@@ -141,8 +142,12 @@ final class TestHarness {
         defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
 
-        let configuration = ModelConfiguration(schema: FlipabularySchema.schema, isStoredInMemoryOnly: true)
-        container = try ModelContainer(for: FlipabularySchema.schema, configurations: [configuration])
+        if let storeURL {
+            container = try PersistenceContainer.openStore(at: storeURL)
+        } else {
+            let configuration = ModelConfiguration(schema: FlipabularySchema.schema, isStoredInMemoryOnly: true)
+            container = try ModelContainer(for: FlipabularySchema.schema, configurations: [configuration])
+        }
         context = container.mainContext
 
         tempDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("flipabulary-tests-\(UUID().uuidString)", isDirectory: true)
