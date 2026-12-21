@@ -15,6 +15,15 @@ struct LearningRulesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                SectionHeader(title: "Why there is a pause")
+                GroupedSurface {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Why can't I repeat right away?")
+                            .font(AppFont.fieldValue())
+                        Text("It is on purpose. Right after an answer the word is still fresh in your memory, and a repeat gives almost nothing. Let at least a minute pass, think of something else, and you will have to recall the word. That is how it stays for long.")
+                    }
+                    .padding(16)
+                }
                 SectionHeader(title: "Learning steps")
                 GroupedSurface {
                     VStack(alignment: .leading, spacing: 12) {

@@ -820,16 +820,16 @@ struct ReviewView: View {
                     Text("Almost ready")
                         .font(AppFont.screenTitle())
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("Other cards are finished. The next repeat becomes available shortly.")
-                        .font(AppFont.body())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
                     Text(countdownText(next.timeIntervalSince(context.date)))
                         .font(AppFont.font(34, .semibold))
                         .foregroundStyle(AppColor.accentStrong)
                         .monospacedDigit()
                         .accessibilityLabel("Next review in \(countdownText(next.timeIntervalSince(context.date)))")
+                    Text("This pause is on purpose. Right after an answer the word is still fresh in your memory. Take a short break: recalling it after a pause works better.")
+                        .font(AppFont.body())
+                        .foregroundStyle(AppColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
                 }
                 .onChange(of: context.date) { _, date in
                     if date >= next {

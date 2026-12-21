@@ -547,13 +547,35 @@ struct WordProgressBadge: View {
 struct WordRow: View {
     let card: CardDisplayModel
     var showsChevron: Bool = true
+    var longPressAction: (() -> Void)?
     var action: (() -> Void)?
+    @State private var suppressTap = false
 
     var body: some View {
         Group {
             if let action {
-                Button(action: action) { content }
+                Button {
+                    if suppressTap {
+                        suppressTap = false
+                    } else {
+                        action()
+                    }
+                } label: { content }
                     .buttonStyle(.plain)
+                    .onLongPressGesture(minimumDuration: 0.5, pressing: { pressing in
+                        if pressing {
+                            suppressTap = false
+                        } else if suppressTap {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(300))
+                                suppressTap = false
+                            }
+                        }
+                    }, perform: {
+                        guard let longPressAction else { return }
+                        suppressTap = true
+                        longPressAction()
+                    })
             } else {
                 content
             }
@@ -561,6 +583,9 @@ struct WordRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: accessibilityLabel))
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text("Review")) {
+            longPressAction?()
+        }
     }
 
     private var content: some View {

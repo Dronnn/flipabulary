@@ -221,7 +221,10 @@ final class AppEnvironment {
         case .empty(let nextDueAt):
             router.popToRoot()
             if let nextDueAt {
-                router.showToast(L10n.format("All caught up. Next review %@.", L10n.dateTime(nextDueAt)))
+                router.showToast(
+                    L10n.format("All caught up. Next review %@.", L10n.dateTime(nextDueAt)),
+                    secondText: L10n.text("This pause is on purpose: right after an answer the word is still fresh in your memory. Recalling it later works better.")
+                )
             } else {
                 router.showToast("All caught up. Add a word to keep going.")
             }

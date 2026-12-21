@@ -2,7 +2,7 @@ import XCTest
 
 /// Every language names a stack and a widget word set with one fixed term each, so the two never blur,
 /// and refers to iOS menus by the names iOS shows.
-/// In Russian and Ukrainian a stack is "колода" and a word set is "набор/набір" (Andrew's choice).
+/// In Russian and Ukrainian a stack is "колода" and a word set is "набор/набір".
 final class LocalizationGlossaryTests: XCTestCase {
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()

@@ -43,6 +43,9 @@ struct ScopePickerState: Identifiable, Hashable {
 struct ToastMessage: Identifiable, Equatable {
     let id = UUID()
     var text: String
+    var secondText: String? = nil
+
+    var duration: TimeInterval { secondText == nil ? 3 : 8 }
 }
 
 @MainActor
@@ -68,11 +71,11 @@ final class AppRouter {
         path.removeAll()
     }
 
-    func showToast(_ text: String) {
-        let message = ToastMessage(text: text)
+    func showToast(_ text: String, secondText: String? = nil) {
+        let message = ToastMessage(text: text, secondText: secondText)
         toast = message
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(message.duration))
             if toast?.id == message.id {
                 toast = nil
             }

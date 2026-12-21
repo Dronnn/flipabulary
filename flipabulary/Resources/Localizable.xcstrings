@@ -32374,6 +32374,100 @@
         }
       }
     },
+    "It is on purpose. Right after an answer the word is still fresh in your memory, and a repeat gives almost nothing. Let at least a minute pass, think of something else, and you will have to recall the word. That is how it stays for long." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist Absicht. Direkt nach einer Antwort ist das Wort noch frisch im Gedächtnis, und eine Wiederholung bringt fast nichts. Lass mindestens eine Minute vergehen, denk an etwas anderes, und du musst dich an das Wort erinnern. So bleibt es lange im Gedächtnis."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es intencionado. Justo después de responder, la palabra sigue fresca en tu memoria y repetirla casi no aporta nada. Deja pasar al menos un minuto, piensa en otra cosa y tendrás que recordar la palabra. Así se queda en la memoria mucho tiempo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est voulu. Juste après une réponse, le mot est encore frais dans votre mémoire, et une répétition n’apporte presque rien. Laissez passer au moins une minute, pensez à autre chose et vous devrez vous rappeler le mot. C’est ainsi qu’il reste longtemps en mémoire."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini memang disengaja. Tepat setelah menjawab, kata masih segar di ingatan Anda, dan mengulangnya hampir tidak ada gunanya. Biarkan setidaknya satu menit berlalu, pikirkan hal lain, dan Anda harus mengingat kata itu. Dengan begitu, kata itu bertahan lama di ingatan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È voluto. Subito dopo una risposta la parola è ancora fresca nella tua memoria e ripeterla non serve quasi a nulla. Lascia passare almeno un minuto, pensa a qualcos’altro e dovrai ricordare la parola. È così che resta a lungo in memoria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "意図的な仕組みです。回答の直後は、単語がまだ記憶に新しく、繰り返してもほとんど効果がありません。少なくとも1分は間を空け、別のことを考えてから単語を思い出してください。そうすれば長く記憶に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부러 그런 것입니다. 답한 직후에는 단어가 아직 기억에 생생해서 반복해도 거의 도움이 되지 않습니다. 적어도 1분은 지나고 다른 생각을 한 뒤에야 단어를 떠올리게 됩니다. 그렇게 해야 오래 기억에 남습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het is bewust. Direct na een antwoord is het woord nog vers in je geheugen, en een herhaling levert bijna niets op. Laat minstens een minuut voorbijgaan, denk aan iets anders en dan moet je het woord terugroepen. Zo blijft het lang in je geheugen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To celowe. Zaraz po odpowiedzi słowo jest jeszcze świeże w pamięci, a powtórka prawie nic nie daje. Niech minie co najmniej minuta, pomyśl o czymś innym, a wtedy trzeba będzie przypomnieć sobie słowo. Dzięki temu zostaje w pamięci na długo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É proposital. Logo depois de uma resposta, a palavra ainda está fresca na sua memória, e repetir quase não ajuda em nada. Deixe passar pelo menos um minuto, pense em outra coisa e você terá de lembrar a palavra. É assim que ela fica guardada por muito tempo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Так задумано. Сразу после ответа слово ещё свежо в памяти, и повтор почти ничего не даёт. Пройдёт хотя бы минута, вы отвлечётесь, и слово придётся вспоминать. Так оно запоминается надолго."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bilerek böyle. Bir yanıttan hemen sonra kelime hâlâ hafızanızda tazedir ve bir tekrar neredeyse hiçbir şey kazandırmaz. En az bir dakika geçsin, başka bir şey düşünün; o zaman kelimeyi hatırlamanız gerekir. Böylece uzun süre hafızanızda kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Так задумано. Одразу після відповіді слово ще свіже в пам’яті, і повтор майже нічого не дає. Мине щонайменше хвилина, ви відволічетеся, і слово доведеться пригадувати. Так воно запам’ятовується надовго."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều này là có chủ đích. Ngay sau khi trả lời, từ vẫn còn mới trong trí nhớ của bạn, và lặp lại gần như không giúp được gì. Hãy để ít nhất một phút trôi qua, nghĩ đến việc khác, và bạn sẽ phải tự nhớ lại từ đó. Nhờ vậy từ được ghi nhớ lâu dài."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是有意安排的。刚回答完，单词在记忆中还很新鲜，重复几乎没有什么用。至少过一分钟，想点别的事情，你就得自己去回忆这个单词。这样它才能长久地留在记忆里。"
+          }
+        }
+      }
+    },
     "It was deleted or moved while the session was open." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -43348,100 +43442,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "整理"
-          }
-        }
-      }
-    },
-    "Other cards are finished. The next repeat becomes available shortly." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere Karten sind fertig. Die nächste Wiederholung ist bald verfügbar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las demás tarjetas están terminadas. La siguiente repetición estará disponible en breve."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les autres cartes sont terminées. La prochaine répétition sera bientôt disponible."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kartu lain sudah selesai. Pengulangan berikutnya tersedia sebentar lagi."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le altre carte sono finite. La prossima ripetizione sarà disponibile a breve."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "他のカードは完了しました。次の繰り返しはまもなく利用できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 카드는 모두 끝났습니다. 다음 반복은 곧 사용할 수 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere kaarten zijn afgerond. De volgende herhaling is binnenkort beschikbaar."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inne karty są ukończone. Następna powtórka będzie wkrótce dostępna."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os outros cartões foram concluídos. A próxima repetição estará disponível em breve."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Остальные карточки завершены. Следующий повтор станет доступен в ближайшее время."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diğer kartlar tamamlandı. Sonraki tekrar kısa süre içinde kullanılabilir olacak."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Інші картки завершено. Наступний повтор стане доступним незабаром."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Các thẻ khác đã xong. Lần lặp tiếp theo sẽ có sau ít phút."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他卡片已完成。下一次重复很快就会可用。"
           }
         }
       }
@@ -61357,6 +61357,194 @@
         }
       }
     },
+    "This pause is on purpose: right after an answer the word is still fresh in your memory. Recalling it later works better." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Pause ist Absicht: Direkt nach einer Antwort ist das Wort noch frisch im Gedächtnis. Sich später daran zu erinnern bringt mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pausa es intencionada: justo después de responder, la palabra sigue fresca en tu memoria. Recordarla más tarde funciona mejor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette pause est voulue : juste après une réponse, le mot est encore frais dans votre mémoire. S’en souvenir plus tard est plus efficace."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda ini memang disengaja: tepat setelah menjawab, kata masih segar di ingatan Anda. Mengingatnya nanti lebih membantu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa pausa è voluta: subito dopo una risposta la parola è ancora fresca nella tua memoria. Ricordarla più tardi funziona meglio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この間隔は意図的に設けています。回答の直後は、単語がまだ記憶に新しい状態です。時間を置いてから思い出すほうが効果的です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 간격은 일부러 둔 것입니다: 답한 직후에는 단어가 아직 기억에 생생합니다. 나중에 다시 떠올리는 편이 더 효과적입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze pauze is bewust: direct na een antwoord is het woord nog vers in je geheugen. Het later terugroepen werkt beter."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta przerwa jest celowa: zaraz po odpowiedzi słowo jest jeszcze świeże w pamięci. Przypominanie sobie po czasie daje więcej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pausa é proposital: logo depois de uma resposta, a palavra ainda está fresca na sua memória. Lembrá-la mais tarde funciona melhor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза сделана специально: сразу после ответа слово ещё свежо в памяти. Вспоминать спустя время полезнее."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ara bilerek bırakıldı: bir yanıttan hemen sonra kelime hâlâ hafızanızda tazedir. Daha sonra hatırlamak daha iyi işe yarar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ця пауза зроблена навмисно: одразу після відповіді слово ще свіже в пам’яті. Пригадувати згодом корисніше."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoảng nghỉ này là có chủ đích: ngay sau khi trả lời, từ vẫn còn mới trong trí nhớ của bạn. Nhớ lại sau một thời gian sẽ hiệu quả hơn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段停顿是有意安排的：刚回答完，单词在记忆中还很新鲜。过一会儿再回忆，效果更好。"
+          }
+        }
+      }
+    },
+    "This pause is on purpose. Right after an answer the word is still fresh in your memory. Take a short break: recalling it after a pause works better." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Pause ist Absicht. Direkt nach einer Antwort ist das Wort noch frisch im Gedächtnis. Mach eine kurze Pause: Sich danach zu erinnern bringt mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pausa es intencionada. Justo después de responder, la palabra sigue fresca en tu memoria. Tómate un descanso: recordarla tras una pausa funciona mejor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette pause est voulue. Juste après une réponse, le mot est encore frais dans votre mémoire. Faites une courte pause : s’en souvenir après une pause est plus efficace."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda ini memang disengaja. Tepat setelah menjawab, kata masih segar di ingatan Anda. Istirahatlah sebentar: mengingatnya setelah jeda lebih membantu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa pausa è voluta. Subito dopo una risposta la parola è ancora fresca nella tua memoria. Fai una breve pausa: ricordarla dopo una pausa funziona meglio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この間隔は意図的に設けています。回答の直後は、単語がまだ記憶に新しい状態です。少し休憩しましょう。間隔を置いてから思い出すほうが効果的です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 간격은 일부러 둔 것입니다. 답한 직후에는 단어가 아직 기억에 생생합니다. 잠깐 쉬어 보세요. 간격을 두고 다시 떠올리는 편이 더 효과적입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze pauze is bewust. Direct na een antwoord is het woord nog vers in je geheugen. Neem een korte pauze: het daarna terugroepen werkt beter."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta przerwa jest celowa. Zaraz po odpowiedzi słowo jest jeszcze świeże w pamięci. Zrób krótką przerwę: przypominanie sobie po przerwie daje więcej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pausa é proposital. Logo depois de uma resposta, a palavra ainda está fresca na sua memória. Faça uma pausa curta: lembrá-la depois de uma pausa funciona melhor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза сделана специально. Сразу после ответа слово ещё свежо в памяти. Отвлекитесь ненадолго: вспоминать после паузы полезнее."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ara bilerek bırakıldı. Bir yanıttan hemen sonra kelime hâlâ hafızanızda tazedir. Kısa bir mola verin: bir aradan sonra hatırlamak daha iyi işe yarar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ця пауза зроблена навмисно. Одразу після відповіді слово ще свіже в пам’яті. Відволічтеся ненадовго: пригадувати після паузи корисніше."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoảng nghỉ này là có chủ đích. Ngay sau khi trả lời, từ vẫn còn mới trong trí nhớ của bạn. Hãy nghỉ một chút: nhớ lại sau một khoảng nghỉ sẽ hiệu quả hơn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段停顿是有意安排的。刚回答完，单词在记忆中还很新鲜。稍作休息：停顿之后再回忆，效果更好。"
+          }
+        }
+      }
+    },
     "This permanently removes the stack. Choose what happens to its words." : {
       "localizations" : {
         "de" : {
@@ -66406,6 +66594,194 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新功能"
+          }
+        }
+      }
+    },
+    "Why can't I repeat right away?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warum kann ich nicht sofort wiederholen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Por qué no puedo repetir ahora mismo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pourquoi ne puis-je pas répéter tout de suite ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengapa saya tidak bisa mengulang langsung?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perché non posso ripetere subito?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なぜすぐに繰り返せないのですか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왜 바로 반복할 수 없나요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waarom kan ik niet meteen herhalen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dlaczego nie mogę powtórzyć od razu?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por que não posso repetir na hora?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почему нельзя повторить сразу?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neden hemen tekrar edemiyorum?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чому не можна повторити одразу?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vì sao không thể lặp lại ngay?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为什么不能马上重复？"
+          }
+        }
+      }
+    },
+    "Why there is a pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warum es eine Pause gibt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por qué hay una pausa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pourquoi il y a une pause"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengapa ada jeda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perché c’è una pausa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なぜ間隔を空けるのか"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "간격을 두는 이유"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waarom er een pauze is"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po co jest przerwa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por que existe uma pausa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зачем нужна пауза"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neden bir ara var"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Навіщо потрібна пауза"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vì sao có khoảng nghỉ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为什么要有停顿"
           }
         }
       }

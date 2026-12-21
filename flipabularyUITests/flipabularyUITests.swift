@@ -675,6 +675,36 @@ final class FlipabularyUITests: XCTestCase {
     }
 
     @MainActor
+    func testLongPressOnAWordStartsItsReview() throws {
+        let app = launch(demo: false, extraArguments: ["-UITestLargeLibrary"])
+        let rows = app.buttons.matching(identifier: "words.row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
+
+        rows.element(boundBy: 1).press(forDuration: 1)
+        XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["1 of 1"].exists)
+        XCTAssertFalse(app.textFields["card.word"].exists)
+
+        app.buttons["review.close"].tap()
+        let leave = app.buttons["End session"].firstMatch
+        if leave.waitForExistence(timeout: 2) { leave.tap() }
+        if app.buttons["review.done"].waitForExistence(timeout: 2) { app.buttons["review.done"].tap() }
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+
+        // A drag that starts on a row scrolls the list, a short tap still opens the word, a swipe deletes.
+        let row = rows.element(boundBy: 2)
+        let before = row.frame.minY
+        row.press(forDuration: 0.05, thenDragTo: rows.firstMatch)
+        XCTAssertNotEqual(row.frame.minY, before)
+        XCTAssertFalse(app.buttons["review.reveal"].exists)
+        rows.element(boundBy: 2).swipeLeft()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 3))
+        rows.element(boundBy: 2).swipeRight()
+        rows.element(boundBy: 2).tap()
+        XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testWordStatisticsShowsSwipeCountsAndTime() throws {
         let app = launch()
         XCTAssertTrue(app.staticTexts["ephemeral"].waitForExistence(timeout: 5))

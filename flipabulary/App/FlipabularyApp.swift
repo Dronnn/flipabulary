@@ -117,7 +117,9 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             if let toast = router.toast {
-                ToastView(message: toast.text)
+                ToastView(message: toast.text, secondText: toast.secondText) {
+                    router.toast = nil
+                }
                     .padding(.horizontal, 24)
                     .padding(.bottom, 20)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -182,18 +184,42 @@ struct RootView: View {
 
 struct ToastView: View {
     let message: String
+    var secondText: String?
+    var onTap: (() -> Void)?
 
     var body: some View {
-        Text(LocalizedStringKey(message))
-            .font(AppFont.font(14, .medium))
-            .foregroundStyle(AppColor.onAccent)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .background(
-                Capsule().fill(AppColor.textPrimary.opacity(0.94))
-                    .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
-            )
-            .multilineTextAlignment(.center)
-            .accessibilityAddTraits(.isStaticText)
+        Group {
+            if let secondText {
+                VStack(spacing: 4) {
+                    Text(LocalizedStringKey(message))
+                        .font(AppFont.font(14, .semibold))
+                    Text(LocalizedStringKey(secondText))
+                        .font(AppFont.font(13, .regular))
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .background(
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(AppColor.textPrimary.opacity(0.94))
+                        .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .onTapGesture { onTap?() }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isStaticText)
+            } else {
+                Text(LocalizedStringKey(message))
+                    .font(AppFont.font(14, .medium))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                    .background(
+                        Capsule().fill(AppColor.textPrimary.opacity(0.94))
+                            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+                    )
+                    .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .foregroundStyle(AppColor.onAccent)
+        .multilineTextAlignment(.center)
     }
 }

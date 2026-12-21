@@ -488,9 +488,17 @@ struct WordsView: View {
                     .listRowBackground(AppColor.surface)
             } else {
                 ForEach(Array(cards.enumerated()), id: \.element.id) { _, card in
-                    WordRow(card: card, showsChevron: showsChevron) {
-                        app.router.presentEditor(.edit(card.id))
-                    }
+                    WordRow(
+                        card: card,
+                        showsChevron: showsChevron,
+                        longPressAction: {
+                            app.haptics.impact(.light)
+                            app.startReview(scopeID: nil, singleCardID: card.id)
+                        },
+                        action: {
+                            app.router.presentEditor(.edit(card.id))
+                        }
+                    )
                     .accessibilityIdentifier("words.row")
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(AppColor.surface)
