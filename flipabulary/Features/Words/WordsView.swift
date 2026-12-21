@@ -496,6 +496,8 @@ struct WordsView: View {
                             app.startReview(scopeID: nil, singleCardID: card.id)
                         },
                         action: {
+                            // Lifting the finger after a long press must not open the word on top of its review.
+                            guard app.router.reviewLaunch == nil else { return }
                             app.router.presentEditor(.edit(card.id))
                         }
                     )

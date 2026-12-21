@@ -549,33 +549,14 @@ struct WordRow: View {
     var showsChevron: Bool = true
     var longPressAction: (() -> Void)?
     var action: (() -> Void)?
-    @State private var suppressTap = false
 
     var body: some View {
         Group {
             if let action {
-                Button {
-                    if suppressTap {
-                        suppressTap = false
-                    } else {
-                        action()
-                    }
-                } label: { content }
+                Button(action: action) { content }
                     .buttonStyle(.plain)
-                    .onLongPressGesture(minimumDuration: 0.5, pressing: { pressing in
-                        if pressing {
-                            suppressTap = false
-                        } else if suppressTap {
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(300))
-                                suppressTap = false
-                            }
-                        }
-                    }, perform: {
-                        guard let longPressAction else { return }
-                        suppressTap = true
-                        longPressAction()
-                    })
+                    // Simultaneous: the button would swallow a plain long press inside a List.
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in longPressAction?() })
             } else {
                 content
             }

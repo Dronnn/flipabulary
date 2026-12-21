@@ -682,7 +682,7 @@ final class FlipabularyUITests: XCTestCase {
 
         rows.element(boundBy: 1).press(forDuration: 1)
         XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["1 of 1"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["review.card"].firstMatch.label.contains("word 1"))
         XCTAssertFalse(app.textFields["card.word"].exists)
 
         app.buttons["review.close"].tap()
