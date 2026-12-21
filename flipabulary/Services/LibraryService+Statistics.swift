@@ -75,6 +75,35 @@ extension LibraryService {
         }.value
     }
 
+    /// One page of a word's answers, newest first. Equal timestamps keep a stable order.
+    func answerHistory(cardID: UUID, offset: Int, limit: Int = 100) async -> [WordReviewHistoryItem] {
+        guard limit > 0 else { return [] }
+        let container = modelContext.container
+        let start = max(0, offset)
+        return await Task.detached(priority: .userInitiated) {
+            let context = ModelContext(container)
+            var descriptor = FetchDescriptor<ReviewEvent>(
+                predicate: #Predicate { $0.cardID == cardID },
+                sortBy: [
+                    SortDescriptor(\.timestamp, order: .reverse),
+                    SortDescriptor(\.id, order: .forward)
+                ]
+            )
+            descriptor.fetchOffset = start
+            descriptor.fetchLimit = limit
+            let events = (try? context.fetch(descriptor)) ?? []
+            return events.map {
+                WordReviewHistoryItem(
+                    id: $0.id,
+                    date: $0.timestamp,
+                    grade: $0.grade,
+                    frontSeconds: $0.frontSeconds ?? 0,
+                    backSeconds: $0.backSeconds ?? 0
+                )
+            }
+        }.value
+    }
+
     func libraryStatistics(
         stackID: UUID?,
         rangeDays: Int,

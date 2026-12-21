@@ -33,6 +33,7 @@ struct CardEditorView: View {
     @State private var wordStats: WordStatistics?
     @State private var streakValue = 0
     @State private var statsTask: Task<Void, Never>?
+    @State private var showsAnswerHistory = false
 
     @FocusState private var focus: Field?
 
@@ -74,6 +75,11 @@ struct CardEditorView: View {
             .pageBackground()
             .navigationTitle(LocalizedStringKey(title))
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $showsAnswerHistory) {
+                if let stats = wordStats, let cardID = existingCard?.id {
+                    AnswerHistoryView(cardID: cardID, statistics: stats)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
@@ -384,9 +390,9 @@ struct CardEditorView: View {
                         streakRow(stats)
                         SettingsDivider(inset: 16)
                         masteryRow(stats)
-                        if !stats.history.isEmpty {
+                        if stats.totalGrades > 0 {
                             SettingsDivider(inset: 16)
-                            historySection(stats)
+                            answerHistoryRow(stats)
                         }
                     }
                 } else {
@@ -532,35 +538,32 @@ struct CardEditorView: View {
         .accessibilityIdentifier("card.markMastered")
     }
 
-    private func historySection(_ stats: WordStatistics) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Recent answers")
-                .font(AppFont.sectionLabel())
-                .foregroundStyle(AppColor.textSecondary)
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 4)
-            ForEach(stats.history.prefix(6)) { item in
-                HStack(spacing: 10) {
-                    Image(systemName: item.grade == .good ? "arrow.right.circle.fill" : "arrow.left.circle.fill")
-                        .foregroundStyle(item.grade == .good ? AppColor.success : AppColor.danger)
-                    Text(LocalizedStringKey(item.grade.title))
-                        .font(AppFont.font(12, .medium))
-                        .foregroundStyle(AppColor.textPrimary)
-                    Spacer(minLength: 6)
-                    Text(verbatim: L10n.dateTime(item.date))
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                    Text(DurationFormatting.short(item.frontSeconds + item.backSeconds))
-                        .font(AppFont.font(11, .medium))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .monospacedDigit()
-                }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 34)
+    private func answerHistoryRow(_ stats: WordStatistics) -> some View {
+        Button {
+            focus = nil
+            showsAnswerHistory = true
+        } label: {
+            HStack(spacing: 12) {
+                Text("Answer history")
+                    .font(AppFont.fieldValue())
+                    .foregroundStyle(AppColor.textPrimary)
+                Spacer(minLength: 8)
+                Text("\(stats.totalGrades)")
+                    .font(AppFont.font(14, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppColor.textMuted)
             }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
         }
-        .padding(.bottom, 8)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(L10n.text("Answer history")), \(stats.totalGrades)"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("card.stats.history")
     }
 
     private var moreDetails: some View {

@@ -705,6 +705,40 @@ final class FlipabularyUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnswerHistoryOpensFromTheWordAndKeepsUnsavedChanges() throws {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["ephemeral"].waitForExistence(timeout: 5))
+        app.staticTexts["ephemeral"].tap()
+        let word = app.textFields["card.word"]
+        XCTAssertTrue(word.waitForExistence(timeout: 5))
+        word.tap()
+        word.typeText("zz")
+        let changed = word.value as? String
+        XCTAssertTrue(changed?.contains("zz") == true)
+
+        let history = app.buttons["card.stats.history"]
+        for _ in 0..<12 where !(history.exists && history.isHittable) {
+            // Above the keyboard, which would take the swipe.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.13)))
+        }
+        XCTAssertTrue(history.isHittable)
+        history.tap()
+        XCTAssertTrue(app.navigationBars["Answer history"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        XCTAssertFalse(app.buttons["card.save"].exists && app.buttons["card.save"].isHittable)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Good, '")).firstMatch.waitForExistence(timeout: 3))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 3))
+        for _ in 0..<8 where !(word.exists && word.isHittable) { app.swipeDown() }
+        XCTAssertEqual(word.value as? String, changed)
+    }
+
+    @MainActor
     func testWordStatisticsShowsSwipeCountsAndTime() throws {
         let app = launch()
         XCTAssertTrue(app.staticTexts["ephemeral"].waitForExistence(timeout: 5))
