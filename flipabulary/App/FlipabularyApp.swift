@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import StoreKit
 import UIKit
 
 @main
@@ -74,6 +75,7 @@ struct RootView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         @Bindable var router = app.router
@@ -145,6 +147,9 @@ struct RootView: View {
             default:
                 break
             }
+        }
+        .onChange(of: app.ratingRequestTrigger) { _, _ in
+            requestReview()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             Task { await app.handleTimeChange() }

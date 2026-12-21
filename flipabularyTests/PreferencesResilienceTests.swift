@@ -100,4 +100,27 @@ final class PreferencesResilienceTests: XCTestCase {
         _ = try load(try storedJSON())
         XCTAssertNil(defaults.data(forKey: PreferencesStore.backupKey))
     }
+
+    func testOldPreferencesWithoutRatingRequestStillDecode() throws {
+        var json = try storedJSON()
+        json.removeValue(forKey: "lastRatingRequest")
+        let preferences = try load(json).preferences
+
+        XCTAssertNil(preferences.lastRatingRequest)
+        XCTAssertEqual(preferences.appearance, .dark)
+        XCTAssertEqual(preferences.language, .russian)
+        XCTAssertEqual(preferences.widgetWordSets, [setA, setB])
+        XCTAssertTrue(preferences.reminders.enabled)
+        XCTAssertFalse(preferences.hapticsEnabled)
+    }
+
+    func testUnreadableRatingRequestKeepsTheRest() throws {
+        var json = try storedJSON()
+        json["lastRatingRequest"] = ["date": "yesterday", "version": 5]
+        let preferences = try load(json).preferences
+
+        XCTAssertNil(preferences.lastRatingRequest)
+        XCTAssertEqual(preferences.widgetWordSets, [setA, setB])
+        XCTAssertEqual(preferences.language, .russian)
+    }
 }

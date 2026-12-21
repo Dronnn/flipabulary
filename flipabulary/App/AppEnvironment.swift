@@ -11,6 +11,8 @@ final class AppEnvironment {
     let services: AppServices
     let router = AppRouter()
     @ObservationIgnored private(set) lazy var onboarding = OnboardingStore()
+    @ObservationIgnored private var ratingRequestTask: Task<Void, Never>?
+    private(set) var ratingRequestTrigger = 0
 
     /// The stack whose words this window shows, nil for all. A new window starts with the last choice.
     var selectedStackID: UUID? {
@@ -100,6 +102,67 @@ final class AppEnvironment {
               !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }
         WhatsNew.markSeen()
         router.whatsNewVisible = true
+    }
+
+    /// Called when a finished review is closed from its summary. The rating prompt waits a moment and
+    /// appears only on an uncovered main screen.
+    func reviewSummaryDidClose(_ session: ReviewSession) {
+        guard session.goodCount > 0,
+              session.status == .completed,
+              session.queue().presentations.allSatisfy({ $0.gradedAt != nil }) else { return }
+        ratingRequestTask?.cancel()
+        ratingRequestTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            await self.requestRatingIfAppropriate()
+        }
+    }
+
+    private var isRatingRequestSuppressed: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UITestInMemory") { return true }
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return true }
+        #endif
+        return false
+    }
+
+    private var canPresentRatingRequest: Bool {
+        isActive && !onboarding.isPresented && !router.isCovered && router.path.isEmpty
+    }
+
+    private func requestRatingIfAppropriate() async {
+        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return }
+        let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let stored = preferences.preferences.lastRatingRequest
+        let now = maintenance.clock.now
+        // When the last request still blocks, no count can make the rule true; skip reading the library.
+        guard RatingRequestRule.shouldAsk(
+            daysReviewed: RatingRequestRule.minimumDays,
+            learnedWords: RatingRequestRule.minimumLearnedWords,
+            lastRequestDate: stored?.date,
+            lastRequestVersion: stored?.version,
+            currentVersion: currentVersion,
+            now: now
+        ) else { return }
+
+        let learned = await library.learnedWordCount()
+        let days = learned >= RatingRequestRule.minimumLearnedWords
+            ? 0
+            : await library.reviewedDayCount(calendar: maintenance.calendar)
+        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return }
+        let requestNow = maintenance.clock.now
+        let latest = preferences.preferences.lastRatingRequest
+        guard RatingRequestRule.shouldAsk(
+            daysReviewed: days,
+            learnedWords: learned,
+            lastRequestDate: latest?.date,
+            lastRequestVersion: latest?.version,
+            currentVersion: currentVersion,
+            now: requestNow
+        ) else { return }
+        // The system does not tell whether the window came, so the request is recorded now.
+        preferences.preferences.lastRatingRequest = RatingRequestRecord(date: requestNow, version: currentVersion)
+        ratingRequestTrigger += 1
     }
 
     private func becomeActive() {

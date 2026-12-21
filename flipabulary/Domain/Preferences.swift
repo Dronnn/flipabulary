@@ -191,6 +191,11 @@ struct ReminderPreferences: Codable, Equatable, Sendable {
     }
 }
 
+struct RatingRequestRecord: Codable, Equatable, Sendable {
+    var date: Date
+    var version: String
+}
+
 struct AppPreferences: Codable, Equatable, Sendable {
     var schemaVersion: Int
     var appearance: AppearancePreference
@@ -202,6 +207,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
     var language: AppLanguage?
     var widgetWordSets: [WidgetWordSet]
     var hapticsEnabled: Bool
+    var lastRatingRequest: RatingRequestRecord?
 
     init(
         schemaVersion: Int,
@@ -213,7 +219,8 @@ struct AppPreferences: Codable, Equatable, Sendable {
         reminders: ReminderPreferences,
         language: AppLanguage?,
         widgetWordSets: [WidgetWordSet] = [],
-        hapticsEnabled: Bool = true
+        hapticsEnabled: Bool = true,
+        lastRatingRequest: RatingRequestRecord? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.appearance = appearance
@@ -225,6 +232,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         self.language = language
         self.widgetWordSets = widgetWordSets
         self.hapticsEnabled = hapticsEnabled
+        self.lastRatingRequest = lastRatingRequest
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -238,6 +246,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         case language
         case widgetWordSets
         case hapticsEnabled
+        case lastRatingRequest
     }
 
     /// Decodes field by field: an unreadable value falls back to its default without resetting the rest.
@@ -254,6 +263,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         language = container.lenient(AppLanguage?.self, .language, default: fallback.language)
         widgetWordSets = container.lossyArray(WidgetWordSet.self, .widgetWordSets) ?? []
         hapticsEnabled = container.lenient(Bool.self, .hapticsEnabled, default: fallback.hapticsEnabled)
+        lastRatingRequest = container.lenient(RatingRequestRecord?.self, .lastRatingRequest, default: nil)
     }
 
     static let `default` = AppPreferences(

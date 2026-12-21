@@ -755,7 +755,7 @@ struct ReviewView: View {
             HStack {
                 Spacer()
                 Button {
-                    onClose()
+                    closeSummary(session)
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .semibold))
@@ -799,12 +799,17 @@ struct ReviewView: View {
             Spacer()
 
             PrimaryActionButton(title: "Done", systemImage: "checkmark") {
-                onClose()
+                closeSummary(session)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
             .accessibilityIdentifier("review.done")
         }
+    }
+
+    private func closeSummary(_ session: ReviewSession) {
+        onClose()
+        app.reviewSummaryDidClose(session)
     }
 
     private func waitingView(_ session: ReviewSession, config: SessionConfig) -> some View {
