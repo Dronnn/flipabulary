@@ -9,6 +9,7 @@ struct OnboardingView: View {
     @State private var learningDemo = OnboardingLearningDemo()
     @State private var demoShowingBack = false
     @State private var demoDragOffset: CGSize = .zero
+    @State private var demoDragAxis = SwipeAxisLock()
     @State private var demoIsThrowing = false
     @State private var selectedWidgetSetID: UUID?
 
@@ -366,28 +367,30 @@ struct OnboardingView: View {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
                 guard demoShowingBack, !learningDemo.isLearned, !demoIsThrowing else { return }
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                guard demoDragAxis.tracksHorizontal(value.translation) else { return }
                 demoDragOffset = CGSize(
                     width: value.translation.width,
                     height: value.translation.height * 0.25
                 )
             }
             .onEnded { value in
-                guard demoShowingBack, !learningDemo.isLearned, !demoIsThrowing else {
+                let trackedHorizontally = demoDragAxis.axis == .horizontal
+                demoDragAxis.reset()
+                guard trackedHorizontally, demoShowingBack, !learningDemo.isLearned, !demoIsThrowing else {
                     demoDragOffset = .zero
                     return
                 }
-                let actual = value.translation.width
-                let predicted = value.predictedEndTranslation.width
-                let horizontal = abs(predicted) > abs(actual) ? predicted : actual
-                guard abs(horizontal) >= demoThrowThreshold,
-                      abs(horizontal) > abs(value.translation.height) else {
+                guard let grade = SwipeAxisLock.grade(
+                    translation: value.translation,
+                    predictedWidth: value.predictedEndTranslation.width,
+                    threshold: demoThrowThreshold
+                ) else {
                     withAnimation(animation) {
                         demoDragOffset = .zero
                     }
                     return
                 }
-                throwDemo(grade: horizontal > 0 ? .good : .again)
+                throwDemo(grade: grade)
             }
     }
 
