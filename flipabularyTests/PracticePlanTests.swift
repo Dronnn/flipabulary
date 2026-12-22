@@ -1,0 +1,278 @@
+import XCTest
+@testable import flipabulary
+
+final class PracticePlanTests: XCTestCase {
+    private let stack = UUID()
+
+    private func word(
+        _ word: String, _ translation: String, stack: UUID? = nil, stage: CardLifecycle = .new,
+        example: String? = nil, translated: String? = nil, pos: String? = nil
+    ) -> PracticeWord {
+        PracticeWord(
+            id: UUID(), stackID: stack ?? self.stack, word: word, translation: translation,
+            sourceExample: example, translatedExample: translated, partOfSpeech: pos, lifecycle: stage
+        )
+    }
+
+    /// Different words without spaces: "waaa", "waab", ...
+    private func words(_ count: Int, stage: CardLifecycle = .new) -> [PracticeWord] {
+        let letters = Array("abcdefghij")
+        return (0..<count).map { index in
+            let name = String([letters[index / 100 % 10], letters[index / 10 % 10], letters[index % 10]])
+            return word("w" + name, "t" + name, stage: stage)
+        }
+    }
+
+    private func plan(_ pool: PracticePool, _ modes: Set<PracticeMode>, _ count: Int, seed: UInt64 = 1) -> [PracticeQuestion] {
+        var generator = SeededGenerator(seed: seed)
+        return PracticePlan.questions(pool: pool, modes: modes, count: count, using: &generator)
+    }
+
+    // MARK: Fits
+
+    func testWhichWordsFitWhichMode() {
+        let others = [word("one", "один"), word("two", "два"), word("three", "три")]
+        func modes(_ word: PracticeWord) -> Set<PracticeMode> {
+            let pool = PracticePool(words: [word], others: others)
+            return Set(PracticeMode.allCases.filter { pool.fits(word, $0) })
+        }
+        let always: Set<PracticeMode> = [.quiz, .reverseQuiz, .pairs, .trueFalse, .typing]
+        XCTAssertEqual(modes(word("ephemeral", "мимолётный")), always.union([.letters, .missingLetters, .mixedLetters]))
+        XCTAssertEqual(modes(word("dog", "собака")), always.union([.letters]))
+        XCTAssertEqual(modes(word("ox", "бык")), always)
+        XCTAssertEqual(modes(word("aaaa", "а")), always.union([.letters, .missingLetters]), "all letters the same")
+        XCTAssertEqual(modes(word("der Hund", "собака")), always)
+        XCTAssertEqual(modes(word("dog, hound", "собака")), always)
+        XCTAssertEqual(modes(word(String(repeating: "ab", count: 31), "x")), always.subtracting([.typing]).union([.missingLetters]))
+        XCTAssertEqual(modes(word(" ", "собака")), [])
+        XCTAssertEqual(
+            modes(word("fame", "слава", example: "His fame can be great.", translated: "Его слава может быть большой.")),
+            always.union([.letters, .missingLetters, .mixedLetters, .gap, .sentence])
+        )
+        var heard = word("ox", "бык")
+        heard.canBeHeard = true
+        XCTAssertEqual(modes(heard), always.union([.listening, .dictation]))
+    }
+
+    func testGap() {
+        func gap(_ saved: String, _ example: String) -> String? {
+            guard let (line, ranges) = PracticePool.gap(in: word(saved, "x", example: example)) else { return nil }
+            return ranges.reversed().reduce(into: line) { $0.replaceSubrange($1, with: "_") }
+        }
+        XCTAssertEqual(gap("cat", "A cat is not a category."), "A _ is not a category.")
+        XCTAssertEqual(gap("cat", "A cat sees a cat."), "A _ sees a _.")
+        XCTAssertEqual(gap("cat", "No match.\nMy cat sleeps."), "My _ sleeps.")
+        XCTAssertNil(gap("cat", "Categories"))
+        XCTAssertNil(gap("cat", "cat."))
+        XCTAssertNil(gap("cat", "Cats run."))
+        XCTAssertEqual(gap("犬", "私は犬が好き"), "私は_が好き")
+    }
+
+    func testSentence() {
+        func tiles(_ example: String?, _ translated: String?) -> [String]? {
+            PracticePool.sentence(of: word("a", "b", example: example, translated: translated))?.tiles
+        }
+        XCTAssertEqual(tiles("I see you", "Я вижу тебя"), ["I", "see", "you"])
+        XCTAssertNil(tiles("I see", "Я вижу"))
+        XCTAssertNil(tiles("I see you", nil))
+        XCTAssertNil(tiles("私は 犬が とても好き", "x"))
+        XCTAssertNil(tiles("One.\nI see you", "Я вижу тебя"), "which translation belongs to which line is not known")
+        XCTAssertEqual(tiles("One.\nI see you", "Раз.\nЯ вижу тебя"), ["I", "see", "you"])
+    }
+
+    // MARK: Wrong options
+
+    func testWrongOptionsNeverHoldARightAnswerOrAnotherStack() {
+        let asked = word("dog", "собака, пёс")
+        let pool = PracticePool(words: [asked], others: [
+            word("hound", "пес"),
+            word("Dog", "кобель"),
+            word("doggy", "собака"),
+            word("cat", "кошка"),
+            word("kitty", "Кошка"),
+            word("cow", "корова"),
+            word("Hund", "лошадь", stack: UUID()),
+            word("x", " ")
+        ])
+        for seed in 1...50 {
+            var generator = SeededGenerator(seed: UInt64(seed))
+            let meanings = pool.wrongOptions(for: asked, side: .translation, count: 3, using: &generator).map { $0.translation.lowercased() }
+            // "Dog" is the same word: its other meaning is right too.
+            XCTAssertEqual(Set(meanings), ["кошка", "корова"], "seed \(seed)")
+            XCTAssertEqual(meanings.count, 2)
+            let answers = pool.wrongOptions(for: asked, side: .word, count: 9, using: &generator).map(\.word)
+            XCTAssertTrue(Set(answers).isDisjoint(with: ["hound", "Dog", "doggy", "Hund"]), "\(answers)")
+        }
+        XCTAssertFalse(pool.fits(asked, .quiz))
+        XCTAssertTrue(pool.fits(asked, .trueFalse))
+        XCTAssertEqual(Set(pool.rightAnswers(for: asked, side: .word)), ["dog", "hound", "doggy"])
+        XCTAssertEqual(pool.rightAnswers(for: asked, side: .word).first, "dog")
+    }
+
+    func testPlausibleOptionsComeFirst() {
+        let asked = word("run", "бегать", pos: "verb")
+        let pool = PracticePool(
+            words: [asked, word("table", "стол из дерева", pos: "noun")],
+            others: [word("swim", "плавать", pos: "Verb"), word("red", "красный", pos: "adj"), word("long", "очень длинный", pos: "adj")]
+        )
+        var generator = SeededGenerator(seed: 3)
+        XCTAssertEqual(
+            pool.wrongOptions(for: asked, side: .translation, count: 3, using: &generator).map(\.word),
+            ["table", "swim", "red"], "words of the practice, then the same part of speech, then a similar length"
+        )
+    }
+
+    // MARK: Plan
+
+    func testModesTakeTurnsAndEveryWordIsAskedOnce() {
+        let pool = PracticePool(words: words(30))
+        for seed in 1...30 {
+            let questions = plan(pool, [.quiz, .letters, .typing], 10, seed: UInt64(seed))
+            XCTAssertEqual(questions.map(\.mode), [.quiz, .letters, .typing, .quiz, .letters, .typing, .quiz, .letters, .typing, .quiz])
+            XCTAssertEqual(Set(questions.flatMap(\.wordIDs)).count, 10)
+            XCTAssertEqual(questions.filter { $0.mode == .typing }.map(\.side), [.word, .translation, .word])
+        }
+        XCTAssertEqual(plan(pool, [.quiz], 10), plan(pool, [.quiz], 10), "the same seed gives the same practice")
+        XCTAssertNotEqual(plan(pool, [.quiz], 10), plan(pool, [.quiz], 10, seed: 2))
+        XCTAssertEqual(plan(pool, [.quiz], 100).count, 30)
+        XCTAssertEqual(plan(pool, [], 10), [])
+        XCTAssertEqual(plan(PracticePool(words: []), [.quiz, .pairs], 10), [])
+    }
+
+    func testNewWordsAreRecognisedAndLearnedOnesRecalled() {
+        let new = words(5), learned = words(10, stage: .learned).suffix(5)
+        let pool = PracticePool(words: new + learned)
+        for seed in 1...30 {
+            let questions = plan(pool, [.quiz, .typing], 10, seed: UInt64(seed))
+            XCTAssertEqual(Set(questions.filter { $0.mode == .quiz }.flatMap(\.wordIDs)), Set(new.map(\.id)))
+        }
+    }
+
+    /// The preference only sorts out the modes. Which words come at all is chance.
+    func testWordsAreTakenAtRandom() {
+        let new = words(20), learned = words(40, stage: .learned).suffix(20)
+        let pool = PracticePool(words: new + learned)
+        let ids = Set(new.map(\.id))
+        let share = (1...200).map { seed in
+            plan(pool, [.typing], 10, seed: UInt64(seed)).flatMap(\.wordIDs).filter(ids.contains).count
+        }.reduce(0, +)
+        XCTAssertEqual(Double(share) / 2_000, 0.5, accuracy: 0.06)
+    }
+
+    func testATickedModeIsNotDroppedForAPreference() {
+        // Only one word has a sentence, and it is new; only one is long enough for letters to be missing.
+        let sentence = word("ox", "бык", example: "An ox is big", translated: "Бык - большой")
+        let long = word("ephemeral", "мимолётный", stage: .learned)
+        let short = ["ab", "cd", "ef", "gh", "ij", "kl", "mn", "op"].map { word($0, "т" + $0, stage: .learning) }
+        let pool = PracticePool(words: short + [sentence, long])
+        for seed in 1...60 {
+            let questions = plan(pool, [.pairs, .quiz, .sentence, .missingLetters], 6, seed: UInt64(seed))
+            XCTAssertEqual(Set(questions.map(\.mode)), [.pairs, .quiz, .sentence, .missingLetters], "seed \(seed)")
+            XCTAssertEqual(questions.flatMap(\.wordIDs).count, 6)
+            XCTAssertEqual(Set(questions.flatMap(\.wordIDs)).count, 6)
+            XCTAssertEqual(questions.first?.mode, .pairs)
+        }
+    }
+
+    func testRoundsOfPairs() {
+        let sizes = [3: [3], 4: [4], 5: [5], 6: [3, 3], 7: [4, 3], 9: [5, 4], 11: [4, 4, 3], 12: [4, 4, 4]]
+        for (count, expected) in sizes {
+            let questions = plan(PracticePool(words: words(20)), [.pairs], count)
+            XCTAssertEqual(questions.map(\.wordIDs.count).sorted(by: >), expected, "\(count) words")
+            XCTAssertEqual(Set(questions.flatMap(\.wordIDs)).count, count)
+        }
+        XCTAssertEqual(plan(PracticePool(words: words(2)), [.pairs], 10), [])
+        XCTAssertEqual(plan(PracticePool(words: words(20)), [.pairs], 2), [])
+    }
+
+    func testWordsWithTheSameTranslationNeverMeetInPairs() {
+        let twins = [word("dog", "собака"), word("hound", "Собака, гончая"), word("dog", "псина")]
+        let pool = PracticePool(words: twins + words(5))
+        for seed in 1...60 {
+            for modes in [[.pairs], [.pairs, .typing]] as [Set<PracticeMode>] {
+                for question in plan(pool, modes, 8, seed: UInt64(seed)) where question.mode == .pairs {
+                    XCTAssertTrue((3...5).contains(question.wordIDs.count))
+                    let round = question.wordIDs.compactMap(pool.word)
+                    for (index, first) in round.enumerated() {
+                        for second in round.dropFirst(index + 1) { XCTAssertFalse(pool.collide(first, second)) }
+                    }
+                }
+            }
+        }
+        // Nothing but twins: no round at all, the other mode takes them.
+        let only = PracticePool(words: twins)
+        XCTAssertEqual(plan(only, [.pairs], 3), [])
+        XCTAssertEqual(plan(only, [.pairs, .typing], 3).map(\.mode), [.typing, .typing, .typing])
+    }
+
+    func testFittingCountIsWhatAFullPracticeAsks() {
+        let mixed = words(6) + [
+            word("der Hund", "собака"), word("die Katze", "кошка"), word("die Kuh", "корова"), word("das Huhn", "курица"),
+            word("das Pferd", "лошадь"), word("die Ente", "утка"), word("die Gans", "гусь"), word("der Hund", "пёс")
+        ]
+        let pool = PracticePool(words: mixed)
+        XCTAssertEqual(PracticePlan.fittingCount(in: pool, modes: [.letters]), 6)
+        for modes in [[.letters], [.pairs], [.letters, .pairs], [.quiz, .pairs], [.sentence], [.typing, .letters]] as [Set<PracticeMode>] {
+            let count = PracticePlan.fittingCount(in: pool, modes: modes)
+            for seed in 1...20 {
+                XCTAssertEqual(plan(pool, modes, 100, seed: UInt64(seed)).flatMap(\.wordIDs).count, count, "\(modes)")
+            }
+        }
+    }
+
+    func testALargeSetIsCountedQuickly() {
+        let start = Date()
+        let pool = PracticePool(words: (0..<3_000).map { word("word\($0)", "слово\($0)") })
+        print("LARGE POOL", Date().timeIntervalSince(start))
+        XCTAssertEqual(PracticePlan.fittingCount(in: pool, modes: [.quiz, .pairs, .typing]), 3_000)
+        print("LARGE COUNT", Date().timeIntervalSince(start))
+        XCTAssertEqual(PracticePlan.fittingCount(in: pool, modes: [.pairs]), 3_000)
+        print("LARGE PAIRS", Date().timeIntervalSince(start))
+        XCTAssertEqual(plan(pool, [.quiz, .pairs, .typing], 100).flatMap(\.wordIDs).count, 100)
+        let seconds = Date().timeIntervalSince(start)
+        print("LARGE SET", seconds)
+        XCTAssertLessThan(seconds, 3)
+    }
+
+    // MARK: Repeats
+
+    func testWrongWordsComeBackAtTheEndAtMostTwice() {
+        let pool = PracticePool(words: words(6))
+        var generator = SeededGenerator(seed: 5)
+        var queue = PracticeQueue(plan(pool, [.typing], 3))
+        let missed = queue.questions[1]
+        while let question = queue.current {
+            queue.advance(wrong: question.wordIDs == missed.wordIDs ? Set(missed.wordIDs) : [], pool: pool, using: &generator)
+        }
+        XCTAssertEqual(queue.questions.count, 5)
+        XCTAssertEqual(queue.questions.suffix(2).map(\.wordIDs), [missed.wordIDs, missed.wordIDs])
+        XCTAssertEqual(queue.questions.suffix(2).map(\.repeatNumber), [1, 2])
+        XCTAssertTrue(queue.questions.suffix(2).allSatisfy { $0.mode == .typing && $0.side == missed.side })
+        XCTAssertEqual(Set(queue.questions.map(\.id)).count, 5)
+        XCTAssertNil(queue.current)
+    }
+
+    func testAWordMissedInPairsComesBackInAnotherMode() {
+        func back(_ words: [PracticeWord], others: [PracticeWord] = []) -> [PracticeMode] {
+            let pool = PracticePool(words: words, others: others)
+            var generator = SeededGenerator(seed: 5)
+            var queue = PracticeQueue(plan(pool, [.pairs], 3))
+            queue.advance(wrong: [words[0].id], pool: pool, using: &generator)
+            return queue.questions.dropFirst().map(\.mode)
+        }
+        XCTAssertEqual(back(words(3), others: words(10).suffix(5)), [.quiz])
+        XCTAssertEqual(back(words(3)), [.typing])
+        let long = (0..<3).map { word(String(repeating: "x\($0)", count: 40), "t\($0)") }
+        XCTAssertEqual(back(long), [])
+    }
+
+    func testADeletedWordIsSkipped() {
+        let pool = PracticePool(words: words(6))
+        var queue = PracticeQueue(plan(pool, [.pairs, .typing], 6))
+        let paired = queue.questions[0].wordIDs[0], typed = queue.questions[1].wordIDs[0]
+        queue.remove(paired)
+        queue.remove(typed)
+        XCTAssertEqual(queue.questions.flatMap(\.wordIDs).count, 4)
+        XCTAssertFalse(queue.questions.flatMap(\.wordIDs).contains { [paired, typed].contains($0) })
+    }
+}
