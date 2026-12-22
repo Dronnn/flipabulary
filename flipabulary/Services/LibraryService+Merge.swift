@@ -46,6 +46,9 @@ extension LibraryService {
 
         let topSortOrder = (stacks().map(\.sortOrder).min() ?? 0) - 1
         let merged = VocabularyStack(name: name, createdAt: clock.now, sortOrder: topSortOrder)
+        // Known only when every stack says the same.
+        merged.wordLanguageCode = Self.shared(selected.map(\.wordLanguageCode))
+        merged.translationLanguageCode = Self.shared(selected.map(\.translationLanguageCode))
         modelContext.insert(merged)
 
         let protectedStackIDs = Set(selected.filter(\.isDefault).map(\.id))
@@ -74,7 +77,7 @@ extension LibraryService {
             if deleteOriginals {
                 for card in group where card.id != winner.id && !isProtected(card, protectedStackIDs: protectedStackIDs) {
                     removedCardIDMap[card.id] = mergedCard.id
-                    moveReviewEvents(from: card, to: mergedCard)
+                    moveAnswers(from: card, to: mergedCard)
                     duplicates.append(card)
                 }
             }
@@ -225,6 +228,10 @@ private extension LibraryService {
         return protectedStackIDs.contains(stackID)
     }
 
+    private static func shared(_ codes: [String?]) -> String? {
+        Set(codes).count == 1 ? codes[0] : nil
+    }
+
     func copyCard(_ source: VocabularyCard, now: Date) -> VocabularyCard {
         let copy = VocabularyCard(
             word: source.word,
@@ -237,6 +244,7 @@ private extension LibraryService {
             createdAt: now
         )
         copy.difficultOverride = source.difficultOverride
+        copy.recording = source.recording
         copy.updatedAt = now
         modelContext.insert(copy)
 
@@ -271,6 +279,7 @@ private extension LibraryService {
                 target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.translatedExample)
                 target.phonetic = target.phonetic.nonBlank ?? card.phonetic.nonBlank
                 target.partOfSpeech = target.partOfSpeech.nonBlank ?? card.partOfSpeech.nonBlank
+                target.recording = target.recording ?? card.recording
             } else if word == winnerTranslation && translation == winnerWord {
                 target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.translatedExample)
                 target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.sourceExample)
@@ -292,11 +301,19 @@ private extension LibraryService {
         target.updatedAt = now
     }
 
-    func moveReviewEvents(from source: VocabularyCard, to target: VocabularyCard) {
+    /// The history of a word that is removed goes on under the word that stays: reviews and practice.
+    func moveAnswers(from source: VocabularyCard, to target: VocabularyCard) {
         let events = source.reviewEvents
-        guard !events.isEmpty else { return }
-        source.reviewEvents = []
-        events.forEach { $0.cardID = target.id }
-        target.reviewEvents.append(contentsOf: events)
+        if !events.isEmpty {
+            source.reviewEvents = []
+            events.forEach { $0.cardID = target.id }
+            target.reviewEvents.append(contentsOf: events)
+        }
+        let practice = source.practiceAnswers
+        if !practice.isEmpty {
+            source.practiceAnswers = []
+            practice.forEach { $0.cardID = target.id }
+            target.practiceAnswers.append(contentsOf: practice)
+        }
     }
 }

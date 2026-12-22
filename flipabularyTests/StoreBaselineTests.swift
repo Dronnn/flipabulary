@@ -150,11 +150,84 @@ final class StoreBaselineTests: XCTestCase {
             try FileManager.default.copyItem(at: file, to: workDirectory.appendingPathComponent(file.lastPathComponent))
         }
 
-        // Open exactly the way the app does, including the migration plan.
-        let container = try PersistenceContainer.openStore(at: workDirectory.appendingPathComponent(Self.storeName))
-        let context = container.mainContext
-        XCTAssertEqual(FlipabularyMigrationPlan.schemas.last?.versionIdentifier, Schema.Version(1, 0, 0))
+        // Open exactly the way the app does, including the migration plan. The second time there is nothing to migrate.
+        let store = workDirectory.appendingPathComponent(Self.storeName)
+        XCTAssertEqual(FlipabularyMigrationPlan.schemas.last?.versionIdentifier, Schema.Version(2, 0, 0))
+        try autoreleasepool {
+            let container = try PersistenceContainer.openStore(at: store)
+            defer { withExtendedLifetime(container) {} }
+            let context = container.mainContext
+            try checkEveryValue(in: context)
+            // The new fields are there, empty, and can be written.
+            let card = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyCard>()).first { $0.id == ID.learnedCard })
+            XCTAssertNil(card.recording)
+            XCTAssertTrue(card.practiceAnswers.isEmpty)
+            XCTAssertNil(card.stack?.wordLanguageCode)
+            card.recording = Data(repeating: 7, count: 200_000)
+            card.stack?.wordLanguageCode = "hy"
+            let practice = PracticeSession(startedAt: Self.graded, modes: [.quiz, .typing], plannedWords: 10)
+            context.insert(practice)
+            context.insert(PracticeAnswer(
+                id: UUID(), sessionID: practice.id, mode: .typing, result: .almost,
+                isRepeat: false, seconds: 3, timestamp: Self.graded, card: card
+            ))
+            try context.save()
+        }
+        try autoreleasepool {
+            // The container has to be kept: a context alone does not hold it.
+            let container = try PersistenceContainer.openStore(at: store)
+            defer { withExtendedLifetime(container) {} }
+            let context = container.mainContext
+            try checkEveryValue(in: context)
+            let card = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyCard>()).first { $0.id == ID.learnedCard })
+            XCTAssertEqual(card.recording?.count, 200_000)
+            XCTAssertEqual(card.stack?.wordLanguageCode, "hy")
+            XCTAssertEqual(card.practiceAnswers.map(\.mode), [.typing])
+            XCTAssertEqual(try context.fetch(FetchDescriptor<PracticeSession>()).first?.modes, [.quiz, .typing])
+        }
+    }
 
+    /// The stored fields of 1.5 (40) and 1.6 (50). Neither this list nor the frozen classes may ever change.
+    func testTheFrozenSchemaIsTheShippedOne() {
+        let shipped = [
+            "AppUsageRecord": "dayKey,id,seconds",
+            "CardLearningState": "appliedMilestonesData?,card?,id,lastGradedAt?,learnedAnchor?,lifecycleRaw,mistakeReturn,nextDueAt?,repeatCount,reviewStageIndex,rulesVersion,stepIndex,totalGrades",
+            "DailyAdmissionRecord": "calendarIdentifier,cardIDsData?,dayKey,id,scopeKey,stackID,timeZoneIdentifier",
+            "ReviewEvent": "afterLifecycleRaw,afterRepeatCount,backSeconds?,beforeLifecycleRaw,beforeRepeatCount,card?,cardID,frontSeconds?,gradeRaw,id,presentationID,rulesVersion,sessionID,timestamp",
+            "ReviewSession": "activeReviewStartedAt?,activeSeconds,againCount,committedPresentationIDsData?,configData?,currentBackSeconds?,currentFaceStartedAt?,currentFrontSeconds?,currentPresentationID?,endedAt?,goodCount,id,lastActiveAt,queueData?,revealed,showingBack,singleCardID?,stackID,startedAt,statusRaw",
+            "VocabularyCard": "createdAt,difficultOverride?,id,learningState?,partOfSpeech?,phonetic?,reviewEvents,sourceExample?,stack?,tags,translatedExample?,translation,updatedAt,word",
+            "VocabularyStack": "cards,cardsPerSession,createdAt,id,isDefault,name,newCardsPerDay,presentationModeRaw?,shuffleOrder,sortOrder,stepsData?,translationFirst,updatedAt",
+            "VocabularyTag": "cards,createdAt,id,name"
+        ]
+        let schema = Schema(versionedSchema: FlipabularySchemaV1.self)
+        let frozen = Dictionary(uniqueKeysWithValues: schema.entities.map { entity in
+            let attributes = entity.attributes.map { $0.name + ($0.isOptional ? "?" : "") }
+            let relationships = entity.relationships.map { $0.name + ($0.isOptional ? "?" : "") }
+            return (entity.name, (attributes + relationships).sorted().joined(separator: ","))
+        })
+        XCTAssertEqual(frozen, shipped)
+    }
+
+    func testAnEmptyShippedLibraryOpens() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("empty-\(UUID())", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = directory.appendingPathComponent(Self.storeName)
+        try autoreleasepool {
+            let schema = Schema(versionedSchema: FlipabularySchemaV1.self)
+            let old = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: store)])
+            try old.mainContext.save()
+        }
+        // The container has to be kept: a context alone does not hold it.
+        let container = try PersistenceContainer.openStore(at: store)
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<VocabularyStack>()), 0)
+        context.insert(VocabularyStack(name: "first"))
+        try context.save()
+    }
+
+    private func checkEveryValue(in context: ModelContext) throws {
         let stacks = try context.fetch(FetchDescriptor<VocabularyStack>(sortBy: [SortDescriptor(\.sortOrder)]))
         XCTAssertEqual(stacks.map(\.id), [ID.stack, ID.defaultStack])
         let stack = stacks[0]

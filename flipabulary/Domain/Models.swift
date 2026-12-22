@@ -17,6 +17,9 @@ final class VocabularyStack {
     var translationFirst: Bool
     var presentationModeRaw: String?
     var stepsData: Data?
+    /// BCP 47 codes, chosen by the learner. Nil means "not set".
+    var wordLanguageCode: String?
+    var translationLanguageCode: String?
 
     @Relationship(deleteRule: .cascade, inverse: \VocabularyCard.stack)
     var cards: [VocabularyCard] = []
@@ -139,6 +142,8 @@ final class VocabularyCard {
     var createdAt: Date
     var updatedAt: Date
     var difficultOverride: Bool?
+    /// The learner's own voice saying the word. Kept in a file next to the library.
+    @Attribute(.externalStorage) var recording: Data?
 
     var stack: VocabularyStack?
 
@@ -150,6 +155,9 @@ final class VocabularyCard {
 
     @Relationship(deleteRule: .cascade, inverse: \ReviewEvent.card)
     var reviewEvents: [ReviewEvent] = []
+
+    @Relationship(deleteRule: .cascade, inverse: \PracticeAnswer.card)
+    var practiceAnswers: [PracticeAnswer] = []
 
     init(
         id: UUID = UUID(),
@@ -539,13 +547,14 @@ final class DailyAdmissionRecord {
 
 // MARK: - Schema
 
-/// The schema shipped in 1.5 (40), the first App Store release.
+/// The schema of the version with Practice: two new models, the languages of a stack, the recording of a word.
+/// Everything new is optional or empty, so a library moves over by itself.
 ///
-/// When a model changes: copy the current model classes into this enum (frozen), add `FlipabularySchemaV2`
-/// with the new models, add a `MigrationStage` to `FlipabularyMigrationPlan`, and keep
-/// `StoreBaselineTests` green so existing libraries open without data loss.
-enum FlipabularySchemaV1: VersionedSchema {
-    static let versionIdentifier = Schema.Version(1, 0, 0)
+/// When a model changes after this version is released: freeze the classes in an own `FlipabularySchemaV2` the way
+/// `FlipabularySchemaV1` is, add the next version with a `MigrationStage`, and keep `StoreBaselineTests` green
+/// so existing libraries open without data loss.
+enum FlipabularySchemaV2: VersionedSchema {
+    static let versionIdentifier = Schema.Version(2, 0, 0)
 
     static var models: [any PersistentModel.Type] {
         [
@@ -556,21 +565,25 @@ enum FlipabularySchemaV1: VersionedSchema {
             ReviewEvent.self,
             ReviewSession.self,
             DailyAdmissionRecord.self,
-            AppUsageRecord.self
+            AppUsageRecord.self,
+            PracticeSession.self,
+            PracticeAnswer.self
         ]
     }
 }
 
 enum FlipabularyMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [FlipabularySchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [FlipabularySchemaV1.self, FlipabularySchemaV2.self] }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: FlipabularySchemaV1.self, toVersion: FlipabularySchemaV2.self)]
+    }
 }
 
 /// The schema the app runs on: always the newest versioned schema.
 enum FlipabularySchema {
-    static var models: [any PersistentModel.Type] { FlipabularySchemaV1.models }
+    static var models: [any PersistentModel.Type] { FlipabularySchemaV2.models }
 
     static var schema: Schema {
-        Schema(versionedSchema: FlipabularySchemaV1.self)
+        Schema(versionedSchema: FlipabularySchemaV2.self)
     }
 }

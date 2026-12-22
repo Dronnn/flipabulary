@@ -687,6 +687,68 @@ final class StackMergeTests: XCTestCase {
         XCTAssertTrue(events.allSatisfy { $0.card?.id == mergedCard.id })
     }
 
+    /// Words that were only practised, never reviewed, keep their answers too.
+    func testMergeMovesPracticeAnswersAndTheRecording() throws {
+        let first = harness.makeStack(name: "First", isDefault: false)
+        let second = harness.makeStack(name: "Second", isDefault: false)
+        first.wordLanguageCode = "de"
+        second.wordLanguageCode = "de"
+        first.translationLanguageCode = "ru"
+        let winner = harness.makeCard(word: "Hund", translation: "собака", stack: first, lifecycle: .learned, repeatCount: 5)
+        let loser = harness.makeCard(word: "Hund", translation: "собака", stack: second)
+        loser.recording = Data([1, 2, 3])
+        let practice = PracticeSession(startedAt: harness.clock.now, modes: [.quiz], plannedWords: 1)
+        harness.context.insert(practice)
+        for card in [winner, loser] {
+            harness.context.insert(PracticeAnswer(
+                id: UUID(), sessionID: practice.id, mode: .quiz, result: .right,
+                isRepeat: false, seconds: 2, timestamp: harness.clock.now, card: card
+            ))
+        }
+        try harness.save()
+        XCTAssertTrue(loser.reviewEvents.isEmpty)
+
+        let result = try requireMerge([first.id, second.id], name: "Merged", deleteOriginals: true)
+
+        let merged = try XCTUnwrap(cards(in: result.stack).first)
+        XCTAssertEqual(merged.recording, Data([1, 2, 3]))
+        XCTAssertEqual(merged.practiceAnswers.count, 2)
+        let answers = try harness.context.fetch(FetchDescriptor<PracticeAnswer>())
+        XCTAssertEqual(answers.count, 2)
+        XCTAssertTrue(answers.allSatisfy { $0.cardID == merged.id && $0.card?.id == merged.id })
+        XCTAssertEqual(result.stack.wordLanguageCode, "de")
+        XCTAssertNil(result.stack.translationLanguageCode, "the stacks do not agree")
+    }
+
+    func testMergeKeepsTheOwnRecordingAndNeverTakesOneOfTheTranslation() throws {
+        let first = harness.makeStack(name: "First", isDefault: false)
+        let second = harness.makeStack(name: "Second", isDefault: false)
+        let kept = harness.makeCard(word: "Hund", translation: "собака", stack: first, lifecycle: .learned, repeatCount: 5)
+        kept.recording = Data([1])
+        harness.makeCard(word: "Hund", translation: "собака", stack: second).recording = Data([2])
+        _ = harness.makeCard(word: "Katze", translation: "кошка", stack: first, lifecycle: .learned, repeatCount: 5)
+        harness.makeCard(word: "кошка", translation: "Katze", stack: second).recording = Data([3])
+        try harness.save()
+
+        let result = try requireMerge([first.id, second.id], name: "Merged", deleteOriginals: true)
+
+        XCTAssertEqual(cards(in: result.stack).first { $0.word == "Hund" }?.recording, Data([1]))
+        XCTAssertNil(cards(in: result.stack).first { $0.word == "Katze" }?.recording)
+    }
+
+    func testDeletingAWordDeletesItsPracticeAnswers() throws {
+        let stack = harness.makeStack(name: "First", isDefault: false)
+        let card = harness.makeCard(word: "Hund", translation: "собака", stack: stack)
+        harness.context.insert(PracticeAnswer(
+            id: UUID(), sessionID: UUID(), mode: .typing, result: .wrong,
+            isRepeat: false, seconds: 2, timestamp: harness.clock.now, card: card
+        ))
+        try harness.save()
+        harness.library.deleteCards([card])
+        try harness.save()
+        XCTAssertEqual(try harness.context.fetchCount(FetchDescriptor<PracticeAnswer>()), 0)
+    }
+
     func testDeleteOriginalsMovesTheWinningOriginalCardWhenItIsNotFromDefault() throws {
         let first = harness.makeStack(name: "First", isDefault: false)
         let second = harness.makeStack(name: "Second", isDefault: false)
