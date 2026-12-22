@@ -72,4 +72,20 @@ final class FindingsTests: XCTestCase {
         XCTAssertEqual(index.cards(ids: ids, search: "").map(\.word), ["three", "one"])
         XCTAssertEqual(index.cards(ids: ids, search: "ONE").map(\.word), ["one"])
     }
+
+    func testAWordAnsweredInAnotherWindowIsNotAnsweredHereAgain() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "a", stack: stack)
+        try harness.save()
+        let open = try start(stack)
+        harness.clock.advance(by: 5)
+        let single = try start(nil, card: card)
+        XCTAssertEqual(harness.review.grade(single, grade: .good, allowUnrevealed: true), .completed)
+        let after = card.snapshot
+        XCTAssertFalse(harness.review.isCurrentAvailable(in: open))
+        harness.clock.advance(by: 1)
+        XCTAssertEqual(harness.review.grade(open, grade: .again, allowUnrevealed: true), .completed)
+        XCTAssertEqual(card.snapshot, after)
+        XCTAssertEqual(open.againCount, 0)
+    }
 }

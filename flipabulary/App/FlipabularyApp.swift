@@ -140,8 +140,8 @@ struct RootView: View {
                 break
             }
         }
-        .onChange(of: router.editorTarget) { _, target in
-            if target == nil { app.openPostponedLink() }
+        .onChange(of: router.keepsLinksWaiting) { _, waits in
+            if !waits { app.openPostponedLink() }
         }
         .onChange(of: app.ratingRequestTrigger) { _, _ in
             requestReview()

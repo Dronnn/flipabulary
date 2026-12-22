@@ -16,11 +16,17 @@ final class AppEnvironment {
 
     /// The stack whose words this window shows, nil for all. A new window starts with the last choice.
     var selectedStackID: UUID? {
-        didSet { preferences.preferences.selectedStackID = selectedStackID }
+        didSet {
+            preferences.preferences.selectedStackID = selectedStackID
+            closeWordSet()
+        }
     }
     var filter: CardFilter {
         didSet { preferences.preferences.filter = filter }
     }
+
+    /// What is typed in the search field of the word list.
+    var searchText = ""
 
     /// A word set opened from its widget. The list shows only its words until the learner chooses something else.
     private(set) var shownWordSetID: UUID?
@@ -31,8 +37,8 @@ final class AppEnvironment {
 
     /// The main screen with all words of one stack, or of all stacks.
     func showWords(stackID: UUID?) {
-        closeWordSet()
         filter = .all
+        searchText = ""
         selectedStackID = stackID
         router.popToRoot()
     }
@@ -232,10 +238,9 @@ final class AppEnvironment {
         if let id = unsaved.cardID, library.card(id: id) != nil {
             router.presentEditor(.edit(id))
         } else {
-            if let id = unsaved.cardID {
+            if unsaved.cardID != nil {
                 // The word itself is gone, the text is not.
-                drafts.remove(cardID: id)
-                drafts.save(UnsavedWord(cardID: nil, opened: CardDraft(), draft: unsaved.draft, date: unsaved.date))
+                drafts.detach(unsaved.id)
             }
             router.presentEditor(.new(stackID: unsaved.draft.stackID))
         }
@@ -244,17 +249,20 @@ final class AppEnvironment {
     /// The link that waited for the editor to close.
     func openPostponedLink() {
         guard let destination = postponedLink else { return }
-        postponedLink = nil
+        let number = linkNumber
         Task {
             // The next cover can open only after the editor is gone.
             try? await Task.sleep(for: .milliseconds(600))
-            // The learner has gone on to something else meanwhile.
-            guard !router.isCovered else { return }
+            // A newer link wins. While something else is open, like the review of the saved word, it waits on.
+            guard number == linkNumber, !router.keepsLinksWaiting else { return }
             await handle(destination: destination)
         }
     }
 
     func handle(destination: AppDestination) async {
+        linkNumber += 1
+        let number = linkNumber
+        postponedLink = nil
         // Typed text comes first: the learner stays in the editor, the link opens when the editor closes.
         guard !router.hasUnsavedText else {
             postponedLink = destination
@@ -262,8 +270,6 @@ final class AppEnvironment {
             return
         }
         if case .review = destination, router.reviewLaunch != nil { return }
-        linkNumber += 1
-        let number = linkNumber
         if router.closeCovers() {
             // The next cover can open only after the previous one is gone.
             try? await Task.sleep(for: .milliseconds(600))
@@ -286,11 +292,6 @@ final class AppEnvironment {
             router.push(.importExport)
         case .words(let stackID, let wordSetID):
             router.popToRoot()
-            shownWordSetID = wordSetID
-            if wordSetID != nil, shownWordSet == nil {
-                shownWordSetID = nil
-                router.showToast("That word set is no longer available. Showing all words.")
-            }
             // Without a stack the link shows all words, as the widget does.
             selectedStackID = nil
             if let stackID {
@@ -298,6 +299,14 @@ final class AppEnvironment {
                     selectedStackID = stack.id
                 } else {
                     router.showToast("That stack is no longer available. Showing all stacks.")
+                }
+            }
+            if wordSetID != nil {
+                shownWordSetID = wordSetID
+                searchText = ""
+                if shownWordSet == nil {
+                    shownWordSetID = nil
+                    router.showToast("That word set is no longer available. Showing all words.")
                 }
             }
         case .card(let id):

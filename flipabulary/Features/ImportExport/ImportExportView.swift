@@ -9,6 +9,7 @@ struct ImportExportView: View {
     @State private var isAnkiImporterPresented = false
     @State private var pendingPlan: ImportPlan?
     @State private var errorMessage: String?
+    @State private var loadingTask: Task<Void, Never>?
     @State private var isLoadingFile = false
 
     @State private var exportDocument: ExportFileDocument?
@@ -287,11 +288,15 @@ struct ImportExportView: View {
         case .success(let urls):
             guard let url = urls.first else { return }
             isLoadingFile = true
-            Task {
-                do {
-                    pendingPlan = try await Self.plan(from: url, format: format)
-                } catch {
-                    errorMessage = errorMessage(for: error)
+            loadingTask?.cancel()
+            loadingTask = Task {
+                let result: Result<ImportPlan, Error>
+                do { result = .success(try await Self.plan(from: url, format: format)) } catch { result = .failure(error) }
+                // Another file was opened meanwhile: that one counts.
+                guard !Task.isCancelled else { return }
+                switch result {
+                case .success(let plan): pendingPlan = plan
+                case .failure(let error): errorMessage = errorMessage(for: error)
                 }
                 isLoadingFile = false
             }
@@ -304,8 +309,11 @@ struct ImportExportView: View {
             let access = url.startAccessingSecurityScopedResource()
             defer {
                 if access { url.stopAccessingSecurityScopedResource() }
-                // Some apps hand over a copy instead of their own file. It is ours to remove.
-                if url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) }
+                // Some apps hand over a copy in our own inbox instead of their file. Only that one is ours to remove.
+                let inbox = URL.documentsDirectory.appending(path: "Inbox").resolvingSymlinksInPath()
+                if url.deletingLastPathComponent().resolvingSymlinksInPath().path == inbox.path {
+                    try? FileManager.default.removeItem(at: url)
+                }
             }
             let data = try Data(contentsOf: url)
             return switch format {

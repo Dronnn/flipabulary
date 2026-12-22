@@ -106,6 +106,9 @@ final class AppRouter {
         editorTarget != nil || reviewLaunch != nil || scopePicker != nil || supportVisible || whatsNewVisible
     }
 
+    /// A link that came while text was typed opens when nothing of this is left.
+    var keepsLinksWaiting: Bool { hasUnsavedText || isCovered }
+
     func presentEditor(_ target: EditorTarget) {
         editorTarget = target
     }

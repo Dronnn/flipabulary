@@ -11,6 +11,7 @@ struct CardEditorView: View {
     var onSaved: ((VocabularyCard) -> Void)? = nil
 
     @State private var draft = CardDraft()
+    @State private var draftID = UUID()
     @State private var initialDraft = CardDraft()
     @State private var existingCard: VocabularyCard?
     @State private var validation = CardValidation.valid
@@ -167,7 +168,7 @@ struct CardEditorView: View {
         // Outside the stack: opening the answer history must not count as closing the editor.
         .onChange(of: isDirty) { _, isDirty in
             app.router.hasUnsavedText = isDirty
-            if !isDirty { app.drafts.remove(cardID: existingCard?.id) }
+            if !isDirty { app.drafts.remove(draftID) }
         }
         .task(id: draft) {
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
@@ -178,18 +179,18 @@ struct CardEditorView: View {
         }
         .onDisappear {
             app.router.hasUnsavedText = false
-            app.drafts.remove(cardID: existingCard?.id)
-            app.drafts.remove(cardID: target.cardID)
+            app.drafts.remove(draftID)
         }
     }
 
     private func keepUnsavedText() {
         guard didLoad, isDirty else { return }
-        app.drafts.save(UnsavedWord(cardID: existingCard?.id, opened: initialDraft, draft: draft, date: Date()))
+        app.drafts.save(UnsavedWord(id: draftID, cardID: existingCard?.id, opened: initialDraft, draft: draft, date: Date()))
     }
 
     private func restoreUnsavedText() {
-        guard let unsaved = app.drafts.word(cardID: existingCard?.id) else { return }
+        guard let unsaved = app.drafts.take(cardID: existingCard?.id) else { return }
+        draftID = unsaved.id
         draft = unsaved.draft.rebased(from: unsaved.opened, onto: initialDraft)
         if draft.stackID.flatMap({ app.library.stack(id: $0) }) == nil { draft.stackID = initialDraft.stackID }
         updateStackName()
@@ -995,9 +996,11 @@ struct CardEditorView: View {
                 if wasEditing {
                     app.router.showToast("Changes saved.")
                 } else {
-                    let router = app.router
                     let id = card.id
-                    router.showToast("Word added.", action: ToastAction(title: "Show") { router.presentEditor(.edit(id)) })
+                    // By the way of a link: another word may be open with typed text when it is tapped.
+                    app.router.showToast("Word added.", action: ToastAction(title: "Show") { [app] in
+                        Task { await app.handle(destination: .card(id: id)) }
+                    })
                 }
             }
         case .failure(let error):
@@ -1021,7 +1024,6 @@ struct CardEditorView: View {
     private func editDuplicate() {
         guard let duplicate = duplicateCard else { return }
         let typed = draft
-        app.drafts.remove(cardID: nil)
         existingCard = duplicate
         initialDraft = CardDraft(card: duplicate)
         draft = initialDraft.filled(from: typed)

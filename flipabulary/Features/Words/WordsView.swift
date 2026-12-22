@@ -14,7 +14,6 @@ struct WordsView: View {
 
     /// Told until the learner has held a word once.
     @AppStorage("flipabulary.hint.holdWord.done") private var knowsHolding = false
-    @State private var searchText = ""
     @State private var now = Date()
     @State private var pendingEndSession: ReviewSession?
     @State private var pendingDeletion: CardDisplayModel?
@@ -53,10 +52,10 @@ struct WordsView: View {
             let width = proxy.size.width
             let mode = AppMetrics.LayoutMode.resolve(width: width)
             let effectiveMode: AppMetrics.LayoutMode = dynamicTypeSize.isAccessibilitySize ? .compact : mode
-            let cards = app.shownWordSet.map { listIndex.cards(ids: $0.cardIDs, search: searchText) } ?? listIndex.filter(
+            let cards = app.shownWordSet.map { listIndex.cards(ids: $0.cardIDs, search: app.searchText) } ?? listIndex.filter(
                 stackID: app.selectedStackID,
                 filter: app.filter,
-                search: searchText,
+                search: app.searchText,
                 limit: visibleLimit
             )
             if effectiveMode == .compact {
@@ -139,7 +138,7 @@ struct WordsView: View {
         .onChange(of: app.filter) { _, _ in
             visibleLimit = 150
         }
-        .onChange(of: searchText) { _, _ in
+        .onChange(of: app.searchText) { _, _ in
             visibleLimit = 150
         }
     }
@@ -452,7 +451,7 @@ struct WordsView: View {
 
     private var searchAndFilters: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SearchField(placeholder: "Search words", text: $searchText)
+            SearchField(placeholder: "Search words", text: Bindable(app).searchText)
             FlowLayout(spacing: 7) {
                 ForEach(filters) { filter in
                     FilterChip(
@@ -469,7 +468,10 @@ struct WordsView: View {
                     Text("Word set: \(set.name)")
                         .font(AppFont.font(12, .semibold))
                     Spacer()
-                    Button("Show all") { select(app.filter) }
+                    Button("Show all") {
+                        app.searchText = ""
+                        select(.all)
+                    }
                         .font(AppFont.font(12, .semibold))
                         .foregroundStyle(AppColor.accentStrong)
                         .frame(minHeight: 44)
@@ -553,8 +555,8 @@ struct WordsView: View {
             .accessibilityIdentifier("words.empty")
         } else {
             EmptyStateView(
-                title: searchText.isEmpty ? "No words here" : "No matches",
-                message: searchText.isEmpty
+                title: app.searchText.isEmpty ? "No words here" : "No matches",
+                message: app.searchText.isEmpty
                     ? "Try another filter or stack."
                     : "Try a different spelling or clear the search.",
                 actionTitle: "Reset filters",
@@ -657,7 +659,6 @@ struct WordsView: View {
 
     private func selectScope(_ id: UUID?) {
         app.haptics.selection()
-        app.closeWordSet()
         app.selectedStackID = id
     }
 
@@ -669,7 +670,7 @@ struct WordsView: View {
     }
 
     private func resetFilters() {
-        searchText = ""
+        app.searchText = ""
         visibleLimit = 150
         app.filter = .all
         app.closeWordSet()

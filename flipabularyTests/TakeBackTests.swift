@@ -131,14 +131,62 @@ final class TakeBackTests: XCTestCase {
         draft.tagNames = ["nature"]
         let cardID = UUID()
         let store = DraftStore(defaults: defaults)
-        store.save(UnsavedWord(cardID: nil, opened: CardDraft(), draft: draft, date: Date(timeIntervalSince1970: 1)))
-        store.save(UnsavedWord(cardID: cardID, opened: CardDraft(), draft: CardDraft(), date: Date(timeIntervalSince1970: 2)))
+        let first = UnsavedWord(id: UUID(), cardID: nil, opened: CardDraft(), draft: draft, date: Date(timeIntervalSince1970: 1))
+        let second = UnsavedWord(id: UUID(), cardID: cardID, opened: CardDraft(), draft: CardDraft(), date: Date(timeIntervalSince1970: 2))
+        store.save(first)
+        store.save(second)
+        XCTAssertNil(store.latest, "both editors are still open")
+        XCTAssertNil(store.take(cardID: nil), "a second window does not get the text of the first")
 
         let next = DraftStore(defaults: defaults)
-        XCTAssertEqual(next.word(cardID: nil)?.draft, draft)
-        XCTAssertEqual(next.latest?.cardID, cardID)
-        next.remove(cardID: cardID)
-        XCTAssertNil(DraftStore(defaults: defaults).word(cardID: cardID))
-        XCTAssertEqual(DraftStore(defaults: defaults).latest?.draft.word, "sunrise")
+        XCTAssertEqual(next.latest, second)
+        XCTAssertEqual(next.take(cardID: nil), first)
+        next.detach(second.id)
+        XCTAssertNil(next.latest?.cardID)
+        next.remove(second.id)
+        XCTAssertEqual(DraftStore(defaults: defaults).latest, first)
+    }
+
+    func testTwoWindowsKeepTheirOwnNewWord() throws {
+        let suite = "flipabulary.tests.drafts.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = DraftStore(defaults: defaults)
+        let words = ["one", "two"].map { word -> UnsavedWord in
+            var draft = CardDraft()
+            draft.word = word
+            return UnsavedWord(id: UUID(), cardID: nil, opened: CardDraft(), draft: draft, date: Date())
+        }
+        words.forEach(store.save)
+        let next = DraftStore(defaults: defaults)
+        let taken = [next.take(cardID: nil), next.take(cardID: nil)].compactMap { $0?.draft.word }
+        XCTAssertEqual(Set(taken), ["one", "two"])
+    }
+
+    func testUndoAfterTheStepsWereChangedGoesBackToTheSameInterval() throws {
+        let stack = harness.makeStack()
+        _ = harness.library.saveSteps([60, 300, 600, 1800], for: stack)
+        let card = harness.makeCard(word: "w", stack: stack, lifecycle: .learning, repeatCount: 1, nextDueAt: harness.clock.now.addingTimeInterval(-1))
+        card.learningState?.stepIndex = 1
+        try harness.save()
+        let session = try start(stack)
+        _ = harness.review.grade(session, grade: .again, allowUnrevealed: true)
+        _ = harness.library.saveSteps([60, 120, 300, 600, 1800], for: stack)
+        XCTAssertTrue(harness.review.undoLastAnswer(in: session))
+        XCTAssertEqual(card.learningState?.stepIndex, 2, "five minutes are the third step now")
+        XCTAssertEqual(session.config?.rules.steps.count, 5)
+    }
+
+    func testMarkingTwiceKeepsTheProgressToGoBackTo() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "half", stack: stack, lifecycle: .learning, repeatCount: 5, nextDueAt: harness.clock.now)
+        try harness.save()
+        let before = card.snapshot
+        _ = harness.library.setFullyLearned(cardID: card.id, mastered: true)
+        _ = harness.library.setFullyLearned(cardID: card.id, mastered: true)
+        _ = harness.library.setFullyLearned(cardID: card.id, mastered: false)
+        XCTAssertEqual(card.snapshot, before)
+        _ = harness.library.setFullyLearned(cardID: card.id, mastered: false)
+        XCTAssertEqual(card.snapshot, before, "a late answer to an old question resets nothing")
     }
 }

@@ -563,6 +563,7 @@ final class ReviewIntegrationTests: XCTestCase {
         let chosen = dueCard(word: "chosen", stack: stack)
         try harness.save()
         let old = try start(stack)
+        harness.clock.advance(by: 5)
 
         guard case .started(let id) = harness.review.requestReview(scopeID: nil, singleCardID: chosen.id),
               let session = harness.review.session(id: id) else {
@@ -575,6 +576,11 @@ final class ReviewIntegrationTests: XCTestCase {
 
         // The word answered on its own is not asked again when the first review goes on.
         XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
+        harness.review.repair(old)
+        XCTAssertEqual(old.queue().presentations.count, 1)
+        XCTAssertEqual(harness.review.distinctCount(old), 1, "the counter does not promise a word that will not come")
+        // Not later either, when the word is due by its own date again.
+        harness.clock.advance(by: 86_400)
         harness.review.repair(old)
         XCTAssertNotEqual(harness.review.currentCard(for: old)?.id, chosen.id)
         XCTAssertEqual(harness.review.grade(old, grade: .good, allowUnrevealed: true), .completed)

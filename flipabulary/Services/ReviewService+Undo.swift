@@ -5,12 +5,13 @@ import SwiftData
 struct UndoableAnswer {
     let presentationID: UUID
     let cardID: UUID
-    let timestamp: Date
     let before: LearningSnapshot
     let beforeRulesVersion: Int
     let after: LearningSnapshot
-    /// The word was new and took a place in the daily limit.
-    let usedDailyPlace: Bool
+    /// The learning steps that the numbers in `before` count.
+    let steps: [TimeInterval]
+    /// The day whose limit the new word took a place in. Nil when it took none.
+    let dailyScopeKey: String?
     let queueData: Data?
     let committedPresentationIDsData: Data?
     let goodCount: Int
@@ -42,18 +43,27 @@ extension ReviewService {
               let card = undoableCard(in: session),
               let state = card.learningState else { return false }
         let now = clock.now
-
-        state.apply(answer.before, rulesVersion: answer.beforeRulesVersion)
-        state.totalGrades = max(0, state.totalGrades - 1)
-        card.updatedAt = now
-        if answer.usedDailyPlace {
-            maintenance.dailyRecord(stackID: session.stackID, now: answer.timestamp).cardIDs.remove(card.id)
-        }
+        // Read first: without the answer at hand nothing may be taken back.
         let presentationID = answer.presentationID
         let events = FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.presentationID == presentationID })
-        for event in (try? modelContext.fetch(events)) ?? [] {
-            modelContext.delete(event)
+        guard let answers = try? modelContext.fetch(events), !answers.isEmpty else { return false }
+
+        var before = answer.before
+        if let steps = card.stack?.steps, steps != answer.steps {
+            // The steps were changed after the answer: the same interval has another number now.
+            if before.lifecycle == .learning {
+                before.stepIndex = LearningEngine.stepIndex(before.stepIndex, from: answer.steps, to: steps)
+            }
+            session.setSteps(steps)
         }
+        state.apply(before, rulesVersion: answer.beforeRulesVersion)
+        state.totalGrades = max(0, state.totalGrades - 1)
+        card.updatedAt = now
+        if let scopeKey = answer.dailyScopeKey {
+            let records = FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
+            (try? modelContext.fetch(records))?.first?.cardIDs.remove(card.id)
+        }
+        answers.forEach(modelContext.delete)
 
         session.status = .active
         session.endedAt = nil

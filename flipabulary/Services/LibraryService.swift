@@ -767,11 +767,7 @@ final class LibraryService {
             FetchDescriptor<ReviewSession>(predicate: #Predicate { $0.stackID == stackID && $0.statusRaw == active })
         )
         for session in sessions ?? [] {
-            guard var config = session.config else { continue }
-            config.steps = new
-            config.rules.steps = new
-            guard let data = try? JSONEncoder().encode(config) else { continue }
-            session.configData = data
+            session.setSteps(new)
         }
         return saveStackSettings(stack)
     }

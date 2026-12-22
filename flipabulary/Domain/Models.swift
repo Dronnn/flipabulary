@@ -406,6 +406,15 @@ final class ReviewSession {
         return try? JSONDecoder().decode(SessionConfig.self, from: data)
     }
 
+    /// A running session counts the steps of its words in its own copy.
+    func setSteps(_ steps: [TimeInterval]) {
+        guard var config else { return }
+        config.steps = steps
+        config.rules.steps = steps
+        guard let data = try? JSONEncoder().encode(config) else { return }
+        configData = data
+    }
+
     func queue() -> ReviewQueueEnvelope {
         guard let data = queueData,
               let decoded = try? JSONDecoder().decode(ReviewQueueEnvelope.self, from: data) else {

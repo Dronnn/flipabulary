@@ -264,7 +264,7 @@ final class ReviewService {
         guard let card = library.card(id: presentation.cardID) else {
             return skipCurrent(session, reason: "A deleted card was skipped.")
         }
-        guard belongs(card, to: session) else {
+        guard isAvailable(presentation, in: session, queue: session.queue()) else {
             return skipCurrent(session, reason: nil)
         }
 
@@ -298,11 +298,11 @@ final class ReviewService {
         let undoable = UndoableAnswer(
             presentationID: presentation.id,
             cardID: card.id,
-            timestamp: now,
             before: before,
             beforeRulesVersion: beforeRulesVersion,
             after: state.snapshot,
-            usedDailyPlace: usedDailyPlace,
+            steps: config.rules.steps,
+            dailyScopeKey: usedDailyPlace ? dailyRecord.scopeKey : nil,
             queueData: session.queueData,
             committedPresentationIDsData: session.committedPresentationIDsData,
             goodCount: session.goodCount,
@@ -394,8 +394,12 @@ final class ReviewService {
             _ = saveSilently()
             return
         }
-        if !isAvailable(presentation, in: session) {
+        var queue = session.queue()
+        if !isAvailable(presentation, in: session, queue: queue) {
             _ = skipCurrent(session, reason: nil)
+        } else if removeUnavailable(from: &queue, in: session) {
+            session.store(queue: queue)
+            _ = saveSilently()
         }
     }
 
@@ -404,12 +408,34 @@ final class ReviewService {
         card.stack?.id == session.stackID
     }
 
-    private func isAvailable(_ presentation: ReviewPresentation, in session: ReviewSession) -> Bool {
+    private func isAvailable(_ presentation: ReviewPresentation, in session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
         guard let card = library.card(id: presentation.cardID), belongs(card, to: session) else { return false }
-        // Answered meanwhile in a review of this one word and scheduled for later: do not ask it again here.
-        let state = card.snapshot
-        guard let answeredAt = state.lastGradedAt, answeredAt >= session.startedAt else { return true }
-        return LearningEngine.isDue(state, at: max(clock.now, presentation.availableAt))
+        return !wasAnsweredElsewhere(card, session: session, queue: queue)
+    }
+
+    /// Answered since the start of this review in another one: the word has a new date from there.
+    private func wasAnsweredElsewhere(_ card: VocabularyCard, session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
+        guard let answeredAt = card.snapshot.lastGradedAt, answeredAt > session.startedAt else { return false }
+        return !queue.presentations.contains { presentation in
+            presentation.cardID == card.id
+                && presentation.gradedAt.map { abs($0.timeIntervalSince(answeredAt)) < 0.001 } == true
+        }
+    }
+
+    /// True while the word on the screen can still be answered here.
+    func isCurrentAvailable(in session: ReviewSession) -> Bool {
+        guard let presentation = session.currentPresentation() else { return true }
+        return isAvailable(presentation, in: session, queue: session.queue())
+    }
+
+    /// Words that left the review also leave its counters and its list of what comes next.
+    private func removeUnavailable(from queue: inout ReviewQueueEnvelope, in session: ReviewSession) -> Bool {
+        let all = queue
+        queue.presentations.removeAll { $0.gradedAt == nil && !isAvailable($0, in: session, queue: all) }
+        guard queue.presentations.count != all.presentations.count else { return false }
+        let left = Set(queue.presentations.map(\.cardID))
+        queue.admittedCardIDs.removeAll { !left.contains($0) }
+        return true
     }
 
     /// Widgets are out of sight during a review, so answers reach them when the learner leaves it.
@@ -422,8 +448,7 @@ final class ReviewService {
     private func skipCurrent(_ session: ReviewSession, reason: String?) -> ReviewGradeResult {
         var queue = session.queue()
         if let id = session.currentPresentationID,
-           let index = queue.presentations.firstIndex(where: { $0.id == id }) {
-            queue.presentations[index].gradedAt = clock.now
+           queue.presentations.contains(where: { $0.id == id }) {
             session.addCommittedPresentationID(id)
         }
         selectNext(in: session, queue: &queue, now: clock.now)
@@ -445,13 +470,14 @@ final class ReviewService {
     }
 
     private func selectNext(in session: ReviewSession, queue: inout ReviewQueueEnvelope, now: Date) {
+        _ = removeUnavailable(from: &queue, in: session)
         let ungraded = queue.presentations.filter { $0.gradedAt == nil }
         // A word answered Again returns as soon as its time has come, before the words not shown yet.
         let dueRetries = ungraded
             .filter { $0.isRetry && $0.availableAt <= now }
             .sorted { $0.availableAt < $1.availableAt }
         let initials = ungraded.filter { !$0.isRetry }
-        if let next = (dueRetries + initials).first(where: { isAvailable($0, in: session) }) {
+        if let next = (dueRetries + initials).first {
             session.currentPresentationID = next.id
             session.revealed = false
             session.showingBack = false
@@ -467,7 +493,7 @@ final class ReviewService {
         session.currentFrontSeconds = 0
         session.currentBackSeconds = 0
         let futureRetries = ungraded
-            .filter { $0.isRetry && $0.availableAt > now && isAvailable($0, in: session) }
+            .filter { $0.isRetry && $0.availableAt > now }
             .map(\.availableAt)
         queue.nextRetryAt = futureRetries.min()
         if futureRetries.isEmpty {
