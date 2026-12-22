@@ -180,6 +180,9 @@ struct CardEditorView: View {
             .onChange(of: draft.stackID) { _, _ in
                 updateStackName()
             }
+            .onChange(of: showsAnswerHistory || showsPracticeHistory || showStackPicker || showTagPicker) { _, isCovered in
+                if isCovered { app.sound.stop(owner: soundOwner) }
+            }
         }
         // Outside the stack: opening the answer history must not count as closing the editor.
         .onChange(of: isDirty) { _, isDirty in
@@ -1025,7 +1028,8 @@ struct CardEditorView: View {
     }
 
     private func attemptClose() {
-        app.sound.cancelRecording(owner: soundOwner)
+        // Kept first: "Keep editing" must not lose it.
+        app.sound.stop(owner: soundOwner)
         if isDirty {
             showDiscardConfirmation = true
         } else {

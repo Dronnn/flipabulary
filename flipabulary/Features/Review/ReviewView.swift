@@ -830,11 +830,11 @@ struct ReviewView: View {
     }
 
     private func wordChanged(from old: SpokenWord, to new: SpokenWord) {
-        if old.presentationID != new.presentationID { app.sound.stopPlaying() }
+        if old.presentationID != new.presentationID || !new.isVisible { app.sound.stopPlaying() }
         guard new.isVisible, app.preferences.preferences.playsRecordings,
               let session, let card = app.review.currentCard(for: session), let recording = card.recording else { return }
         let id = card.id
-        Task { _ = await app.sound.play(recording, owner: id) }
+        Task { await app.sound.playUnasked(recording, owner: id) }
     }
 
     private func partOfSpeechChips(_ value: String) -> some View {

@@ -161,6 +161,22 @@ final class OnboardingUITests: XCTestCase {
     }
 
     @MainActor
+    func testGoingOnKeepsTheRunningRecording() throws {
+        let app = launchOnboarding(extraArguments: ["-DebugSound", "granted"])
+        go(to: 2, app)
+        app.buttons["card.sound.record"].tap()
+        XCTAssertTrue(app.staticTexts["card.sound.time"].waitForExistence(timeout: 3))
+        sleep(1)
+        tapNext(app)
+        assertStep(app, 3)
+        settle()
+        let card = app.descendants(matching: .any)["onboarding.demo.card"].firstMatch
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
+        XCTAssertFalse(app.staticTexts["Record the word in the step before, and you will hear yourself here."].waitForExistence(timeout: 1))
+        attach("voice-kept", app)
+    }
+
+    @MainActor
     func testTheWordsOfAWidgetAreDraggedByTheHandle() throws {
         let app = launchOnboarding()
         go(to: 4, app)

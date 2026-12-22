@@ -493,25 +493,33 @@ struct PracticeFeedbackPanel: View {
 
 /// Both texts letter by letter in columns: what is missing leaves a gap, what is right instead is marked.
 private struct PracticeDifference: View {
-    typealias Column = (given: Character?, match: Character?)
+    typealias Column = (given: Character?, match: Character?, differs: Bool)
 
     let given: String
     let match: String
+    private var marks: (typed: Set<Int>, saved: Set<Int>) { AnswerCheck.differences(typed: given, saved: match) }
     @ScaledMetric(relativeTo: .caption) private var width: CGFloat = 20
     @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 24
 
+    /// Letters that join or run from right to left would fall apart in tiles, and a long text would fill the screen.
+    private var fitsTiles: Bool {
+        max(given.count, match.count) <= 24 && !(given + match).unicodeScalars.contains {
+            (0x0590...0x08FF).contains($0.value) || (0xFB1D...0xFEFC).contains($0.value)
+        }
+    }
+
     private var columns: [Column] {
-        let marks = AnswerCheck.differences(typed: given, saved: match)
+        let marks = marks
         let given = Array(given), match = Array(match)
         var result: [Column] = []
         var i = 0, j = 0
         while i < given.count || j < match.count {
             let isExtra = marks.typed.contains(i), isMissing = marks.saved.contains(j)
             switch (isExtra, isMissing) {
-            case (true, false): result.append((given[i], nil)); i += 1
-            case (false, true): result.append((nil, match[j])); j += 1
+            case (true, false): result.append((given[i], nil, true)); i += 1
+            case (false, true): result.append((nil, match[j], true)); j += 1
             default:
-                result.append((i < given.count ? given[i] : nil, j < match.count ? match[j] : nil))
+                result.append((i < given.count ? given[i] : nil, j < match.count ? match[j] : nil, isExtra))
                 i += 1
                 j += 1
             }
@@ -520,8 +528,41 @@ private struct PracticeDifference: View {
     }
 
     var body: some View {
+        Group {
+            if fitsTiles { tiles } else { lines }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(L10n.text("You")): \(given). \(L10n.text("Right")): \(match)"))
+    }
+
+    private var lines: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            line("You", given, marks.typed, color: AppColor.danger)
+            line("Right", match, marks.saved, color: AppColor.accentStrong)
+        }
+    }
+
+    private func line(_ title: String, _ text: String, _ marked: Set<Int>, color: Color) -> some View {
+        var letters = AttributedString()
+        for (offset, letter) in text.enumerated() {
+            var part = AttributedString(String(letter))
+            if marked.contains(offset) {
+                part.foregroundColor = color
+                part.underlineStyle = .single
+            }
+            letters += part
+        }
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            label(title)
+            Text(letters)
+                .font(AppFont.font(16, .semibold))
+                .foregroundStyle(AppColor.textPrimary)
+        }
+    }
+
+    private var tiles: some View {
         let columns = columns
-        HStack(alignment: .top, spacing: 10) {
+        return HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 8) {
                 label("You")
                 label("Right")
@@ -530,7 +571,7 @@ private struct PracticeDifference: View {
             FlowLayout(spacing: 2, lineSpacing: 8) {
                 ForEach(columns.indices, id: \.self) { index in
                     let column = columns[index]
-                    let differs = column.given.map { String($0).lowercased() } != column.match.map { String($0).lowercased() }
+                    let differs = column.differs
                     VStack(spacing: 8) {
                         tile(column.given, fill: differs ? AppColor.accentSoft : AppColor.surface, ink: differs ? AppColor.accentInk : AppColor.textPrimary, isMarked: differs)
                         tile(column.match, fill: differs ? AppColor.accentStrong : AppColor.surface, ink: differs ? AppColor.onAccent : AppColor.textPrimary, isMarked: differs)
@@ -538,8 +579,6 @@ private struct PracticeDifference: View {
                 }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(L10n.text("You")): \(given). \(L10n.text("Right")): \(match)"))
     }
 
     private func label(_ title: String) -> some View {

@@ -121,7 +121,8 @@ final class OnboardingStore {
 
     /// The voice of the learner for the card of the next step, which shows the sample.
     var recordingOfSample: Data? {
-        words.first(where: \.isSample)?.recording ?? (entry.hasTextOfSample ? entry.recording : nil)
+        // Another language of the interface has another sample.
+        words.first { $0.isSample && $0.word == OnboardingWord.sample.word }?.recording ?? (entry.hasTextOfSample ? entry.recording : nil)
     }
 
     func known(_ word: String) -> OnboardingWord? {

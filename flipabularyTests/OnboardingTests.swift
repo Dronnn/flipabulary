@@ -249,6 +249,11 @@ final class OnboardingTests: XCTestCase {
         XCTAssertNotNil(store.addEntry())
         XCTAssertEqual(store.recordingOfSample, Data([1]))
         XCTAssertEqual(makeStore().ownWords.first?.draft.recording, Data([2]))
+
+        let language = L10n.language
+        defer { L10n.language = language }
+        L10n.language = OnboardingSample.learnsSpanish ? .german : .english
+        XCTAssertNil(store.recordingOfSample, "the card shows another word now")
     }
 
     func testDefaultLearningDemoRequiresRevealBeforeRating() {

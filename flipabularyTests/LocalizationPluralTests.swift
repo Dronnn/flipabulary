@@ -42,6 +42,11 @@ final class LocalizationPluralTests: XCTestCase {
         XCTAssertEqual(text("%lld of %lld words learned", .french, 1, 5), "1 mot appris sur 5")
         XCTAssertEqual(text("%lld of %lld words learned", .french, 3, 5), "3 mots appris sur 5")
         XCTAssertEqual(text("%lld of %lld repeats", .english, 1, 1), "1 of 1 repeat")
+        XCTAssertEqual(text("%lld of %lld words at the first try", .english, 1, 1), "1 of 1 word at the first try")
+        XCTAssertEqual(text("%lld of %lld words at the first try", .russian, 10, 12), "10 из 12 слов с первой попытки")
+        XCTAssertEqual(text("%lld of %lld words at the first try", .russian, 20, 21), "20 из 21 слова с первой попытки")
+        XCTAssertEqual(text("%lld of %lld words at the first try", .italian, 1, 5), "1 parola su 5 al primo tentativo")
+        XCTAssertEqual(text("%lld letters", .ukrainian, 9), "9 букв")
         XCTAssertEqual(text("%lld / %lld repeats", .russian, 2, 3), "2 / 3 повтора")
         XCTAssertEqual(text("%@, %lld words shown, %lld due", .russian, "Испанский", 1, 4), "Испанский, 1 слово показано, 4 к повторению")
     }

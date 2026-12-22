@@ -66,6 +66,16 @@ final class WordSoundTests: XCTestCase {
         XCTAssertTrue(sound.isRecording(owner))
     }
 
+    func testACardThatSpeaksByItselfDoesNotCutOffARecording() async {
+        _ = await sound.record(owner: owner) { _ in }
+        await sound.playUnasked(Data([1]), owner: UUID())
+        XCTAssertTrue(sound.isRecording(owner))
+        XCTAssertEqual(device.played, [])
+        sound.stop()
+        await sound.playUnasked(Data([1]), owner: UUID())
+        XCTAssertEqual(device.played, [Data([1])])
+    }
+
     func testTheAnswerOfTheSystemIsKnown() async {
         let device = PreviewWordSoundDevice(microphoneAccess: .notAsked)
         let sound = WordSoundService(device: device)

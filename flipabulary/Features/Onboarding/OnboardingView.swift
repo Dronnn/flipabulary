@@ -53,6 +53,8 @@ struct OnboardingView: View {
 
     private func go(back: Bool = false) {
         app.haptics.selection()
+        // A running recording belongs to the word still in the fields.
+        app.sound.stop()
         goesBack = back
         withAnimation(.easeInOut(duration: 0.28)) {
             if back { store.goBack() } else { store.advance() }
@@ -100,6 +102,7 @@ struct OnboardingView: View {
                 if !store.isLastStep {
                     Button {
                         app.haptics.selection()
+                        app.sound.stop()
                         goesBack = false
                         withAnimation(.easeInOut(duration: 0.28)) { store.skip() }
                     } label: {
@@ -251,7 +254,14 @@ struct OnboardingView: View {
                 var draft = word.draft
                 draft.stackID = stackID
                 switch app.library.saveCard(draft: draft, existing: nil) {
-                case .success, .failure(.duplicate): continue
+                case .success: continue
+                case .failure(.duplicate):
+                    // The word is there already; its card gets the voice if it has none.
+                    if let recording = word.recording, let card = app.library.duplicateInLibrary(of: draft), card.recording == nil {
+                        var draft = CardDraft(card: card)
+                        draft.recording = recording
+                        _ = app.library.saveCard(draft: draft, existing: card)
+                    }
                 case .failure:
                     // The words stay here; the ones already saved are found as duplicates next time.
                     app.haptics.error()

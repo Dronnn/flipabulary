@@ -104,7 +104,8 @@ final class WordSoundService {
         do {
             try await device.startRecording(limit: Self.limit)
         } catch {
-            if request == self.request { end() }
+            guard request == self.request else { return true }
+            end()
             return false
         }
         guard request == self.request else {
@@ -161,7 +162,8 @@ final class WordSoundService {
         do {
             try await device.startPlaying(data)
         } catch {
-            if request == self.request { end() }
+            guard request == self.request else { return true }
+            end()
             return false
         }
         guard request == self.request else {
@@ -170,6 +172,12 @@ final class WordSoundService {
         }
         tick()
         return true
+    }
+
+    /// The card speaks by itself. A recording in another window is not cut off by it.
+    func playUnasked(_ data: Data, owner: UUID) async {
+        if case .recording = activity { return }
+        _ = await play(data, owner: owner)
     }
 
     private func end() {
@@ -237,6 +245,8 @@ final class SystemWordSoundDevice: WordSoundDevice {
     private let session = AudioSessionSwitch()
     private var recorder: AVAudioRecorder?
     private var player: AVAudioPlayer?
+    /// Counts starts and stops: what was called off while the audio system was switching does not begin.
+    private var turn = 0
 
     var microphoneAccess: MicrophoneAccess {
         switch AVAudioApplication.shared.recordPermission {
@@ -249,7 +259,10 @@ final class SystemWordSoundDevice: WordSoundDevice {
     func requestMicrophone() async { _ = await AVAudioApplication.requestRecordPermission() }
 
     func startRecording(limit: TimeInterval) async throws {
+        turn += 1
+        let turn = turn
         try await session.activate(.record)
+        guard turn == self.turn else { throw CancellationError() }
         let url = FileManager.default.temporaryDirectory.appending(path: "word-\(UUID().uuidString).m4a")
         let recorder = try AVAudioRecorder(url: url, settings: [
             AVFormatIDKey: kAudioFormatMPEG4AAC,
@@ -273,6 +286,7 @@ final class SystemWordSoundDevice: WordSoundDevice {
     }
 
     func finishRecording() -> Data? {
+        turn += 1
         guard let recorder else { return nil }
         self.recorder = nil
         recorder.stop()
@@ -281,8 +295,11 @@ final class SystemWordSoundDevice: WordSoundDevice {
     }
 
     func startPlaying(_ data: Data) async throws {
+        turn += 1
+        let turn = turn
         let player = try AVAudioPlayer(data: data)
         try await session.activate(.playback)
+        guard turn == self.turn else { throw CancellationError() }
         guard player.play() else { throw Failure() }
         self.player = player
     }
@@ -295,6 +312,7 @@ final class SystemWordSoundDevice: WordSoundDevice {
     }
 
     func stopPlaying() {
+        turn += 1
         player?.stop()
         player = nil
     }

@@ -3,6 +3,7 @@ import SwiftUI
 /// The end of a practice.
 struct PracticeSummaryView: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let run: PracticeRun
     let onAgain: (PracticeRun?) -> Void
     let onClose: () -> Void
@@ -92,26 +93,36 @@ struct PracticeSummaryView: View {
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-                Text("words")
-                    .font(AppFont.font(12.5, .medium))
-                    .foregroundStyle(AppColor.textSecondary)
+                if summary.words > 1 {
+                    Text("words")
+                        .font(AppFont.font(12.5, .medium))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                }
             }
-            .frame(width: 100)
+            .frame(width: 96, height: 90)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("practice.result")
     }
 
     private var facts: some View {
-        HStack(spacing: 0) {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
             fact("Right at once", L10n.format("%lld of %lld", summary.right, summary.words))
-            Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
+            factDivider
             fact("Mistakes", summary.mistakes.count.formatted(.number.locale(L10n.locale)))
-            Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
+            factDivider
             fact("Time", Duration.seconds(summary.seconds).formatted(.time(pattern: .minuteSecond)))
         }
         .padding(.vertical, 16)
         .raisedSurface()
+    }
+
+    @ViewBuilder
+    private var factDivider: some View {
+        if !dynamicTypeSize.isAccessibilitySize { Rectangle().fill(AppColor.divider).frame(width: 1, height: 40) }
     }
 
     private func fact(_ title: String, _ value: String) -> some View {

@@ -90,6 +90,23 @@ final class WordSoundUITests: XCTestCase {
     }
 
     @MainActor
+    func testKeepEditingKeepsTheRunningRecording() throws {
+        let app = launch("granted")
+        openWord(app)
+        app.buttons["card.sound.record"].tap()
+        XCTAssertTrue(app.buttons["card.sound.stop"].waitForExistence(timeout: 3))
+        sleep(1)
+        app.buttons["card.close"].tap()
+        XCTAssertTrue(app.buttons["Discard draft"].waitForExistence(timeout: 3))
+        if app.buttons["Keep editing"].exists {
+            app.buttons["Keep editing"].tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        }
+        XCTAssertTrue(app.buttons["card.sound.play"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testWithoutTheMicrophoneTheWayToTheSettingsIsShown() throws {
         let app = launch("denied", ["-DebugDark"])
         openWord(app)
