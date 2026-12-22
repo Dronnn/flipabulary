@@ -1,0 +1,59 @@
+import Foundation
+
+/// The letters of a word being put in order. A tile lies in the tray or in one of the places.
+struct LetterBoard: Equatable {
+    let answer: [Character]
+    let tiles: [Character]
+    /// Index of the tile in each place. Places may stay empty in between.
+    private(set) var places: [Int?]
+
+    init(_ letters: PracticeLetters) {
+        answer = letters.answer
+        tiles = letters.tiles
+        places = Array(repeating: nil, count: letters.answer.count)
+    }
+
+    var isFull: Bool { places.allSatisfy { $0 != nil } }
+    var filledCount: Int { places.filter { $0 != nil }.count }
+    var text: String { String(places.compactMap { $0.map { tiles[$0] } }) }
+
+    func place(of tile: Int) -> Int? { places.firstIndex(of: tile) }
+
+    /// Equal letters are interchangeable.
+    func isRight(at place: Int) -> Bool { places[place].map { tiles[$0] == answer[place] } ?? false }
+
+    var isRight: Bool { answer.indices.allSatisfy(isRight(at:)) }
+
+    /// A tap: into the first free place, or back into the tray.
+    mutating func tap(_ tile: Int) {
+        if let place = place(of: tile) {
+            places[place] = nil
+        } else if let free = places.firstIndex(of: nil) {
+            places[free] = tile
+        }
+    }
+
+    /// A drop on a place, or outside of all places (nil): back into the tray. On a taken place two letters change
+    /// places; a letter that came from the tray sends the old one there.
+    mutating func move(_ tile: Int, to place: Int?) {
+        let old = self.place(of: tile)
+        guard let place else {
+            if let old { places[old] = nil }
+            return
+        }
+        guard old != place else { return }
+        if let old { places[old] = places[place] }
+        places[place] = tile
+    }
+
+    /// Puts one more right letter in its place.
+    mutating func hint() {
+        guard let place = answer.indices.first(where: { !isRight(at: $0) }) else { return }
+        let fitting = tiles.indices.filter { tile in
+            tiles[tile] == answer[place] && !(self.place(of: tile).map(isRight(at:)) ?? false)
+        }
+        // A letter of the tray first: the ones already placed stay.
+        guard let tile = fitting.first(where: { self.place(of: $0) == nil }) ?? fitting.first else { return }
+        move(tile, to: place)
+    }
+}

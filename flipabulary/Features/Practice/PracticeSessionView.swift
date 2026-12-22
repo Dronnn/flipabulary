@@ -1,0 +1,392 @@
+import SwiftUI
+
+/// What the learner sees after an answer.
+struct PracticeFeedback: Equatable {
+    var result: PracticeResult
+    let word: PracticeWord
+    /// What was answered, when it was wrong or almost right.
+    var given: String?
+    /// The text the typed answer was closest to.
+    var match: String?
+    var isRepeat = false
+    var comesBack = false
+}
+
+/// The questions of a practice, one after another, and its end.
+struct PracticeSessionView: View {
+    @Environment(AppEnvironment.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
+    let onClose: () -> Void
+    @State private var run: PracticeRun
+    @State private var feedback: PracticeFeedback?
+    @State private var advanceTask: Task<Void, Never>?
+
+    init(run: PracticeRun, onClose: @escaping () -> Void) {
+        _run = State(initialValue: run)
+        self.onClose = onClose
+    }
+
+    var body: some View {
+        ZStack {
+            AppColor.page.ignoresSafeArea()
+            if let question = run.current {
+                VStack(spacing: 0) {
+                    header(question)
+                    answerArea(question)
+                        .id(question.id)
+                }
+                .frame(maxWidth: 560)
+            } else {
+                PracticeSummaryView(run: run, onAgain: again, onClose: onClose)
+            }
+        }
+        .onChange(of: run.current?.id) { _, _ in
+            advanceTask?.cancel()
+            feedback = nil
+        }
+        .onChange(of: run.isFinished, initial: true) { _, isFinished in
+            // Nothing was answered: nothing to sum up.
+            if isFinished, run.summary.words == 0 { onClose() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { run.resume() } else { run.pause() }
+        }
+        .onDisappear {
+            advanceTask?.cancel()
+            run.finish()
+        }
+    }
+
+    // MARK: Header
+
+    private func header(_ question: PracticeQuestion) -> some View {
+        let total = run.wordIDs.count
+        return VStack(spacing: 10) {
+            HStack {
+                CircleIconButton(systemName: "xmark", accessibilityLabel: "Close practice") {
+                    run.finish()
+                }
+                .accessibilityIdentifier("practice.close")
+                Spacer()
+                PracticeModeRing(modes: PracticeMode.allCases.filter(run.modes.contains), current: question.mode)
+                    .frame(width: 44, height: 44)
+            }
+            .overlay {
+                VStack(spacing: 1) {
+                    Group {
+                        if question.repeatNumber > 0 {
+                            Text("Repeat")
+                        } else {
+                            Text("\(run.position) of \(total)")
+                        }
+                    }
+                    .font(AppFont.font(12, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .monospacedDigit()
+                    Text(LocalizedStringKey(question.mode.title))
+                        .font(AppFont.font(15, .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("practice.position")
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(AppColor.divider)
+                    Capsule()
+                        .fill(AppColor.accent)
+                        .frame(width: proxy.size.width * Double(run.summary.words) / Double(max(1, total)))
+                }
+            }
+            .frame(height: 4)
+            .accessibilityHidden(true)
+            Text(LocalizedStringKey(question.mode.task(question.side)))
+                .font(AppFont.font(14, .regular))
+                .foregroundStyle(AppColor.textSecondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+    }
+
+    // MARK: Question
+
+    @ViewBuilder
+    private func answerArea(_ question: PracticeQuestion) -> some View {
+        if question.mode == .pairs {
+            PracticePairsView(run: run, question: question, onError: showError) {
+                advance(after: .milliseconds(700))
+            }
+        } else if let word = question.wordIDs.first.flatMap(run.pool.word) {
+            switch question.mode {
+            case .letters:
+                PracticeLettersView(word: word, letters: run.letters, feedback: feedback, submit: submit) { panel }
+            case .typing:
+                PracticeTypingView(
+                    word: word,
+                    side: question.side,
+                    accepted: run.pool.rightAnswers(for: word, side: question.side),
+                    others: run.pool.otherAnswers(than: word, side: question.side),
+                    feedback: feedback,
+                    submit: submit
+                ) { panel }
+            default:
+                PracticeChoiceView(mode: question.mode, word: word, choices: run.choices, feedback: feedback, submit: submit) { panel }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var panel: some View {
+        if let feedback {
+            PracticeFeedbackPanel(feedback: feedback, countAsRight: canCountAsRight ? { countAsRight() } : nil) {
+                withAnimation(.easeInOut(duration: 0.2)) { run.next() }
+            }
+        }
+    }
+
+    private var canCountAsRight: Bool {
+        feedback?.result == .wrong && feedback?.given != nil && run.current?.mode == .typing
+    }
+
+    private func submit(_ result: PracticeResult, given: String?, match: String?) {
+        guard feedback == nil, let question = run.current, let id = question.wordIDs.first, let word = run.pool.word(id) else { return }
+        switch run.record(result, for: id, in: question.id) {
+        case .saved:
+            withAnimation(.easeOut(duration: 0.2)) {
+                feedback = PracticeFeedback(
+                    result: result, word: word, given: given, match: match,
+                    isRepeat: question.repeatNumber > 0,
+                    comesBack: result == .wrong && question.repeatNumber < PracticeQueue.maximumRepeats
+                )
+            }
+            result.countsAsRight ? app.haptics.success() : app.haptics.error()
+            // A typo has to be seen first.
+            if result == .right || result == .helped { advance(after: .milliseconds(1_200)) }
+        case .ignored: break
+        case .failure(let message): showError(message)
+        }
+    }
+
+    private func countAsRight() {
+        guard let id = run.current?.wordIDs.first else { return }
+        switch run.countAsRight(id) {
+        case .saved:
+            app.haptics.success()
+            feedback?.result = .helped
+            feedback?.comesBack = false
+            advance(after: .milliseconds(700))
+        case .ignored: break
+        case .failure(let message): showError(message)
+        }
+    }
+
+    /// With VoiceOver only the learner goes on.
+    private func advance(after delay: Duration) {
+        advanceTask?.cancel()
+        guard !voiceOverEnabled || run.current?.mode == .pairs else { return }
+        advanceTask = Task {
+            do { try await Task.sleep(for: delay) } catch { return }
+            withAnimation(.easeInOut(duration: 0.2)) { run.next() }
+        }
+    }
+
+    private func showError(_ message: String) {
+        app.haptics.error()
+        app.router.showToast(L10n.format("The answer could not be saved. Try again. %@", message))
+    }
+
+    private func again(_ next: PracticeRun?) {
+        guard let next else { return onClose() }
+        feedback = nil
+        run = next
+    }
+}
+
+// MARK: - Shared parts
+
+/// The question as a card: its text, a label when it is not clear which side it is, the phonetic of the word.
+struct PracticePrompt: View {
+    let word: PracticeWord
+    let side: PracticeSide
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(LocalizedStringKey(side == .word ? "Word" : "Translation"))
+                .sectionLabelStyle()
+            Text(verbatim: word.text(side))
+                .font(AppFont.font(28, .semibold, relativeTo: .title))
+                .foregroundStyle(AppColor.textPrimary)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
+            if side == .word, let phonetic = word.phonetic {
+                Text(verbatim: phonetic)
+                    .font(AppFont.font(14, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .frame(maxWidth: .infinity)
+        .raisedSurface()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("practice.prompt")
+    }
+}
+
+/// Scrolls when there is no room, otherwise fills the height; the buttons stay at the bottom.
+struct PracticeLayout<Content: View, Bottom: View>: View {
+    @ViewBuilder var content: Content
+    @ViewBuilder var bottom: Bottom
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                content
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 16)
+                    .frame(minHeight: proxy.size.height, alignment: .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.never)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
+    }
+}
+
+struct PracticeSoftButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(title))
+                .font(AppFont.font(15, .semibold))
+                .foregroundStyle(AppColor.accentInk)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Right or wrong, the full pair, what was answered.
+struct PracticeFeedbackPanel: View {
+    let feedback: PracticeFeedback
+    let countAsRight: (() -> Void)?
+    let next: () -> Void
+    @AccessibilityFocusState private var isFocused: Bool
+
+    private var isRight: Bool { feedback.result.countsAsRight }
+    private var color: Color { isRight ? AppColor.success : AppColor.danger }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .font(.system(size: 25))
+                    .foregroundStyle(color)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(LocalizedStringKey(title))
+                            .font(AppFont.font(16, .bold))
+                            .foregroundStyle(color)
+                        Spacer(minLength: 8)
+                        if let note {
+                            Text(LocalizedStringKey(note))
+                                .font(AppFont.caption())
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
+                    }
+                    Text(verbatim: pair)
+                        .font(AppFont.font(14, .regular))
+                        .foregroundStyle(isRight ? AppColor.textPrimary : AppColor.success)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if feedback.result == .almost, let given = feedback.given, let match = feedback.match {
+                        PracticeDifference(given: given, match: match)
+                            .padding(.top, 4)
+                    } else if feedback.result == .wrong, let given = feedback.given {
+                        Text("Your answer: \(given)")
+                            .font(AppFont.caption())
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityFocused($isFocused)
+            .accessibilityIdentifier("practice.feedback")
+            if let countAsRight {
+                SecondaryActionButton(title: "Count as right", action: countAsRight)
+                    .accessibilityIdentifier("practice.countAsRight")
+            }
+            PrimaryActionButton(title: "Continue", action: next)
+                .accessibilityIdentifier("practice.continue")
+        }
+        .padding(20)
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
+                .fill(AppColor.surface)
+                .shadow(color: AppColor.shadow.opacity(0.12), radius: 14, y: -4)
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .task { isFocused = true }
+    }
+
+    private var title: String {
+        switch feedback.result {
+        case .right, .helped: "Right!"
+        case .almost: "Almost right"
+        case .wrong: "Wrong"
+        }
+    }
+
+    private var note: String? {
+        switch feedback.result {
+        case .right: feedback.isRepeat ? nil : "First try"
+        case .almost, .helped: "Counted"
+        case .wrong: feedback.comesBack ? "Comes back at the end" : nil
+        }
+    }
+
+    private var pair: String {
+        [feedback.word.word, feedback.word.phonetic, "-", feedback.word.translation].compactMap { $0 }.joined(separator: " ")
+    }
+}
+
+/// Both texts letter by letter, the different ones marked.
+private struct PracticeDifference: View {
+    let given: String
+    let match: String
+
+    var body: some View {
+        let marks = AnswerCheck.differences(typed: given, saved: match)
+        VStack(alignment: .leading, spacing: 6) {
+            row("You", given, marks.typed, color: AppColor.danger)
+            row("Right", match, marks.saved, color: AppColor.accentStrong)
+        }
+    }
+
+    private func row(_ title: String, _ text: String, _ marked: Set<Int>, color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(LocalizedStringKey(title))
+                .font(AppFont.font(11, .regular))
+                .foregroundStyle(AppColor.textSecondary)
+                .frame(minWidth: 40, alignment: .leading)
+            text.enumerated().reduce(Text(verbatim: "")) { result, letter in
+                let isMarked = marked.contains(letter.offset)
+                let part = Text(verbatim: String(letter.element))
+                    .font(AppFont.font(17, isMarked ? .bold : .medium))
+                    .foregroundColor(isMarked ? color : AppColor.textPrimary)
+                return result + (isMarked ? part.underline() : part)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

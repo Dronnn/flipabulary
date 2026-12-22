@@ -52,6 +52,7 @@ final class AppEnvironment {
     var maintenance: MaintenanceService { services.maintenance }
     var library: LibraryService { services.library }
     var review: ReviewService { services.review }
+    var practice: PracticeService { services.practice }
     var reminders: ReminderService { services.reminders }
     var purchasing: SupportPurchasing { services.purchasing }
 
@@ -105,6 +106,12 @@ final class AppEnvironment {
             router.supportVisible = true
         case "review":
             startReview(scopeID: selectedScopeID())
+        case "practice":
+            let modes = arguments.firstIndex(of: "-DebugPracticeModes").flatMap { arguments.dropFirst($0 + 1).first }
+                .map { Set($0.split(separator: ",").compactMap { PracticeMode(rawValue: String($0)) }) }
+            let ids = library.cards().map(\.id)
+            router.practice = practice.start(wordIDs: ids, modes: modes ?? Set(PracticeMode.available), count: ids.count)
+                .map { PracticeLaunch(run: $0) }
         default:
             break
         }
@@ -271,7 +278,7 @@ final class AppEnvironment {
             router.showToast("Save or close this word first. What you tapped opens right after.")
             return
         }
-        if case .review = destination, router.reviewLaunch != nil { return }
+        if case .review = destination, router.reviewLaunch != nil || router.practice != nil { return }
         if router.closeCovers() {
             // The next cover can open only after the previous one is gone.
             try? await Task.sleep(for: .milliseconds(600))

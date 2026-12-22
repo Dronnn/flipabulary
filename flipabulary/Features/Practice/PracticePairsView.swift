@@ -1,0 +1,129 @@
+import SwiftUI
+
+/// A word on the left, a translation on the right. The first attempt of a word counts; it stays until its pair is found.
+struct PracticePairsView: View {
+    @Environment(AppEnvironment.self) private var app
+    let run: PracticeRun
+    let question: PracticeQuestion
+    let onError: (String) -> Void
+    let onSolved: () -> Void
+
+    @State private var translations: [UUID] = []
+    @State private var word: UUID?
+    @State private var translation: UUID?
+    @State private var found: Set<UUID> = []
+    @State private var missed: (word: UUID, translation: UUID)?
+
+    private var isSolved: Bool { question.wordIDs.allSatisfy(found.contains) }
+
+    var body: some View {
+        PracticeLayout {
+            VStack(spacing: 12) {
+                Text("\(question.wordIDs.filter(found.contains).count) of \(question.wordIDs.count) pairs found")
+                    .font(AppFont.font(12, .semibold))
+                    .foregroundStyle(AppColor.success)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(AppColor.success.opacity(0.12), in: Capsule())
+                    .accessibilityIdentifier("practice.pairs.found")
+                Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                    GridRow {
+                        Text("Words").sectionLabelStyle().gridColumnAlignment(.leading)
+                        Text("Translations").sectionLabelStyle().gridColumnAlignment(.leading)
+                    }
+                    ForEach(Array(zip(question.wordIDs, rightColumn)), id: \.0) { left, right in
+                        GridRow {
+                            cell(left, .word)
+                            cell(right, .translation)
+                        }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        } bottom: {
+            Text("Tap a word, then its translation")
+                .font(AppFont.font(14, .medium))
+                .foregroundStyle(AppColor.accentInk)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .padding(.horizontal, 12)
+                .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+        }
+        .onAppear {
+            guard translations.isEmpty else { return }
+            translations = question.wordIDs.shuffled()
+            // Straight lines would give the answer away.
+            if translations == question.wordIDs { translations.reverse() }
+        }
+        .onChange(of: isSolved) { _, isSolved in
+            // Also when the last open word was deleted in another window.
+            if isSolved { onSolved() }
+        }
+    }
+
+    /// Words deleted in another window leave both columns.
+    private var rightColumn: [UUID] { translations.filter(question.wordIDs.contains) }
+
+    private func cell(_ id: UUID, _ side: PracticeSide) -> some View {
+        let isFound = found.contains(id)
+        let isMissed = side == .word ? missed?.word == id : missed?.translation == id
+        let isChosen = side == .word ? word == id : translation == id
+        let color: Color? = isFound ? AppColor.success : isMissed ? AppColor.danger : isChosen ? AppColor.accent : nil
+        return Button {
+            choose(id, side)
+        } label: {
+            HStack(spacing: 7) {
+                if isFound || isMissed {
+                    Image(systemName: isFound ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .font(.system(size: 17))
+                        .foregroundStyle(color ?? AppColor.accent)
+                }
+                Text(verbatim: run.pool.word(id)?.text(side) ?? "")
+                    .font(AppFont.font(15, .medium))
+                    .foregroundStyle(isChosen && !isFound ? AppColor.accentInk : AppColor.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(isChosen && !isFound && !isMissed ? AppColor.accentSoft : AppColor.surface)
+                    .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).fill((isFound || isMissed ? color ?? .clear : .clear).opacity(0.14)) }
+                    .shadow(color: AppColor.shadow.opacity(isFound ? 0 : 0.06), radius: 8, y: 4)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(!isFound)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .accessibilityValue(isFound ? Text("Found") : Text(verbatim: ""))
+        .accessibilityIdentifier("practice.pairs.\(side == .word ? "word" : "translation").\(run.pool.word(id)?.word ?? "")")
+    }
+
+    private func choose(_ id: UUID, _ side: PracticeSide) {
+        missed = nil
+        if side == .word { word = word == id ? nil : id } else { translation = translation == id ? nil : id }
+        app.haptics.selection()
+        guard let word, let translation else { return }
+        let isRight = word == translation
+        // The attempt belongs to the word. Later ones are not counted.
+        if run.result(of: word) == nil, case .failure(let message) = run.record(isRight ? .right : .wrong, for: word, in: question.id) {
+            self.word = nil
+            self.translation = nil
+            return onError(message)
+        }
+        self.word = nil
+        self.translation = nil
+        withAnimation(.easeOut(duration: 0.2)) {
+            if isRight { found.insert(word) } else { missed = (word, translation) }
+        }
+        isRight ? app.haptics.success() : app.haptics.error()
+        AccessibilityNotification.Announcement(L10n.text(isRight ? "Right!" : "Wrong")).post()
+    }
+}

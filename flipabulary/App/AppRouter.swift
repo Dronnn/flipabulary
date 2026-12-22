@@ -34,6 +34,13 @@ struct ReviewLaunch: Identifiable, Hashable {
     let id: UUID
 }
 
+/// Opens Practice: the setup first, then the questions.
+struct PracticeLaunch: Identifiable {
+    let id = UUID()
+    /// Set by a debug route; otherwise the learner chooses in the setup.
+    var run: PracticeRun?
+}
+
 struct ScopePickerState: Identifiable, Hashable {
     let id = UUID()
     var stacks: [StackDisplayModel]
@@ -61,6 +68,7 @@ final class AppRouter {
     var supportVisible = false
     var whatsNewVisible = false
     var reviewLaunch: ReviewLaunch?
+    var practice: PracticeLaunch?
     var scopePicker: ScopePickerState?
     var toast: ToastMessage?
     /// A file from another app, waiting for the import screen to read it.
@@ -96,6 +104,7 @@ final class AppRouter {
         let wasCovered = isCovered
         editorTarget = nil
         reviewLaunch = nil
+        practice = nil
         scopePicker = nil
         supportVisible = false
         whatsNewVisible = false
@@ -103,7 +112,7 @@ final class AppRouter {
     }
 
     var isCovered: Bool {
-        editorTarget != nil || reviewLaunch != nil || scopePicker != nil || supportVisible || whatsNewVisible
+        editorTarget != nil || reviewLaunch != nil || practice != nil || scopePicker != nil || supportVisible || whatsNewVisible
     }
 
     /// A link that came while text was typed opens when nothing of this is left.

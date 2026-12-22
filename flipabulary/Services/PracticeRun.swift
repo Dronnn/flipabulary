@@ -74,6 +74,11 @@ final class PracticeRun: Identifiable {
 
     var current: PracticeQuestion? { isFinished ? nil : queue.current }
 
+    /// Number of the first word of this question, 1 for the first.
+    var position: Int {
+        min(summary.words - (current?.repeatNumber == 0 ? results.count : 0) + 1, wordIDs.count)
+    }
+
     func result(of wordID: UUID) -> PracticeResult? { results[wordID] }
 
     /// Every word of the question has its answer.

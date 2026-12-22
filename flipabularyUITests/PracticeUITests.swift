@@ -1,0 +1,153 @@
+import XCTest
+
+/// The path through a practice: every mode, right and wrong, to the end.
+final class PracticeUITests: XCTestCase {
+    /// Words of the demo library.
+    private static let translations = [
+        "ephemeral": "мимолетный", "ubiquitous": "вездесущий", "mitigate": "смягчать", "resilient": "устойчивый", "ambiguous": "двусмысленный"
+    ]
+
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor
+    private func launch(_ modes: String, _ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences", "-DebugRoute", "practice", "-DebugPracticeModes", modes
+        ] + arguments
+        app.launch()
+        XCTAssertTrue(app.buttons["practice.close"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor
+    private func prompt(_ app: XCUIApplication) -> String {
+        app.descendants(matching: .any)["practice.prompt"].firstMatch.label
+    }
+
+    /// The word asked now, found by either of its sides.
+    @MainActor
+    private func askedWord(_ app: XCUIApplication) throws -> String {
+        let label = prompt(app)
+        return try XCTUnwrap(Self.translations.first { label.contains($0.key) || label.contains($0.value) }?.key, label)
+    }
+
+    @MainActor
+    func testQuizRightAndWrong() throws {
+        let app = launch("quiz")
+        shot(app, "quiz")
+        app.buttons["practice.choice.wrong"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3))
+        shot(app, "quiz-wrong")
+        app.buttons["practice.continue"].tap()
+        for index in 0..<5 {
+            let right = app.buttons["practice.choice.right"].firstMatch
+            XCTAssertTrue(right.waitForExistence(timeout: 5))
+            // The answer before this one is still shown for a moment.
+            XCTAssertTrue(app.buttons["practice.continue"].waitForNonExistence(timeout: 5))
+            right.tap()
+            if index == 0 { shot(app, "quiz-right") }
+        }
+        XCTAssertTrue(app.buttons["practice.again"].waitForExistence(timeout: 5))
+        shot(app, "summary")
+        XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("4 of 5"))
+        app.buttons["practice.onlyMistakes"].tap()
+        XCTAssertTrue(app.buttons["practice.choice.right"].waitForExistence(timeout: 5))
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.buttons["review.start"].waitForExistence(timeout: 5) || app.staticTexts["ephemeral"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPairs() throws {
+        let app = launch("pairs")
+        shot(app, "pairs")
+        let words = Array(Self.translations.keys)
+        app.buttons["practice.pairs.word.\(words[0])"].tap()
+        app.buttons["practice.pairs.translation.\(words[1])"].tap()
+        shot(app, "pairs-wrong")
+        for word in words {
+            app.buttons["practice.pairs.word.\(word)"].tap()
+            app.buttons["practice.pairs.translation.\(word)"].tap()
+            if word == words[1] { shot(app, "pairs-two") }
+        }
+        // The missed word comes back in Quiz.
+        XCTAssertTrue(app.buttons["practice.choice.right"].waitForExistence(timeout: 5))
+        app.buttons["practice.choice.right"].tap()
+        XCTAssertTrue(app.buttons["practice.again"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("4 of 5"))
+    }
+
+    @MainActor
+    func testLetters() throws {
+        let app = launch("letters")
+        shot(app, "letters")
+        let word = try askedWord(app)
+        for letter in word.dropLast(3) {
+            let tiles = app.descendants(matching: .any).matching(identifier: "practice.tile.\(letter)")
+            let tile = try XCTUnwrap(tiles.allElementsBoundByIndex.first { $0.isHittable }, "no \(letter)")
+            tile.tap()
+        }
+        XCTAssertEqual(app.descendants(matching: .any)["practice.place.0"].firstMatch.value as? String, String(word.first!))
+        // Dragging the first letter to the last place leaves a gap; a hint closes it.
+        let first = app.descendants(matching: .any)["practice.place.0"].firstMatch
+        let last = app.descendants(matching: .any)["practice.place.\(word.count - 1)"].firstMatch
+        first.press(forDuration: 0.1, thenDragTo: last)
+        XCTAssertEqual(first.value as? String, "empty")
+        XCTAssertEqual(last.value as? String, String(word.first!))
+        shot(app, "letters-dragged")
+        // Enough hints solve the word; the practice goes on by itself.
+        let asked = prompt(app)
+        for _ in 0..<word.count where prompt(app) == asked && app.buttons["practice.hint"].exists { app.buttons["practice.hint"].tap() }
+        let next = NSPredicate { _, _ in MainActor.assumeIsolated { self.prompt(app) != asked } }
+        expectation(for: next, evaluatedWith: nil)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.label.contains("2 of 5"))
+    }
+
+    @MainActor
+    func testLettersInTheWrongOrder() throws {
+        let app = launch("letters", ["-DebugDark"])
+        let word = Array(try askedWord(app))
+        // The first two letters change places.
+        for letter in [word[1], word[0]] + word.dropFirst(2) {
+            let tiles = app.descendants(matching: .any).matching(identifier: "practice.tile.\(letter)")
+            try XCTUnwrap(tiles.allElementsBoundByIndex.first { $0.isHittable }, "no \(letter)").tap()
+        }
+        XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3))
+        shot(app, "letters-wrong-dark")
+    }
+
+    @MainActor
+    func testTyping() throws {
+        let app = launch("typing")
+        let field = app.textFields["practice.answer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        shot(app, "typing")
+        XCTAssertFalse(app.buttons["practice.check"].isEnabled)
+        let word = try askedWord(app)
+        field.typeText(String(word.dropLast(2)) + String(word.last!))
+        app.buttons["practice.check"].tap()
+        XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["practice.feedback"].firstMatch.label.contains("Almost right"))
+        shot(app, "typing-almost")
+        app.buttons["practice.continue"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("xyz")
+        app.buttons["practice.check"].tap()
+        XCTAssertTrue(app.buttons["practice.countAsRight"].waitForExistence(timeout: 3))
+        shot(app, "typing-wrong")
+        app.buttons["practice.countAsRight"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.buttons["practice.hint"].tap()
+        XCTAssertEqual((field.value as? String)?.count, 1)
+        shot(app, "typing-hint")
+    }
+}

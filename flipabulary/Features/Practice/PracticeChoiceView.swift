@@ -1,0 +1,83 @@
+import SwiftUI
+
+typealias PracticeSubmit = (_ result: PracticeResult, _ given: String?, _ match: String?) -> Void
+
+/// Quiz and Reverse quiz: one tap is the answer.
+struct PracticeChoiceView<Panel: View>: View {
+    let mode: PracticeMode
+    let word: PracticeWord
+    let choices: [PracticeChoice]
+    let feedback: PracticeFeedback?
+    let submit: PracticeSubmit
+    @ViewBuilder var panel: Panel
+    @State private var chosen: UUID?
+
+    var body: some View {
+        PracticeLayout {
+            VStack(spacing: 10) {
+                PracticePrompt(word: word, side: mode == .reverseQuiz ? .translation : .word)
+                Spacer(minLength: 16)
+                ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
+                    option(choice, number: index + 1)
+                }
+            }
+        } bottom: {
+            if feedback == nil {
+                SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
+                    .accessibilityIdentifier("practice.dontKnow")
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 12)
+            } else {
+                panel
+            }
+        }
+    }
+
+    private func option(_ choice: PracticeChoice, number: Int) -> some View {
+        let isAnswered = feedback != nil
+        let isWrongPick = isAnswered && chosen == choice.id && !choice.isRight
+        let isRight = isAnswered && choice.isRight
+        let color: Color? = isRight ? AppColor.success : isWrongPick ? AppColor.danger : nil
+        return Button {
+            guard !isAnswered else { return }
+            chosen = choice.id
+            submit(choice.isRight ? .right : .wrong, choice.isRight ? nil : choice.text, nil)
+        } label: {
+            HStack(spacing: 12) {
+                Text(verbatim: "\(number)")
+                    .font(AppFont.font(11, .bold))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(width: 26, height: 26)
+                    .background(AppColor.page, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
+                    .accessibilityHidden(true)
+                Text(verbatim: choice.text)
+                    .font(AppFont.font(16, .medium))
+                    .foregroundStyle(isAnswered && color == nil ? AppColor.textSecondary : AppColor.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if let color {
+                    Image(systemName: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .font(.system(size: 24))
+                        .foregroundStyle(color)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(isAnswered && color == nil ? AppColor.page : AppColor.surface)
+                    .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).fill((color ?? .clear).opacity(0.14)) }
+                    .shadow(color: AppColor.shadow.opacity(isAnswered ? 0 : 0.06), radius: 8, y: 4)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        // Not `disabled`: that would fade the answer.
+        .allowsHitTesting(!isAnswered)
+        .accessibilityIdentifier(choice.isRight ? "practice.choice.right" : "practice.choice.wrong")
+    }
+}
