@@ -31,9 +31,12 @@ extension ReviewService {
     private func undoableCard(in session: ReviewSession) -> VocabularyCard? {
         guard let answer = undoableAnswers[session.id],
               let card = library.card(id: answer.cardID),
-              card.stack?.id == session.stackID,
-              card.learningState?.snapshot == answer.after else { return nil }
-        return card
+              let stack = card.stack, stack.id == session.stackID else { return nil }
+        var after = answer.after
+        if after.lifecycle == .learning, stack.steps != answer.steps {
+            after.stepIndex = LearningEngine.stepIndex(after.stepIndex, from: answer.steps, to: stack.steps)
+        }
+        return card.learningState?.snapshot == after ? card : nil
     }
 
     /// Takes back the last answer: the word, the counters, the history and the daily limit are as before,

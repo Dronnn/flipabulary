@@ -177,6 +177,20 @@ final class TakeBackTests: XCTestCase {
         XCTAssertEqual(session.config?.rules.steps.count, 5)
     }
 
+    func testUndoOfGoodAlsoWorksAfterAStepWasAdded() throws {
+        let stack = harness.makeStack()
+        _ = harness.library.saveSteps([60, 300, 600, 1800], for: stack)
+        let card = harness.makeCard(word: "w", stack: stack, lifecycle: .learning, repeatCount: 1, nextDueAt: harness.clock.now.addingTimeInterval(-1))
+        card.learningState?.stepIndex = 1
+        try harness.save()
+        let session = try start(stack)
+        XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
+        _ = harness.library.saveSteps([60, 120, 300, 600, 1800], for: stack)
+        XCTAssertTrue(harness.review.undoLastAnswer(in: session))
+        XCTAssertEqual(card.learningState?.stepIndex, 2)
+        XCTAssertEqual(card.learningState?.repeatCount, 1)
+    }
+
     func testMarkingTwiceKeepsTheProgressToGoBackTo() throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "half", stack: stack, lifecycle: .learning, repeatCount: 5, nextDueAt: harness.clock.now)

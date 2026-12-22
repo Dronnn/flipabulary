@@ -246,6 +246,8 @@ final class AppEnvironment {
         }
     }
 
+    var isReviewOpenInAnotherWindow: Bool { !services.reviewsOpen(besides: self).isEmpty }
+
     /// The link that waited for the editor to close.
     func openPostponedLink() {
         guard let destination = postponedLink else { return }
@@ -292,6 +294,8 @@ final class AppEnvironment {
             router.push(.importExport)
         case .words(let stackID, let wordSetID):
             router.popToRoot()
+            filter = .all
+            searchText = ""
             // Without a stack the link shows all words, as the widget does.
             selectedStackID = nil
             if let stackID {
@@ -303,7 +307,6 @@ final class AppEnvironment {
             }
             if wordSetID != nil {
                 shownWordSetID = wordSetID
-                searchText = ""
                 if shownWordSet == nil {
                     shownWordSetID = nil
                     router.showToast("That word set is no longer available. Showing all words.")

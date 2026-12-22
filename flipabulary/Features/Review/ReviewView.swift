@@ -130,8 +130,12 @@ struct ReviewView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
             // The word on screen was deleted, moved or answered in another window: go on with the next one.
-            guard let session, let card, session.status == .active,
-                  card.modelContext == nil || !app.review.isCurrentAvailable(in: session) else { return }
+            guard let session, let card, session.status == .active else { return }
+            guard card.modelContext == nil || !app.review.isCurrentAvailable(in: session) else {
+                // The words still to come change as well.
+                if app.isReviewOpenInAnotherWindow { app.review.repair(session) }
+                return
+            }
             self.card = nil
             Task {
                 app.review.repair(session)

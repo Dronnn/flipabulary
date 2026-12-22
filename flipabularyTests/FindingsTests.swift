@@ -88,4 +88,18 @@ final class FindingsTests: XCTestCase {
         XCTAssertEqual(card.snapshot, after)
         XCTAssertEqual(open.againCount, 0)
     }
+
+    func testAUsedUpDailyLimitDoesNotBlockTheReview() throws {
+        let stack = harness.makeStack(newCardsPerDay: 1)
+        harness.makeCard(word: "a", stack: stack)
+        try harness.save()
+        let open = try start(stack)
+        let other = harness.makeCard(word: "b", stack: stack)
+        try harness.save()
+        harness.maintenance.dailyRecord(stackID: stack.id).cardIDs.insert(other.id)
+        try harness.save()
+        XCTAssertEqual(harness.review.grade(open, grade: .good, allowUnrevealed: true), .completed)
+        XCTAssertEqual(open.status, .completed)
+        XCTAssertEqual(open.goodCount, 0)
+    }
 }

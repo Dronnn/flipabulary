@@ -433,9 +433,13 @@ final class ReviewService {
         let all = queue
         queue.presentations.removeAll { $0.gradedAt == nil && !isAvailable($0, in: session, queue: all) }
         guard queue.presentations.count != all.presentations.count else { return false }
+        dropCardsWithoutPresentation(from: &queue)
+        return true
+    }
+
+    private func dropCardsWithoutPresentation(from queue: inout ReviewQueueEnvelope) {
         let left = Set(queue.presentations.map(\.cardID))
         queue.admittedCardIDs.removeAll { !left.contains($0) }
-        return true
     }
 
     /// Widgets are out of sight during a review, so answers reach them when the learner leaves it.
@@ -448,7 +452,9 @@ final class ReviewService {
     private func skipCurrent(_ session: ReviewSession, reason: String?) -> ReviewGradeResult {
         var queue = session.queue()
         if let id = session.currentPresentationID,
-           queue.presentations.contains(where: { $0.id == id }) {
+           let index = queue.presentations.firstIndex(where: { $0.id == id }) {
+            queue.presentations.remove(at: index)
+            dropCardsWithoutPresentation(from: &queue)
             session.addCommittedPresentationID(id)
         }
         selectNext(in: session, queue: &queue, now: clock.now)
