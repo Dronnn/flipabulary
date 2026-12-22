@@ -724,7 +724,9 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(changed?.contains("zz") == true)
 
         let history = app.buttons["card.stats.history"]
-        for _ in 0..<12 where !(history.exists && history.isHittable) {
+        // Rows behind the bottom buttons count as hittable, but a tap there does not reach them.
+        let bottomButtons = app.buttons["card.delete"]
+        for _ in 0..<12 where !(history.exists && history.isHittable && history.frame.maxY < bottomButtons.frame.minY) {
             // Above the keyboard, which would take the swipe.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.13)))
