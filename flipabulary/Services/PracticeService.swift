@@ -69,6 +69,21 @@ final class PracticeService {
         try modelContext.fetch(FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == id })).first
     }
 
+    /// Words whose latest answer, here or in a review, is wrong and not older than two weeks.
+    func recentMistakes() -> Set<UUID> {
+        let start = clock.now.addingTimeInterval(-14 * 86_400)
+        let answers = (try? modelContext.fetch(FetchDescriptor<PracticeAnswer>(predicate: #Predicate { $0.timestamp >= start }))) ?? []
+        let reviews = (try? modelContext.fetch(FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.timestamp >= start }))) ?? []
+        var latest: [UUID: (date: Date, isWrong: Bool)] = [:]
+        func add(_ id: UUID, _ date: Date, _ isWrong: Bool) {
+            if let known = latest[id], known.date > date { return }
+            latest[id] = (date, isWrong)
+        }
+        for answer in answers { add(answer.cardID, answer.timestamp, !answer.result.countsAsRight) }
+        for review in reviews { add(review.cardID, review.timestamp, review.grade == .again) }
+        return Set(latest.filter(\.value.isWrong).keys)
+    }
+
     /// Everything or nothing: after a failure the library is as before.
     func save() throws {
         do {

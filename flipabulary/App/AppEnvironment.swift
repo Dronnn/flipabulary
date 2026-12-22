@@ -110,8 +110,7 @@ final class AppEnvironment {
             let modes = arguments.firstIndex(of: "-DebugPracticeModes").flatMap { arguments.dropFirst($0 + 1).first }
                 .map { Set($0.split(separator: ",").compactMap { PracticeMode(rawValue: String($0)) }) }
             let ids = library.cards().map(\.id)
-            router.practice = practice.start(wordIDs: ids, modes: modes ?? Set(PracticeMode.available), count: ids.count)
-                .map { PracticeLaunch(run: $0) }
+            router.practice = PracticeLaunch(run: modes.flatMap { practice.start(wordIDs: ids, modes: $0, count: ids.count) })
         default:
             break
         }
@@ -366,7 +365,8 @@ final class AppEnvironment {
             if let nextDueAt {
                 router.showToast(
                     L10n.format("All caught up. Next review %@.", L10n.dateTime(nextDueAt)),
-                    secondText: L10n.text("This pause is on purpose: right after an answer the word is still fresh in your memory. Recalling it later works better.")
+                    secondText: L10n.text("This pause is on purpose: right after an answer the word is still fresh in your memory. Recalling it later works better."),
+                    action: ToastAction(title: "Cram") { [weak self] in self?.startPractice(scopeID.map(PracticeScope.stack) ?? .all) }
                 )
             } else if let stack = library.stackWithNewWordsSwitchedOff(scopeID: scopeID) {
                 router.showToast(
@@ -380,6 +380,27 @@ final class AppEnvironment {
             router.showToast(message)
         }
     }
+
+    /// Own word sets serve widgets and Practice.
+    @discardableResult
+    func createWordSet(name: String, cardIDs: [UUID]) -> WidgetWordSet {
+        let set = WidgetWordSet(name: name, cardIDs: cardIDs)
+        preferences.preferences.widgetWordSets.append(set)
+        maintenance.publishSnapshot()
+        return set
+    }
+
+    func startPractice(_ scope: PracticeScope) {
+        router.practice = PracticeLaunch(scope: scope)
+    }
+
+    /// What the Words screen shows now.
+    private var practiceScope: PracticeScope {
+        if let shownWordSet { return .wordSet(shownWordSet.id) }
+        return selectedScopeID().map(PracticeScope.stack) ?? .all
+    }
+
+    func startPractice() { startPractice(practiceScope) }
 
     func selectedScopeID() -> UUID? {
         library.stack(id: selectedStackID)?.id

@@ -116,11 +116,9 @@ struct RootView: View {
             .environment(app)
         }
         .fullScreenCover(item: $router.practice) { launch in
-            if let run = launch.run {
-                PracticeSessionView(run: run) { router.practice = nil }
-                    .showsToasts(at: .top)
-                    .environment(app)
-            }
+            PracticeView(launch: launch)
+                .showsToasts(at: .top)
+                .environment(app)
         }
         .fullScreenCover(isPresented: $onboarding.isPresented) {
             OnboardingView()

@@ -860,6 +860,16 @@ struct ReviewView: View {
             Spacer()
 
             undoButton(session)
+            if session.singleCardID == nil, app.review.totalReviewed(session) > 0 {
+                SecondaryActionButton(title: "Cram these words") {
+                    let ids = session.queue().presentations.filter { $0.gradedAt != nil }.map(\.cardID)
+                    onClose()
+                    app.startPractice(.words(ids))
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 10)
+                .accessibilityIdentifier("review.practice")
+            }
             PrimaryActionButton(title: "Done", systemImage: "checkmark") {
                 closeSummary(session)
             }

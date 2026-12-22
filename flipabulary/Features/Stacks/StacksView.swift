@@ -717,6 +717,16 @@ struct StackSettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Review \(dueCountCache) due cards in \(stack.displayName)")
+                if total > 0 {
+                    Button("Cram") { app.startPractice(.stack(stack.id)) }
+                        .font(AppFont.font(13, .semibold))
+                        .foregroundStyle(AppColor.accentInk)
+                        .padding(.horizontal, 14)
+                        .frame(height: 40)
+                        .background(Capsule().fill(AppColor.accentSoft))
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("stack.practice")
+                }
             }
             Spacer(minLength: 0)
             ZStack {

@@ -208,6 +208,9 @@ struct AppPreferences: Codable, Equatable, Sendable {
     var widgetWordSets: [WidgetWordSet]
     var hapticsEnabled: Bool
     var lastRatingRequest: RatingRequestRecord?
+    /// Modes chosen for the last practice.
+    var practiceModes: [PracticeMode]
+    var practiceSkipsLearned: Bool
 
     init(
         schemaVersion: Int,
@@ -220,7 +223,9 @@ struct AppPreferences: Codable, Equatable, Sendable {
         language: AppLanguage?,
         widgetWordSets: [WidgetWordSet] = [],
         hapticsEnabled: Bool = true,
-        lastRatingRequest: RatingRequestRecord? = nil
+        lastRatingRequest: RatingRequestRecord? = nil,
+        practiceModes: [PracticeMode] = [.quiz, .pairs, .letters],
+        practiceSkipsLearned: Bool = true
     ) {
         self.schemaVersion = schemaVersion
         self.appearance = appearance
@@ -233,6 +238,8 @@ struct AppPreferences: Codable, Equatable, Sendable {
         self.widgetWordSets = widgetWordSets
         self.hapticsEnabled = hapticsEnabled
         self.lastRatingRequest = lastRatingRequest
+        self.practiceModes = practiceModes
+        self.practiceSkipsLearned = practiceSkipsLearned
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -247,6 +254,8 @@ struct AppPreferences: Codable, Equatable, Sendable {
         case widgetWordSets
         case hapticsEnabled
         case lastRatingRequest
+        case practiceModes
+        case practiceSkipsLearned
     }
 
     /// Decodes field by field: an unreadable value falls back to its default without resetting the rest.
@@ -264,6 +273,8 @@ struct AppPreferences: Codable, Equatable, Sendable {
         widgetWordSets = container.lossyArray(WidgetWordSet.self, .widgetWordSets) ?? []
         hapticsEnabled = container.lenient(Bool.self, .hapticsEnabled, default: fallback.hapticsEnabled)
         lastRatingRequest = container.lenient(RatingRequestRecord?.self, .lastRatingRequest, default: nil)
+        practiceModes = container.lossyArray(PracticeMode.self, .practiceModes) ?? fallback.practiceModes
+        practiceSkipsLearned = container.lenient(Bool.self, .practiceSkipsLearned, default: fallback.practiceSkipsLearned)
     }
 
     static let `default` = AppPreferences(

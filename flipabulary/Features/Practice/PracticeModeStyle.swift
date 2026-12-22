@@ -40,6 +40,22 @@ extension PracticeMode {
         }
     }
 
+    /// Why a mode cannot be chosen.
+    var needs: String {
+        switch self {
+        case .quiz, .reverseQuiz: "Needs at least 4 different words in the stack."
+        case .pairs: "Needs at least 3 different words."
+        case .trueFalse: "Needs at least 2 different words in the stack."
+        case .letters: "Needs single words of 3 to 12 letters."
+        case .missingLetters: "Needs single words of at least 4 letters."
+        case .mixedLetters: "Needs single words of 4 to 10 letters."
+        case .typing: "These words are too long to type."
+        case .gap, .sentence: "No word here has a fitting example."
+        case .listening, .dictation: "There is no voice for these words."
+        case .pronunciation: "Speech recognition does not know this language."
+        }
+    }
+
     /// One line over the question.
     func task(_ side: PracticeSide) -> String {
         switch self {

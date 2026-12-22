@@ -25,7 +25,7 @@ struct PracticeSummaryView: View {
                     .accessibilityAddTraits(.isHeader)
                 facts
                 if !summary.mistakes.isEmpty { mistakes }
-                Text("Practice does not change when your cards come back.")
+                Text("Cram does not change when your cards come back.")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textMuted)
                     .multilineTextAlignment(.center)

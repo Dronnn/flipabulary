@@ -304,6 +304,7 @@ struct WordsView: View {
                 Button("Review due cards") {
                     app.startReview(scopeID: app.selectedStackID)
                 }
+                if hasWords { Button("Cram") { app.startPractice() } }
                 Button("Stacks") { app.router.push(.stacks) }
                 Button("Statistics") { app.router.push(.statistics(nil)) }
                 Button("Settings") { app.router.push(.settings) }
@@ -413,6 +414,7 @@ struct WordsView: View {
                     } else {
                         statCards
                     }
+                    if hasWords { PracticeEntryRow { app.startPractice() } }
                     searchAndFilters
                 }
                 .padding(.top, 8)
@@ -430,6 +432,8 @@ struct WordsView: View {
         .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("words.list")
     }
+
+    private var hasWords: Bool { !listIndex.entries.isEmpty }
 
     private var statCards: some View {
         Group {
@@ -626,6 +630,7 @@ struct WordsView: View {
                         ) {
                             app.startReview(scopeID: app.selectedStackID)
                         }
+                        if hasWords { PracticeEntryRow { app.startPractice() } }
                         HStack(spacing: 11) {
                             StatCard(count: summary.new, label: "New")
                             StatCard(count: summary.learning, label: "Learning")

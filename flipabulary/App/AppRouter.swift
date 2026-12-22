@@ -37,6 +37,7 @@ struct ReviewLaunch: Identifiable, Hashable {
 /// Opens Practice: the setup first, then the questions.
 struct PracticeLaunch: Identifiable {
     let id = UUID()
+    var scope = PracticeScope.all
     /// Set by a debug route; otherwise the learner chooses in the setup.
     var run: PracticeRun?
 }

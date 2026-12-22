@@ -354,12 +354,8 @@ struct WidgetSettingsView: View {
     }
 
     private func createWordSet() {
-        var preferences = app.preferences.preferences
-        let set = WidgetWordSet(name: L10n.format("Word set %lld", preferences.widgetWordSets.count + 1))
-        preferences.widgetWordSets.append(set)
-        app.preferences.preferences = preferences
-        app.maintenance.publishSnapshot()
-        editingSet = set
+        let count = app.preferences.preferences.widgetWordSets.count
+        editingSet = app.createWordSet(name: L10n.format("Word set %lld", count + 1), cardIDs: [])
     }
 
     private func update(_ change: (inout WidgetDefaults) -> Void) {

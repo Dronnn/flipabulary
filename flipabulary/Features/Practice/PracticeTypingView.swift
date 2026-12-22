@@ -41,7 +41,8 @@ struct PracticeTypingView<Panel: View>: View {
                 PrimaryActionButton(title: "Check", isEnabled: !isEmpty, action: check)
                     .accessibilityIdentifier("practice.check")
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 12)
+                    .padding(.vertical, 12)
+                    .background(AppColor.page)
             } else {
                 panel
             }

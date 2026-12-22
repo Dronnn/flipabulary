@@ -64,16 +64,16 @@ struct PracticeSessionView: View {
     private func header(_ question: PracticeQuestion) -> some View {
         let total = run.wordIDs.count
         return VStack(spacing: 10) {
-            HStack {
-                CircleIconButton(systemName: "xmark", accessibilityLabel: "Close practice") {
-                    run.finish()
+            ZStack {
+                HStack {
+                    CircleIconButton(systemName: "xmark", accessibilityLabel: "Close") {
+                        run.finish()
+                    }
+                    .accessibilityIdentifier("practice.close")
+                    Spacer()
+                    PracticeModeRing(modes: PracticeMode.allCases.filter(run.modes.contains), current: question.mode)
+                        .frame(width: 44, height: 44)
                 }
-                .accessibilityIdentifier("practice.close")
-                Spacer()
-                PracticeModeRing(modes: PracticeMode.allCases.filter(run.modes.contains), current: question.mode)
-                    .frame(width: 44, height: 44)
-            }
-            .overlay {
                 VStack(spacing: 1) {
                     Group {
                         if question.repeatNumber > 0 {
@@ -88,7 +88,9 @@ struct PracticeSessionView: View {
                     Text(LocalizedStringKey(question.mode.title))
                         .font(AppFont.font(15, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
+                        .multilineTextAlignment(.center)
                 }
+                .padding(.horizontal, 52)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("practice.position")
             }

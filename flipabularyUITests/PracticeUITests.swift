@@ -150,4 +150,101 @@ final class PracticeUITests: XCTestCase {
         XCTAssertEqual((field.value as? String)?.count, 1)
         shot(app, "typing-hint")
     }
+
+    // MARK: Setup
+
+    @MainActor
+    private func launchApp(_ arguments: [String] = ["-UITestDemoData"]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences"] + arguments
+        app.launch()
+        XCTAssertTrue(app.buttons["words.practice"].waitForExistence(timeout: 20))
+        return app
+    }
+
+    @MainActor
+    func testSetupFromTheWordsScreen() throws {
+        let app = launchApp()
+        shot(app, "words-row")
+        app.buttons["words.practice"].tap()
+        let start = app.buttons["practice.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["practice.mode.quiz"].isSelected)
+        shot(app, "setup")
+
+        // Without a mode there is nothing to start.
+        for mode in ["quiz", "pairs", "letters"] { app.buttons["practice.mode.\(mode)"].tap() }
+        XCTAssertFalse(start.isEnabled)
+        shot(app, "setup-none")
+        app.buttons["practice.mode.typing"].tap()
+        XCTAssertTrue(start.isEnabled)
+
+        // Two words picked by hand: too few for a quiz of the whole stack? No, the stack lends the options.
+        app.buttons["practice.words"].tap()
+        app.buttons["Pick by hand"].tap()
+        XCTAssertTrue(app.buttons["practice.pick.none"].waitForExistence(timeout: 5))
+        app.buttons["practice.pick.none"].tap()
+        XCTAssertFalse(app.buttons["practice.pick.take"].isEnabled)
+        app.buttons["practice.pick.ephemeral"].tap()
+        app.buttons["practice.pick.resilient"].tap()
+        shot(app, "pick")
+        app.buttons["practice.pick.take"].tap()
+        XCTAssertTrue(app.staticTexts["Picked by hand: 2"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["practice.mode.quiz"].isEnabled)
+
+        app.buttons["practice.words"].tap()
+        app.buttons["Save as a word set"].tap()
+        XCTAssertTrue(app.alerts.buttons["Save"].waitForExistence(timeout: 5))
+        shot(app, "save-set")
+        app.alerts.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["practice.scope"].label.contains("2 words"), app.buttons["practice.scope"].label)
+
+        app.buttons["practice.scope"].tap()
+        XCTAssertTrue(app.buttons["practice.newSet"].waitForExistence(timeout: 5))
+        shot(app, "scopes")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.label.contains("1 of 2"))
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.buttons["words.practice"].waitForExistence(timeout: 5))
+
+        // The mode is remembered; the note about the schedule was told once.
+        app.buttons["words.practice"].tap()
+        XCTAssertTrue(app.buttons["practice.mode.typing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["practice.mode.typing"].isSelected)
+        XCTAssertFalse(app.buttons["practice.mode.quiz"].isSelected)
+    }
+
+    @MainActor
+    func testSetupWithManyWords() throws {
+        let app = launchApp(["-UITestLargeLibrary", "-DebugDark"])
+        app.buttons["words.practice"].tap()
+        let slider = app.sliders["practice.count"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 10))
+        shot(app, "setup-many-dark")
+        slider.adjust(toNormalizedSliderPosition: 0.4)
+        shot(app, "setup-slider-dark")
+        app.buttons["practice.start"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.waitForExistence(timeout: 10))
+        shot(app, "many-first-dark")
+    }
+
+    @MainActor
+    func testAReviewGoesOnAsAPractice() throws {
+        let app = launchApp()
+        app.buttons["words.review"].tap()
+        for _ in 0..<12 {
+            if app.buttons["review.practice"].waitForExistence(timeout: 1) { break }
+            if app.buttons["review.reveal"].exists { app.buttons["review.reveal"].tap() }
+            if app.buttons["review.good"].waitForExistence(timeout: 2) { app.buttons["review.good"].tap() }
+        }
+        shot(app, "review-end")
+        app.buttons["review.practice"].tap()
+        XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
+        shot(app, "setup-review")
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.buttons["words.practice"].waitForExistence(timeout: 5))
+    }
 }

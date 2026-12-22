@@ -80,7 +80,8 @@ struct PracticeLettersView<Panel: View>: View {
                     .accessibilityIdentifier("practice.hint")
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 12)
+                .padding(.vertical, 12)
+                .background(AppColor.page)
             }
         }
     }

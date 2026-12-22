@@ -26,7 +26,8 @@ struct PracticeChoiceView<Panel: View>: View {
                 SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
                     .accessibilityIdentifier("practice.dontKnow")
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 12)
+                    .padding(.vertical, 12)
+                    .background(AppColor.page)
             } else {
                 panel
             }

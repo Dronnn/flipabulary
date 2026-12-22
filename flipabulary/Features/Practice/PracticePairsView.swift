@@ -31,6 +31,8 @@ struct PracticePairsView: View {
                         Text("Words").sectionLabelStyle().gridColumnAlignment(.leading)
                         Text("Translations").sectionLabelStyle().gridColumnAlignment(.leading)
                     }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     ForEach(Array(zip(question.wordIDs, rightColumn)), id: \.0) { left, right in
                         GridRow {
                             cell(left, .word)
@@ -49,7 +51,8 @@ struct PracticePairsView: View {
                 .padding(.horizontal, 12)
                 .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.horizontal, 20)
-                .padding(.bottom, 12)
+                .padding(.vertical, 12)
+                .background(AppColor.page)
         }
         .onAppear {
             guard translations.isEmpty else { return }
@@ -70,6 +73,7 @@ struct PracticePairsView: View {
         let isFound = found.contains(id)
         let isMissed = side == .word ? missed?.word == id : missed?.translation == id
         let isChosen = side == .word ? word == id : translation == id
+        let text = run.pool.word(id)?.text(side) ?? ""
         let color: Color? = isFound ? AppColor.success : isMissed ? AppColor.danger : isChosen ? AppColor.accent : nil
         return Button {
             choose(id, side)
@@ -80,11 +84,13 @@ struct PracticePairsView: View {
                         .font(.system(size: 17))
                         .foregroundStyle(color ?? AppColor.accent)
                 }
-                Text(verbatim: run.pool.word(id)?.text(side) ?? "")
+                Text(verbatim: text)
                     .font(AppFont.font(15, .medium))
                     .foregroundStyle(isChosen && !isFound ? AppColor.accentInk : AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
-                    .minimumScaleFactor(0.75)
+                    // A single word gets smaller instead of breaking in the middle.
+                    .lineLimit(text.contains(" ") ? nil : 1)
+                    .minimumScaleFactor(0.5)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 11)

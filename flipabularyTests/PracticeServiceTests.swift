@@ -316,4 +316,32 @@ final class PracticeServiceTests: XCTestCase {
         try answer(run, .right, after: 3)
         XCTAssertEqual(try answers().map(\.seconds), [2, 3])
     }
+
+    func testRecentMistakesFollowTheLatestAnswer() throws {
+        let run = try start([.typing], 2)
+        let first = try XCTUnwrap(run.current?.wordIDs.first)
+        try answer(run, .wrong)
+        let second = try XCTUnwrap(run.current?.wordIDs.first)
+        try answer(run, .wrong)
+        XCTAssertEqual(service.recentMistakes(), [first, second])
+
+        // Right when it comes back.
+        XCTAssertEqual(run.current?.wordIDs, [first])
+        try answer(run, .right)
+        XCTAssertEqual(service.recentMistakes(), [second])
+
+        // A later review counts as well, in both directions.
+        let card = try XCTUnwrap(cards.first { $0.id == first })
+        harness.clock.advance(by: 60)
+        let event = ReviewEvent(
+            presentationID: UUID(), sessionID: UUID(), cardID: first, grade: .again, timestamp: harness.clock.now,
+            beforeRepeatCount: 0, afterRepeatCount: 0, beforeLifecycle: .new, afterLifecycle: .learning, rulesVersion: 1, card: card
+        )
+        harness.context.insert(event)
+        try harness.save()
+        XCTAssertEqual(service.recentMistakes(), [first, second])
+
+        harness.clock.advance(by: 15 * 86_400)
+        XCTAssertEqual(service.recentMistakes(), [])
+    }
 }
