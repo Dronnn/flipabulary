@@ -144,10 +144,20 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["ubiquitous"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["mitigate"].exists)
 
-        app.buttons["words.filter.difficult"].tap()
-        XCTAssertTrue(app.staticTexts["No words here"].waitForExistence(timeout: 3))
-        app.buttons["Reset filters"].tap()
-        XCTAssertTrue(app.staticTexts["ephemeral"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["words.filter.difficult"].exists, "nothing is difficult yet")
+        app.staticTexts["ubiquitous"].tap()
+        let mark = app.buttons["card.difficultToggle"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 3))
+        for _ in 0..<6 where !mark.isHittable { app.swipeUp() }
+        mark.tap()
+        app.buttons["card.close"].tap()
+        let difficult = app.buttons["words.filter.difficult"]
+        XCTAssertTrue(difficult.waitForExistence(timeout: 5))
+        difficult.tap()
+        XCTAssertTrue(app.staticTexts["ubiquitous"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["mitigate"].exists)
+        app.buttons["words.filter.all"].tap()
+        XCTAssertTrue(app.staticTexts["mitigate"].waitForExistence(timeout: 3))
     }
 
     @MainActor

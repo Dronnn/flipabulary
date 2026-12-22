@@ -545,7 +545,8 @@ struct ImportPreviewView: View {
                         ForEach(Array(plan.decks.enumerated()), id: \.offset) { deckIndex, deck in
                             deckPreviewHeader(deck)
                             ForEach(Array(deck.cards.enumerated()), id: \.offset) { cardIndex, card in
-                                wordPairRow(card)
+                                // Its own id: the lazy stack mixed up word 0 with deck 0 and left the row empty.
+                                wordPairRow(card).id("\(deckIndex).\(cardIndex)")
                                 if cardIndex < deck.cards.count - 1 {
                                     SettingsDivider(inset: 16)
                                 }

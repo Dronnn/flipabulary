@@ -144,6 +144,12 @@ struct WordsView: View {
         }
     }
 
+    /// "Difficult" takes a place only when there is something behind it.
+    private var filters: [CardFilter] {
+        let hasDifficult = summary.difficult > 0 || app.filter == .difficult
+        return [.all, .learning, .learned, .new] + (hasDifficult ? [.difficult] : [])
+    }
+
     // MARK: Cached library data
 
     private func scheduleRefresh() {
@@ -448,7 +454,7 @@ struct WordsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SearchField(placeholder: "Search words", text: $searchText)
             FlowLayout(spacing: 7) {
-                ForEach([CardFilter.all, .learning, .learned, .new, .difficult]) { filter in
+                ForEach(filters) { filter in
                     FilterChip(
                         title: filter.title,
                         count: filter == .all ? summary.saved : categories.first(where: { $0.filter == filter })?.count,
