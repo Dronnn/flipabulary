@@ -3,6 +3,7 @@ import SwiftUI
 /// Seven steps, each with something to do. Nothing here touches the library before the last one.
 struct OnboardingView: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var goesBack = false
@@ -76,29 +77,38 @@ struct OnboardingView: View {
 
     // MARK: Frame
 
-    private var topBar: some View {
-        ZStack {
-            // Left of the middle: "Skip" is wider than the arrow.
-            HStack(spacing: 8) {
-                ForEach(OnboardingStep.allCases, id: \.rawValue) { step in
-                    Capsule()
-                        .fill(step == store.step ? AppColor.accentStrong : step.rawValue < store.step.rawValue ? AppColor.accent : AppColor.divider)
-                        .frame(width: step == store.step ? 22 : 8, height: 8)
-                }
+    private var dots: some View {
+        HStack(spacing: 8) {
+            ForEach(OnboardingStep.allCases, id: \.rawValue) { step in
+                Capsule()
+                    .fill(step == store.step ? AppColor.accentStrong : step.rawValue < store.step.rawValue ? AppColor.accent : AppColor.divider)
+                    .frame(width: step == store.step ? 22 : 8, height: 8)
             }
-            .frame(height: 44)
-            .offset(x: -20)
-            .contentShape(.accessibility, Rectangle())
-            .accessibilityElement()
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityLabel(Text("Step \(store.stepNumber) of \(store.stepCount)"))
-            .accessibilityIdentifier("onboarding.steps")
+        }
+        .frame(height: 44)
+        .contentShape(.accessibility, Rectangle())
+        .accessibilityElement()
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel(Text("Step \(store.stepNumber) of \(store.stepCount)"))
+        .accessibilityIdentifier("onboarding.steps")
+    }
+
+    private var topBar: some View {
+        // With large type "Skip" would lie on the dots, so everything stands in one row.
+        let isRow = dynamicTypeSize > .xLarge
+        return ZStack {
+            // Left of the middle: "Skip" is wider than the arrow.
+            if !isRow { dots.offset(x: -20) }
             HStack {
                 if store.step != .welcome {
                     CircleIconButton(systemName: "chevron.left", accessibilityLabel: "Back") { go(back: true) }
                         .accessibilityIdentifier("onboarding.back")
                 }
-                Spacer()
+                if isRow {
+                    Spacer(minLength: 0)
+                    dots
+                }
+                Spacer(minLength: 0)
                 if !store.isLastStep {
                     Button {
                         app.haptics.selection()
