@@ -10,17 +10,18 @@ struct PracticeChoiceView<Panel: View>: View {
     let feedback: PracticeFeedback?
     let submit: PracticeSubmit
     @ViewBuilder var panel: Panel
+    @Environment(\.isPracticeCompact) private var isCompact
     @State private var chosen: UUID?
 
     var body: some View {
         PracticeLayout {
-            VStack(spacing: 10) {
+            VStack(spacing: isCompact ? 7 : 10) {
                 if mode == .gap {
                     PracticeGapCard(word: word, isAnswered: feedback != nil)
                 } else {
                     PracticePrompt(word: word, side: mode == .reverseQuiz ? .translation : .word)
                 }
-                Spacer(minLength: 16)
+                Spacer(minLength: isCompact ? 0 : 16)
                 ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
                     option(choice, number: index + 1)
                 }
@@ -30,7 +31,7 @@ struct PracticeChoiceView<Panel: View>: View {
                 SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
                     .accessibilityIdentifier("practice.dontKnow")
                     .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, isCompact ? 6 : 12)
                     .background(AppColor.page)
             } else {
                 panel
@@ -69,8 +70,8 @@ struct PracticeChoiceView<Panel: View>: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 58)
+            .padding(.vertical, isCompact ? 6 : 12)
+            .frame(maxWidth: .infinity, minHeight: isCompact ? 46 : 58)
             .background {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(isAnswered && color == nil ? AppColor.page : AppColor.surface)

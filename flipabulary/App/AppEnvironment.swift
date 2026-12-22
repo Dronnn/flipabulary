@@ -35,6 +35,12 @@ final class AppEnvironment {
 
     func closeWordSet() { shownWordSetID = nil }
 
+    /// The main screen with the words of one set.
+    func showWords(of wordSetID: UUID) {
+        showWords(stackID: nil)
+        shownWordSetID = wordSetID
+    }
+
     /// The main screen with all words of one stack, or of all stacks.
     func showWords(stackID: UUID?) {
         filter = .all
@@ -102,6 +108,8 @@ final class AppEnvironment {
             if let card = library.cards().first(where: { $0.word == "ephemeral" }) ?? library.cards().first {
                 router.presentEditor(.edit(card.id))
             }
+        case "donation":
+            router.donationOffer = DonationOffer(learnedWords: 24)
         case "support":
             router.supportVisible = true
         case "review":
@@ -116,6 +124,17 @@ final class AppEnvironment {
         }
     }
     #endif
+
+    /// The next cover can open only after the onboarding has gone.
+    func onboardingDidClose() {
+        switch onboarding.exit {
+        case .look: break
+        case .addWord: router.presentEditor(.new(stackID: library.defaultStack()?.id))
+        case .importList:
+            router.popToRoot()
+            router.push(.importExport)
+        }
+    }
 
     /// Once after an update. When a link has already opened something, the screen waits for the next launch.
     func showWhatsNewIfNeeded() {
@@ -142,7 +161,7 @@ final class AppEnvironment {
         ratingRequestTask = Task { @MainActor [weak self] in
             do { try await Task.sleep(for: .seconds(1)) } catch { return }
             guard let self, !Task.isCancelled else { return }
-            await self.requestRatingIfAppropriate()
+            if await !self.requestRatingIfAppropriate() { await self.offerDonationIfAppropriate() }
         }
     }
 
@@ -158,8 +177,9 @@ final class AppEnvironment {
         isActive && !onboarding.isPresented && !router.isCovered && router.path.isEmpty
     }
 
-    private func requestRatingIfAppropriate() async {
-        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return }
+    /// True when the request was made.
+    private func requestRatingIfAppropriate() async -> Bool {
+        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return false }
         let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let stored = preferences.preferences.lastRatingRequest
         let now = maintenance.clock.now
@@ -171,13 +191,13 @@ final class AppEnvironment {
             lastRequestVersion: stored?.version,
             currentVersion: currentVersion,
             now: now
-        ) else { return }
+        ) else { return false }
 
         let learned = await library.learnedWordCount()
         let days = learned >= RatingRequestRule.minimumLearnedWords
             ? 0
             : await library.reviewedDayCount(calendar: maintenance.calendar)
-        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return }
+        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return false }
         let requestNow = maintenance.clock.now
         let latest = preferences.preferences.lastRatingRequest
         guard RatingRequestRule.shouldAsk(
@@ -187,10 +207,30 @@ final class AppEnvironment {
             lastRequestVersion: latest?.version,
             currentVersion: currentVersion,
             now: requestNow
-        ) else { return }
+        ) else { return false }
         // The system does not tell whether the window came, so the request is recorded now.
         preferences.preferences.lastRatingRequest = RatingRequestRecord(date: requestNow, version: currentVersion)
         ratingRequestTrigger += 1
+        return true
+    }
+
+    private func offerDonationIfAppropriate() async {
+        // Asked once: skip reading the library and the purchases ever after.
+        guard canPresentRatingRequest, preferences.preferences.lastDonationOffer == nil else { return }
+        let learned = await library.learnedWordCount(limit: .max)
+        guard learned >= DonationOfferRule.minimumLearnedWords else { return }
+        let hasPaid = await purchasing.hasPaid()
+        let now = maintenance.clock.now
+        guard canPresentRatingRequest, DonationOfferRule.shouldOffer(
+            learnedWords: learned,
+            hasPaid: hasPaid || services.practiceAccess.isUnlocked,
+            lastOffer: preferences.preferences.lastDonationOffer,
+            lastRatingRequest: preferences.preferences.lastRatingRequest?.date,
+            now: now,
+            calendar: maintenance.calendar
+        ) else { return }
+        preferences.preferences.lastDonationOffer = now
+        router.donationOffer = DonationOffer(learnedWords: learned)
     }
 
     private func becomeActive() {
@@ -388,6 +428,16 @@ final class AppEnvironment {
         preferences.preferences.widgetWordSets.append(set)
         maintenance.publishSnapshot()
         return set
+    }
+
+    func newWordSet() -> WordSetEditing {
+        let count = preferences.preferences.widgetWordSets.count
+        return WordSetEditing(set: createWordSet(name: L10n.format("Word set %lld", count + 1), cardIDs: []), isNew: true)
+    }
+
+    func deleteWordSet(_ id: UUID) {
+        preferences.preferences.deleteWordSet(id)
+        maintenance.publishSnapshot()
     }
 
     func startPractice(_ scope: PracticeScope) {

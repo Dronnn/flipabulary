@@ -83,6 +83,8 @@ final class FakeSupportPurchasing: SupportPurchasing {
         return products
     }
 
+    func hasPaid() async -> Bool { !purchaseCalls.isEmpty }
+
     func purchase(productID: String) async throws -> SupportPurchaseOutcome {
         purchaseCalls.append(productID)
         if let purchaseError { throw purchaseError }

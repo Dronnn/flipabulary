@@ -19,6 +19,8 @@ struct PracticeSessionView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.scenePhase) private var scenePhase
 
+    /// A single question inside the onboarding: no header, no end screen.
+    let isDemo: Bool
     let onClose: () -> Void
     @State private var run: PracticeRun
     @State private var feedback: PracticeFeedback?
@@ -28,7 +30,8 @@ struct PracticeSessionView: View {
     @State private var isStarting = false
     @State private var unlockedRun: PracticeRun?
 
-    init(run: PracticeRun, onClose: @escaping () -> Void) {
+    init(run: PracticeRun, isDemo: Bool = false, onClose: @escaping () -> Void) {
+        self.isDemo = isDemo
         _run = State(initialValue: run)
         self.onClose = onClose
     }
@@ -38,12 +41,12 @@ struct PracticeSessionView: View {
             AppColor.page.ignoresSafeArea()
             if let question = run.current {
                 VStack(spacing: 0) {
-                    header(question)
+                    if isDemo { task(question).padding(.bottom, 8) } else { header(question) }
                     answerArea(question)
                         .id(question.id)
                 }
                 .frame(maxWidth: 560)
-            } else {
+            } else if !isDemo {
                 PracticeSummaryView(run: run, onAgain: again, onClose: onClose)
             }
         }
@@ -53,7 +56,7 @@ struct PracticeSessionView: View {
         }
         .onChange(of: run.isFinished, initial: true) { _, isFinished in
             // Nothing was answered: nothing to sum up.
-            if isFinished, run.summary.words == 0 { onClose() }
+            if isFinished, isDemo || run.summary.words == 0 { onClose() }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { run.resume() } else { run.pause() }
@@ -117,14 +120,18 @@ struct PracticeSessionView: View {
             }
             .frame(height: 4)
             .accessibilityHidden(true)
-            Text(LocalizedStringKey(question.mode.task(question.side)))
-                .font(AppFont.font(14, .regular))
-                .foregroundStyle(AppColor.textSecondary)
-                .multilineTextAlignment(.center)
+            task(question)
         }
         .padding(.horizontal, 20)
         .padding(.top, 6)
         .padding(.bottom, 10)
+    }
+
+    private func task(_ question: PracticeQuestion) -> some View {
+        Text(LocalizedStringKey(question.mode.task(question.side)))
+            .font(AppFont.font(14, .regular))
+            .foregroundStyle(AppColor.textSecondary)
+            .multilineTextAlignment(.center)
     }
 
     // MARK: Question
@@ -285,13 +292,19 @@ struct PracticeCaption: View {
     }
 }
 
+extension EnvironmentValues {
+    /// The exercise shares the screen with something else, as in the onboarding.
+    @Entry var isPracticeCompact = false
+}
+
 /// The question as a card: its text, a label when it is not clear which side it is, the phonetic of the word.
 struct PracticePrompt: View {
     let word: PracticeWord
     let side: PracticeSide
+    @Environment(\.isPracticeCompact) private var isCompact
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: isCompact ? 2 : 6) {
             Text(LocalizedStringKey(side == .word ? "Word" : "Translation"))
                 .sectionLabelStyle()
             Text(verbatim: word.text(side))
@@ -307,7 +320,7 @@ struct PracticePrompt: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 18)
+        .padding(.vertical, isCompact ? 8 : 18)
         .frame(maxWidth: .infinity)
         .raisedSurface()
         .accessibilityElement(children: .combine)

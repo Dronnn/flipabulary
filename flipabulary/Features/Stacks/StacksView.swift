@@ -24,6 +24,8 @@ struct StacksView: View {
     /// Counts by stack; nil until the first calculation is ready.
     @State private var displaysByID: [UUID: StackDisplayModel]?
     @State private var dataVersion = 0
+    @State private var setEditor: WordSetEditing?
+    @State private var deletingSet: WidgetWordSet?
     private let allStacksTileID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
     private var isEditing: Bool { editMode?.wrappedValue.isEditing == true }
     private var canMerge: Bool { mergeSelection.count >= 2 }
@@ -67,7 +69,7 @@ struct StacksView: View {
                             name: L10n.text("All stacks"),
                             saved: displaysByID?.values.reduce(0) { $0 + $1.savedCount },
                             due: displaysByID?.values.reduce(0) { $0 + $1.dueCount },
-                            isSelected: app.selectedStackID == nil,
+                            isSelected: app.shownWordSet == nil && app.selectedStackID == nil,
                             tileID: allStacksTileID
                         )
                     }
@@ -90,7 +92,7 @@ struct StacksView: View {
                                 name: stack.displayName,
                                 saved: displaysByID.map { $0[stack.id]?.savedCount ?? 0 },
                                 due: displaysByID.map { $0[stack.id]?.dueCount ?? 0 },
-                                isSelected: app.selectedStackID == stack.id,
+                                isSelected: app.shownWordSet == nil && app.selectedStackID == stack.id,
                                 isDefault: stack.isDefault,
                                 tileID: stack.id,
                                 mergeSelected: isMergeMode ? mergeSelection.contains(stack.id) : nil
@@ -183,6 +185,8 @@ struct StacksView: View {
                     .accessibilityIdentifier("stacks.add")
                 }
 
+                WordSetsSection(isEditing: isEditing, editor: $setEditor, deleting: $deletingSet)
+
                 Section {
                     Button {
                         beginMergeMode()
@@ -219,6 +223,21 @@ struct StacksView: View {
             if isMergeMode {
                 mergeBar
             }
+        }
+        .wordSetEditor($setEditor, app: app)
+        .confirmationDialog(
+            "Delete word set?",
+            isPresented: Binding(get: { deletingSet != nil }, set: { if !$0 { deletingSet = nil } }),
+            titleVisibility: .visible,
+            presenting: deletingSet
+        ) { set in
+            Button("Delete", role: .destructive) {
+                app.haptics.warning()
+                app.deleteWordSet(set.id)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { set in
+            Text(verbatim: set.name)
         }
         .task(id: dataVersion) { await reloadDisplays() }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in

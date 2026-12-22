@@ -86,6 +86,8 @@ enum SupportPurchaseError: Error, LocalizedError {
 protocol SupportPurchasing: AnyObject {
     func loadProducts() async throws -> [SupportProduct]
     func purchase(productID: String) async throws -> SupportPurchaseOutcome
+    /// Anything ever bought in the app: a tip or Practice.
+    func hasPaid() async -> Bool
 }
 
 @MainActor
@@ -167,6 +169,13 @@ final class StoreKitSupportService: SupportPurchasing {
         @unknown default:
             throw SupportPurchaseError.failed("The App Store returned an unknown result.")
         }
+    }
+
+    func hasPaid() async -> Bool {
+        guard processedTransactionIDs.isEmpty else { return true }
+        // Holds finished tips too, also from an earlier installation: SKIncludeConsumableInAppPurchaseHistory.
+        for await case .verified(let transaction) in Transaction.all where transaction.revocationDate == nil { return true }
+        return false
     }
 
     /// Finishes a verified transaction once and remembers it, so a redelivery is reported as a duplicate.
@@ -301,4 +310,5 @@ final class PreviewSupportService: SupportPurchasing {
     }
 
     func purchase(productID: String) async throws -> SupportPurchaseOutcome { outcome }
+    func hasPaid() async -> Bool { false }
 }

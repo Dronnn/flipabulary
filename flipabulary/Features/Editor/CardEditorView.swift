@@ -441,6 +441,10 @@ struct CardEditorView: View {
                         SettingsDivider(inset: 16)
                         streakRow(stats)
                         SettingsDivider(inset: 16)
+                        RepeatLadderView(title: ladderTitle(stats.ladder), ladder: stats.ladder)
+                            .padding(16)
+                            .accessibilityIdentifier("card.stats.ladder")
+                        SettingsDivider(inset: 16)
                         masteryRow(stats)
                         if stats.totalGrades > 0 {
                             SettingsDivider(inset: 16)
@@ -534,6 +538,11 @@ struct CardEditorView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(L10n.text(title)), \(value)"))
         .accessibilityIdentifier(id)
+    }
+
+    private func ladderTitle(_ ladder: RepeatLadder) -> String {
+        if let interval = ladder.currentText { return L10n.format("Interval now: %@", interval) }
+        return L10n.text(ladder.position == .finished ? "Fully learned" : "Not repeated yet")
     }
 
     private func streakRow(_ stats: WordStatistics) -> some View {

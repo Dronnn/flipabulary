@@ -77,7 +77,8 @@ extension LibraryService {
                 isFullyMastered: mastered,
                 isDifficult: card.difficultOverride ?? automaticDifficult,
                 history: history,
-                practice: practice
+                practice: practice,
+                ladder: RepeatLadder(rules: rules, snapshot: state?.snapshot ?? .fresh)
             )
         }.value
     }

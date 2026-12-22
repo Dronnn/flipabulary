@@ -28,59 +28,87 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(store.hasCompleted)
         XCTAssertEqual(store.step, .welcome)
         XCTAssertEqual(store.stepNumber, 1)
-        XCTAssertEqual(store.stepCount, 5)
+        XCTAssertEqual(store.stepCount, 7)
     }
 
-    func testAdvanceWalksThroughEveryStepInOrder() {
+    func testStepsForwardAndBack() {
         let store = makeStore()
+        let steps: [OnboardingStep] = [.welcome, .words, .cards, .widgets, .practice, .progress, .ready]
+        for step in steps {
+            XCTAssertEqual(store.step, step)
+            XCTAssertEqual(store.isLastStep, step == .ready)
+            if step != .ready { store.advance() }
+        }
+        for step in steps.reversed() {
+            XCTAssertEqual(store.step, step)
+            store.goBack()
+        }
         XCTAssertEqual(store.step, .welcome)
 
-        store.advance()
-        XCTAssertEqual(store.step, .wordSets)
-
-        store.advance()
-        XCTAssertEqual(store.step, .widgets)
-
-        store.advance()
-        XCTAssertEqual(store.step, .learning)
-
-        store.advance()
-        XCTAssertEqual(store.step, .ready)
-        XCTAssertTrue(store.isLastStep)
-
+        store.select(.ready)
         store.advance()
         XCTAssertTrue(store.hasCompleted)
         XCTAssertFalse(store.isPresented)
     }
 
-    func testBackWalksEveryStepAndStopsAtWelcome() {
+    func testTypedWordsAreKeptUntilTheEnd() {
         let store = makeStore()
         store.advance()
-        store.advance()
-        store.advance()
-        store.advance()
-        XCTAssertEqual(store.step, .ready)
+        XCTAssertTrue(store.add(OnboardingWord(word: "ephemeral", translation: "мимолётный", isSample: true)))
+        XCTAssertFalse(store.add(OnboardingWord(word: " Ephemeral ", translation: "другое")), "it is there already")
+        XCTAssertFalse(store.add(OnboardingWord(word: "sunrise", translation: " ")))
+        XCTAssertEqual(store.ownWords, [])
+        XCTAssertTrue(store.add(OnboardingWord(word: "sunrise", translation: "рассвет")))
 
-        store.goBack()
-        XCTAssertEqual(store.step, .learning)
-        store.goBack()
-        XCTAssertEqual(store.step, .widgets)
-        store.goBack()
-        XCTAssertEqual(store.step, .wordSets)
-        store.goBack()
-        XCTAssertEqual(store.step, .welcome)
-        store.goBack()
-        XCTAssertEqual(store.step, .welcome)
+        // The app was closed in between.
+        let reloaded = makeStore()
+        XCTAssertEqual(reloaded.step, .words)
+        XCTAssertEqual(reloaded.ownWords.map(\.word), ["sunrise"])
+
+        // Skipping leads to the offer to keep it, the second time out.
+        reloaded.skip()
+        XCTAssertEqual(reloaded.step, .ready)
+        XCTAssertTrue(reloaded.isPresented)
+        reloaded.complete(.importList)
+        XCTAssertEqual(reloaded.exit, .importList)
+        XCTAssertEqual(reloaded.words, [])
+        XCTAssertEqual(makeStore().words, [])
     }
 
-    func testSelectingAStepPersistsItForSwipeNavigation() {
-        let store = makeStore()
-        store.select(.widgets)
-        XCTAssertEqual(store.step, .widgets)
+    func testEveryExerciseCanBePlayedToTheEnd() throws {
+        for language in [AppLanguage.english, .russian] {
+            L10n.language = language
+            defer { L10n.language = nil }
+            let practice = OnboardingPractice()
+            for mode in PracticeMode.available {
+                practice.select(mode)
+                let run = try XCTUnwrap(practice.run, "\(mode) in \(language)")
+                let question = try XCTUnwrap(run.current)
+                XCTAssertEqual(question.mode, mode)
+                for id in question.wordIDs { XCTAssertEqual(run.record(.right, for: id, in: question.id), .saved) }
+                run.next()
+                XCTAssertTrue(run.isFinished)
+                practice.finished()
+                XCTAssertTrue(practice.tried.contains(mode))
+            }
+            XCTAssertEqual(practice.tried.count, PracticeMode.available.count)
+            XCTAssertNotNil(practice.run, "goes on after all of them")
+        }
+    }
 
-        let reloaded = makeStore()
-        XCTAssertTrue(reloaded.isPresented)
-        XCTAssertEqual(reloaded.step, .widgets)
+    func testAnExerciseLeftWithoutAnAnswerIsNotTried() {
+        let practice = OnboardingPractice()
+        practice.run?.finish()
+        practice.finished()
+        XCTAssertEqual(practice.tried, [])
+        XCTAssertEqual(practice.mode, .quiz)
+    }
+
+    func testSamplesFitTheirExamples() {
+        for sample in OnboardingSample.cards + OnboardingSample.practice {
+            XCTAssertTrue(sample.englishExample.localizedCaseInsensitiveContains(sample.english), sample.english)
+            XCTAssertTrue(sample.spanishExample.localizedCaseInsensitiveContains(sample.spanish), sample.spanish)
+        }
     }
 
     func testSkipCompletesAndPersists() {
@@ -108,12 +136,12 @@ final class OnboardingTests: XCTestCase {
 
     func testProgressResumesFromTheSavedStep() {
         let store = makeStore()
-        store.select(.learning)
+        store.select(.cards)
 
         let reloaded = makeStore()
         XCTAssertTrue(reloaded.isPresented)
         XCTAssertFalse(reloaded.hasCompleted)
-        XCTAssertEqual(reloaded.step, .learning)
+        XCTAssertEqual(reloaded.step, .cards)
     }
 
     func testReplayStartsAtWelcomeAndDoesNotComeBackAtTheNextStart() {
@@ -128,20 +156,6 @@ final class OnboardingTests: XCTestCase {
 
         store.advance()
         XCTAssertFalse(makeStore().isPresented)
-    }
-
-    func testNextAndPreviousStepBoundaries() {
-        XCTAssertEqual(OnboardingStore.nextStep(after: .welcome), .wordSets)
-        XCTAssertEqual(OnboardingStore.nextStep(after: .wordSets), .widgets)
-        XCTAssertEqual(OnboardingStore.nextStep(after: .widgets), .learning)
-        XCTAssertEqual(OnboardingStore.nextStep(after: .learning), .ready)
-        XCTAssertNil(OnboardingStore.nextStep(after: .ready))
-
-        XCTAssertNil(OnboardingStore.previousStep(before: .welcome))
-        XCTAssertEqual(OnboardingStore.previousStep(before: .wordSets), .welcome)
-        XCTAssertEqual(OnboardingStore.previousStep(before: .widgets), .wordSets)
-        XCTAssertEqual(OnboardingStore.previousStep(before: .learning), .widgets)
-        XCTAssertEqual(OnboardingStore.previousStep(before: .ready), .learning)
     }
 
     func testSetOrderDemoMovesRowsLikeTheEditorList() {

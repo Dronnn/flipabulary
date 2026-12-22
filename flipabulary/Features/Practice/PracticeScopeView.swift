@@ -76,7 +76,7 @@ struct PracticeScopeView: View {
     let reviewed: PracticeScope
     let reload: () -> Void
     let choose: (PracticeScope) -> Void
-    @State private var newSet: WidgetWordSet?
+    @State private var newSet: WordSetEditing?
 
     var body: some View {
         ScrollView {
@@ -88,7 +88,7 @@ struct PracticeScopeView: View {
                     Text("Word sets").sectionLabelStyle()
                     Spacer()
                     Button("New set", systemImage: "plus") {
-                        newSet = app.createWordSet(name: L10n.format("Word set %lld", library.sets.count + 1), cardIDs: [])
+                        newSet = app.newWordSet()
                     }
                     .font(AppFont.font(13, .medium))
                     .foregroundStyle(AppColor.accentInk)
@@ -112,17 +112,7 @@ struct PracticeScopeView: View {
         .pageBackground()
         .navigationTitle("Which words")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $newSet, onDismiss: reload) { set in
-            NavigationStack {
-                WidgetWordSetEditorView(setID: set.id)
-            }
-            .environment(app)
-            .onDisappear {
-                // Closed without choosing a word: nothing to keep.
-                app.preferences.preferences.widgetWordSets.removeAll { $0.id == set.id && $0.cardIDs.isEmpty }
-                reload()
-            }
-        }
+        .wordSetEditor($newSet, app: app, onClose: reload)
     }
 
     private var stacks: [PracticeScope] {

@@ -6,6 +6,7 @@ struct RemindersView: View {
 
     @State private var isWorking = false
     @State private var testMessage: String?
+    @State private var explainsPermission = false
 
     private var prefs: ReminderPreferences { app.preferences.preferences.reminders }
 
@@ -36,12 +37,12 @@ struct RemindersView: View {
                             isOn: Binding(
                                 get: { prefs.enabled },
                                 set: { newValue in
-                                    guard !isWorking else { return }
-                                    isWorking = true
                                     app.haptics.selection()
-                                    Task {
-                                        await app.reminders.setEnabled(newValue)
-                                        isWorking = false
+                                    // iOS asks only once, so our own words come first.
+                                    if newValue, app.reminders.authorization == .notDetermined {
+                                        explainsPermission = true
+                                    } else {
+                                        setEnabled(newValue)
                                     }
                                 }
                             ),
@@ -277,6 +278,30 @@ struct RemindersView: View {
         .task {
             await app.reminders.refreshAuthorization()
         }
+        .sheet(isPresented: $explainsPermission) {
+            // By the rules of Apple: one button, and it leads to the question of the system.
+            PromptSheet(
+                icon: "bell.fill",
+                title: "Study reminders",
+                text: "Flipabulary will send notifications to remind you to study at the time you choose."
+            ) {
+                PrimaryActionButton(title: "Continue") {
+                    explainsPermission = false
+                    setEnabled(true)
+                }
+                .accessibilityIdentifier("reminders.explain.continue")
+            }
+            .interactiveDismissDisabled()
+        }
+    }
+
+    private func setEnabled(_ enabled: Bool) {
+        guard !isWorking else { return }
+        isWorking = true
+        Task {
+            await app.reminders.setEnabled(enabled)
+            isWorking = false
+        }
     }
 
     private var scopeName: String {
@@ -299,14 +324,8 @@ struct RemindersView: View {
 
     private func updateTime(id: UUID, date: Date) {
         var updated = prefs
-        var times = updated.allTimes
-        guard let index = times.firstIndex(where: { $0.id == id }) else { return }
         let components = Calendar.current.dateComponents([.hour, .minute], from: date)
-        times[index].hour = components.hour ?? 20
-        times[index].minute = components.minute ?? 0
-        updated.times = times
-        updated.hour = times[0].hour
-        updated.minute = times[0].minute
+        updated.setTime(id, hour: components.hour ?? 20, minute: components.minute ?? 0)
         update(updated)
     }
 

@@ -189,14 +189,9 @@ struct StatisticsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "Learned words")
                 GroupedSurface {
-                    Chart(stats.days) { day in
-                        BarMark(x: .value("Day", day.date), y: .value("Count", day.learned))
-                            .foregroundStyle(day.id == stats.days.last?.id ? AppColor.accentStrong : AppColor.accent)
-                            .accessibilityLabel(Text(verbatim: L10n.day(day.date)))
-                            .accessibilityValue(Text(verbatim: L10n.text("Learned words") + ": \(day.learned)"))
-                    }
-                    .frame(height: 190)
-                    .padding(16)
+                    LearnedWordsChart(days: stats.days)
+                        .frame(height: 190)
+                        .padding(16)
                 }
             }
             .accessibilityIdentifier("statistics.learned")
@@ -408,6 +403,20 @@ struct StatisticsView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Learned words at the end of each day. Also in the onboarding.
+struct LearnedWordsChart: View {
+    let days: [DayStatistics]
+
+    var body: some View {
+        Chart(days) { day in
+            BarMark(x: .value("Day", day.date, unit: .day), y: .value("Count", day.learned))
+                .foregroundStyle(day.id == days.last?.id ? AppColor.accentStrong : AppColor.accent)
+                .accessibilityLabel(Text(verbatim: L10n.day(day.date)))
+                .accessibilityValue(Text(verbatim: L10n.text("Learned words") + ": \(day.learned)"))
         }
     }
 }

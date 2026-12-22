@@ -104,9 +104,14 @@ struct RootView: View {
                 .environment(app)
                 .presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $router.whatsNewVisible) {
-            WhatsNewView()
+        .sheet(isPresented: $router.whatsNewVisible, onDismiss: router.openNext) {
+            WhatsNewView { router.afterSheet = { app.startPractice() } }
                 .environment(app)
+        }
+        .sheet(item: $router.donationOffer, onDismiss: router.openNext) { offer in
+            DonationOfferView(learnedWords: offer.learnedWords) {
+                router.afterSheet = { router.supportVisible = true }
+            }
         }
         .fullScreenCover(item: $router.reviewLaunch, onDismiss: {
             guard let scope = router.practiceAfterReview else { return }
@@ -124,7 +129,7 @@ struct RootView: View {
                 .showsToasts(at: .top)
                 .environment(app)
         }
-        .fullScreenCover(isPresented: $onboarding.isPresented) {
+        .fullScreenCover(isPresented: $onboarding.isPresented, onDismiss: app.onboardingDidClose) {
             OnboardingView()
                 .environment(app)
         }

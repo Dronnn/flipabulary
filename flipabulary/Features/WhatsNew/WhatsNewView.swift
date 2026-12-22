@@ -1,52 +1,52 @@
 import SwiftUI
-import UIKit
 
 /// Decides who sees the "What's New" screen: learners who used an earlier version, once.
 enum WhatsNew {
     /// Raise it together with the items below when a version brings something to show.
-    static let version = "1.6"
+    static let version = "1.7"
     static let seenKey = "flipabulary.whatsNew.seen"
 
     struct Item: Identifiable {
         let icon: String
         let title: LocalizedStringKey
         let text: LocalizedStringKey
-        var onlyPad = false
+        /// Can be tried at once.
+        var opensPractice = false
 
         var id: String { icon }
     }
 
     static let items = [
         Item(
-            icon: "lightbulb",
-            title: "Helpful hints",
-            text: "The editor tells you when a word is already saved with another translation or the other way round."
+            icon: "bolt.fill",
+            title: "Cram",
+            text: "Quizzes, pairs, letters, typing and more. The first three days are free, and the cards stay free.",
+            opensPractice: true
         ),
         Item(
-            icon: "textformat.abc.dottedunderline",
-            title: "Spelling check",
-            text: "Typos are underlined while you add a word."
+            icon: "bookmark",
+            title: "Word sets",
+            text: "Collect words from any stacks into a set of your own: for Cram and for widgets. Find them in Stacks."
         ),
         Item(
-            icon: "arrow.counterclockwise",
-            title: "Repeats on time",
-            text: "A word you forgot comes back as soon as its time is up, not at the end of the session."
+            icon: "stairs",
+            title: "Ladder of repeats",
+            text: "The statistics of a word show how far it has come and when it returns."
         ),
         Item(
-            icon: "rectangle.split.2x1",
-            title: "Two windows on iPad",
-            text: "Open Flipabulary twice: each window works on its own.",
-            onlyPad: true
+            icon: "chart.bar",
+            title: "Learned words",
+            text: "A chart in Statistics shows how many words you learn each day."
         ),
         Item(
-            icon: "globe",
-            title: "Your language everywhere",
-            text: "Every screen and reminder now uses the language you choose in the app."
+            icon: "exclamationmark.circle",
+            title: "Missed words",
+            text: "After a review you see the words you missed and can practice them right away."
         ),
         Item(
-            icon: "bolt",
-            title: "Faster and more reliable",
-            text: "Large libraries open, import and merge without freezing, and many bugs are fixed."
+            icon: "hand.tap",
+            title: "Press and hold",
+            text: "Hold a word in the list to review just this one."
         )
     ]
 
@@ -67,10 +67,7 @@ enum WhatsNew {
 
 struct WhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
-
-    private var items: [WhatsNew.Item] {
-        WhatsNew.items.filter { !$0.onlyPad || UIDevice.current.userInterfaceIdiom == .pad }
-    }
+    let tryPractice: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,7 +78,7 @@ struct WhatsNewView: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.bottom, 4)
-                    ForEach(items, content: row)
+                    ForEach(WhatsNew.items, content: row)
                 }
                 .frame(maxWidth: 480, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -116,8 +113,15 @@ struct WhatsNewView: View {
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if item.opensPractice {
+                    TextLinkButton(title: "Try it now") {
+                        tryPractice()
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("whatsNew.practice")
+                }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: item.opensPractice ? .contain : .combine)
     }
 }

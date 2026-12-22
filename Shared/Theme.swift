@@ -102,6 +102,12 @@ enum AppFont {
         }
     }
 
+    /// Grows with the text size only up to a limit, for labels in places that cannot grow.
+    static func font(_ size: CGFloat, _ weight: Weight = .regular, upTo limit: CGFloat) -> Font {
+        let scaled = min(limit, UIFontMetrics(forTextStyle: .body).scaledValue(for: size))
+        return hasPoppins(weight) ? .custom(weight.poppinsName, fixedSize: scaled) : .system(size: scaled, weight: weight.swiftUI, design: .rounded)
+    }
+
     static func font(_ size: CGFloat, _ weight: Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
         if hasPoppins(weight) {
             return .custom(weight.poppinsName, size: size, relativeTo: style)

@@ -30,7 +30,19 @@ struct LearningRulesView: View {
                         Text("It is on purpose. Right after an answer the word is still fresh in your memory, and a repeat gives almost nothing. Let at least a minute pass, think of something else, and you will have to recall the word. That is how it stays for long.")
                     }
                     .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                SectionHeader(title: "Ladder of repeats")
+                RepeatLadderView(
+                    title: L10n.format("From %@ to 1 month", RepeatLadder(rules: rules).text(0)),
+                    ladder: RepeatLadder(rules: rules), isOverview: true
+                )
+                .padding(16)
+                .raisedSurface()
+                .accessibilityIdentifier("rules.ladder")
+                Text("Good moves a word one step up, Again back to the start.")
+                    .font(AppFont.caption())
+                    .padding(.horizontal, 4)
                 SectionHeader(title: "Learning steps")
                 GroupedSurface {
                     VStack(alignment: .leading, spacing: 12) {
@@ -39,6 +51,7 @@ struct LearningRulesView: View {
                         Text("Complete every learning interval before starting long-term reviews. Change learning steps in stack settings.")
                     }
                     .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 SectionHeader(title: "Long-term reviews")
                 GroupedSurface {
@@ -51,6 +64,7 @@ struct LearningRulesView: View {
                         Text("Editing the repeat count changes only the counter, not the learning stage.")
                     }
                     .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("rules.sequence")
                 GroupedSurface {

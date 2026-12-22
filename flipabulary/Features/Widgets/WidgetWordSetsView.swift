@@ -167,16 +167,7 @@ struct WidgetWordSetEditorView: View {
 
     private func deleteSet() {
         app.haptics.warning()
-        var preferences = app.preferences.preferences
-        preferences.widgetWordSets.removeAll { $0.id == setID }
-        if preferences.widgetDefaults.wordSetID == setID {
-            preferences.widgetDefaults.wordSetID = nil
-            if preferences.widgetDefaults.sort == .manual {
-                preferences.widgetDefaults.sort = .dueFirst
-            }
-        }
-        app.preferences.preferences = preferences
-        app.maintenance.publishSnapshot()
+        app.deleteWordSet(setID)
         dismiss()
     }
 }

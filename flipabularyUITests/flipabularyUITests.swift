@@ -296,11 +296,48 @@ final class FlipabularyUITests: XCTestCase {
         let toggle = app.descendants(matching: .any)["reminders.enabled"]
         XCTAssertTrue(toggle.exists)
         toggle.tap()
+        let explained = app.buttons["reminders.explain.continue"]
+        if explained.waitForExistence(timeout: 3) { explained.tap() }
         app.tap()
 
         let blocked = app.staticTexts["Notifications are off in system settings"]
         let allowed = app.staticTexts["Allowed"]
         XCTAssertTrue(blocked.waitForExistence(timeout: 5) || allowed.exists)
+    }
+
+    @MainActor
+    func testOwnWordSetsLiveNextToTheStacks() throws {
+        let app = launch(extraArguments: ["-DebugRoute", "stacks"])
+        let new = app.buttons["stacks.newSet"]
+        XCTAssertTrue(new.waitForExistence(timeout: 5))
+
+        // Closed without a word, the set is not kept.
+        new.tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["widget.set.addWords"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["stacks.set"].exists)
+
+        new.tap()
+        app.buttons["widget.set.addWords"].tap()
+        app.staticTexts["ephemeral"].firstMatch.tap()
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["widget.set.addWords"].waitForExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.tap()
+        let row = app.buttons["stacks.set"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        keep("sets", app)
+
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Word set: Word set 1"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "words.row").count, 1)
+    }
+
+    @MainActor
+    private func keep(_ name: String, _ app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     @MainActor

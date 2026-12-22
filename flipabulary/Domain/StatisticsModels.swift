@@ -100,6 +100,7 @@ struct WordStatistics: Sendable {
     var isDifficult: Bool
     var history: [WordReviewHistoryItem]
     var practice = PracticeStatistics()
+    var ladder = RepeatLadder()
 
     var totalSeconds: Double { frontSeconds + backSeconds }
     var averageSeconds: Double {

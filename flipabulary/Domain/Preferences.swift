@@ -154,6 +154,17 @@ struct ReminderPreferences: Codable, Equatable, Sendable {
         allTimes.first?.timeText ?? ""
     }
 
+    /// Changes one of the times. `hour` and `minute` repeat the first one for earlier versions.
+    mutating func setTime(_ id: UUID, hour: Int, minute: Int) {
+        var times = allTimes
+        guard let index = times.firstIndex(where: { $0.id == id }) else { return }
+        times[index].hour = hour
+        times[index].minute = minute
+        self.times = times
+        self.hour = times[0].hour
+        self.minute = times[0].minute
+    }
+
     init(
         enabled: Bool,
         hour: Int,
@@ -208,6 +219,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
     var widgetWordSets: [WidgetWordSet]
     var hapticsEnabled: Bool
     var lastRatingRequest: RatingRequestRecord?
+    var lastDonationOffer: Date?
     /// Modes chosen for the last practice.
     var practiceModes: [PracticeMode]
     var practiceSkipsLearned: Bool
@@ -224,6 +236,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         widgetWordSets: [WidgetWordSet] = [],
         hapticsEnabled: Bool = true,
         lastRatingRequest: RatingRequestRecord? = nil,
+        lastDonationOffer: Date? = nil,
         practiceModes: [PracticeMode] = [.quiz, .pairs, .letters],
         practiceSkipsLearned: Bool = true
     ) {
@@ -238,6 +251,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         self.widgetWordSets = widgetWordSets
         self.hapticsEnabled = hapticsEnabled
         self.lastRatingRequest = lastRatingRequest
+        self.lastDonationOffer = lastDonationOffer
         self.practiceModes = practiceModes
         self.practiceSkipsLearned = practiceSkipsLearned
     }
@@ -254,6 +268,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         case widgetWordSets
         case hapticsEnabled
         case lastRatingRequest
+        case lastDonationOffer
         case practiceModes
         case practiceSkipsLearned
     }
@@ -273,6 +288,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         widgetWordSets = container.lossyArray(WidgetWordSet.self, .widgetWordSets) ?? []
         hapticsEnabled = container.lenient(Bool.self, .hapticsEnabled, default: fallback.hapticsEnabled)
         lastRatingRequest = container.lenient(RatingRequestRecord?.self, .lastRatingRequest, default: nil)
+        lastDonationOffer = container.lenient(Date?.self, .lastDonationOffer, default: nil)
         practiceModes = container.lossyArray(PracticeMode.self, .practiceModes) ?? fallback.practiceModes
         practiceSkipsLearned = container.lenient(Bool.self, .practiceSkipsLearned, default: fallback.practiceSkipsLearned)
     }
@@ -287,6 +303,14 @@ struct AppPreferences: Codable, Equatable, Sendable {
         reminders: .default,
         language: .system
     )
+
+    /// Widgets that showed the set go back to all words.
+    mutating func deleteWordSet(_ id: UUID) {
+        widgetWordSets.removeAll { $0.id == id }
+        guard widgetDefaults.wordSetID == id else { return }
+        widgetDefaults.wordSetID = nil
+        if widgetDefaults.sort == .manual { widgetDefaults.sort = .dueFirst }
+    }
 
     func widgetWordSet(id: UUID?) -> WidgetWordSet? {
         guard let id else { return nil }

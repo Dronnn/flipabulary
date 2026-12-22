@@ -42,6 +42,11 @@ struct PracticeLaunch: Identifiable {
     var run: PracticeRun?
 }
 
+struct DonationOffer: Identifiable {
+    let id = UUID()
+    let learnedWords: Int
+}
+
 struct ScopePickerState: Identifiable, Hashable {
     let id = UUID()
     var stacks: [StackDisplayModel]
@@ -68,6 +73,9 @@ final class AppRouter {
     var editorTarget: EditorTarget?
     var supportVisible = false
     var whatsNewVisible = false
+    var donationOffer: DonationOffer?
+    /// What a closing sheet asked to open next.
+    var afterSheet: (@MainActor () -> Void)?
     var reviewLaunch: ReviewLaunch?
     var practice: PracticeLaunch?
     /// Opens as soon as the review has gone: two covers cannot change places at once.
@@ -112,15 +120,24 @@ final class AppRouter {
         scopePicker = nil
         supportVisible = false
         whatsNewVisible = false
+        donationOffer = nil
+        afterSheet = nil
         return wasCovered
     }
 
     var isCovered: Bool {
         editorTarget != nil || reviewLaunch != nil || practice != nil || scopePicker != nil || supportVisible || whatsNewVisible
+            || donationOffer != nil
     }
 
     /// A link that came while text was typed opens when nothing of this is left.
     var keepsLinksWaiting: Bool { hasUnsavedText || isCovered }
+
+    func openNext() {
+        let next = afterSheet
+        afterSheet = nil
+        next?()
+    }
 
     func presentEditor(_ target: EditorTarget) {
         editorTarget = target
