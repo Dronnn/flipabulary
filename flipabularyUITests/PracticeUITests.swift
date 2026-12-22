@@ -13,7 +13,8 @@ final class PracticeUITests: XCTestCase {
     private func launch(_ modes: String, _ arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences", "-DebugRoute", "practice", "-DebugPracticeModes", modes
+            "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-DebugRoute", "practice", "-DebugPracticeModes", modes
         ] + arguments
         app.launch()
         XCTAssertTrue(app.buttons["practice.close"].waitForExistence(timeout: 10))
@@ -156,7 +157,7 @@ final class PracticeUITests: XCTestCase {
     @MainActor
     private func launchApp(_ arguments: [String] = ["-UITestDemoData"]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences"] + arguments
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + arguments
         app.launch()
         XCTAssertTrue(app.buttons["words.practice"].waitForExistence(timeout: 20))
         return app
@@ -235,16 +236,61 @@ final class PracticeUITests: XCTestCase {
     func testAReviewGoesOnAsAPractice() throws {
         let app = launchApp()
         app.buttons["words.review"].tap()
+        var misses = true
         for _ in 0..<12 {
             if app.buttons["review.practice"].waitForExistence(timeout: 1) { break }
             if app.buttons["review.reveal"].exists { app.buttons["review.reveal"].tap() }
-            if app.buttons["review.good"].waitForExistence(timeout: 2) { app.buttons["review.good"].tap() }
+            let grade = app.buttons[misses ? "review.again" : "review.good"]
+            if grade.waitForExistence(timeout: 2) {
+                grade.tap()
+                misses = false
+            }
+            // A missed word comes back after a pause.
+            if app.buttons["review.waiting.end"].exists { app.buttons["review.waiting.end"].tap() }
         }
+        XCTAssertTrue(app.buttons["review.mistake"].waitForExistence(timeout: 5))
         shot(app, "review-end")
+        app.buttons["review.mistake"].tap()
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["card.review"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["review.practice"].tap()
         XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
         shot(app, "setup-review")
         app.buttons["practice.close"].tap()
         XCTAssertTrue(app.buttons["words.practice"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testPracticeShowsUpInTheStatistics() throws {
+        let app = launch("quiz,typing")
+        app.buttons["practice.dontKnow"].tap()
+        app.buttons["practice.continue"].tap()
+        XCTAssertTrue(app.buttons["practice.dontKnow"].waitForExistence(timeout: 5))
+        app.buttons["practice.dontKnow"].tap()
+        app.buttons["practice.close"].tap()
+        let mistake = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Quiz' OR label CONTAINS 'Typing'")).firstMatch
+        XCTAssertTrue(mistake.waitForExistence(timeout: 5))
+        mistake.tap()
+        let row = app.buttons["card.stats.practice"]
+        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.label.contains("1 answer"), row.label)
+        shot(app, "word-practice-row")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
+        shot(app, "word-practice-history")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertFalse(app.buttons["card.review"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["practice.done"].waitForExistence(timeout: 5))
+        app.buttons["practice.done"].tap()
+        XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
+        app.buttons["words.more"].tap()
+        app.buttons["Statistics"].tap()
+        XCTAssertTrue(app.segmentedControls["statistics.range"].waitForExistence(timeout: 5))
+        shot(app, "statistics-top")
+        for _ in 0..<5 { app.swipeUp() }
+        shot(app, "statistics-practice")
+        XCTAssertTrue(app.staticTexts["Only first answers count, repeats after a mistake do not."].exists)
     }
 }

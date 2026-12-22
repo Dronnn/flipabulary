@@ -622,6 +622,18 @@ final class ReviewService {
         session.goodCount + session.againCount
     }
 
+    /// Words answered "Again" at least once, in the order of the answers.
+    func missedCardIDs(_ session: ReviewSession) -> [UUID] {
+        let id = session.id
+        let again = ReviewGrade.again.rawValue
+        let events = (try? modelContext.fetch(FetchDescriptor<ReviewEvent>(
+            predicate: #Predicate { $0.sessionID == id && $0.gradeRaw == again },
+            sortBy: [SortDescriptor(\.timestamp)]
+        ))) ?? []
+        var seen: Set<UUID> = []
+        return events.map(\.cardID).filter { seen.insert($0).inserted }
+    }
+
     func distinctCount(_ session: ReviewSession) -> Int {
         session.queue().admittedCardIDs.count
     }

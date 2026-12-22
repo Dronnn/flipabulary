@@ -53,6 +53,8 @@ struct ReviewView: View {
     @State private var card: VocabularyCard?
     @State private var loadError: String?
     /// Words of this stack still due after the review.
+    @State private var openedMistake: EditorTarget?
+    @State private var missedIDs: [UUID] = []
     @State private var leftToday: Int?
     @State private var showEndConfirmation = false
     @State private var showSettings = false
@@ -820,7 +822,54 @@ struct ReviewView: View {
             }
             .padding(.horizontal, 12)
 
-            Spacer()
+            ViewThatFits(in: .vertical) {
+                summaryContent(session)
+                ScrollView { summaryContent(session) }
+            }
+            .frame(maxHeight: .infinity)
+
+            undoButton(session)
+            if session.singleCardID == nil, app.review.totalReviewed(session) > 0 {
+                Button {
+                    app.router.practiceAfterReview = .words(session.queue().presentations.filter { $0.gradedAt != nil }.map(\.cardID))
+                    onClose()
+                } label: {
+                    Text("Cram these words")
+                        .font(AppFont.font(15, .semibold))
+                        .foregroundStyle(AppColor.accentInk)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 20)
+                .accessibilityIdentifier("review.practice")
+            }
+            PrimaryActionButton(title: "Done", systemImage: "checkmark") {
+                closeSummary(session)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+            .accessibilityIdentifier("review.done")
+        }
+        .fullScreenCover(item: $openedMistake) { target in
+            CardEditorView(target: target, offersReview: false)
+                .showsToasts(at: .top)
+                .environment(app)
+        }
+        .task {
+            missedIDs = app.review.missedCardIDs(session)
+            guard session.singleCardID == nil else { return }
+            leftToday = await app.library.computeDueCount(
+                scopeID: session.stackID,
+                rules: app.preferences.preferences.rules,
+                now: app.maintenance.clock.now,
+                calendar: app.maintenance.calendar
+            )
+        }
+    }
+
+    private func summaryContent(_ session: ReviewSession) -> some View {
+        VStack(spacing: 0) {
             VStack(spacing: 16) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 26, weight: .semibold))
@@ -857,34 +906,48 @@ struct ReviewView: View {
                     .accessibilityIdentifier("review.summary.left")
             }
 
-            Spacer()
+            mistakes
+        }
+        .padding(.vertical, 12)
+    }
 
-            undoButton(session)
-            if session.singleCardID == nil, app.review.totalReviewed(session) > 0 {
-                SecondaryActionButton(title: "Cram these words") {
-                    let ids = session.queue().presentations.filter { $0.gradedAt != nil }.map(\.cardID)
-                    app.router.practiceAfterReview = .words(ids)
-                    onClose()
+    /// Words answered "Again" at least once, in the order they were asked.
+    @ViewBuilder
+    private var mistakes: some View {
+        let cards = missedIDs.compactMap { app.library.card(id: $0) }
+        if !cards.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "Mistakes")
+                GroupedSurface {
+                    ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                        if index > 0 { SettingsDivider(inset: 64) }
+                        Button { openedMistake = .edit(card.id) } label: {
+                            HStack(spacing: 12) {
+                                InitialTile(word: card.word, id: card.id, size: 40)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: card.word)
+                                        .font(AppFont.font(16, .semibold))
+                                        .foregroundStyle(AppColor.textPrimary)
+                                    Text(verbatim: card.translation)
+                                        .font(AppFont.rowTranslation())
+                                        .foregroundStyle(AppColor.textSecondary)
+                                }
+                                .multilineTextAlignment(.leading)
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(AppColor.textMuted)
+                            }
+                            .padding(12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("review.mistake")
+                    }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 10)
-                .accessibilityIdentifier("review.practice")
-            }
-            PrimaryActionButton(title: "Done", systemImage: "checkmark") {
-                closeSummary(session)
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 20)
-            .accessibilityIdentifier("review.done")
-        }
-        .task {
-            guard session.singleCardID == nil else { return }
-            leftToday = await app.library.computeDueCount(
-                scopeID: session.stackID,
-                rules: app.preferences.preferences.rules,
-                now: app.maintenance.clock.now,
-                calendar: app.maintenance.calendar
-            )
+            .padding(.top, 20)
         }
     }
 

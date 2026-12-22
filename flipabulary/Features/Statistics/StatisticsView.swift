@@ -28,11 +28,13 @@ struct StatisticsView: View {
                 if let statistics {
                     rangePicker
                     summary(statistics)
+                    learnedChart(statistics)
                     timeChart(statistics)
                     answersChart(statistics)
                     if stackID == nil {
                         stackBreakdown(statistics)
                     }
+                    if statistics.practice.answers > 0 { practice(statistics.practice) }
                 } else if isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 240)
@@ -180,11 +182,93 @@ struct StatisticsView: View {
         .accessibilityLabel(Text(verbatim: "\(L10n.text(title)), \(value)"))
     }
 
+    @ViewBuilder
+    private func learnedChart(_ stats: LibraryStatistics) -> some View {
+        if stats.days.contains(where: { $0.learned > 0 }) {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "Learned words")
+                GroupedSurface {
+                    Chart(stats.days) { day in
+                        BarMark(x: .value("Day", day.date), y: .value("Count", day.learned))
+                            .foregroundStyle(day.id == stats.days.last?.id ? AppColor.accentStrong : AppColor.accent)
+                    }
+                    .frame(height: 190)
+                    .padding(16)
+                }
+            }
+            .accessibilityIdentifier("statistics.learned")
+        }
+    }
+
+    private func practice(_ practice: PracticeStatistics) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Cram")
+            HStack(spacing: 0) {
+                practiceFact("Answers", practice.answers.formatted(.number.locale(L10n.locale)))
+                Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
+                practiceFact("Accuracy", L10n.percent(practice.accuracy))
+                Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
+                practiceFact("Time", DurationFormatting.short(practice.seconds))
+            }
+            .padding(.vertical, 14)
+            .raisedSurface()
+            GroupedSurface {
+                ForEach(Array(practice.modes.enumerated()), id: \.element.id) { index, mode in
+                    if index > 0 { SettingsDivider(inset: 52) }
+                    HStack(spacing: 12) {
+                        Image(systemName: mode.mode.systemImage)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(AppColor.accentInk)
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
+                        Text(LocalizedStringKey(mode.mode.title))
+                            .font(AppFont.font(15, .regular))
+                            .foregroundStyle(AppColor.textPrimary)
+                        Spacer(minLength: 8)
+                        ProgressView(value: mode.accuracy)
+                            .tint(AppColor.accent)
+                            .frame(width: 110)
+                            .accessibilityHidden(true)
+                        Text(verbatim: L10n.percent(mode.accuracy))
+                            .font(AppFont.font(13, .medium))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .monospacedDigit()
+                            .frame(minWidth: 44, alignment: .trailing)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 50)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Text("Only first answers count, repeats after a mistake do not.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
+        }
+        .accessibilityIdentifier("statistics.practice")
+    }
+
+    private func practiceFact(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 5) {
+            Text(LocalizedStringKey(title))
+                .sectionLabelStyle()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(verbatim: value)
+                .font(AppFont.font(20, .bold, relativeTo: .title3))
+                .foregroundStyle(AppColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
     private func timeChart(_ stats: LibraryStatistics) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Time per day")
             GroupedSurface {
-                if stats.days.allSatisfy({ $0.reviewSeconds == 0 && $0.appSeconds == 0 }) {
+                if stats.days.allSatisfy({ $0.reviewSeconds == 0 && $0.appSeconds == 0 && $0.practiceSeconds == 0 }) {
                     Text("No statistics yet")
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
@@ -192,6 +276,8 @@ struct StatisticsView: View {
                 } else {
                     let appLabel = app.localized("App time")
                     let reviewLabel = app.localized("Review time")
+                    let practiceLabel = app.localized("Cram")
+                    let hasPractice = stats.practice.seconds > 0
                     Chart(stats.days) { day in
                         if stackID == nil {
                             BarMark(
@@ -201,9 +287,19 @@ struct StatisticsView: View {
                             .foregroundStyle(by: .value("Kind", appLabel))
                             LineMark(
                                 x: .value("Day", day.date),
-                                y: .value("Minutes", day.reviewSeconds / 60)
+                                y: .value("Minutes", day.reviewSeconds / 60),
+                                series: .value("Kind", reviewLabel)
                             )
                             .foregroundStyle(by: .value("Kind", reviewLabel))
+                            if hasPractice {
+                                LineMark(
+                                    x: .value("Day", day.date),
+                                    y: .value("Minutes", day.practiceSeconds / 60),
+                                    series: .value("Kind", practiceLabel)
+                                )
+                                .foregroundStyle(by: .value("Kind", practiceLabel))
+                                .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                            }
                         } else {
                             BarMark(
                                 x: .value("Day", day.date),
@@ -212,10 +308,10 @@ struct StatisticsView: View {
                             .foregroundStyle(AppColor.accentStrong)
                         }
                     }
-                    .chartForegroundStyleScale([
-                        appLabel: AppColor.accentSoft,
-                        reviewLabel: AppColor.accentStrong
-                    ])
+                    .chartForegroundStyleScale(
+                        domain: [appLabel, reviewLabel] + (hasPractice ? [practiceLabel] : []),
+                        range: [AppColor.accentSoft, AppColor.accentStrong] + (hasPractice ? [AppColor.success] : [])
+                    )
                     .chartYAxisLabel("Minutes")
                     .frame(height: 190)
                     .padding(16)

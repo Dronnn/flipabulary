@@ -39,6 +39,7 @@ struct CardEditorView: View {
     @State private var streakValue = 0
     @State private var statsTask: Task<Void, Never>?
     @State private var showsAnswerHistory = false
+    @State private var showsPracticeHistory = false
 
     @FocusState private var focus: Field?
 
@@ -83,6 +84,11 @@ struct CardEditorView: View {
             .navigationDestination(isPresented: $showsAnswerHistory) {
                 if let stats = wordStats, let cardID = existingCard?.id {
                     AnswerHistoryView(cardID: cardID, statistics: stats)
+                }
+            }
+            .navigationDestination(isPresented: $showsPracticeHistory) {
+                if let stats = wordStats, let cardID = existingCard?.id {
+                    PracticeHistoryView(cardID: cardID, statistics: stats)
                 }
             }
             .toolbar {
@@ -440,6 +446,10 @@ struct CardEditorView: View {
                             SettingsDivider(inset: 16)
                             answerHistoryRow(stats)
                         }
+                        if stats.practice.answers > 0 {
+                            SettingsDivider(inset: 16)
+                            practiceHistoryRow(stats)
+                        }
                     }
                 } else {
                     ProgressView()
@@ -620,6 +630,33 @@ struct CardEditorView: View {
         .accessibilityIdentifier("card.stats.history")
     }
 
+    private func practiceHistoryRow(_ stats: WordStatistics) -> some View {
+        Button {
+            focus = nil
+            showsPracticeHistory = true
+        } label: {
+            HStack(spacing: 12) {
+                Text("Cram")
+                    .font(AppFont.fieldValue())
+                    .foregroundStyle(AppColor.textPrimary)
+                Spacer(minLength: 8)
+                Text(verbatim: stats.practice.countText)
+                    .font(AppFont.font(14, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .multilineTextAlignment(.trailing)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppColor.textMuted)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("card.stats.practice")
+    }
+
     private var moreDetails: some View {
         GroupedSurface {
             DisclosureGroup(isExpanded: $moreDetailsExpanded) {
@@ -731,7 +768,7 @@ struct CardEditorView: View {
             if isEditing {
                 HStack(spacing: 10) {
                     compactDeleteButton
-                    compactReviewButton
+                    if offersReview { compactReviewButton }
                 }
             } else {
                 compactAddAnotherRow

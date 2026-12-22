@@ -49,6 +49,12 @@ extension LibraryService {
                 }
             }
 
+            var practice = PracticeStatistics()
+            let practiceAnswers = (try? context.fetch(
+                FetchDescriptor<PracticeAnswer>(predicate: #Predicate { $0.cardID == targetID })
+            )) ?? []
+            practiceAnswers.forEach { practice.add($0) }
+
             let state = card.learningState
             let rules = card.stack?.effectiveRules(global: globalRules) ?? globalRules
             let mastered = state?.snapshot.isFullyMastered ?? false
@@ -70,7 +76,8 @@ extension LibraryService {
                 nextDueAt: state?.nextDueAt,
                 isFullyMastered: mastered,
                 isDifficult: card.difficultOverride ?? automaticDifficult,
-                history: history
+                history: history,
+                practice: practice
             )
         }.value
     }
@@ -100,6 +107,23 @@ extension LibraryService {
                     frontSeconds: $0.frontSeconds ?? 0,
                     backSeconds: $0.backSeconds ?? 0
                 )
+            }
+        }.value
+    }
+
+    /// One page of a word's answers in Practice, newest first.
+    func practiceHistory(cardID: UUID, offset: Int, limit: Int = 100) async -> [PracticeHistoryItem] {
+        let container = modelContext.container
+        return await Task.detached(priority: .userInitiated) {
+            let context = ModelContext(container)
+            var descriptor = FetchDescriptor<PracticeAnswer>(
+                predicate: #Predicate { $0.cardID == cardID },
+                sortBy: [SortDescriptor(\.timestamp, order: .reverse), SortDescriptor(\.id)]
+            )
+            descriptor.fetchOffset = max(0, offset)
+            descriptor.fetchLimit = max(1, limit)
+            return ((try? context.fetch(descriptor)) ?? []).map {
+                PracticeHistoryItem(id: $0.id, date: $0.timestamp, mode: $0.mode, result: $0.result, isRepeat: $0.isRepeat)
             }
         }.value
     }
@@ -253,6 +277,16 @@ extension LibraryService {
                 }
             }
 
+            // Practice belongs to the stack its word is in now.
+            var practice = PracticeStatistics()
+            let practiceAnswers = (try? context.fetch(
+                FetchDescriptor<PracticeAnswer>(predicate: #Predicate { $0.timestamp >= rangeStart && $0.timestamp <= now })
+            )) ?? []
+            for answer in practiceAnswers where cardStackByID[answer.cardID] != nil {
+                practice.add(answer)
+                dayPoints[CalendarTools.dayKey(for: answer.timestamp, calendar: calendar)]?.practiceSeconds += answer.seconds
+            }
+
             for session in sessions where session.startedAt >= rangeStart && session.startedAt <= now {
                 // The time goes to the same stack as the answers given in it.
                 let sessionStackID = allStackIDs.contains(session.stackID) ? session.stackID : stackBySession[session.id]
@@ -270,7 +304,21 @@ extension LibraryService {
                       state.snapshot.isFullyMastered else { return total }
                 return total + 1
             }
-            let days = dayPoints.values.sorted { $0.date < $1.date }
+            // Counted back from today: an answer that made a word learned was not given yet on the days before.
+            var learnedChanges: [String: Int] = [:]
+            for event in events where cardStackByID[event.cardID] != nil {
+                let change = (event.afterLifecycleRaw == CardLifecycle.learned.rawValue ? 1 : 0)
+                    - (event.beforeLifecycleRaw == CardLifecycle.learned.rawValue ? 1 : 0)
+                if change != 0 {
+                    learnedChanges[CalendarTools.dayKey(for: event.timestamp, calendar: calendar), default: 0] += change
+                }
+            }
+            var days = dayPoints.values.sorted { $0.date < $1.date }
+            var learnedThen = learned
+            for index in days.indices.reversed() {
+                days[index].learned = max(0, learnedThen)
+                learnedThen -= learnedChanges[days[index].dayKey] ?? 0
+            }
             let stacksOut = stackStats.values.sorted {
                 $0.name.localizedStandardCompare($1.name) == .orderedAscending
             }
@@ -284,7 +332,8 @@ extension LibraryService {
                 totalAgain: totalAgain,
                 saved: saved,
                 learned: learned,
-                mastered: mastered
+                mastered: mastered,
+                practice: practice
             )
         }.value
     }

@@ -1114,4 +1114,74 @@ final class StatisticsFeatureTests: XCTestCase {
         XCTAssertEqual(Set(values).count, values.count)
         XCTAssertFalse(values.contains(""))
     }
+
+    private func practice(_ card: VocabularyCard, _ mode: PracticeMode, _ result: PracticeResult, isRepeat: Bool = false, at date: Date, seconds: Double = 5) {
+        harness.context.insert(PracticeAnswer(
+            id: UUID(), sessionID: UUID(), mode: mode, result: result, isRepeat: isRepeat, seconds: seconds, timestamp: date, card: card
+        ))
+    }
+
+    func testPracticeIsCountedApartFromReviews() async throws {
+        let now = harness.clock.now
+        let stackA = harness.makeStack(name: "A")
+        let stackB = harness.makeStack(name: "B", isDefault: false)
+        let cardA = harness.makeCard(word: "a", translation: "а", stack: stackA)
+        let cardB = harness.makeCard(word: "b", translation: "б", stack: stackB)
+        practice(cardA, .quiz, .right, at: now)
+        practice(cardA, .quiz, .wrong, at: now)
+        practice(cardA, .quiz, .right, isRepeat: true, at: now)
+        practice(cardA, .typing, .almost, at: now.addingTimeInterval(-86_400))
+        practice(cardB, .letters, .helped, at: now)
+        // Outside the range.
+        practice(cardB, .letters, .wrong, at: now.addingTimeInterval(-20 * 86_400))
+        try harness.save()
+
+        let all = await harness.library.libraryStatistics(stackID: nil, rangeDays: 7, now: now, calendar: harness.calendar, liveAppUsage: nil)
+        XCTAssertEqual(all.totalReviews, 0)
+        XCTAssertEqual(all.practice.answers, 4)
+        XCTAssertEqual(all.practice.mistakes, 1)
+        XCTAssertEqual(all.practice.seconds, 25, accuracy: 0.01)
+        XCTAssertEqual(all.practice.modes.map(\.mode), [.quiz, .letters, .typing])
+        XCTAssertEqual(all.practice.modes.first?.accuracy ?? 0, 0.5, accuracy: 0.01)
+        XCTAssertEqual(all.days.last?.practiceSeconds ?? 0, 20, accuracy: 0.01)
+        XCTAssertEqual(all.days.last?.reviewSeconds, 0)
+
+        let one = await harness.library.libraryStatistics(stackID: stackB.id, rangeDays: 7, now: now, calendar: harness.calendar, liveAppUsage: nil)
+        XCTAssertEqual(one.practice.answers, 1)
+
+        let loaded = await harness.library.wordStatistics(cardID: cardA.id, now: now, calendar: harness.calendar)
+        let word = try XCTUnwrap(loaded)
+        XCTAssertEqual(word.totalGrades, 0)
+        XCTAssertEqual(word.practice.answers, 3)
+        XCTAssertEqual(word.practice.mistakes, 1)
+        let history = await harness.library.practiceHistory(cardID: cardA.id, offset: 0)
+        XCTAssertEqual(history.count, 4)
+        XCTAssertEqual(history.last?.mode, .typing)
+        XCTAssertEqual(history.filter(\.isRepeat).count, 1)
+    }
+
+    func testLearnedWordsAreCountedBackFromToday() async throws {
+        let now = harness.clock.now
+        let stack = harness.makeStack()
+        let session = session(stack: stack, at: now)
+        func change(_ card: VocabularyCard, from: CardLifecycle, to: CardLifecycle, daysAgo: Double) {
+            harness.context.insert(ReviewEvent(
+                presentationID: UUID(), sessionID: session.id, cardID: card.id, grade: to == .learned ? .good : .again,
+                timestamp: now.addingTimeInterval(-daysAgo * 86_400), beforeRepeatCount: 0, afterRepeatCount: 0,
+                beforeLifecycle: from, afterLifecycle: to, rulesVersion: 1, card: card
+            ))
+        }
+        let old = harness.makeCard(word: "old", stack: stack)
+        let recent = harness.makeCard(word: "recent", stack: stack)
+        let lost = harness.makeCard(word: "lost", stack: stack)
+        old.learningState?.lifecycle = .learned
+        recent.learningState?.lifecycle = .learned
+        change(recent, from: .learning, to: .learned, daysAgo: 2)
+        change(lost, from: .learned, to: .learning, daysAgo: 1)
+        try harness.save()
+
+        let stats = await harness.library.libraryStatistics(stackID: nil, rangeDays: 5, now: now, calendar: harness.calendar, liveAppUsage: nil)
+        // "old" and "lost", then "recent" joins them, then "lost" leaves.
+        XCTAssertEqual(stats.days.map(\.learned), [2, 2, 3, 2, 2])
+    }
 }

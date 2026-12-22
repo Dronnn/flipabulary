@@ -31,6 +31,48 @@ enum DurationFormatting {
     }
 }
 
+/// Practice apart from reviews. Only the first answer to a word counts, a repeat after a mistake does not;
+/// the time is that of all answers.
+struct PracticeStatistics: Sendable, Equatable {
+    struct Mode: Identifiable, Sendable, Equatable {
+        let mode: PracticeMode
+        var answers = 0
+        var right = 0
+
+        var id: PracticeMode { mode }
+        var accuracy: Double { answers > 0 ? Double(right) / Double(answers) : 0 }
+    }
+
+    private(set) var answers = 0
+    private(set) var right = 0
+    private(set) var seconds: Double = 0
+    private var byMode: [PracticeMode: Mode] = [:]
+
+    var mistakes: Int { answers - right }
+    var accuracy: Double { answers > 0 ? Double(right) / Double(answers) : 0 }
+    var modes: [Mode] { PracticeMode.allCases.compactMap { byMode[$0] } }
+
+    mutating func add(_ answer: PracticeAnswer) {
+        seconds += answer.seconds
+        guard !answer.isRepeat else { return }
+        let isRight = answer.result.countsAsRight
+        answers += 1
+        right += isRight ? 1 : 0
+        // A mode of a newer version counts in the sum only.
+        guard let mode = answer.mode else { return }
+        byMode[mode, default: Mode(mode: mode)].answers += 1
+        byMode[mode, default: Mode(mode: mode)].right += isRight ? 1 : 0
+    }
+}
+
+struct PracticeHistoryItem: Identifiable, Sendable {
+    var id: UUID
+    var date: Date
+    var mode: PracticeMode?
+    var result: PracticeResult
+    var isRepeat: Bool
+}
+
 struct WordReviewHistoryItem: Identifiable, Sendable {
     var id: UUID
     var date: Date
@@ -57,6 +99,7 @@ struct WordStatistics: Sendable {
     var isFullyMastered: Bool
     var isDifficult: Bool
     var history: [WordReviewHistoryItem]
+    var practice = PracticeStatistics()
 
     var totalSeconds: Double { frontSeconds + backSeconds }
     var averageSeconds: Double {
@@ -74,6 +117,9 @@ struct DayStatistics: Identifiable, Sendable {
     var again = 0
     var reviewSeconds: Double = 0
     var appSeconds: Double = 0
+    var practiceSeconds: Double = 0
+    /// Learned words at the end of the day.
+    var learned = 0
 
     var id: String { dayKey }
     var reviews: Int { good + again }
@@ -110,6 +156,7 @@ struct LibraryStatistics: Sendable {
     var saved: Int
     var learned: Int
     var mastered: Int
+    var practice = PracticeStatistics()
 
     var accuracy: Double {
         totalReviews > 0 ? Double(totalGood) / Double(totalReviews) : 0

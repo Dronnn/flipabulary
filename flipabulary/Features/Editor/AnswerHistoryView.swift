@@ -1,17 +1,24 @@
 import SwiftUI
 
-struct AnswerHistoryDay: Identifiable {
+protocol DatedAnswer: Identifiable {
+    var date: Date { get }
+}
+
+extension WordReviewHistoryItem: DatedAnswer {}
+extension PracticeHistoryItem: DatedAnswer {}
+
+struct AnswerHistoryDay<Item: DatedAnswer>: Identifiable {
     let dayKey: String
     let date: Date
-    var items: [WordReviewHistoryItem]
+    var items: [Item]
 
     var id: String { dayKey }
 }
 
 enum AnswerHistoryGrouping {
     /// Answers keep their newest-first order and are split whenever the calendar day changes.
-    static func groups(for items: [WordReviewHistoryItem], calendar: Calendar) -> [AnswerHistoryDay] {
-        var groups: [AnswerHistoryDay] = []
+    static func groups<Item: DatedAnswer>(for items: [Item], calendar: Calendar) -> [AnswerHistoryDay<Item>] {
+        var groups: [AnswerHistoryDay<Item>] = []
         for item in items {
             let key = CalendarTools.dayKey(for: item.date, calendar: calendar)
             if !groups.isEmpty, groups[groups.count - 1].dayKey == key {
