@@ -3,6 +3,7 @@ import SwiftUI
 /// A word on the left, a translation on the right. The first attempt of a word counts; it stays until its pair is found.
 struct PracticePairsView: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     let run: PracticeRun
     let question: PracticeQuestion
     let onError: (String) -> Void
@@ -19,7 +20,7 @@ struct PracticePairsView: View {
     var body: some View {
         PracticeLayout {
             VStack(spacing: 12) {
-                Text("\(question.wordIDs.filter(found.contains).count) of \(question.wordIDs.count) pairs found")
+                Text("Pairs found: \(question.wordIDs.filter(found.contains).count) of \(question.wordIDs.count)")
                     .font(AppFont.font(12, .semibold))
                     .foregroundStyle(AppColor.success)
                     .padding(.horizontal, 12)
@@ -43,13 +44,20 @@ struct PracticePairsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         } bottom: {
-            Text("Tap a word, then its translation")
-                .font(AppFont.font(14, .medium))
-                .foregroundStyle(AppColor.accentInk)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .padding(.horizontal, 12)
-                .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Group {
+                if isSolved, voiceOverEnabled {
+                    PrimaryActionButton(title: "Continue") { run.next() }
+                        .accessibilityIdentifier("practice.continue")
+                } else {
+                    Text("Tap a word, then its translation")
+                        .font(AppFont.font(14, .medium))
+                        .foregroundStyle(AppColor.accentInk)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .padding(.horizontal, 12)
+                        .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+            }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .background(AppColor.page)
@@ -89,7 +97,7 @@ struct PracticePairsView: View {
                     .foregroundStyle(isChosen && !isFound ? AppColor.accentInk : AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     // A single word gets smaller instead of breaking in the middle.
-                    .lineLimit(text.contains(" ") ? nil : 1)
+                    .lineLimit(text.contains(" ") || text.count > 20 ? nil : 1)
                     .minimumScaleFactor(0.5)
                 Spacer(minLength: 0)
             }

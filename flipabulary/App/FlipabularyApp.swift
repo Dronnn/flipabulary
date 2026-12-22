@@ -108,7 +108,11 @@ struct RootView: View {
             WhatsNewView()
                 .environment(app)
         }
-        .fullScreenCover(item: $router.reviewLaunch) { launch in
+        .fullScreenCover(item: $router.reviewLaunch, onDismiss: {
+            guard let scope = router.practiceAfterReview else { return }
+            router.practiceAfterReview = nil
+            app.startPractice(scope)
+        }) { launch in
             ReviewView(sessionID: launch.id) {
                 router.reviewLaunch = nil
             }

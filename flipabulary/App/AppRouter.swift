@@ -70,6 +70,8 @@ final class AppRouter {
     var whatsNewVisible = false
     var reviewLaunch: ReviewLaunch?
     var practice: PracticeLaunch?
+    /// Opens as soon as the review has gone: two covers cannot change places at once.
+    var practiceAfterReview: PracticeScope?
     var scopePicker: ScopePickerState?
     var toast: ToastMessage?
     /// A file from another app, waiting for the import screen to read it.
@@ -106,6 +108,7 @@ final class AppRouter {
         editorTarget = nil
         reviewLaunch = nil
         practice = nil
+        practiceAfterReview = nil
         scopePicker = nil
         supportVisible = false
         whatsNewVisible = false

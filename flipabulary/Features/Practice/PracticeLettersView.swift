@@ -11,6 +11,8 @@ struct PracticeLettersView<Panel: View>: View {
     @State private var board: LetterBoard
     @State private var usedHint = false
     @State private var dragged: (tile: Int, location: CGPoint)?
+    /// Falls back by itself when the system takes the touch away.
+    @GestureState private var isTouching = false
     @State private var frames: [Int: CGRect] = [:]
 
     private let space = "practice.letters"
@@ -44,7 +46,7 @@ struct PracticeLettersView<Panel: View>: View {
             VStack(alignment: .leading, spacing: 10) {
                 PracticePrompt(word: word, side: .translation)
                     .padding(.bottom, 10)
-                caption("Word", L10n.format("%lld of %lld letters", board.filledCount, board.answer.count))
+                caption("Word", L10n.format("%lld of %lld", board.filledCount, board.answer.count))
                 HStack(spacing: 4) {
                     ForEach(board.places.indices, id: \.self, content: place)
                 }
@@ -65,6 +67,9 @@ struct PracticeLettersView<Panel: View>: View {
                 }
             }
             .coordinateSpace(.named(space))
+            .onChange(of: isTouching) { _, isTouching in
+                if !isTouching { dragged = nil }
+            }
             .overlay(alignment: .topLeading) { flyingTile }
         } bottom: {
             if isAnswered {
@@ -138,10 +143,16 @@ struct PracticeLettersView<Panel: View>: View {
             .gesture(gesture(tile))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Place \(index + 1)"))
-            .accessibilityValue(tile.map { Text(verbatim: String(board.tiles[$0])) } ?? Text("empty"))
-            .accessibilityAddTraits(tile == nil ? [] : .isButton)
+            .accessibilityValue(placeValue(tile, isWrong: isWrong))
+            .accessibilityAddTraits(tile == nil || isAnswered ? [] : .isButton)
             .accessibilityAction { if let tile { change { $0.tap(tile) } } }
             .accessibilityIdentifier("practice.place.\(index)")
+    }
+
+    private func placeValue(_ tile: Int?, isWrong: Bool) -> Text {
+        guard let tile else { return Text("empty") }
+        let letter = String(board.tiles[tile])
+        return Text(verbatim: isWrong ? letter + ", " + L10n.text("Wrong") : letter)
     }
 
     private func trayTile(_ tile: Int) -> some View {
@@ -189,6 +200,7 @@ struct PracticeLettersView<Panel: View>: View {
 
     private func gesture(_ tile: Int?) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
+            .updating($isTouching) { _, state, _ in state = true }
             .onChanged { value in
                 guard !isAnswered, let tile = dragged?.tile ?? tile else { return }
                 let distance = hypot(value.translation.width, value.translation.height)

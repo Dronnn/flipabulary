@@ -863,8 +863,8 @@ struct ReviewView: View {
             if session.singleCardID == nil, app.review.totalReviewed(session) > 0 {
                 SecondaryActionButton(title: "Cram these words") {
                     let ids = session.queue().presentations.filter { $0.gradedAt != nil }.map(\.cardID)
+                    app.router.practiceAfterReview = .words(ids)
                     onClose()
-                    app.startPractice(.words(ids))
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 10)

@@ -72,6 +72,8 @@ struct PracticeScopeView: View {
     @Environment(AppEnvironment.self) private var app
     let library: PracticeLibrary
     let scope: PracticeScope
+    /// Where the setup was opened from: the words of a review stay in the list.
+    let reviewed: PracticeScope
     let reload: () -> Void
     let choose: (PracticeScope) -> Void
     @State private var newSet: WidgetWordSet?
@@ -79,7 +81,7 @@ struct PracticeScopeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                if case .words = scope { group(nil, [scope]) }
+                if case .words = reviewed { group(nil, [reviewed]) }
                 group(nil, [.all])
                 group("Stacks", stacks)
                 HStack {
@@ -233,7 +235,7 @@ struct PracticeWordPickerView: View {
         .navigationTitle("Pick by hand")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            PrimaryActionButton(title: L10n.format("Take %lld words", picked.count), isEnabled: !picked.isEmpty) {
+            PrimaryActionButton(title: L10n.format("Take %@", L10n.format("%lld words", picked.count)), isEnabled: !picked.isEmpty) {
                 // In the order of the list.
                 done(cards.map(\.id).filter(picked.contains))
             }

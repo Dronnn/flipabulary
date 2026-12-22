@@ -1,9 +1,12 @@
+import SwiftData
 import SwiftUI
 
 /// Which words, how many, in which modes.
 struct PracticeSetupView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// Where the setup was opened from.
+    private let openedFor: PracticeScope
     let onStart: (PracticeRun) -> Void
 
     @State private var library: PracticeLibrary?
@@ -12,6 +15,13 @@ struct PracticeSetupView: View {
     @State private var wantedCount = 10
     @State private var modes: Set<PracticeMode> = []
     @State private var fitting: Fitting?
+    /// Building it takes long in a big library; ticking a mode does not need a new one.
+    @State private var pool: PracticePool?
+    @State private var revision = 0
+    @State private var startsWhenMeasured = false
+    /// Ticked by the app because none of the remembered modes fits.
+    @State private var substitute: PracticeMode?
+    @State private var reloadTask: Task<Void, Never>?
     @State private var path: [Screen] = []
     @State private var isNaming = false
     @State private var setName = ""
@@ -22,6 +32,7 @@ struct PracticeSetupView: View {
 
     /// How many words each mode, and the chosen modes together, can ask.
     private struct Fitting: Equatable {
+        var key: FittingKey
         var modes: Set<PracticeMode>
         var count: Int
     }
@@ -29,9 +40,13 @@ struct PracticeSetupView: View {
     private struct FittingKey: Equatable {
         var ids: [UUID]
         var modes: Set<PracticeMode>
+        var revision: Int
     }
 
+    private var fittingKey: FittingKey { FittingKey(ids: candidates, modes: modes, revision: revision) }
+
     init(scope: PracticeScope, onStart: @escaping (PracticeRun) -> Void) {
+        openedFor = scope
         _scope = State(initialValue: scope)
         self.onStart = onStart
     }
@@ -55,7 +70,23 @@ struct PracticeSetupView: View {
 
     private var chosenModes: Set<PracticeMode> { modes.intersection(fitting?.modes ?? []) }
     private var available: Int { fitting?.count ?? 0 }
-    private var count: Int { picked == nil && available > 10 ? min(wantedCount, available) : available }
+    /// A round of Pairs needs three words.
+    private var minimum: Int { chosenModes == [.pairs] ? PracticePlan.roundSizes.lowerBound : 1 }
+    private var count: Int { picked == nil && available > 10 ? min(max(wantedCount, minimum), available) : available }
+
+    /// In a big set most of the way belongs to the small numbers, which could not be hit otherwise.
+    private var sliderPower: Double { available > 50 ? 2 : 1 }
+    private var sliderPosition: Double {
+        guard available > minimum else { return 0 }
+        return pow(Double(count - minimum) / Double(available - minimum), 1 / sliderPower)
+    }
+
+    private func setCount(_ value: Int) {
+        let value = min(max(value, minimum), available)
+        guard value != count else { return }
+        wantedCount = value
+        app.haptics.selection()
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -64,7 +95,7 @@ struct PracticeSetupView: View {
                 .navigationDestination(for: Screen.self) { screen in
                     switch screen {
                     case .scopes:
-                        PracticeScopeView(library: library ?? PracticeLibrary(), scope: scope, reload: reload) { choice in
+                        PracticeScopeView(library: library ?? PracticeLibrary(), scope: scope, reviewed: openedFor, reload: reload) { choice in
                             choose(choice)
                             path = []
                         }
@@ -81,9 +112,18 @@ struct PracticeSetupView: View {
             guard library == nil else { return }
             modes = Set(app.preferences.preferences.practiceModes).intersection(PracticeMode.available)
             reload()
-            if scopeCards.isEmpty { scope = .all }
         }
-        .task(id: FittingKey(ids: candidates, modes: modes)) { await measure() }
+        .task(id: fittingKey) { await measure() }
+        // Words and sets can change in another window.
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+            reloadTask?.cancel()
+            reloadTask = Task {
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+                reload()
+            }
+        }
+        .onChange(of: app.preferences.preferences.widgetWordSets) { reload() }
+        .onDisappear { reloadTask?.cancel() }
         .alert("Save as a word set", isPresented: $isNaming) {
             TextField("Name", text: $setName)
             Button("Save", action: saveSet)
@@ -180,20 +220,20 @@ struct PracticeSetupView: View {
             }
             VStack(spacing: 4) {
                 Slider(
-                    value: Binding(get: { Double(count) }, set: { value in
-                        let value = Int(value.rounded())
-                        guard value != wantedCount else { return }
-                        wantedCount = value
-                        app.haptics.selection()
-                    }),
-                    in: 1...Double(max(2, available))
+                    value: Binding(get: { sliderPosition }, set: { position in
+                        setCount(minimum + Int((pow(position, sliderPower) * Double(available - minimum)).rounded()))
+                    })
                 )
                 .tint(AppColor.accent)
                 .accessibilityLabel("How many words")
                 .accessibilityValue(Text("\(count) words"))
+                .accessibilityAdjustableAction { direction in
+                    let step = count >= 50 ? 10 : 1
+                    setCount(direction == .increment ? count + step : count - step)
+                }
                 .accessibilityIdentifier("practice.count")
                 HStack {
-                    Text(verbatim: 1.formatted(.number.locale(L10n.locale)))
+                    Text(verbatim: minimum.formatted(.number.locale(L10n.locale)))
                     Spacer()
                     Text(verbatim: available.formatted(.number.locale(L10n.locale)))
                 }
@@ -214,7 +254,7 @@ struct PracticeSetupView: View {
                 }
                 Button("Pick by hand", systemImage: "checklist") { path = [.words] }
                 Button("Save as a word set", systemImage: "bookmark") {
-                    setName = String(PracticeScopeRow.title(of: scope, in: library ?? PracticeLibrary()).prefix(40)) + " \(count)"
+                    setName = String(PracticeScopeRow.title(of: scope, in: library ?? PracticeLibrary()).prefix(40)) + " \(picked?.count ?? count)"
                     isNaming = true
                 }
                 .disabled(count == 0)
@@ -341,7 +381,7 @@ struct PracticeSetupView: View {
 
     private var fittingNote: String? {
         guard fitting != nil, !chosenModes.isEmpty, available < candidates.count else { return nil }
-        return L10n.format("%lld of %lld words fit the chosen modes.", available, candidates.count)
+        return L10n.format("Words that fit the chosen modes: %lld of %lld", available, candidates.count)
     }
 
     private var startReason: String? {
@@ -355,30 +395,42 @@ struct PracticeSetupView: View {
     // MARK: Actions
 
     private func reload() {
+        defer {
+            revision += 1
+            pool = nil
+        }
         library = PracticeLibrary(
             cards: app.library.displayModels(),
             sets: app.preferences.preferences.widgetWordSets,
             mistakes: app.practice.recentMistakes()
         )
+        if let picked {
+            let known = Set(scopeCards.map(\.id))
+            self.picked = picked.filter(known.contains)
+        }
     }
 
     private func choose(_ choice: PracticeScope) {
         guard choice != scope else { return }
         scope = choice
         picked = nil
+        pool = nil
     }
 
     private func measure() async {
         guard library != nil else { return }
-        guard !candidates.isEmpty, let pool = try? app.practice.pool(wordIDs: candidates) else {
-            fitting = Fitting(modes: [], count: 0)
+        let key = fittingKey
+        if pool?.words.map(\.id) != key.ids { pool = key.ids.isEmpty ? nil : try? app.practice.pool(wordIDs: key.ids) }
+        guard let pool else {
+            fitting = Fitting(key: key, modes: [], count: 0)
+            startsWhenMeasured = false
             return
         }
-        let wanted = modes
+        let wanted = key.modes
         let result = await Task.detached(priority: .userInitiated) {
             let fitting = Set(PracticeMode.available.filter { PracticePlan.fittingCount(in: pool, modes: [$0]) > 0 })
             let chosen = wanted.intersection(fitting)
-            return Fitting(modes: fitting, count: chosen.isEmpty ? 0 : PracticePlan.fittingCount(in: pool, modes: chosen))
+            return Fitting(key: key, modes: fitting, count: chosen.isEmpty ? 0 : PracticePlan.fittingCount(in: pool, modes: chosen))
         }.value
         guard !Task.isCancelled else { return }
         let isFirst = fitting == nil
@@ -387,26 +439,37 @@ struct PracticeSetupView: View {
         if isFirst || !wanted.isEmpty, wanted.isDisjoint(with: result.modes),
            let first = PracticeMode.available.first(where: result.modes.contains) {
             modes.insert(first)
+            substitute = first
+        } else if startsWhenMeasured {
+            startsWhenMeasured = false
+            start()
         }
     }
 
     private func saveSet() {
         let name = setName.trimmingCharacters(in: .whitespacesAndNewlines)
-        // The same words that would be asked; from now on they are the set.
-        let ids = picked ?? Array(candidates.shuffled().prefix(count))
+        // The words that would be asked; from now on they are the set and stay chosen.
+        let ids = picked ?? app.practice.start(wordIDs: candidates, modes: chosenModes, count: count)?.wordIDs ?? []
         guard !name.isEmpty, !ids.isEmpty else { return }
         let set = app.createWordSet(name: name, cardIDs: ids)
         reload()
         choose(.wordSet(set.id))
+        picked = ids
         app.haptics.success()
         app.router.showToast(L10n.format("Saved as “%@”.", name))
     }
 
     private func start() {
+        // The numbers on the screen are still those of the choice before.
+        guard fitting?.key == fittingKey else { return startsWhenMeasured = true }
+        guard count > 0 else { return }
         guard let run = app.practice.start(wordIDs: candidates, modes: chosenModes, count: count) else {
             return app.router.showToast("These words cannot be asked now. Choose other words or modes.")
         }
-        app.preferences.preferences.practiceModes = PracticeMode.allCases.filter(modes.contains)
+        // A substitute is for these words only.
+        if chosenModes != substitute.map({ [$0] }) {
+            app.preferences.preferences.practiceModes = PracticeMode.allCases.filter(modes.contains)
+        }
         knowsSchedule = true
         onStart(run)
     }

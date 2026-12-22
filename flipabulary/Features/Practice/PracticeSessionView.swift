@@ -16,7 +16,6 @@ struct PracticeFeedback: Equatable {
 struct PracticeSessionView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     let onClose: () -> Void
     @State private var run: PracticeRun
@@ -119,13 +118,11 @@ struct PracticeSessionView: View {
     @ViewBuilder
     private func answerArea(_ question: PracticeQuestion) -> some View {
         if question.mode == .pairs {
-            PracticePairsView(run: run, question: question, onError: showError) {
-                advance(after: .milliseconds(700))
-            }
+            PracticePairsView(run: run, question: question, onError: showError) { advance() }
         } else if let word = question.wordIDs.first.flatMap(run.pool.word) {
             switch question.mode {
             case .letters:
-                PracticeLettersView(word: word, letters: run.letters, feedback: feedback, submit: submit) { panel }
+                PracticeLettersView(word: word, letters: run.letters, feedback: feedback, submit: submit(to: question.id)) { panel }
             case .typing:
                 PracticeTypingView(
                     word: word,
@@ -133,10 +130,10 @@ struct PracticeSessionView: View {
                     accepted: run.pool.rightAnswers(for: word, side: question.side),
                     others: run.pool.otherAnswers(than: word, side: question.side),
                     feedback: feedback,
-                    submit: submit
+                    submit: submit(to: question.id)
                 ) { panel }
             default:
-                PracticeChoiceView(mode: question.mode, word: word, choices: run.choices, feedback: feedback, submit: submit) { panel }
+                PracticeChoiceView(mode: question.mode, word: word, choices: run.choices, feedback: feedback, submit: submit(to: question.id)) { panel }
             }
         }
     }
@@ -154,6 +151,14 @@ struct PracticeSessionView: View {
         feedback?.result == .wrong && feedback?.given != nil && run.current?.mode == .typing
     }
 
+    /// Bound to its question: a late tap on the one before must not answer the next.
+    private func submit(to questionID: UUID) -> PracticeSubmit {
+        { result, given, match in
+            guard run.current?.id == questionID else { return }
+            submit(result, given: given, match: match)
+        }
+    }
+
     private func submit(_ result: PracticeResult, given: String?, match: String?) {
         guard feedback == nil, let question = run.current, let id = question.wordIDs.first, let word = run.pool.word(id) else { return }
         switch run.record(result, for: id, in: question.id) {
@@ -167,7 +172,7 @@ struct PracticeSessionView: View {
             }
             result.countsAsRight ? app.haptics.success() : app.haptics.error()
             // A typo has to be seen first.
-            if result == .right || result == .helped { advance(after: .milliseconds(1_200)) }
+            if result == .right || result == .helped { advance() }
         case .ignored: break
         case .failure(let message): showError(message)
         }
@@ -180,18 +185,19 @@ struct PracticeSessionView: View {
             app.haptics.success()
             feedback?.result = .helped
             feedback?.comesBack = false
-            advance(after: .milliseconds(700))
+            advance()
         case .ignored: break
         case .failure(let message): showError(message)
         }
     }
 
     /// With VoiceOver only the learner goes on.
-    private func advance(after delay: Duration) {
+    private func advance() {
         advanceTask?.cancel()
-        guard !voiceOverEnabled || run.current?.mode == .pairs else { return }
+        let question = run.current?.id
         advanceTask = Task {
-            do { try await Task.sleep(for: delay) } catch { return }
+            do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
+            guard !UIAccessibility.isVoiceOverRunning, run.current?.id == question else { return }
             withAnimation(.easeInOut(duration: 0.2)) { run.next() }
         }
     }
@@ -288,41 +294,13 @@ struct PracticeFeedbackPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 25))
-                    .foregroundStyle(color)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(LocalizedStringKey(title))
-                            .font(AppFont.font(16, .bold))
-                            .foregroundStyle(color)
-                        Spacer(minLength: 8)
-                        if let note {
-                            Text(LocalizedStringKey(note))
-                                .font(AppFont.caption())
-                                .foregroundStyle(AppColor.textSecondary)
-                        }
-                    }
-                    Text(verbatim: pair)
-                        .font(AppFont.font(14, .regular))
-                        .foregroundStyle(isRight ? AppColor.textPrimary : AppColor.success)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if feedback.result == .almost, let given = feedback.given, let match = feedback.match {
-                        PracticeDifference(given: given, match: match)
-                            .padding(.top, 4)
-                    } else if feedback.result == .wrong, let given = feedback.given {
-                        Text("Your answer: \(given)")
-                            .font(AppFont.caption())
-                            .foregroundStyle(AppColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+            // Long texts in large type scroll; the buttons stay on the screen.
+            ViewThatFits(in: .vertical) {
+                verdict
+                ScrollView { verdict }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityFocused($isFocused)
-            .accessibilityIdentifier("practice.feedback")
+            .frame(maxHeight: 260)
+            .fixedSize(horizontal: false, vertical: true)
             if let countAsRight {
                 SecondaryActionButton(title: "Count as right", action: countAsRight)
                     .accessibilityIdentifier("practice.countAsRight")
@@ -339,6 +317,44 @@ struct PracticeFeedbackPanel: View {
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .task { isFocused = true }
+    }
+
+    private var verdict: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .font(.system(size: 25))
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(LocalizedStringKey(title))
+                        .font(AppFont.font(16, .bold))
+                        .foregroundStyle(color)
+                    Spacer(minLength: 8)
+                    if let note {
+                        Text(LocalizedStringKey(note))
+                            .font(AppFont.caption())
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                }
+                Text(verbatim: pair)
+                    .font(AppFont.font(14, .regular))
+                    .foregroundStyle(isRight ? AppColor.textPrimary : AppColor.success)
+                    .fixedSize(horizontal: false, vertical: true)
+                if feedback.result == .almost, let given = feedback.given, let match = feedback.match {
+                    PracticeDifference(given: given, match: match)
+                        .padding(.top, 4)
+                } else if feedback.result == .wrong, let given = feedback.given {
+                    Text("Your answer: \(given)")
+                        .font(AppFont.caption())
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityFocused($isFocused)
+        .accessibilityIdentifier("practice.feedback")
     }
 
     private var title: String {

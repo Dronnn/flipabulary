@@ -9,6 +9,8 @@ struct CardEditorView: View {
 
     let target: EditorTarget
     var onSaved: ((VocabularyCard) -> Void)? = nil
+    /// Off where the editor lies over a practice: a review could not open there.
+    var offersReview = true
 
     @State private var draft = CardDraft()
     @State private var draftID = UUID()
@@ -682,10 +684,12 @@ struct CardEditorView: View {
 
     private var editingActions: some View {
         VStack(spacing: 10) {
-            SecondaryActionButton(title: isDirty ? "Save and review" : "Review this card", systemImage: "play.fill") {
-                startCardReview()
+            if offersReview {
+                SecondaryActionButton(title: isDirty ? "Save and review" : "Review this card", systemImage: "play.fill") {
+                    startCardReview()
+                }
+                .accessibilityIdentifier("card.review")
             }
-            .accessibilityIdentifier("card.review")
             Button(role: .destructive) {
                 showDeleteConfirmation = true
             } label: {

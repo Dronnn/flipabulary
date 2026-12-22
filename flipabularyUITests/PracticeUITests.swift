@@ -224,7 +224,7 @@ final class PracticeUITests: XCTestCase {
         let slider = app.sliders["practice.count"]
         XCTAssertTrue(slider.waitForExistence(timeout: 10))
         shot(app, "setup-many-dark")
-        slider.adjust(toNormalizedSliderPosition: 0.4)
+        slider.adjust(toNormalizedSliderPosition: 0.2)
         shot(app, "setup-slider-dark")
         app.buttons["practice.start"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.waitForExistence(timeout: 10))

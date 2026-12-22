@@ -61,7 +61,7 @@ struct PracticeSummaryView: View {
             .background(AppColor.page)
         }
         .fullScreenCover(item: $openedWord) { target in
-            CardEditorView(target: target)
+            CardEditorView(target: target, offersReview: false)
                 .showsToasts(at: .top)
                 .environment(app)
         }
