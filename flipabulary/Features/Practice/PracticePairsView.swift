@@ -4,6 +4,7 @@ import SwiftUI
 struct PracticePairsView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.isPracticeCompact) private var isCompact
     let run: PracticeRun
     let question: PracticeQuestion
     let onError: (String) -> Void
@@ -19,7 +20,7 @@ struct PracticePairsView: View {
 
     var body: some View {
         PracticeLayout {
-            VStack(spacing: 12) {
+            VStack(spacing: isCompact ? 6 : 12) {
                 Text("Pairs found: \(question.wordIDs.filter(found.contains).count) of \(question.wordIDs.count)")
                     .font(AppFont.font(12, .semibold))
                     .foregroundStyle(AppColor.success)
@@ -27,7 +28,7 @@ struct PracticePairsView: View {
                     .padding(.vertical, 6)
                     .background(AppColor.success.opacity(0.12), in: Capsule())
                     .accessibilityIdentifier("practice.pairs.found")
-                Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                Grid(horizontalSpacing: 10, verticalSpacing: isCompact ? 6 : 10) {
                     GridRow {
                         Text("Words").sectionLabelStyle().gridColumnAlignment(.leading)
                         Text("Translations").sectionLabelStyle().gridColumnAlignment(.leading)
@@ -102,8 +103,8 @@ struct PracticePairsView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 11)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
+            .padding(.vertical, isCompact ? 6 : 10)
+            .frame(maxWidth: .infinity, minHeight: isCompact ? 44 : 60, maxHeight: .infinity)
             .background {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(isChosen && !isFound && !isMissed ? AppColor.accentSoft : AppColor.surface)

@@ -15,7 +15,7 @@ struct PracticeChoiceView<Panel: View>: View {
 
     var body: some View {
         PracticeLayout {
-            VStack(spacing: isCompact ? 7 : 10) {
+            VStack(spacing: isCompact ? 6 : 10) {
                 if mode == .gap {
                     PracticeGapCard(word: word, isAnswered: feedback != nil)
                 } else {
@@ -71,7 +71,7 @@ struct PracticeChoiceView<Panel: View>: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, isCompact ? 6 : 12)
-            .frame(maxWidth: .infinity, minHeight: isCompact ? 46 : 58)
+            .frame(maxWidth: .infinity, minHeight: isCompact ? 44 : 58)
             .background {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(isAnswered && color == nil ? AppColor.page : AppColor.surface)

@@ -29,6 +29,11 @@ enum WhatsNew {
             text: "Collect words from any stacks into a set of your own: for Cram and for widgets. Find them in Stacks."
         ),
         Item(
+            icon: "mic",
+            title: "Your own voice",
+            text: "Record how a word sounds and listen to it on the cards."
+        ),
+        Item(
             icon: "stairs",
             title: "Ladder of repeats",
             text: "The statistics of a word show how far it has come and when it returns."

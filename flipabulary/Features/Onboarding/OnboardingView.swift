@@ -13,6 +13,7 @@ struct OnboardingView: View {
     @State private var chosenTime: Date?
     @State private var isAsking = false
     @State private var problem: String?
+    @State private var showsWidgetHelp = false
 
     private var store: OnboardingStore { app.onboarding }
 
@@ -75,14 +76,16 @@ struct OnboardingView: View {
 
     private var topBar: some View {
         ZStack {
-            HStack(spacing: 6) {
+            // Left of the middle: "Skip" is wider than the arrow.
+            HStack(spacing: 8) {
                 ForEach(OnboardingStep.allCases, id: \.rawValue) { step in
                     Capsule()
                         .fill(step == store.step ? AppColor.accentStrong : step.rawValue < store.step.rawValue ? AppColor.accent : AppColor.divider)
-                        .frame(width: step == store.step ? 20 : 7, height: 7)
+                        .frame(width: step == store.step ? 22 : 8, height: 8)
                 }
             }
             .frame(height: 44)
+            .offset(x: -20)
             .contentShape(.accessibility, Rectangle())
             .accessibilityElement()
             .accessibilityAddTraits(.isStaticText)
@@ -101,7 +104,7 @@ struct OnboardingView: View {
                         withAnimation(.easeInOut(duration: 0.28)) { store.skip() }
                     } label: {
                         Text("Skip")
-                            .font(AppFont.font(14, .semibold, upTo: 22))
+                            .font(AppFont.font(15, .semibold, upTo: 22))
                             .foregroundStyle(AppColor.textPrimary)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
@@ -134,14 +137,19 @@ struct OnboardingView: View {
             OnboardingPage(
                 title: "Cards",
                 text: cards.lastGrade == nil
-                    ? "Flip the card and throw it: to the right if you remember, to the left if you don't."
+                    ? "Turn the card over and drag it to the left or to the right."
                     : "The pause is on purpose: a word you had to recall stays for long."
             ) {
                 OnboardingCardsStep(demo: $cards)
             }
         case .widgets:
-            OnboardingPage(title: "Word sets and widgets", text: "Every widget can show its own words. Choose a widget and drag its words into your order.") {
-                OnboardingWidgetsStep()
+            OnboardingPage(
+                title: "Stacks and widgets",
+                text: showsWidgetHelp
+                    ? "A widget is added to the Home Screen in two steps."
+                    : "Choose a widget and drag its words into the order you want."
+            ) {
+                OnboardingWidgetsStep(showsHelp: $showsWidgetHelp)
             }
         case .practice:
             if let practice {
@@ -270,9 +278,10 @@ struct OnboardingPage<Content: View>: View {
             ScrollView {
                 VStack(spacing: 0) {
                     content
-                    Spacer(minLength: 18)
+                    Spacer(minLength: 14)
                     if !hidesText { OnboardingText(title: title, text: text) }
                 }
+                .environment(\.onboardingHeight, proxy.size.height)
                 .frame(maxWidth: 520)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
@@ -310,17 +319,25 @@ struct OnboardingText: View {
 struct OnboardingCaption: View {
     let title: String
     var hint: String?
+    /// Shown as it is, not looked up.
+    var note: String?
+
+    /// A text of its own in the middle of a line. German nouns stay as they are.
+    static func inLine(_ text: String) -> String {
+        guard OnboardingSample.interfaceLanguage != .german else { return text }
+        return text.prefix(1).lowercased(with: L10n.locale) + text.dropFirst()
+    }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline) {
                 label
                 Spacer(minLength: 12)
-                note
+                end
             }
             VStack(alignment: .leading, spacing: 2) {
                 label
-                note
+                end
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -331,13 +348,18 @@ struct OnboardingCaption: View {
     }
 
     @ViewBuilder
-    private var note: some View {
-        if let hint {
-            Text(LocalizedStringKey(hint))
-                .font(AppFont.caption())
+    private var end: some View {
+        if let text = note ?? hint.map({ Self.inLine(L10n.text($0)) }) {
+            Text(verbatim: text)
+                .font(AppFont.font(11.5, .medium))
                 .foregroundStyle(AppColor.textSecondary)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// The height of the page between the top bar and the buttons.
+    @Entry var onboardingHeight: CGFloat = 0
 }
 
 struct OnboardingIcon: View {

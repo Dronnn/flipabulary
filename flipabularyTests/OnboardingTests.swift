@@ -227,8 +227,32 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(demo.words, ["four", "two", "three", "one"])
     }
 
-    func testDefaultLearningDemoRequiresRevealBeforeRating() {
+    func testTheCardStartsInTheMiddleOfLearning() {
         var demo = OnboardingLearningDemo()
+        XCTAssertFalse(demo.isRevealed)
+        XCTAssertNil(demo.lastGrade)
+        XCTAssertEqual(demo.repeatCount, 3)
+        demo.reveal()
+        demo.rate(.good)
+        XCTAssertEqual(demo.repeatCount, 4)
+    }
+
+    func testTheRecordingGoesWithTheWord() throws {
+        let store = makeStore()
+        store.entry.recording = Data([1])
+        XCTAssertEqual(store.recordingOfSample, Data([1]))
+        XCTAssertNotNil(store.addEntry())
+        XCTAssertEqual(store.recordingOfSample, Data([1]))
+        XCTAssertEqual(store.ownWords, [], "a recorded sample is still a sample")
+
+        store.entry = OnboardingWord(word: "sunrise", translation: "dawn", recording: Data([2]))
+        XCTAssertNotNil(store.addEntry())
+        XCTAssertEqual(store.recordingOfSample, Data([1]))
+        XCTAssertEqual(makeStore().ownWords.first?.draft.recording, Data([2]))
+    }
+
+    func testDefaultLearningDemoRequiresRevealBeforeRating() {
+        var demo = OnboardingLearningDemo(repeats: 0)
         XCTAssertFalse(demo.isRevealed)
         XCTAssertFalse(demo.canRate)
         XCTAssertEqual(demo.repeatCount, 0)
@@ -238,7 +262,7 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testLearningDemoSimulatesAllIntervalsUsingTheRealEngine() throws {
-        var demo = OnboardingLearningDemo()
+        var demo = OnboardingLearningDemo(repeats: 0)
         demo.reveal()
         for answer in 1...14 {
             demo.rate(.good)
@@ -254,7 +278,7 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testLearningDemoAgainResetsTheStreak() {
-        var demo = OnboardingLearningDemo()
+        var demo = OnboardingLearningDemo(repeats: 0)
         demo.reveal()
         demo.rate(.good)
         demo.rate(.good)
@@ -268,14 +292,13 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testLearningDemoTryAgainReturnsToPrompt() {
-        var demo = OnboardingLearningDemo()
+        var demo = OnboardingLearningDemo(repeats: 0)
         demo.reveal()
         for _ in 0..<14 { demo.rate(.good) }
         XCTAssertTrue(demo.isLearned)
 
         demo.tryAgain()
-        XCTAssertEqual(demo.phase, .prompt)
-        XCTAssertEqual(demo.repeatCount, 0)
+        XCTAssertEqual(demo, OnboardingLearningDemo())
         XCTAssertNil(demo.lastGrade)
         XCTAssertFalse(demo.isRevealed)
     }

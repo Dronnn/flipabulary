@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 import WidgetKit
 
@@ -24,16 +25,19 @@ struct OnboardingWidgetsStep: View {
         )
     ]
     @State private var chosen = 0
-    @State private var showsHelp = false
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 58
+    @Binding var showsHelp: Bool
+    @State private var dragged: String?
+    @State private var dragOffset: CGFloat = 0
+    @State private var movedRows = 0
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 56
 
     var body: some View {
         VStack(spacing: 14) {
             VStack(spacing: 10) {
                 OnboardingCaption(title: "Widgets", hint: "Tap a widget")
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) { widgets }
-                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 14) { widgets }.padding(3) }
+                    HStack(spacing: 20) { widgets }
+                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 20) { widgets }.padding(3) }
                 }
             }
             if !showsHelp {
@@ -65,31 +69,65 @@ struct OnboardingWidgetsStep: View {
     }
 
     private var list: some View {
-        List {
-            ForEach(Array(sets[chosen].order.words.enumerated()), id: \.element) { index, word in
+        let words = sets[chosen].order.words
+        return VStack(spacing: 0) {
+            ForEach(Array(words.enumerated()), id: \.element) { index, word in
                 row(word)
                     .frame(height: rowHeight)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
-                    .listRowBackground(AppColor.surface)
+                    .background(AppColor.surface)
+                    .overlay(alignment: .top) { if index > 0 { SettingsDivider(inset: 84) } }
+                    .shadow(color: AppColor.shadow.opacity(dragged == word ? 0.18 : 0), radius: 10, y: 4)
+                    .offset(y: dragged == word ? dragOffset : 0)
+                    .zIndex(dragged == word ? 1 : 0)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityActions {
+                        if index > 0 { Button("Move up") { move(word, by: -1) } }
+                        if index < words.count - 1 { Button("Move down") { move(word, by: 1) } }
+                    }
                     .accessibilityIdentifier("onboarding.set.row.\(index)")
             }
-            .onMove { offsets, destination in
-                withAnimation(animation) { _ = sets[chosen].order.move(fromOffsets: offsets, toOffset: destination) }
-            }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .scrollDisabled(true)
-        .environment(\.editMode, .constant(.active))
-        .environment(\.defaultMinListRowHeight, rowHeight)
-        .frame(height: rowHeight * 3)
         .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius, style: .continuous))
         .raisedSurface()
         .id(sets[chosen].id)
     }
 
+    private func move(_ word: String, by step: Int) {
+        guard let index = sets[chosen].order.words.firstIndex(of: word),
+              sets[chosen].order.words.indices.contains(index + step) else { return }
+        withAnimation(animation) {
+            _ = sets[chosen].order.move(fromOffsets: [index], toOffset: step > 0 ? index + 2 : index - 1)
+        }
+    }
+
+    private func reorder(_ word: String) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { value in
+                if dragged != word {
+                    dragged = word
+                    movedRows = 0
+                }
+                let step = value.translation.height - CGFloat(movedRows) * rowHeight
+                let index = sets[chosen].order.words.firstIndex(of: word) ?? 0
+                if step > rowHeight / 2, index < sets[chosen].order.words.count - 1 {
+                    movedRows += 1
+                    app.haptics.selection()
+                    move(word, by: 1)
+                } else if step < -rowHeight / 2, index > 0 {
+                    movedRows -= 1
+                    app.haptics.selection()
+                    move(word, by: -1)
+                }
+                dragOffset = value.translation.height - CGFloat(movedRows) * rowHeight
+            }
+            .onEnded { _ in
+                withAnimation(animation) { dragOffset = 0 }
+                dragged = nil
+            }
+    }
+
     private var help: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 12) {
             Button {
                 app.haptics.selection()
                 withAnimation(animation) { showsHelp.toggle() }
@@ -97,29 +135,30 @@ struct OnboardingWidgetsStep: View {
                 HStack(spacing: 12) {
                     OnboardingIcon(systemName: "plus")
                     Text("How to add a widget")
-                        .font(AppFont.font(15, .semibold))
+                        .font(AppFont.font(15.5, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
-                    Image(systemName: showsHelp ? "chevron.up" : "chevron.down")
+                    Image(systemName: showsHelp ? "chevron.up" : "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(AppColor.textMuted)
                 }
-                .padding(12)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .raisedSurface()
             .accessibilityIdentifier("onboarding.widgets.help")
             if showsHelp {
-                SettingsDivider(inset: 16)
-                instruction(1, "Touch and hold an empty area of the Home Screen.")
-                SettingsDivider(inset: 52)
-                instruction(2, "Tap Edit or Add Widget, search for Flipabulary, and choose Word list.")
-                SettingsDivider(inset: 52)
-                instruction(3, "Hold the widget and tap Edit Widget to choose its word set.")
+                VStack(spacing: 0) {
+                    instruction(1, "Touch and hold an empty area of the Home Screen.")
+                    SettingsDivider(inset: 52)
+                    instruction(2, "Tap Edit or Add Widget, search for Flipabulary, and choose Word list.")
+                }
+                .raisedSurface()
             }
         }
-        .raisedSurface()
     }
 
     private func instruction(_ number: Int, _ text: String) -> some View {
@@ -157,8 +196,15 @@ struct OnboardingWidgetsStep: View {
 
     private func row(_ english: String) -> some View {
         let sample = sample(english)
-        return HStack(spacing: 12) {
-            InitialTile(word: sample.word, id: Self.cardID(english), size: 36)
+        return HStack(spacing: 10) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(AppColor.textMuted)
+                .frame(width: 50)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .highPriorityGesture(reorder(english))
+            InitialTile(word: sample.word, id: Self.cardID(english), size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: sample.word)
                     .font(AppFont.font(15, .semibold))
@@ -169,8 +215,11 @@ struct OnboardingWidgetsStep: View {
             }
             .lineLimit(1)
             Spacer(minLength: 4)
+            Text(verbatim: "\(Self.repeats[english] ?? 1)/9")
+                .font(AppFont.font(10.5, .medium, upTo: 16))
+                .foregroundStyle(AppColor.textSecondary)
         }
-        .accessibilityElement(children: .combine)
+        .padding(.trailing, 16)
     }
 
     private func entry(_ set: DemoSet) -> FlipWidgetEntry {
@@ -246,11 +295,18 @@ struct OnboardingPracticeStep: View {
             // The exercise needs the room.
             if !isKeyboardUp, !dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: 8) {
-                    Text(verbatim: status)
-                        .font(AppFont.caption())
+                    Text("Tried \(practice.tried.count) of \(PracticeMode.available.count)")
+                        .font(AppFont.font(13, .semibold))
                         .foregroundStyle(AppColor.textSecondary)
-                        .multilineTextAlignment(.center)
                         .accessibilityIdentifier("onboarding.practice.tried")
+                    if hasFreeDays {
+                        Text("The first three days are on us")
+                            .font(AppFont.font(12, .semibold))
+                            .foregroundStyle(AppColor.accentInk)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 28)
+                            .background(AppColor.accentSoft, in: Capsule())
+                    }
                     if height > 520 {
                         OnboardingText(title: "Cram", text: "Cramming is more fun than it sounds. Try it right here.")
                     }
@@ -264,10 +320,8 @@ struct OnboardingPracticeStep: View {
         .environment(\.isPracticeCompact, true)
     }
 
-    private var status: String {
-        let tried = L10n.text("Tried") + ": " + L10n.format("%lld of %lld", practice.tried.count, PracticeMode.available.count)
-        guard app.services.practiceAccess.freeDays == .ready(left: PracticeFreeDays.limit), !app.services.practiceAccess.isUnlocked else { return tried }
-        return tried + " · " + L10n.text("The first three days are on us")
+    private var hasFreeDays: Bool {
+        app.services.practiceAccess.freeDays == .ready(left: PracticeFreeDays.limit) && !app.services.practiceAccess.isUnlocked
     }
 
     private var tiles: some View {
@@ -279,7 +333,8 @@ struct OnboardingPracticeStep: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 2)
+                .padding(.top, 2)
+                .padding(.bottom, 8)
             }
             .onChange(of: practice.mode, initial: true) { _, mode in
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { reader.scrollTo(mode, anchor: .center) }
@@ -300,17 +355,22 @@ struct OnboardingPracticeStep: View {
                     .foregroundStyle(isChosen ? AppColor.accentInk : AppColor.textSecondary)
                     .frame(height: 20)
                 Text(LocalizedStringKey(mode.title))
-                    .font(AppFont.font(10, .medium, upTo: 14))
-                    .foregroundStyle(AppColor.textPrimary)
+                    .font(AppFont.font(10, .semibold, upTo: 14))
+                    .foregroundStyle(isChosen ? AppColor.accentInk : AppColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .frame(maxHeight: .infinity)
             }
-            .padding(6)
-            .frame(width: 76, height: 68)
-            .background(isChosen ? AppColor.accentSoft : AppColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(isChosen ? AppColor.accent : AppColor.divider, lineWidth: isChosen ? 1.5 : 1))
+            .padding(.horizontal, 3)
+            .padding(.vertical, 6)
+            .frame(width: 66, height: 64)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isChosen ? AppColor.accentSoft : AppColor.surface)
+                    .shadow(color: AppColor.shadow.opacity(0.06), radius: 6, y: 4)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(isChosen ? AppColor.accent : AppColor.divider, lineWidth: isChosen ? 1.5 : 1))
             .overlay(alignment: .topTrailing) {
                 if practice.tried.contains(mode) {
                     Image(systemName: "checkmark.circle.fill")
@@ -335,6 +395,8 @@ struct OnboardingProgressStep: View {
     @Environment(AppEnvironment.self) private var app
     @Binding var time: Date
     let isOn: Bool
+    /// Of the page: a small phone gets a lower clock.
+    @Environment(\.onboardingHeight) private var height
     @State private var choosesTime = false
 
     private static let learned = [1, 2, 4, 5, 8, 9, 12]
@@ -371,18 +433,39 @@ struct OnboardingProgressStep: View {
                         .foregroundStyle(AppColor.accentStrong)
                 }
                 LearnedWordsChart(days: days)
+                    .chartYAxis(.hidden)
+                    .chartXAxis {
+                        AxisMarks(values: .stride(by: .day)) { _ in
+                            AxisValueLabel(format: .dateTime.weekday(.abbreviated).locale(L10n.locale), centered: true)
+                                .font(AppFont.font(10.5, .semibold, upTo: 13))
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
+                    }
                     .environment(\.locale, L10n.locale)
-                    .frame(height: 110)
-                Text("The same chart is in Statistics.")
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(height: 100)
             }
             .padding(16)
             .raisedSurface()
+            Text("The same chart is in Statistics.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
             if !isOn {
-                Label("Permission is asked for only after you tap “Turn on”.", systemImage: "bell")
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
+                HStack(spacing: 12) {
+                    Image(systemName: "bell")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(AppColor.accentInk)
+                        .accessibilityHidden(true)
+                    Text("Permission is asked for only after you tap “Turn on”.")
+                        .font(AppFont.font(13, .medium))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(minHeight: 52)
+                .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
             }
         }
     }
@@ -404,14 +487,18 @@ struct OnboardingProgressStep: View {
                 withAnimation(.easeInOut(duration: 0.22)) { choosesTime.toggle() }
             } label: {
                 HStack {
-                    OnboardingIcon(systemName: "clock")
-                    VStack(spacing: 0) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundStyle(AppColor.accentInk)
+                        .frame(width: 44, height: 44)
+                        .background(AppColor.accentSoft, in: Circle())
+                    VStack(spacing: 2) {
                         Text(verbatim: L10n.time(time))
-                            .font(AppFont.font(32, .bold, relativeTo: .largeTitle))
+                            .font(AppFont.font(36, .bold, relativeTo: .largeTitle))
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
-                        Text(verbatim: weekdays)
-                            .font(AppFont.caption())
+                        Text(verbatim: OnboardingCaption.inLine(weekdays))
+                            .font(AppFont.font(12.5, .medium))
                             .foregroundStyle(AppColor.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -421,7 +508,8 @@ struct OnboardingProgressStep: View {
                         .frame(width: 40)
                         .opacity(isOn ? 0 : 1)
                 }
-                .padding(14)
+                .padding(.horizontal, 16)
+                .padding(.vertical, height > 640 ? 24 : 14)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -476,13 +564,6 @@ struct OnboardingReadyStep: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(AppColor.accentStrong)
-                .frame(width: 88, height: 88)
-                .background(AppColor.accentSoft, in: Circle())
-                .padding(.vertical, 12)
-                .accessibilityHidden(true)
             if !words.isEmpty {
                 VStack(spacing: 10) {
                     OnboardingCaption(title: words.count == 1 ? "Your word" : "Your words")
@@ -497,27 +578,74 @@ struct OnboardingReadyStep: View {
                             SettingsDivider(inset: 16)
                         }
                         SettingsToggleRow(
-                            title: "Add to My words", detail: "The samples are not added.",
+                            title: "Add to My words",
                             isOn: $keepsWords, accessibilityIdentifier: "onboarding.keep"
                         )
                     }
                     .raisedSurface()
                 }
             }
+            VStack(spacing: 10) {
+                OnboardingCaption(title: "Sample words")
+                VStack(spacing: 0) {
+                    ForEach(Array(Self.samples.enumerated()), id: \.element.0.english) { index, sample in
+                        if index > 0 { SettingsDivider(inset: 66) }
+                        sampleRow(sample.0, repeats: sample.1)
+                    }
+                }
+                .raisedSurface()
+            }
             choice("square.and.arrow.down", "Import a list", "Anki, Quizlet, CSV", .importList)
                 .accessibilityIdentifier("onboarding.import")
             choice("eye", "Look around", "See what is in the app", .look)
                 .accessibilityIdentifier("onboarding.look")
+            Text("These are samples. They don't go into your stack.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private static let samples = [(OnboardingSample.cards[0], 3), (OnboardingSample.cards[1], 9), (OnboardingSample.cards[2], 1)]
+
+    private func sampleRow(_ sample: OnboardingSample, repeats: Int) -> some View {
+        HStack(spacing: 12) {
+            Text(verbatim: String(sample.word.prefix(1)).uppercased())
+                .font(AppFont.font(15, .bold, upTo: 18))
+                .foregroundStyle(AppColor.accentInk)
+                .frame(width: 38, height: 38)
+                .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: sample.word)
+                    .font(AppFont.font(15.5, .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text(verbatim: sample.translation)
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            Spacer(minLength: 8)
+            Text(verbatim: "\(repeats) / 9")
+                .font(AppFont.font(10.5, .semibold, upTo: 16))
+                .foregroundStyle(AppColor.textSecondary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, words.isEmpty ? 14 : 9)
+        .accessibilityElement(children: .combine)
     }
 
     private func choice(_ icon: String, _ title: String, _ text: String, _ exit: OnboardingExit) -> some View {
         Button { leave(exit) } label: {
             HStack(spacing: 12) {
-                OnboardingIcon(systemName: icon)
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedStringKey(title))
-                        .font(AppFont.font(16, .semibold))
+                        .font(AppFont.font(15.5, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                     Text(LocalizedStringKey(text))
                         .font(AppFont.caption())
@@ -529,7 +657,8 @@ struct OnboardingReadyStep: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppColor.textMuted)
             }
-            .padding(12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .raisedSurface()
             .contentShape(Rectangle())
         }

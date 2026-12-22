@@ -305,8 +305,10 @@ struct PracticePrompt: View {
 
     var body: some View {
         VStack(spacing: isCompact ? 2 : 6) {
-            Text(LocalizedStringKey(side == .word ? "Word" : "Translation"))
-                .sectionLabelStyle()
+            if !isCompact || side == .translation {
+                Text(LocalizedStringKey(side == .word ? "Word" : "Translation"))
+                    .sectionLabelStyle()
+            }
             Text(verbatim: word.text(side))
                 .font(AppFont.font(28, .semibold, relativeTo: .title))
                 .foregroundStyle(AppColor.textPrimary)

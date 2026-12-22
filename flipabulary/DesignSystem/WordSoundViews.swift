@@ -23,15 +23,24 @@ struct CardSoundButton: View {
     let owner: UUID
 
     var body: some View {
-        let isPlaying = app.sound.isPlaying(owner)
-        Button {
+        PlaySoundButton(share: app.sound.isPlaying(owner) ? app.sound.playedShare : nil) {
             app.toggleSound(recording, owner: owner)
-        } label: {
-            RoundSoundIcon(systemImage: isPlaying ? "stop.fill" : "speaker.wave.2.fill")
+        }
+    }
+}
+
+struct PlaySoundButton: View {
+    /// How much was heard; nil when nothing plays.
+    let share: Double?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            RoundSoundIcon(systemImage: share == nil ? "speaker.wave.2.fill" : "stop.fill")
                 .overlay {
-                    if isPlaying {
+                    if let share {
                         Circle()
-                            .trim(from: 0, to: app.sound.playedShare)
+                            .trim(from: 0, to: share)
                             .stroke(AppColor.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .frame(width: 49.5, height: 49.5)
@@ -39,7 +48,7 @@ struct CardSoundButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isPlaying ? "Stop" : "Play recording")
+        .accessibilityLabel(share == nil ? "Play recording" : "Stop")
     }
 }
 

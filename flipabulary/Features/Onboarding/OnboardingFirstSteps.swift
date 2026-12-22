@@ -38,10 +38,10 @@ struct OnboardingWelcomeStep: View {
             VStack(spacing: 0) {
                 ForEach(languages) { language in
                     row(language)
-                    if language != languages.last || !showsAll { SettingsDivider(inset: 60) }
                 }
                 if !showsAll { allRow }
             }
+            .padding(.vertical, 6)
             .raisedSurface()
             Text("The sample words follow this language.")
                 .font(AppFont.caption())
@@ -60,10 +60,10 @@ struct OnboardingWelcomeStep: View {
                     .font(AppFont.font(11, .bold, upTo: 14))
                     .foregroundStyle(AppColor.accentInk)
                     .frame(width: 34, height: 34)
-                    .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(isSelected ? AppColor.surface : AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .accessibilityHidden(true)
                 Text(verbatim: language.nativeName)
-                    .font(AppFont.font(16, isSelected ? .bold : .medium))
+                    .font(AppFont.font(16, isSelected ? .bold : .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                 Spacer(minLength: 8)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
@@ -71,9 +71,18 @@ struct OnboardingWelcomeStep: View {
                     .foregroundStyle(isSelected ? AppColor.accentStrong : AppColor.textMuted.opacity(0.6))
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .frame(minHeight: 56)
+            .frame(minHeight: 52)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(AppColor.accentSoft)
+                        .stroke(AppColor.accent, lineWidth: 1.5)
+                }
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -93,17 +102,17 @@ struct OnboardingWelcomeStep: View {
                     .frame(width: 34, height: 34)
                     .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text("All languages")
-                    .font(AppFont.font(16, .medium))
+                    .font(AppFont.font(16, .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                 Spacer(minLength: 8)
                 Text(verbatim: (AppLanguage.allCases.count - 1).formatted(.number.locale(L10n.locale)))
-                    .font(AppFont.font(14, .regular))
+                    .font(AppFont.font(13, .semibold))
                     .foregroundStyle(AppColor.textSecondary)
-                Image(systemName: "chevron.down")
+                Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppColor.textMuted)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
@@ -125,6 +134,10 @@ struct OnboardingWordsStep: View {
     @State private var isInLibrary = false
     @State private var flying: String?
     @State private var hasLanded = false
+    @State private var showsStack = false
+    @State private var soundOwner = UUID()
+    @State private var asksForMicrophone = false
+    @State private var needsMicrophone = false
     @FocusState private var focus: Field?
 
     private var store: OnboardingStore { app.onboarding }
@@ -134,9 +147,28 @@ struct OnboardingWordsStep: View {
         @Bindable var store = store
         VStack(spacing: 14) {
             VStack(spacing: 10) {
-                OnboardingCaption(title: "Add word")
+                OnboardingCaption(title: "Add word", note: Self.languages)
                 VStack(alignment: .leading, spacing: 8) {
                     field("Word", $store.entry.word, prompt: sample.word, font: AppFont.font(21, .bold, relativeTo: .title2), focus: .word, next: .translation)
+                        .padding(.trailing, store.entry.recording == nil || app.sound.isRecording(soundOwner) ? 48 : 94)
+                        .overlay(alignment: .topTrailing) {
+                            WordSoundButtons(
+                                recording: $store.entry.recording, owner: soundOwner,
+                                asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone
+                            )
+                            .padding(.top, 8)
+                            .padding(.trailing, -4)
+                        }
+                    if app.sound.isRecording(soundOwner) || app.sound.microphoneAccess == .denied {
+                        WordSoundStatus(hasRecording: store.entry.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
+                            .padding(.horizontal, -16)
+                            .padding(.bottom, -8)
+                    } else if store.entry.recording == nil, known == nil, saved == nil {
+                        Text("You can record it in your own voice")
+                            .font(AppFont.font(11.5, .regular))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .padding(.top, -8)
+                    }
                     SettingsDivider(inset: 0)
                     field("Translation", $store.entry.translation, prompt: sample.translation, font: AppFont.font(17, .medium), focus: .translation, next: .example)
                     SettingsDivider(inset: 0)
@@ -177,6 +209,10 @@ struct OnboardingWordsStep: View {
                     .multilineTextAlignment(.center)
             }
         }
+        .sheet(isPresented: $asksForMicrophone) {
+            MicrophonePrompt(isPresented: $asksForMicrophone).environment(app)
+        }
+        .onDisappear { app.sound.stop(owner: soundOwner) }
         .onChange(of: focus) { _, field in
             // Typing replaces the sample; its text stays visible as a hint. Without a word it comes back.
             if field == .word, store.entry == .sample {
@@ -190,7 +226,7 @@ struct OnboardingWordsStep: View {
             saved = nil
             isInLibrary = false
             let entry = store.entry
-            guard !entry.word.isEmpty, entry != .sample else { return }
+            guard !entry.word.isEmpty, !entry.hasTextOfSample else { return }
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
             if let card = app.library.duplicateInLibrary(of: entry.draft) {
@@ -234,37 +270,43 @@ struct OnboardingWordsStep: View {
         .onTapGesture { focus = field }
     }
 
+    /// "English → Russian": what is learned and the language of the interface.
+    private static var languages: String? {
+        let own = OnboardingSample.interfaceLanguage.rawValue
+        guard let learned = L10n.locale.localizedString(forLanguageCode: OnboardingSample.learnsSpanish ? "es" : "en"),
+              let known = L10n.locale.localizedString(forLanguageCode: String(own.prefix(2))) else { return nil }
+        return learned + " → " + known
+    }
+
     private var stack: some View {
-        HStack(spacing: 12) {
-            OnboardingIcon(systemName: "square.stack.3d.up")
-                .scaleEffect(hasLanded ? 1.15 : 1)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("My words")
-                    .font(AppFont.font(16, .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                Text("Words: \(store.words.count)")
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
-                    .contentTransition(.numericText())
+        VStack(spacing: 0) {
+            Button {
+                app.haptics.selection()
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { showsStack.toggle() }
+            } label: {
+                stackRow
             }
-            Spacer(minLength: 8)
-            if let last = store.words.last {
-                Text(verbatim: last.word)
-                    .font(AppFont.font(13, .semibold))
-                    .foregroundStyle(AppColor.accentInk)
-                    .lineLimit(1)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(AppColor.accentSoft, in: Capsule())
-                    .opacity(flying == nil ? 1 : 0)
+            .buttonStyle(.plain)
+            .allowsHitTesting(!store.words.isEmpty)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("onboarding.words.stack")
+            if showsStack {
+                ForEach(store.words) { word in
+                    SettingsDivider(inset: 16)
+                    Text(verbatim: "\(word.word) - \(word.translation)")
+                        .font(AppFont.font(14, .medium))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                }
             }
         }
-        .padding(12)
         .raisedSurface()
         .overlay(alignment: .top) {
             if let flying {
                 Text(verbatim: flying)
-                    .font(AppFont.font(14, .bold))
+                    .font(AppFont.font(13.5, .bold))
                     .foregroundStyle(AppColor.accentInk)
                     .lineLimit(1)
                     .padding(.horizontal, 18)
@@ -276,11 +318,34 @@ struct OnboardingWordsStep: View {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("onboarding.words.stack")
+    }
+
+    private var stackRow: some View {
+        HStack(spacing: 12) {
+            OnboardingIcon(systemName: "square.stack.3d.up")
+                .scaleEffect(hasLanded ? 1.15 : 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("My words")
+                    .font(AppFont.font(16, .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text(verbatim: L10n.format("%lld words", store.words.count) + " · " + OnboardingCaption.inLine(L10n.text("Stack")))
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .contentTransition(.numericText())
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(AppColor.textMuted)
+                .rotationEffect(.degrees(showsStack ? 90 : 0))
+        }
+        .padding(12)
+        .contentShape(Rectangle())
     }
 
     private func add() {
+        // A running recording belongs to the word.
+        app.sound.stop(owner: soundOwner)
         guard let word = store.addEntry() else { return app.haptics.error() }
         app.haptics.success()
         focus = nil
@@ -311,6 +376,9 @@ struct OnboardingCardsStep: View {
     @State private var axis = SwipeAxisLock()
     @State private var isThrowing = false
     @State private var isGone = false
+    /// The sound button was tapped, but the word is not recorded.
+    @State private var lacksRecording = false
+    @State private var soundOwner = UUID()
 
     private let sample = OnboardingSample.cards[0]
     private let threshold: CGFloat = 70
@@ -320,17 +388,34 @@ struct OnboardingCardsStep: View {
             card
                 .opacity(isGone ? 0 : 1)
             buttons
-            Text("Good moves a word one step up, Again back to the start.")
-                .font(AppFont.caption())
-                .foregroundStyle(AppColor.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            if let note {
+                Text(LocalizedStringKey(note))
+                    .font(AppFont.font(12.5, .semibold))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             RepeatLadderView(title: ladderTitle, ladder: RepeatLadder(rules: .default, snapshot: demo.snapshot))
                 .padding(16)
                 .raisedSurface()
                 .accessibilityIdentifier("onboarding.ladder")
         }
         .onAppear { showsBack = demo.isRevealed && !demo.isLearned }
+        .onDisappear { app.sound.stop(owner: soundOwner) }
+    }
+
+    private var note: String? {
+        if lacksRecording { return "Record the word in the step before, and you will hear yourself here." }
+        return demo.lastGrade == nil ? nil : "Good moves a word one step up, Again back to the start."
+    }
+
+    private func playSound() {
+        guard let recording = app.onboarding.recordingOfSample else {
+            app.haptics.selection()
+            withAnimation(animation) { lacksRecording = true }
+            return AccessibilityNotification.Announcement(L10n.text(note ?? "")).post()
+        }
+        app.toggleSound(recording, owner: soundOwner)
     }
 
     private var ladderTitle: String {
@@ -373,7 +458,9 @@ struct OnboardingCardsStep: View {
             translationFirst: false,
             expanded: false,
             compact: true,
-            showsBackHint: false
+            sound: OnboardingCardSound(
+                share: app.sound.isPlaying(soundOwner) ? app.sound.playedShare : nil, action: playSound
+            )
         )
         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .onTapGesture {
@@ -387,6 +474,7 @@ struct OnboardingCardsStep: View {
         .accessibilityLabel(Text(verbatim: showsBack ? "\(sample.translation), \(sample.word)" : sample.word))
         .accessibilityHint(showsBack ? "Double tap to flip back." : "Double tap to show the answer.")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text("Play recording"), playSound)
         .accessibilityIdentifier("onboarding.demo.card")
         .offset(offset)
         .rotationEffect(.degrees(max(-12, min(12, Double(offset.width / 22)))))
@@ -506,6 +594,7 @@ struct OnboardingCardsStep: View {
     }
 
     private func rate(_ grade: ReviewGrade) {
+        lacksRecording = false
         demo.rate(grade)
         if demo.isLearned { showsBack = false }
     }

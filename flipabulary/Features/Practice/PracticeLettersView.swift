@@ -4,6 +4,7 @@ import SwiftUI
 /// Mixed-up letters: all of them already stand in the places, and two change theirs until the word is right.
 struct PracticeLettersView<Panel: View>: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.isPracticeCompact) private var isCompact
     let word: PracticeWord
     let isMixed: Bool
     let feedback: PracticeFeedback?
@@ -41,9 +42,9 @@ struct PracticeLettersView<Panel: View>: View {
 
     var body: some View {
         PracticeLayout {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: isCompact ? 8 : 10) {
                 PracticePrompt(word: word, side: .translation)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, isCompact ? 4 : 10)
                 PracticeCaption(title: "Word", value: isMixed ? "" : L10n.format("%lld of %lld", board.filledCount, board.answer.count))
                 HStack(spacing: 4) {
                     ForEach(board.places.indices, id: \.self, content: place)
@@ -60,8 +61,8 @@ struct PracticeLettersView<Panel: View>: View {
                     }
                 } else if !isAnswered {
                     PracticeCaption(title: "Letters left", value: L10n.text("Tap or drag"))
-                        .padding(.top, 14)
-                    FlowLayout(spacing: 8, lineSpacing: 8) {
+                        .padding(.top, isCompact ? 6 : 14)
+                    FlowLayout(spacing: isCompact ? 6 : 8, lineSpacing: 8) {
                         ForEach(board.tiles.indices, id: \.self, content: trayTile)
                     }
                     .frame(maxWidth: .infinity)
@@ -137,7 +138,7 @@ struct PracticeLettersView<Panel: View>: View {
                 }
             }
             .frame(maxWidth: 46)
-            .frame(height: 56)
+            .frame(height: isCompact ? 48 : 56)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames[index] = $0 }
             .contentShape(Rectangle())
             .gesture(gesture(tile))
@@ -180,7 +181,7 @@ struct PracticeLettersView<Panel: View>: View {
             .font(AppFont.font(21, .bold))
             .minimumScaleFactor(0.5)
             .foregroundStyle(AppColor.textPrimary)
-            .frame(width: 44, height: 52)
+            .frame(width: isCompact ? 36 : 44, height: isCompact ? 46 : 52)
             .raisedSurface(radius: 11)
     }
 

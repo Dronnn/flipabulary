@@ -68,7 +68,7 @@ final class OnboardingUITests: XCTestCase {
         attach("on-2", app)
         app.buttons["onboarding.words.add"].tap()
         let stack = app.descendants(matching: .any)["onboarding.words.stack"].firstMatch
-        XCTAssertTrue(stack.label.contains("Words: 1"), stack.label)
+        XCTAssertTrue(stack.label.contains("1 word · stack"), stack.label)
         let word = app.textFields["onboarding.words.word"]
         word.tap()
         word.typeText("efímero")
@@ -77,7 +77,7 @@ final class OnboardingUITests: XCTestCase {
         word.typeText("s\n")
         app.textFields["onboarding.words.translation"].typeText("short-lived")
         app.buttons["onboarding.words.add"].tap()
-        XCTAssertTrue(stack.label.contains("Words: 2"), stack.label)
+        XCTAssertTrue(stack.label.contains("2 words · stack"), stack.label)
 
         tapNext(app)
         assertStep(app, 3)
@@ -85,9 +85,9 @@ final class OnboardingUITests: XCTestCase {
         app.buttons["onboarding.demo.reveal"].tap()
         app.buttons["onboarding.demo.good"].tap()
         let ladder = app.descendants(matching: .any)["onboarding.ladder"].firstMatch
-        XCTAssertEqual(ladder.label, "Next repeat in 1m")
+        XCTAssertEqual(ladder.label, "Next repeat in 30m")
         app.buttons["onboarding.demo.good"].tap()
-        XCTAssertEqual(ladder.label, "Next repeat in 5m")
+        XCTAssertEqual(ladder.label, "Next repeat in 1h")
         attach("on-3-good", app)
         app.buttons["onboarding.demo.again"].tap()
         XCTAssertEqual(ladder.label, "Next repeat in 1m")
@@ -104,10 +104,10 @@ final class OnboardingUITests: XCTestCase {
 
         tapNext(app)
         assertStep(app, 5)
-        XCTAssertTrue(app.staticTexts["Tried: 0 of 10 · The first three days are on us"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Tried 0 of 10"].waitForExistence(timeout: 5))
         attach("on-5", app)
         app.buttons["practice.choice.right"].tap()
-        XCTAssertTrue(app.staticTexts["Tried: 1 of 10 · The first three days are on us"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Tried 1 of 10"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["onboarding.mode.reverseQuiz"].isSelected, "the next one")
         app.buttons["onboarding.mode.pairs"].tap()
         settle()
@@ -137,6 +137,43 @@ final class OnboardingUITests: XCTestCase {
         search.tap()
         search.typeText("efímeros")
         XCTAssertTrue(app.staticTexts["short-lived"].waitForExistence(timeout: 5), "the own word is kept")
+    }
+
+    @MainActor
+    func testTheOwnVoiceIsHeardOnTheCard() throws {
+        let app = launchOnboarding(extraArguments: ["-DebugSound", "granted"])
+        go(to: 2, app)
+        app.buttons["card.sound.record"].tap()
+        XCTAssertTrue(app.staticTexts["card.sound.time"].waitForExistence(timeout: 3))
+        sleep(2)
+        attach("voice-recording", app)
+        app.buttons["card.sound.stop"].tap()
+        XCTAssertTrue(app.buttons["card.sound.play"].waitForExistence(timeout: 3))
+        attach("voice-recorded", app)
+        app.buttons["onboarding.words.add"].tap()
+        tapNext(app)
+        assertStep(app, 3)
+        settle()
+        let card = app.descendants(matching: .any)["onboarding.demo.card"].firstMatch
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
+        attach("voice-playing", app)
+        XCTAssertTrue(app.buttons["onboarding.demo.reveal"].exists, "the sound button does not turn the card")
+    }
+
+    @MainActor
+    func testTheWordsOfAWidgetAreDraggedByTheHandle() throws {
+        let app = launchOnboarding()
+        go(to: 4, app)
+        let first = app.descendants(matching: .any)["onboarding.set.row.0"].firstMatch
+        let last = app.descendants(matching: .any)["onboarding.set.row.2"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        let label = first.label
+        let handle = first.coordinate(withNormalizedOffset: CGVector(dx: 0.07, dy: 0.5))
+        handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: last.frame.midY - first.frame.midY)))
+        settle()
+        attach("on-4-moved", app)
+        XCTAssertEqual(last.label, label)
+        assertStep(app, 4)
     }
 
     @MainActor
@@ -172,7 +209,7 @@ final class OnboardingUITests: XCTestCase {
         let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 220, dy: 0)))
         let ladder = app.descendants(matching: .any)["onboarding.ladder"].firstMatch
-        let moved = expectation(for: NSPredicate(format: "label == %@", "Next repeat in 1m"), evaluatedWith: ladder)
+        let moved = expectation(for: NSPredicate(format: "label == %@", "Next repeat in 30m"), evaluatedWith: ladder)
         wait(for: [moved], timeout: 3)
         assertStep(app, 3)
     }

@@ -22,6 +22,7 @@ struct OnboardingWord: Codable, Equatable, Identifiable {
     var word = ""
     var translation = ""
     var example = ""
+    var recording: Data?
     var isSample = false
 
     var id: String { SearchNormalizer.normalize(word) }
@@ -31,13 +32,20 @@ struct OnboardingWord: Codable, Equatable, Identifiable {
         return OnboardingWord(word: sample.word, translation: sample.translation, example: sample.example)
     }
 
-    var isEmpty: Bool { word.isEmpty && translation.isEmpty && example.isEmpty }
+    var isEmpty: Bool { word.isEmpty && translation.isEmpty && example.isEmpty && recording == nil }
+
+    /// The sample stays one when the learner has recorded it.
+    var hasTextOfSample: Bool {
+        let sample = Self.sample
+        return word == sample.word && translation == sample.translation && example == sample.example
+    }
 
     var draft: CardDraft {
         var draft = CardDraft()
         draft.word = word
         draft.translation = translation
         draft.sourceExample = example
+        draft.recording = recording
         return draft
     }
 }
@@ -111,6 +119,11 @@ final class OnboardingStore {
     /// Offered on the last step.
     var ownWords: [OnboardingWord] { words.filter { !$0.isSample } }
 
+    /// The voice of the learner for the card of the next step, which shows the sample.
+    var recordingOfSample: Data? {
+        words.first(where: \.isSample)?.recording ?? (entry.hasTextOfSample ? entry.recording : nil)
+    }
+
     func known(_ word: String) -> OnboardingWord? {
         let id = SearchNormalizer.normalize(word)
         return id.isEmpty ? nil : words.first { $0.id == id }
@@ -134,7 +147,7 @@ final class OnboardingStore {
         word.example = entry.draft.trimmedSourceExample
         // The sentence of the sample says nothing about another word.
         if word.word != sample.word, word.example == sample.example { word.example = "" }
-        word.isSample = word == sample
+        word.isSample = word.hasTextOfSample
         setWords(words + [word])
         typed = nil
         return word
@@ -246,10 +259,20 @@ enum OnboardingLearningDemoPhase: Equatable, Sendable {
 }
 
 struct OnboardingLearningDemo: Equatable, Sendable {
-    private(set) var snapshot = LearningSnapshot.fresh
-    private(set) var simulatedDate = Date(timeIntervalSince1970: 0)
+    private(set) var snapshot: LearningSnapshot
+    private(set) var simulatedDate: Date
     private(set) var phase: OnboardingLearningDemoPhase = .prompt
     private(set) var lastGrade: ReviewGrade?
+
+    /// In the middle of learning, so that the ladder can move both ways.
+    init(repeats: Int = 3) {
+        snapshot = .fresh
+        simulatedDate = Date(timeIntervalSince1970: 0)
+        for _ in 0..<repeats {
+            simulatedDate = snapshot.nextDueAt ?? simulatedDate
+            snapshot = LearningEngine.grade(snapshot, grade: .good, rules: .default, at: simulatedDate).after
+        }
+    }
 
     var threshold: Int { LearningRules.default.correctThreshold }
     var repeatCount: Int { snapshot.repeatCount }

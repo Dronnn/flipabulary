@@ -1,5 +1,11 @@
 import SwiftUI
 
+struct OnboardingCardSound {
+    /// How much was heard; nil when nothing plays.
+    let share: Double?
+    let action: () -> Void
+}
+
 /// Mirrors the card face used by the review screen so onboarding shows the real product UI.
 struct OnboardingReviewCardView: View {
     let word: String
@@ -15,7 +21,7 @@ struct OnboardingReviewCardView: View {
     let translationFirst: Bool
     let expanded: Bool
     var compact: Bool = false
-    var showsBackHint: Bool = true
+    var sound: OnboardingCardSound?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -33,10 +39,10 @@ struct OnboardingReviewCardView: View {
                     .monospacedDigit()
             }
             .padding(.horizontal, 18)
-            .frame(height: compact ? 36 : 44)
+            .frame(height: 44)
             .background(AppColor.accentSoft)
 
-            Spacer(minLength: compact ? 12 : (expanded ? 34 : 20))
+            Spacer(minLength: compact ? 8 : (expanded ? 34 : 20))
 
             ZStack {
                 frontContent
@@ -59,22 +65,19 @@ struct OnboardingReviewCardView: View {
             .frame(maxWidth: .infinity, minHeight: compact ? 150 : (expanded ? 370 : 230))
             .animation(.easeInOut(duration: 0.46), value: showingBack)
 
-            Spacer(minLength: compact ? 12 : (expanded ? 34 : 20))
+            Spacer(minLength: compact ? 6 : (expanded ? 34 : 20))
 
-            if !showingBack || showsBackHint {
                 HStack(spacing: 6) {
                     Image(systemName: showingBack ? "arrow.triangle.2.circlepath" : "hand.tap")
                     Text(LocalizedStringKey(showingBack ? "Tap to flip back · swipe left or right to rate" : "Tap the card or Show answer"))
                 }
-                .font(AppFont.font(11.5, .regular))
+                .font(AppFont.font(compact && showingBack ? 10.5 : 11.5, .regular))
                 .foregroundStyle(AppColor.textMuted)
-                .padding(.bottom, compact ? 10 : 18)
+                .padding(.horizontal, 12)
+                .padding(.bottom, compact ? 12 : 18)
                 .accessibilityHidden(true)
-            } else {
-                Color.clear.frame(height: compact ? 10 : 18)
-            }
         }
-        .frame(maxWidth: .infinity, minHeight: compact ? 280 : (expanded ? 560 : 370))
+        .frame(maxWidth: .infinity, minHeight: compact ? 288 : (expanded ? 560 : 370))
         .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
         .shadow(color: AppColor.shadow.opacity(colorScheme == .dark ? 0.4 : 0.08), radius: 14, x: 0, y: 8)
@@ -108,14 +111,15 @@ struct OnboardingReviewCardView: View {
                     .padding(.horizontal, 26)
                     .padding(.top, 4)
             }
+            if !translationFirst { soundButton }
         }
         .accessibilityElement(children: .combine)
     }
 
     private var backContent: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: compact ? 5 : 10) {
             Text(translationFirst ? word : translation)
-                .font(AppFont.backTranslation())
+                .font(compact ? AppFont.font(32, .semibold, relativeTo: .title) : AppFont.backTranslation())
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.55)
@@ -152,11 +156,17 @@ struct OnboardingReviewCardView: View {
                     .lineLimit(3)
                     .padding(.horizontal, 26)
             }
+            soundButton
             if expanded, let partOfSpeech {
                 partOfSpeechChips(partOfSpeech)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var soundButton: some View {
+        if let sound { PlaySoundButton(share: sound.share, action: sound.action).padding(.top, 2) }
     }
 
     private func partOfSpeechChips(_ value: String) -> some View {
