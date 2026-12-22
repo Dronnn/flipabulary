@@ -116,19 +116,18 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(reloaded.step, .learning)
     }
 
-    func testPresentAgainResetsProgressAndShowsWelcome() {
+    func testReplayStartsAtWelcomeAndDoesNotComeBackAtTheNextStart() {
         let store = makeStore()
         store.complete()
         XCTAssertTrue(store.hasCompleted)
 
         store.presentAgain()
         XCTAssertTrue(store.isPresented)
-        XCTAssertFalse(store.hasCompleted)
+        XCTAssertTrue(store.hasCompleted)
         XCTAssertEqual(store.step, .welcome)
 
-        let reloaded = makeStore()
-        XCTAssertTrue(reloaded.isPresented)
-        XCTAssertEqual(reloaded.step, .welcome)
+        store.advance()
+        XCTAssertFalse(makeStore().isPresented)
     }
 
     func testNextAndPreviousStepBoundaries() {

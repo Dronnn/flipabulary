@@ -22,6 +22,21 @@ final class AppEnvironment {
         didSet { preferences.preferences.filter = filter }
     }
 
+    /// A word set opened from its widget. The list shows only its words until the learner chooses something else.
+    private(set) var shownWordSetID: UUID?
+
+    var shownWordSet: WidgetWordSet? { preferences.preferences.widgetWordSet(id: shownWordSetID) }
+
+    func closeWordSet() { shownWordSetID = nil }
+
+    /// The main screen with all words of one stack, or of all stacks.
+    func showWords(stackID: UUID?) {
+        closeWordSet()
+        filter = .all
+        selectedStackID = stackID
+        router.popToRoot()
+    }
+
     private(set) var isActive = false
 
     var container: ModelContainer { services.container }
@@ -61,7 +76,7 @@ final class AppEnvironment {
         case "settings":
             router.push(.settings)
         case "rules":
-            router.push(.learningRules)
+            if let stack = selectedStack() { router.push(.stackRules(stack.id)) }
         case "widgets":
             router.push(.widgets)
         case "reminders":
@@ -265,8 +280,17 @@ final class AppEnvironment {
         case .reminders:
             router.popToRoot()
             router.push(.reminders)
-        case .words(let stackID):
+        case .importFile(let url):
+            router.fileToImport = url
             router.popToRoot()
+            router.push(.importExport)
+        case .words(let stackID, let wordSetID):
+            router.popToRoot()
+            shownWordSetID = wordSetID
+            if wordSetID != nil, shownWordSet == nil {
+                shownWordSetID = nil
+                router.showToast("That word set is no longer available. Showing all words.")
+            }
             // Without a stack the link shows all words, as the widget does.
             selectedStackID = nil
             if let stackID {
@@ -296,17 +320,19 @@ final class AppEnvironment {
                     effectiveScopeID = nil
                 }
             }
-            // Go on with an unfinished review of these words instead of ending it.
-            if let session = unfinishedReview(),
-               effectiveScopeID == nil || session.stackID == effectiveScopeID {
-                router.reviewLaunch = ReviewLaunch(id: session.id)
-            } else {
-                startReview(scopeID: effectiveScopeID)
-            }
+            startReview(scopeID: effectiveScopeID)
         }
     }
 
     func startReview(scopeID: UUID?, singleCardID: UUID? = nil) {
+        // Go on with an unfinished review of these words instead of ending it.
+        if singleCardID == nil, let session = review.unfinishedReview(
+            scopeID: scopeID,
+            besides: services.reviewsOpen(besides: self)
+        ) {
+            router.reviewLaunch = ReviewLaunch(id: session.id)
+            return
+        }
         switch review.requestReview(
             scopeID: scopeID,
             singleCardID: singleCardID,
@@ -322,6 +348,11 @@ final class AppEnvironment {
                 router.showToast(
                     L10n.format("All caught up. Next review %@.", L10n.dateTime(nextDueAt)),
                     secondText: L10n.text("This pause is on purpose: right after an answer the word is still fresh in your memory. Recalling it later works better.")
+                )
+            } else if let stack = library.stackWithNewWordsSwitchedOff(scopeID: scopeID) {
+                router.showToast(
+                    L10n.format("New words are switched off in “%@”: its daily limit is 0.", stack.displayName),
+                    action: ToastAction(title: "Change") { [router] in router.push(.stackSettings(stack.id)) }
                 )
             } else {
                 router.showToast("All caught up. Add a word to keep going.")

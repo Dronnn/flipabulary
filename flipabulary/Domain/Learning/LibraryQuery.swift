@@ -122,6 +122,15 @@ struct CardListIndex: Sendable {
         self.byStack = byStack
     }
 
+    /// The words of a set in the order of the set.
+    func cards(ids: [UUID], search: String) -> [CardDisplayModel] {
+        let query = SearchNormalizer.normalize(search)
+        let wanted = Set(ids)
+        let found = entries.filter { wanted.contains($0.card.id) && (query.isEmpty || $0.matches(Data(query.utf8))) }
+        let byID = Dictionary(found.map { ($0.card.id, $0.card) }, uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { byID[$0] }
+    }
+
     func filter(
         stackID: UUID?,
         filter: CardFilter,

@@ -77,6 +77,13 @@ struct ImportExportView: View {
         ) { result in
             handleImport(result, format: .anki)
         }
+        .onChange(of: app.router.fileToImport, initial: true) { _, url in
+            guard let url else { return }
+            app.router.fileToImport = nil
+            pendingPlan = nil
+            let isAnki = ["apkg", "colpkg"].contains(url.pathExtension.lowercased())
+            handleImport(.success([url]), format: isAnki ? .anki : .csv)
+        }
         .sheet(item: $pendingPlan) { plan in
             ImportPreviewView(plan: plan) { summary in
                 report(summary)
@@ -295,7 +302,11 @@ struct ImportExportView: View {
     private nonisolated static func plan(from url: URL, format: ImportFormat) async throws -> ImportPlan {
         try await Task.detached(priority: .userInitiated) {
             let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            defer {
+                if access { url.stopAccessingSecurityScopedResource() }
+                // Some apps hand over a copy instead of their own file. It is ours to remove.
+                if url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) }
+            }
             let data = try Data(contentsOf: url)
             return switch format {
             case .csv: try ImportExportService.parseCSV(data: data, fileName: url.lastPathComponent)
@@ -327,8 +338,13 @@ struct ImportExportView: View {
             format: app.localized("Imported %lld words."),
             summary.imported
         )
-        guard summary.skipped > 0 else { return app.router.showToast(message) }
-        app.router.showToast(message + " " + String(format: app.localized("%lld rows were skipped."), summary.skipped))
+        let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
+        let show = ToastAction(title: "Show words") { [app] in app.showWords(stackID: stackID) }
+        guard summary.skipped > 0 else { return app.router.showToast(message, action: show) }
+        app.router.showToast(
+            message + " " + String(format: app.localized("%lld rows were skipped."), summary.skipped),
+            action: show
+        )
     }
 
     private enum ExportFormat {

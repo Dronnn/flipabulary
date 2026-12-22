@@ -2403,7 +2403,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld perlu diulang, %lld tersimpan, %lld dipelajari"
+            "value" : "%lld perlu diulang, %lld tersimpan, %lld dikuasai"
           }
         },
         "it" : {
@@ -2440,13 +2440,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg appresa"
+                      "value" : "%arg imparata"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg apprese"
+                      "value" : "%arg imparate"
                     }
                   }
                 }
@@ -2463,7 +2463,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "복습 예정 %lld개, 저장됨 %lld개, 학습됨 %lld개"
+            "value" : "복습 예정 %lld개, 저장됨 %lld개, 학습 완료 %lld개"
           }
         },
         "nl" : {
@@ -3196,13 +3196,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld sur %lld apprises"
+            "value" : "%lld sur %lld appris"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dari %lld dipelajari"
+            "value" : "%lld dari %lld dikuasai"
           }
         },
         "it" : {
@@ -3214,7 +3214,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld 習得"
+            "value" : "%lld / %lld 学習済み"
           }
         },
         "ko" : {
@@ -3232,7 +3232,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld z %lld nauczonych"
+            "value" : "%lld z %lld opanowanych"
           }
         },
         "pt-BR" : {
@@ -3262,13 +3262,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã thuộc %lld/%lld"
+            "value" : "Đã học %lld/%lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已掌握 %lld/%lld"
+            "value" : "已学会 %lld/%lld"
           }
         }
       }
@@ -3746,7 +3746,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dari %lld kata dipelajari"
+            "value" : "%lld dari %lld kata dikuasai"
           }
         },
         "it" : {
@@ -3780,7 +3780,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld 語を習得"
+            "value" : "%lld / %lld 語を学習済み"
           }
         },
         "ko" : {
@@ -3974,13 +3974,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã thuộc %lld/%lld từ"
+            "value" : "Đã học %lld/%lld từ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已掌握 %lld/%lld 个单词"
+            "value" : "已学会 %lld/%lld 个单词"
           }
         }
       }
@@ -21092,7 +21092,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Хорошо» продвигает по этапам изучения: %@."
+            "value" : "«Хорошо» продвигает по шагам изучения: %@."
           }
         },
         "tr" : {
@@ -21104,7 +21104,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Добре» просуває етапами вивчення: %@."
+            "value" : "«Добре» просуває кроками вивчення: %@."
           }
         },
         "vi" : {
@@ -21187,7 +21187,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Хорошо» продвигает по этапам изучения: %@. Карточка становится выученной при достижении порога, затем затухание убирает повторы по расписанию выше."
+            "value" : "«Хорошо» продвигает по шагам изучения: %@. Карточка становится выученной при достижении порога, затем затухание убирает повторы по расписанию выше."
           }
         },
         "tr" : {
@@ -21199,7 +21199,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Добре» просуває етапами вивчення: %@. Картка стає вивченою після досягнення порогу, далі затухання прибирає повтори за розкладом вище."
+            "value" : "«Добре» просуває кроками вивчення: %@. Картка стає вивченою після досягнення порогу, далі затухання прибирає повтори за розкладом вище."
           }
         },
         "vi" : {
@@ -35637,7 +35637,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vedi le parole in scadenza, i progressi appresi e cosa arriva dopo."
+            "value" : "Vedi le parole in scadenza, i progressi e cosa arriva dopo."
           }
         },
         "ja" : {
@@ -38978,7 +38978,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Krok %lld"
+            "value" : "Etap %lld"
           }
         },
         "pt-BR" : {

@@ -4069,7 +4069,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld perlu diulang, %lld tersimpan, %lld dipelajari"
+            "value" : "%lld perlu diulang, %lld tersimpan, %lld dikuasai"
           }
         },
         "it" : {
@@ -4106,13 +4106,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg appresa"
+                      "value" : "%arg imparata"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg apprese"
+                      "value" : "%arg imparate"
                     }
                   }
                 }
@@ -4129,7 +4129,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "복습 예정 %lld개, 저장됨 %lld개, 학습됨 %lld개"
+            "value" : "복습 예정 %lld개, 저장됨 %lld개, 학습 완료 %lld개"
           }
         },
         "nl" : {
@@ -4613,7 +4613,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dipelajari"
+            "value" : "%lld dikuasai"
           }
         },
         "it" : {
@@ -4630,13 +4630,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg appresa"
+                      "value" : "%arg imparata"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg apprese"
+                      "value" : "%arg imparate"
                     }
                   }
                 }
@@ -4653,7 +4653,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld개 학습됨"
+            "value" : "%lld개 학습 완료"
           }
         },
         "nl" : {
@@ -4676,25 +4676,25 @@
                   "few" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg nauczone"
+                      "value" : "%arg opanowane"
                     }
                   },
                   "many" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg nauczonych"
+                      "value" : "%arg opanowanych"
                     }
                   },
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg nauczone"
+                      "value" : "%arg opanowane"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg nauczone"
+                      "value" : "%arg opanowane"
                     }
                   }
                 }
@@ -4733,7 +4733,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld изучено"
+            "value" : "%lld выучено"
           }
         },
         "tr" : {
@@ -4944,223 +4944,6 @@
         }
       }
     },
-    "%lld mastered" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld gemeistert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$#@n1@"
-          },
-          "substitutions" : {
-            "n1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg dominada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg dominadas"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$#@n1@"
-          },
-          "substitutions" : {
-            "n1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg maîtrisé"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg maîtrisés"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dikuasai"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$#@n1@"
-          },
-          "substitutions" : {
-            "n1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg padroneggiata"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg padroneggiate"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld語マスター"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld개 숙달됨"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld beheerst"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$#@n1@"
-          },
-          "substitutions" : {
-            "n1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "few" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg opanowane"
-                    }
-                  },
-                  "many" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg opanowanych"
-                    }
-                  },
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg opanowane"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg opanowane"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$#@n1@"
-          },
-          "substitutions" : {
-            "n1" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg dominada"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg dominadas"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld освоено"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ustalaşıldı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld освоєно"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld đã thành thạo"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已掌握 %lld"
-          }
-        }
-      }
-    },
     "%lld of %lld" : {
       "localizations" : {
         "de" : {
@@ -5272,13 +5055,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld sur %lld apprises"
+            "value" : "%lld sur %lld appris"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dari %lld dipelajari"
+            "value" : "%lld dari %lld dikuasai"
           }
         },
         "it" : {
@@ -5290,7 +5073,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld 習得"
+            "value" : "%lld / %lld 学習済み"
           }
         },
         "ko" : {
@@ -5308,7 +5091,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld z %lld nauczonych"
+            "value" : "%lld z %lld opanowanych"
           }
         },
         "pt-BR" : {
@@ -5338,13 +5121,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã thuộc %lld/%lld"
+            "value" : "Đã học %lld/%lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已掌握 %lld/%lld"
+            "value" : "已学会 %lld/%lld"
           }
         }
       }
@@ -5824,7 +5607,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dari %lld kata dipelajari"
+            "value" : "%lld dari %lld kata dikuasai"
           }
         },
         "it" : {
@@ -5858,7 +5641,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld 語を習得"
+            "value" : "%lld / %lld 語を学習済み"
           }
         },
         "ko" : {
@@ -6052,13 +5835,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã thuộc %lld/%lld từ"
+            "value" : "Đã học %lld/%lld từ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已掌握 %lld/%lld 个单词"
+            "value" : "已学会 %lld/%lld 个单词"
           }
         }
       }
@@ -13715,102 +13498,6 @@
         }
       }
     },
-    "Again. The streak starts over." : {
-      "comment" : "A feedback text displayed when the user selects the \"Again\" button.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nochmal. Die Serie beginnt von vorn."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otra vez. La racha empieza de nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore. La série repart de zéro."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ulangi. Rangkaian dimulai dari awal."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di nuovo. La serie riparte da zero."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "もう一度。連続記録は最初からです。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다시. 연속 기록이 처음부터 시작됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opnieuw. De reeks begint opnieuw."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeszcze raz. Seria zaczyna się od nowa."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De novo. A sequência recomeça."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Заново. Серия начнётся с нуля."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tekrar. Seri baştan başlar."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Знову. Серія починається з нуля."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lại. Chuỗi bắt đầu lại từ đầu."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重来。连续次数将重新开始。"
-          }
-        }
-      }
-    },
     "All" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -20293,13 +19980,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selesaikan setiap interval belajar sebelum memulai ulasan jangka panjang. Ubah tahap belajar di pengaturan tumpukan."
+            "value" : "Selesaikan setiap interval belajar sebelum memulai ulasan jangka panjang. Ubah langkah belajar di pengaturan tumpukan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completa ogni intervallo di apprendimento prima di iniziare i ripassi a lungo termine. Modifica le fasi nelle impostazioni del mazzo."
+            "value" : "Completa ogni intervallo di apprendimento prima di iniziare i ripassi a lungo termine. Modifica i passaggi nelle impostazioni del mazzo."
           }
         },
         "ja" : {
@@ -20335,7 +20022,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пройдите все интервалы изучения, прежде чем переходить к долгосрочным повторениям. Изменить этапы можно в настройках колоды."
+            "value" : "Пройдите все интервалы изучения, прежде чем переходить к долгосрочным повторениям. Изменить шаги можно в настройках колоды."
           }
         },
         "tr" : {
@@ -20347,7 +20034,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пройдіть усі інтервали вивчення, перш ніж переходити до довгострокових повторень. Змінити етапи можна в налаштуваннях колоди."
+            "value" : "Пройдіть усі інтервали вивчення, перш ніж переходити до довгострокових повторень. Змінити кроки можна в налаштуваннях колоди."
           }
         },
         "vi" : {
@@ -20489,13 +20176,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selesaikan semua tahap seolah semua jawaban adalah “Bagus”."
+            "value" : "Selesaikan semua langkah seolah semua jawaban adalah “Bagus”."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completa tutte le fasi come se tutte le risposte fossero «Bene»."
+            "value" : "Completa tutti i passaggi come se tutte le risposte fossero «Bene»."
           }
         },
         "ja" : {
@@ -20531,7 +20218,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пройдите все этапы, как будто все ответы были «Хорошо»."
+            "value" : "Пройдите все шаги, как будто все ответы были «Хорошо»."
           }
         },
         "tr" : {
@@ -20543,7 +20230,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пройдіть усі етапи, ніби всі відповіді були «Добре»."
+            "value" : "Пройдіть усі кроки, ніби всі відповіді були «Добре»."
           }
         },
         "vi" : {
@@ -21223,100 +20910,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连续答对"
-          }
-        }
-      }
-    },
-    "Correct streak" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Richtige Serie"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Racha correcta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série correcte"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rentetan benar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serie corretta"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連続正解"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "연속 정답"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Juiste reeks"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seria poprawnych"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sequência correta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Серия правильных"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doğru serisi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Серія правильних"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chuỗi đúng"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连续正确"
           }
         }
       }
@@ -26388,13 +25981,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mengedit jumlah pengulangan hanya mengubah jumlahnya, bukan tahap belajar."
+            "value" : "Mengedit jumlah pengulangan hanya mengubah jumlahnya, bukan langkah belajar."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modificare il contatore delle ripetizioni cambia solo il contatore, non la fase di apprendimento."
+            "value" : "Modificare il contatore delle ripetizioni cambia solo il contatore, non il passaggio di apprendimento."
           }
         },
         "ja" : {
@@ -26430,7 +26023,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Редактирование счётчика повторений меняет только счётчик, а не этап изучения."
+            "value" : "Редактирование счётчика повторений меняет только счётчик, а не шаг изучения."
           }
         },
         "tr" : {
@@ -26442,7 +26035,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Редагування лічильника повторень змінює лише лічильник, а не етап вивчення."
+            "value" : "Редагування лічильника повторень змінює лише лічильник, а не крок вивчення."
           }
         },
         "vi" : {
@@ -29530,13 +29123,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sudah dipelajari sepenuhnya"
+            "value" : "Dikuasai sepenuhnya"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Appresa completamente"
+            "value" : "Imparata completamente"
           }
         },
         "ja" : {
@@ -29548,7 +29141,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "완전히 학습됨"
+            "value" : "완전히 학습 완료"
           }
         },
         "nl" : {
@@ -29560,7 +29153,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W pełni nauczone"
+            "value" : "W pełni opanowane"
           }
         },
         "pt-BR" : {
@@ -30008,13 +29601,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Bagus” melanjutkan ke interval berikutnya. “Ulangi” pada tahap mana pun memulai ulang belajar dari interval pertama."
+            "value" : "“Bagus” melanjutkan ke interval berikutnya. “Ulangi” pada langkah mana pun memulai ulang belajar dari interval pertama."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Bene» passa all’intervallo successivo. «Di nuovo» in qualsiasi fase riavvia l’apprendimento dal primo intervallo."
+            "value" : "«Bene» passa all’intervallo successivo. «Di nuovo» in qualsiasi passaggio riavvia l’apprendimento dal primo intervallo."
           }
         },
         "ja" : {
@@ -30050,7 +29643,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Хорошо» переводит к следующему интервалу. «Заново» на любом этапе начинает изучение заново, с первого интервала."
+            "value" : "«Хорошо» переводит к следующему интервалу. «Заново» на любом шаге начинает изучение заново, с первого интервала."
           }
         },
         "tr" : {
@@ -30062,7 +29655,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Добре» переводить до наступного інтервалу. «Знову» на будь-якому етапі починає вивчення заново, з першого інтервалу."
+            "value" : "«Добре» переводить до наступного інтервалу. «Знову» на будь-якому кроці починає вивчення заново, з першого інтервалу."
           }
         },
         "vi" : {
@@ -30242,7 +29835,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Хорошо» продвигает по этапам изучения: %@."
+            "value" : "«Хорошо» продвигает по шагам изучения: %@."
           }
         },
         "tr" : {
@@ -30254,7 +29847,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Добре» просуває етапами вивчення: %@."
+            "value" : "«Добре» просуває кроками вивчення: %@."
           }
         },
         "vi" : {
@@ -30337,7 +29930,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Хорошо» продвигает по этапам изучения: %@. Карточка становится выученной при достижении порога, затем затухание убирает повторы по расписанию выше."
+            "value" : "«Хорошо» продвигает по шагам изучения: %@. Карточка становится выученной при достижении порога, затем затухание убирает повторы по расписанию выше."
           }
         },
         "tr" : {
@@ -30349,7 +29942,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Добре» просуває етапами вивчення: %@. Картка стає вивченою після досягнення порогу, далі затухання прибирає повтори за розкладом вище."
+            "value" : "«Добре» просуває кроками вивчення: %@. Картка стає вивченою після досягнення порогу, далі затухання прибирає повтори за розкладом вище."
           }
         },
         "vi" : {
@@ -32668,7 +32261,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "難しい単語に含まれています"
+            "value" : "苦手な単語に含まれています"
           }
         },
         "ko" : {
@@ -32698,7 +32291,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В трудных словах"
+            "value" : "В сложных словах"
           }
         },
         "tr" : {
@@ -35258,13 +34851,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tahap belajar"
+            "value" : "Langkah belajar"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fasi di apprendimento"
+            "value" : "Passaggi di apprendimento"
           }
         },
         "ja" : {
@@ -35300,7 +34893,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этапы изучения"
+            "value" : "Шаги изучения"
           }
         },
         "tr" : {
@@ -35312,7 +34905,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Етапи вивчення"
+            "value" : "Кроки вивчення"
           }
         },
         "vi" : {
@@ -36899,7 +36492,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "難しい単語としてマーク"
+            "value" : "苦手としてマーク"
           }
         },
         "ko" : {
@@ -36929,7 +36522,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отметить как трудное"
+            "value" : "Отметить как сложное"
           }
         },
         "tr" : {
@@ -36982,13 +36575,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tandai sudah dipelajari sepenuhnya"
+            "value" : "Tandai dikuasai sepenuhnya"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Segna come appresa completamente"
+            "value" : "Segna come imparata completamente"
           }
         },
         "ja" : {
@@ -37012,7 +36605,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oznacz jako w pełni nauczone"
+            "value" : "Oznacz jako w pełni opanowane"
           }
         },
         "pt-BR" : {
@@ -41654,7 +41247,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "難しい単語に含まれていません"
+            "value" : "苦手な単語に含まれていません"
           }
         },
         "ko" : {
@@ -41684,7 +41277,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не в трудных словах"
+            "value" : "Не в сложных словах"
           }
         },
         "tr" : {
@@ -46213,7 +45806,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "難しい単語から外す"
+            "value" : "苦手な単語から外す"
           }
         },
         "ko" : {
@@ -46243,7 +45836,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Убрать из трудных"
+            "value" : "Убрать из сложных"
           }
         },
         "tr" : {
@@ -46327,7 +45920,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usuń krok %lld"
+            "value" : "Usuń etap %lld"
           }
         },
         "pt-BR" : {
@@ -50804,7 +50397,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vedi le parole in scadenza, i progressi appresi e cosa arriva dopo."
+            "value" : "Vedi le parole in scadenza, i progressi e cosa arriva dopo."
           }
         },
         "ja" : {
@@ -55490,7 +55083,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Krok %lld"
+            "value" : "Etap %lld"
           }
         },
         "pt-BR" : {
@@ -55586,7 +55179,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Krok %lld z %lld"
+            "value" : "Etap %lld z %lld"
           }
         },
         "pt-BR" : {
@@ -55623,100 +55216,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %lld 步，共 %lld 步"
-          }
-        }
-      }
-    },
-    "Steps" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schritte"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Étapes"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Langkah"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passaggi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ステップ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "단계"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stappen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Etapy"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Etapas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Шаги"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adımlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кроки"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Các bước"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "步骤"
           }
         }
       }
@@ -67934,7 +67433,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "単語を難しい単語としてマークしました。"
+            "value" : "単語を苦手としてマークしました。"
           }
         },
         "ko" : {
@@ -67964,7 +67463,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Слово отмечено как трудное."
+            "value" : "Слово отмечено как сложное."
           }
         },
         "tr" : {
@@ -68017,13 +67516,13 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kata ditandai sudah dipelajari sepenuhnya."
+            "value" : "Kata ditandai dikuasai sepenuhnya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parola segnata come appresa completamente."
+            "value" : "Parola segnata come imparata completamente."
           }
         },
         "ja" : {
@@ -68047,7 +67546,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Słowo oznaczone jako w pełni nauczone."
+            "value" : "Słowo oznaczone jako w pełni opanowane."
           }
         },
         "pt-BR" : {
@@ -68124,7 +67623,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "難しい単語から外しました。"
+            "value" : "苦手な単語から外しました。"
           }
         },
         "ko" : {
@@ -68154,7 +67653,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Слово убрано из трудных."
+            "value" : "Слово убрано из сложных."
           }
         },
         "tr" : {
@@ -69888,6 +69387,2580 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的单词保留在此设备上。"
+          }
+        }
+      }
+    },
+    "Undo last answer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Antwort rückgängig"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer última respuesta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler la dernière réponse"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urungkan jawaban terakhir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla ultima risposta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後の回答を取り消す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 답변 되돌리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laatste antwoord ongedaan maken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij ostatnią odpowiedź"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfazer última resposta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить последний ответ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son yanıtı geri al"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасувати останню відповідь"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác câu trả lời cuối"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销上次回答"
+          }
+        }
+      }
+    },
+    "Answer undone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort rückgängig gemacht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respuesta deshecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponse annulée"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jawaban diurungkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risposta annullata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答を取り消しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변을 되돌렸습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwoord ongedaan gemaakt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnięto odpowiedź"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resposta desfeita"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ отменён"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıt geri alındı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відповідь скасовано"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hoàn tác câu trả lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已撤销回答"
+          }
+        }
+      }
+    },
+    "Save or close this word first. What you tapped opens right after." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere oder schließe dieses Wort zuerst. Was du angetippt hast, öffnet sich direkt danach."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda o cierra esta palabra primero. Lo que tocaste se abre justo después."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez ou fermez d’abord ce mot. Ce que vous avez touché s’ouvre juste après."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan atau tutup kata ini dulu. Yang Anda ketuk akan terbuka tepat setelahnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva o chiudi prima questa parola. Quello che hai toccato si apre subito dopo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にこの単語を保存するか閉じてください。タップしたものはすぐ後に開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 이 단어를 저장하거나 닫으세요. 탭한 항목은 바로 뒤에 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sla dit woord eerst op of sluit het. Wat je aantikte, opent direct daarna."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najpierw zapisz lub zamknij to słowo. Wybrany element otworzy się zaraz potem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve ou feche esta palavra primeiro. O que você tocou abre logo em seguida."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала сохраните или закройте это слово. То, на что вы нажали, откроется сразу после."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce bu kelimeyi kaydedin veya kapatın. Dokunduğunuz şey hemen ardından açılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спочатку збережіть або закрийте це слово. Те, на що ви натиснули, відкриється одразу після."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy lưu hoặc đóng từ này trước. Thứ bạn vừa chạm sẽ mở ngay sau đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先保存或关闭这个单词。你点的内容会紧接着打开。"
+          }
+        }
+      }
+    },
+    "Your unsaved text is back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein nicht gespeicherter Text ist wieder da."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu texto sin guardar está de vuelta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre texte non enregistré est revenu."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teks Anda yang belum disimpan sudah kembali."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo testo non salvato è di nuovo qui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未保存のテキストを元に戻しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장하지 않은 텍스트가 복원되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je niet-opgeslagen tekst is terug."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twój niezapisany tekst wrócił."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu texto não salvo voltou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш несохранённый текст вернулся."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilmemiş metniniz geri geldi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш незбережений текст повернувся."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Văn bản chưa lưu của bạn đã quay lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未保存的文字已恢复。"
+          }
+        }
+      }
+    },
+    "Start this word over?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit diesem Wort neu beginnen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Empezar esta palabra de nuevo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommencer ce mot ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulai ulang kata ini?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricominciare questa parola?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この単語を最初からやり直しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 단어를 처음부터 다시 시작할까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit woord opnieuw beginnen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zacząć to słowo od nowa?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recomeçar esta palavra?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать это слово заново?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kelimeye baştan başlansın mı?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почати це слово заново?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu lại từ này?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新开始这个单词？"
+          }
+        }
+      }
+    },
+    "Start over" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu beginnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommencer"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulai ulang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricomincia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初からやり直す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처음부터 다시 시작"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw beginnen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zacznij od nowa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recomeçar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать заново"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baştan başla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почати заново"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新开始"
+          }
+        }
+      }
+    },
+    "The word returns to the first learning step. Its answer history stays." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Wort kehrt zum ersten Lernschritt zurück. Der Antwortverlauf bleibt erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La palabra vuelve al primer paso de aprendizaje. Su historial de respuestas se conserva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot revient à la première étape d’apprentissage. Son historique de réponses est conservé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata kembali ke langkah belajar pertama. Riwayat jawabannya tetap ada."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La parola torna al primo passaggio di apprendimento. La cronologia delle risposte resta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語は最初の学習ステップに戻ります。回答履歴は残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어가 첫 번째 학습 단계로 돌아갑니다. 답변 기록은 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het woord gaat terug naar de eerste leerstap. De antwoordgeschiedenis blijft bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słowo wraca do pierwszego etapu nauki. Historia odpowiedzi zostaje zachowana."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A palavra volta para a primeira etapa de aprendizagem. O histórico de respostas continua."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слово вернётся к первому шагу изучения. История ответов сохранится."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelime ilk öğrenme adımına döner. Yanıt geçmişi korunur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слово повернеться до першого кроку вивчення. Історія відповідей збережеться."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ sẽ quay về bước học đầu tiên. Lịch sử câu trả lời vẫn được giữ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该单词会回到第一个学习步骤。回答记录会保留。"
+          }
+        }
+      }
+    },
+    "The mark is removed. Progress is back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Markierung wurde entfernt. Der Fortschritt ist wieder da."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marca quitada. El progreso se ha recuperado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marque retirée. Votre progression est rétablie."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanda dihapus. Progresnya kembali."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il segno è stato rimosso. I progressi sono tornati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マークを外しました。進捗も戻りました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표시가 제거되었습니다. 진도가 복원되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De markering is verwijderd. De voortgang is terug."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oznaczenie usunięto. Postęp wrócił."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A marca foi removida. O progresso voltou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отметка снята. Прогресс вернулся."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşaret kaldırıldı. İlerleme geri geldi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позначку знято. Прогрес повернувся."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dấu đã được gỡ. Tiến độ đã trở lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标记已移除，进度已恢复。"
+          }
+        }
+      }
+    },
+    "Changes in this section are saved at once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen in diesem Bereich werden sofort gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios en esta sección se guardan al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications de cette section sont enregistrées immédiatement."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perubahan di bagian ini langsung disimpan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche in questa sezione vengono salvate subito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセクションの変更はすぐに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 섹션의 변경 사항은 즉시 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wijzigingen in dit onderdeel worden direct opgeslagen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiany w tej sekcji zapisują się od razu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As alterações nesta seção são salvas na hora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения в этом разделе сохраняются сразу."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu bölümdeki değişiklikler hemen kaydedilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зміни в цьому розділі зберігаються одразу."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay đổi trong mục này được lưu ngay."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此部分的更改会立即保存。"
+          }
+        }
+      }
+    },
+    "Save and review" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern und wiederholen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar y repasar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer et réviser"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan dan tinjau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva e ripassa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存して復習"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장하고 복습"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opslaan en herhalen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz i powtórz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar e revisar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить и повторить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydet ve tekrar et"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберегти й повторити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu và ôn tập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存并复习"
+          }
+        }
+      }
+    },
+    "Not taken over: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht übernommen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se adoptaron: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non repris : %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak disertakan: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non riportati: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引き継がれなかった項目: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반영되지 않은 항목: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet overgenomen: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie przeniesiono: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não aproveitados: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не перенесено: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktarılmayanlar: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не перенесено: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa gộp: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未合并：%@"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        }
+      }
+    },
+    "Show words" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörter anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar palabras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les mots"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan kata"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra parole"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon woorden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż słowa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar palavras"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать слова"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelimeleri göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати слова"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện từ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示单词"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wijzig"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Değiştir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay đổi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改"
+          }
+        }
+      }
+    },
+    "What the latest version brought." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was die neueste Version bringt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo nuevo de la última versión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’apporte la dernière version."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang baru di versi terbaru."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le novità dell’ultima versione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新バージョンで追加された内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 버전에서 달라진 점."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat er nieuw is in de laatste versie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowości w najnowszej wersji."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As novidades da última versão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что нового в последней версии."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son sürümdeki yenilikler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що нового в останній версії."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điểm mới trong phiên bản mới nhất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新版本带来的变化。"
+          }
+        }
+      }
+    },
+    "Changes apply to the next session. New learning steps act at once, also in an open review; words keep their place." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen gelten ab der nächsten Sitzung. Neue Lernschritte gelten sofort, auch in einer offenen Wiederholung; der Fortschritt der Wörter bleibt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios se aplican en la próxima sesión. Los nuevos pasos de aprendizaje valen al instante, también en un repaso abierto; las palabras conservan su progreso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications s’appliquent à la prochaine session. Les nouvelles étapes d’apprentissage s’appliquent tout de suite, même dans une révision en cours ; les mots gardent leur progression."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perubahan berlaku untuk sesi berikutnya. Langkah belajar baru langsung berlaku, juga dalam ulasan yang sedang terbuka; kemajuan kata tetap sama."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche si applicano alla prossima sessione. I nuovi passaggi di apprendimento valgono subito, anche in un ripasso aperto; le parole mantengono i loro progressi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更は次のセッションから適用されます。新しい学習ステップは開いている復習でもすぐに反映されます。単語の進み具合は変わりません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경 사항은 다음 세션부터 적용됩니다. 새로운 학습 단계는 열려 있는 복습에도 즉시 적용되며, 단어의 진도는 그대로 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wijzigingen gelden voor de volgende sessie. Nieuwe leerstappen gelden direct, ook in een open herhaling; woorden behouden hun voortgang."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiany zostaną zastosowane w następnej sesji. Nowe etapy nauki działają od razu, także w otwartej powtórce; słowa zachowują swój postęp."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As alterações valem para a próxima sessão. Novas etapas de aprendizagem valem na hora, também em uma revisão aberta; as palavras mantêm seu progresso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения вступят в силу в следующем сеансе. Новые шаги изучения действуют сразу, в том числе в открытом повторении; прогресс слов сохраняется."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Değişiklikler sonraki oturumda geçerli olur. Yeni öğrenme adımları açık bir tekrarda da hemen geçerli olur; kelimeler ilerlemelerini korur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зміни набудуть чинності в наступному сеансі. Нові кроки вивчення діють одразу, також у відкритому повторенні; прогрес слів зберігається."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay đổi áp dụng từ phiên tiếp theo. Các bước học mới có hiệu lực ngay, kể cả trong lượt ôn tập đang mở; các từ giữ nguyên tiến độ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改将在下次学习时生效。新的学习步骤会立即生效，进行中的复习也一样；单词的进度保持不变。"
+          }
+        }
+      }
+    },
+    "That word set is no longer available. Showing all words." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Wörterset ist nicht mehr verfügbar. Alle Wörter werden angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese conjunto de palabras ya no está disponible. Mostrando todas las palabras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet ensemble de mots n’est plus disponible. Affichage de tous les mots."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set kata itu sudah tidak tersedia. Menampilkan semua kata."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel set di parole non è più disponibile. Vengono mostrate tutte le parole."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その単語セットは利用できなくなりました。すべての単語を表示しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해당 단어 세트는 더 이상 사용할 수 없습니다. 모든 단어를 표시합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die woordenset is niet meer beschikbaar. Alle woorden worden getoond."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten zbiór słów nie jest już dostępny. Wyświetlane są wszystkie słowa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse conjunto de palavras não está mais disponível. Mostrando todas as palavras."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот набор слов больше недоступен. Показаны все слова."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O kelime seti artık kullanılamıyor. Tüm kelimeler gösteriliyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей набір слів більше недоступний. Показано всі слова."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ từ đó không còn khả dụng. Đang hiện tất cả từ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该单词集已不可用。正在显示所有单词。"
+          }
+        }
+      }
+    },
+    "New words are switched off in “%@”: its daily limit is 0." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Wörter sind in „%@“ ausgeschaltet: Das Tageslimit ist 0."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las palabras nuevas están desactivadas en «%@»: su límite diario es 0."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveaux mots sont désactivés dans « %@ » : sa limite quotidienne est 0."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata baru dinonaktifkan di “%@”: batas hariannya 0."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nuove parole sono disattivate in «%@»: il limite giornaliero è 0."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」では新しい単語がオフになっています。1日の上限が0です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”에서 새 단어가 꺼져 있습니다. 일일 한도가 0입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe woorden staan uit in “%@”: de daglimiet is 0."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowe słowa są wyłączone w „%@”: dzienny limit wynosi 0."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As palavras novas estão desativadas em “%@”: o limite diário é 0."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В колоде «%@» новые слова отключены: дневной лимит — 0."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni kelimeler “%@” içinde kapalı: günlük sınır 0."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У колоді «%@» нові слова вимкнено: денний ліміт — 0."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ mới đã tắt trong “%@”: giới hạn hằng ngày là 0."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”中已关闭新单词：每日上限为 0。"
+          }
+        }
+      }
+    },
+    "%lld per session" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pro Sitzung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld por sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld par session"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld per sesi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld per sessione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1回%lld枚"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션당 %lld개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld per sessie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld na sesję"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld por sessão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld за сеанс"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum başına %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld за сеанс"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mỗi phiên"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次 %lld 个"
+          }
+        }
+      }
+    },
+    "This word is not due yet: Good keeps its schedule, Again starts it over." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Wort ist noch nicht fällig: „Gut“ behält den Zeitplan bei, „Nochmal“ beginnt von vorn."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A esta palabra aún no le toca: «Bien» mantiene su plan, «Otra vez» la reinicia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce mot n’est pas encore à revoir : « Bien » garde son calendrier, « Encore » le reprend à zéro."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata ini belum waktunya: “Bagus” mempertahankan jadwalnya, “Ulangi” memulainya dari awal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa parola non è ancora da ripassare: «Bene» mantiene il programma, «Di nuovo» la fa ricominciare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この単語はまだ復習の時期ではありません。「良い」なら予定はそのまま、「もう一度」なら最初からです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 복습할 때가 아닌 단어입니다. ‘좋아요’는 일정을 유지하고, ‘다시’는 처음부터 시작합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit woord is nog niet aan de beurt: “Goed” houdt het schema aan, “Opnieuw” begint van voren af aan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To słowo nie jest jeszcze do powtórki: „Dobrze” zachowuje harmonogram, „Jeszcze raz” zaczyna od nowa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não é hora desta palavra: “Bom” mantém a programação, “De novo” recomeça do zero."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этому слову ещё рано: «Хорошо» сохранит его расписание, «Заново» начнёт его с начала."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kelimenin zamanı henüz gelmedi: “İyi” planı korur, “Tekrar” baştan başlatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цьому слову ще рано: «Добре» збереже його розклад, «Знову» почне його спочатку."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ này chưa đến lúc ôn: “Tốt” giữ nguyên lịch, “Lại” bắt đầu lại từ đầu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个单词还没到复习时间：“良好”保持原计划，“重来”会从头开始。"
+          }
+        }
+      }
+    },
+    "Left for today: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute noch offen: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quedan para hoy: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restant aujourd’hui : %lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tersisa untuk hari ini: %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimaste per oggi: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の残り: %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 남은 수: %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog voor vandaag: %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zostało na dziś: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restam para hoje: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось на сегодня: %lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün için kalan: %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишилося на сьогодні: %lld"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Còn lại hôm nay: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天还剩：%lld"
+          }
+        }
+      }
+    },
+    "Word set: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörterset: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conjunto de palabras: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensemble de mots : %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set kata: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set di parole: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語セット: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어 세트: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woordenset: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zbiór słów: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conjunto de palavras: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набор слов: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelime seti: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набір слів: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ từ: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单词集：%@"
+          }
+        }
+      }
+    },
+    "Drag words to reorder. Each widget can use a different set. Changes are saved at once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehe Wörter, um sie neu anzuordnen. Jedes Widget kann ein anderes Wörterset verwenden. Änderungen werden sofort gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra las palabras para reordenarlas. Cada widget puede usar un conjunto distinto. Los cambios se guardan al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser les mots pour les réordonner. Chaque widget peut utiliser un ensemble différent. Les modifications sont enregistrées immédiatement."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seret kata untuk mengubah urutan. Setiap widget dapat memakai set kata berbeda. Perubahan langsung disimpan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina le parole per riordinarle. Ogni widget può usare un set diverso. Le modifiche vengono salvate subito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語をドラッグして並べ替えられます。ウィジェットごとに異なるセットを使用できます。変更はすぐに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어를 드래그해 순서를 바꾸세요. 위젯마다 다른 세트를 사용할 수 있습니다. 변경 사항은 즉시 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep woorden om ze opnieuw te ordenen. Elke widget kan een andere woordenset gebruiken. Wijzigingen worden direct opgeslagen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeciągaj słowa, aby zmienić kolejność. Każdy widżet może używać innego zbioru. Zmiany zapisują się od razu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arraste as palavras para reordená-las. Cada widget pode usar um conjunto diferente. As alterações são salvas na hora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетаскивайте слова, чтобы изменить порядок. Каждый виджет может использовать свой набор. Изменения сохраняются сразу."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıralamak için kelimeleri sürükleyin. Her araç takımı farklı bir set kullanabilir. Değişiklikler hemen kaydedilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетягуйте слова, щоб змінити порядок. Кожен віджет може використовувати свій набір. Зміни зберігаються одразу."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo từ để sắp xếp lại. Mỗi tiện ích có thể dùng một bộ từ riêng. Thay đổi được lưu ngay."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动单词以调整顺序。每个小组件可以使用不同的单词集。更改会立即保存。"
+          }
+        }
+      }
+    },
+    "Hold a word to review just this one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ein Wort gedrückt, um nur dieses zu wiederholen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsada una palabra para repasar solo esa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyez longuement sur un mot pour réviser seulement celui-ci."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahan sebuah kata untuk meninjau kata itu saja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuta una parola per ripassare solo quella."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語を長押しすると、その単語だけを復習できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어를 길게 누르면 그 단어만 복습할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houd een woord ingedrukt om alleen dat woord te herhalen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przytrzymaj słowo, aby powtórzyć tylko je."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segure uma palavra para revisar só ela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте слово, чтобы повторить только его."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca o kelimeyi tekrar etmek için kelimeyi basılı tutun."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утримуйте слово, щоб повторити лише його."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ một từ để chỉ ôn tập từ đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按单词可只复习这一个。"
+          }
+        }
+      }
+    },
+    "Repeats in a row" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholungen in Folge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeticiones seguidas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répétitions d’affilée"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengulangan berturut-turut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripetizioni di fila"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連続した繰り返し"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연속 반복"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herhalingen op een rij"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powtórki z rzędu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repetições seguidas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторов подряд"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üst üste tekrarlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторів поспіль"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số lần lặp liên tiếp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连续重复次数"
+          }
+        }
+      }
+    },
+    "Again. The repeats start over." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nochmal. Die Wiederholungen beginnen von vorn."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra vez. Las repeticiones empiezan de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore. Les répétitions repartent de zéro."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulangi. Pengulangan dimulai dari awal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di nuovo. Le ripetizioni ricominciano da zero."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度。繰り返しは最初からです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시. 반복이 처음부터 다시 시작됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw. De herhalingen beginnen weer bij nul."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeszcze raz. Powtórki zaczynają się od nowa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De novo. As repetições recomeçam do zero."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заново. Повторы начнутся с нуля."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar. Tekrarlar baştan başlar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знову. Повтори почнуться з нуля."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lại. Các lần lặp bắt đầu lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重来。重复次数从头开始。"
+          }
+        }
+      }
+    },
+    "%lld fully learned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld vollständig gelernt"
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld totalmente aprendida"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld totalmente aprendidas"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld entièrement appris"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dikuasai sepenuhnya"
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld imparata completamente"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld imparate completamente"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld語 完全に学習済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개 완전히 학습 완료"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld volledig geleerd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld w pełni opanowane"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld totalmente aprendida"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld totalmente aprendidas"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld полностью выучено"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tamamen öğrenildi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld повністю вивчено"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld đã học hoàn toàn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完全学会 %lld"
           }
         }
       }

@@ -144,12 +144,9 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["ubiquitous"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["mitigate"].exists)
 
-        app.buttons["words.more"].tap()
-        let difficult = app.buttons["Difficult words"]
-        XCTAssertTrue(difficult.waitForExistence(timeout: 3))
-        difficult.tap()
+        app.buttons["words.filter.difficult"].tap()
         XCTAssertTrue(app.staticTexts["No words here"].waitForExistence(timeout: 3))
-        app.buttons["Show all"].tap()
+        app.buttons["Reset filters"].tap()
         XCTAssertTrue(app.staticTexts["ephemeral"].waitForExistence(timeout: 3))
     }
 
@@ -255,7 +252,7 @@ final class FlipabularyUITests: XCTestCase {
         let app = launch()
         openSettings(app)
         app.staticTexts["Widgets"].tap()
-        XCTAssertTrue(app.navigationBars["List widget"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.descendants(matching: .any)["widget.preview"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["widget.source"].exists)
         let wordSets = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Word sets")).firstMatch

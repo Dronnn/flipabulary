@@ -63,6 +63,15 @@ final class ReviewService {
         activeSessions().first { !excluded.contains($0.id) }
     }
 
+    /// The unfinished review that a start in this scope goes on with. A review of one word is not one.
+    func unfinishedReview(scopeID: UUID?, besides excluded: Set<UUID> = []) -> ReviewSession? {
+        activeSessions().first { session in
+            session.singleCardID == nil
+                && !excluded.contains(session.id)
+                && (scopeID == nil || session.stackID == scopeID)
+        }
+    }
+
     /// Active sessions, newest first. Finished sessions are kept for statistics, so never fetch them all.
     func activeSessions() -> [ReviewSession] {
         let active = ReviewSessionStatus.active.rawValue
@@ -167,8 +176,10 @@ final class ReviewService {
             singleCardID: singleCard?.id
         )
         resetFaceTiming(session, now: now)
-        // The learner chose something new: finish any unfinished session first. Its answers are already saved.
-        for old in activeSessions() where !openElsewhere.contains(old.id) {
+        // Replaced: an unfinished review of one word, and one of the same words. The review of another stack
+        // stays unfinished and is offered again, so nothing the learner started ends silently.
+        for old in activeSessions() where !openElsewhere.contains(old.id)
+            && (old.singleCardID != nil || (singleCard == nil && old.stackID == stack.id)) {
             markEnded(old, now: now)
             undoableAnswers[old.id] = nil
         }
@@ -394,7 +405,11 @@ final class ReviewService {
     }
 
     private func isAvailable(_ presentation: ReviewPresentation, in session: ReviewSession) -> Bool {
-        library.card(id: presentation.cardID).map { belongs($0, to: session) } ?? false
+        guard let card = library.card(id: presentation.cardID), belongs(card, to: session) else { return false }
+        // Answered meanwhile in a review of this one word and scheduled for later: do not ask it again here.
+        let state = card.snapshot
+        guard let answeredAt = state.lastGradedAt, answeredAt >= session.startedAt else { return true }
+        return LearningEngine.isDue(state, at: max(clock.now, presentation.availableAt))
     }
 
     /// Widgets are out of sight during a review, so answers reach them when the learner leaves it.

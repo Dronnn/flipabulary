@@ -77,7 +77,7 @@ struct WidgetWordSetEditorView: View {
             } header: {
                 Text("Words")
             } footer: {
-                Text("Drag words to reorder. Each widget can use a different set.")
+                Text("Drag words to reorder. Each widget can use a different set. Changes are saved at once.")
             }
 
             Section {

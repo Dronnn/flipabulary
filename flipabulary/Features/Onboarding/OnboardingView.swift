@@ -529,7 +529,7 @@ struct OnboardingView: View {
         case .good:
             "Good. \(learningDemo.repeatCount) of \(learningDemo.threshold) repeats."
         case .again:
-            "Again. The streak starts over."
+            "Again. The repeats start over."
         }
     }
 

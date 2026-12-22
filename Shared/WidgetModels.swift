@@ -369,11 +369,13 @@ struct WidgetSummary: Hashable, Sendable {
 enum AppLinks {
     static let scheme = "flipabulary"
 
-    static func words(stackID: UUID?) -> URL {
+    static func words(stackID: UUID?, wordSetID: UUID? = nil) -> URL {
         var components = URLComponents()
         components.scheme = scheme
         components.host = "words"
-        if let stackID {
+        if let wordSetID {
+            components.queryItems = [URLQueryItem(name: "set", value: wordSetID.uuidString)]
+        } else if let stackID {
             components.queryItems = [URLQueryItem(name: "stack", value: stackID.uuidString)]
         }
         return components.url ?? URL(string: "\(scheme)://words")!
@@ -399,14 +401,17 @@ enum AppLinks {
 }
 
 enum AppDestination: Hashable, Sendable {
-    case words(stackID: UUID?)
+    case words(stackID: UUID?, wordSetID: UUID? = nil)
     case review(stackID: UUID?)
     case card(id: UUID)
     case settings
     case widgets
     case reminders
+    /// A deck or word list opened from Files, Mail or another app.
+    case importFile(URL)
 
     static func parse(_ url: URL) -> AppDestination? {
+        if url.isFileURL { return .importFile(url) }
         guard url.scheme == AppLinks.scheme, let host = url.host else { return nil }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func uuid(_ name: String) -> UUID? {
@@ -414,7 +419,7 @@ enum AppDestination: Hashable, Sendable {
         }
         switch host {
         case "words":
-            return .words(stackID: uuid("stack"))
+            return .words(stackID: uuid("stack"), wordSetID: uuid("set"))
         case "review":
             return .review(stackID: uuid("stack"))
         case "card":

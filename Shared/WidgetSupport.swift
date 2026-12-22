@@ -52,7 +52,7 @@ struct FlipWidgetEntry: TimelineEntry {
     }
 
     var wordsURL: URL {
-        AppLinks.words(stackID: stackID)
+        AppLinks.words(stackID: stackID, wordSetID: wordSetID)
     }
 
     var locale: Locale {

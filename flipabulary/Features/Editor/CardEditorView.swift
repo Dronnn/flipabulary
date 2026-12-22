@@ -191,6 +191,7 @@ struct CardEditorView: View {
     private func restoreUnsavedText() {
         guard let unsaved = app.drafts.word(cardID: existingCard?.id) else { return }
         draft = unsaved.draft.rebased(from: unsaved.opened, onto: initialDraft)
+        if draft.stackID.flatMap({ app.library.stack(id: $0) }) == nil { draft.stackID = initialDraft.stackID }
         updateStackName()
         if isDirty { savedFeedback = "Your unsaved text is back." }
     }
@@ -525,7 +526,7 @@ struct CardEditorView: View {
     private func streakRow(_ stats: WordStatistics) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Correct streak")
+                Text("Repeats in a row")
                     .font(AppFont.fieldValue())
                     .foregroundStyle(AppColor.textPrimary)
                 Text(String(format: app.localized("%lld of %lld"), streakValue, stats.threshold))
@@ -534,7 +535,7 @@ struct CardEditorView: View {
             }
             Spacer(minLength: 8)
             StepperCapsule(
-                label: "Correct streak",
+                label: "Repeats in a row",
                 value: Binding(
                     get: { streakValue },
                     set: { updateStreak($0) }

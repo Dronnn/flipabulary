@@ -6,12 +6,11 @@ enum AppRoute: Hashable {
     case stacks
     case stackSettings(UUID)
     case stackRules(UUID)
-    case learningRules
     case settings
     case widgets
     case reminders
     case importExport
-    case statistics(UUID?)
+    case statistics(UUID?, rangeDays: Int = 30)
 }
 
 enum EditorTarget: Identifiable, Hashable {
@@ -64,6 +63,8 @@ final class AppRouter {
     var reviewLaunch: ReviewLaunch?
     var scopePicker: ScopePickerState?
     var toast: ToastMessage?
+    /// A file from another app, waiting for the import screen to read it.
+    var fileToImport: URL?
     /// An open editor holds text that is not saved yet.
     var hasUnsavedText = false
     /// The settings sheet is open over a review, so its time does not run.

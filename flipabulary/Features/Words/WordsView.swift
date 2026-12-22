@@ -12,6 +12,8 @@ struct WordsView: View {
     ]) private var stacks: [VocabularyStack]
     @Query private var records: [DailyAdmissionRecord]
 
+    /// Told until the learner has held a word once.
+    @AppStorage("flipabulary.hint.holdWord.done") private var knowsHolding = false
     @State private var searchText = ""
     @State private var now = Date()
     @State private var pendingEndSession: ReviewSession?
@@ -51,7 +53,7 @@ struct WordsView: View {
             let width = proxy.size.width
             let mode = AppMetrics.LayoutMode.resolve(width: width)
             let effectiveMode: AppMetrics.LayoutMode = dynamicTypeSize.isAccessibilitySize ? .compact : mode
-            let cards = listIndex.filter(
+            let cards = app.shownWordSet.map { listIndex.cards(ids: $0.cardIDs, search: searchText) } ?? listIndex.filter(
                 stackID: app.selectedStackID,
                 filter: app.filter,
                 search: searchText,
@@ -66,7 +68,7 @@ struct WordsView: View {
         .pageBackground()
         .toolbar(.hidden, for: .navigationBar)
         .confirmationDialog(
-            "End unfinished session?",
+            "End this session?",
             isPresented: Binding(
                 get: { pendingEndSession != nil },
                 set: { if !$0 { pendingEndSession = nil } }
@@ -84,7 +86,7 @@ struct WordsView: View {
             }
             Button("Continue learning", role: .cancel) { pendingEndSession = nil }
         } message: {
-            Text("Reviewed answers are kept. Only the ungraded card is discarded.")
+            Text("Completed ratings are kept. The ungraded card is discarded.")
         }
         .alert("Delete this word?", isPresented: Binding(
             get: { pendingDeletion != nil },
@@ -278,6 +280,11 @@ struct WordsView: View {
                         Text("\(summary.saved) saved · \(dueCount) due today")
                             .font(AppFont.font(13, .regular))
                             .foregroundStyle(AppColor.textSecondary)
+                        if let selectedStack, dueCount > selectedStack.cardsPerSession {
+                            Text("\(selectedStack.cardsPerSession) per session")
+                                .font(AppFont.font(13, .regular))
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
                     }
                     .frame(minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
@@ -298,12 +305,6 @@ struct WordsView: View {
                 Button("Widgets") { app.router.push(.widgets) }
                 Button("Import & Export") { app.router.push(.importExport) }
                 Button("Support") { app.router.supportVisible = true }
-                Divider()
-                Button {
-                    app.filter = app.filter == .difficult ? .all : .difficult
-                } label: {
-                    Text(LocalizedStringKey(app.filter == .difficult ? "Show all words" : "Difficult words"))
-                }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 18, weight: .semibold))
@@ -447,22 +448,22 @@ struct WordsView: View {
         VStack(alignment: .leading, spacing: 10) {
             SearchField(placeholder: "Search words", text: $searchText)
             FlowLayout(spacing: 7) {
-                ForEach([CardFilter.all, .learning, .learned, .new]) { filter in
+                ForEach([CardFilter.all, .learning, .learned, .new, .difficult]) { filter in
                     FilterChip(
                         title: filter.title,
                         count: filter == .all ? summary.saved : categories.first(where: { $0.filter == filter })?.count,
-                        isSelected: app.filter == filter,
+                        isSelected: app.shownWordSet == nil && app.filter == filter,
                         action: { select(filter) }
                     )
                 }
             }
-            if app.filter == .difficult {
+            if let set = app.shownWordSet {
                 HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                    Text("Difficult filter is on")
+                    Image(systemName: "bookmark.fill")
+                    Text("Word set: \(set.name)")
                         .font(AppFont.font(12, .semibold))
                     Spacer()
-                    Button("Show all") { select(.all) }
+                    Button("Show all") { select(app.filter) }
                         .font(AppFont.font(12, .semibold))
                         .foregroundStyle(AppColor.accentStrong)
                         .frame(minHeight: 44)
@@ -493,6 +494,7 @@ struct WordsView: View {
                         showsChevron: showsChevron,
                         longPressAction: {
                             app.haptics.impact(.light)
+                            knowsHolding = true
                             app.startReview(scopeID: nil, singleCardID: card.id)
                         },
                         action: {
@@ -518,6 +520,15 @@ struct WordsView: View {
                         loadMore(after: card.id, in: cards)
                     }
                 }
+            }
+        } header: {
+            if !knowsHolding, !cards.isEmpty {
+                Text("Hold a word to review just this one.")
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .textCase(nil)
+                    .accessibilityHidden(true)
+                    .accessibilityIdentifier("words.hint.hold")
             }
         }
     }
@@ -640,11 +651,13 @@ struct WordsView: View {
 
     private func selectScope(_ id: UUID?) {
         app.haptics.selection()
+        app.closeWordSet()
         app.selectedStackID = id
     }
 
     private func select(_ filter: CardFilter) {
         app.haptics.selection()
+        app.closeWordSet()
         app.filter = filter
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
@@ -653,7 +666,7 @@ struct WordsView: View {
         searchText = ""
         visibleLimit = 150
         app.filter = .all
-        app.selectedStackID = app.library.defaultStack()?.id
+        app.closeWordSet()
     }
 }
 
@@ -673,7 +686,6 @@ struct ReviewScopePickerView: View {
                         ForEach(Array(picker.stacks.enumerated()), id: \.element.id) { index, stack in
                             Button {
                                 dismiss()
-                                app.selectedStackID = stack.id
                                 app.startReview(scopeID: stack.id)
                             } label: {
                                 HStack(spacing: 12) {

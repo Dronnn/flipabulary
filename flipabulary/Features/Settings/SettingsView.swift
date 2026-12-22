@@ -130,8 +130,9 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "Learning section")
                     GroupedSurface {
-                        SettingsRow(title: "Learning rules", detail: "Learning intervals and long-term reviews.") {
-                            app.router.push(.learningRules)
+                        SettingsRow(title: "Learning rules", value: selectedStackName, detail: "Learning intervals and long-term reviews.") {
+                            guard let stack = app.selectedStack() else { return }
+                            app.router.push(.stackRules(stack.id))
                         }
                         .accessibilityIdentifier("settings.rules")
                         SettingsDivider(inset: 16)
@@ -185,6 +186,11 @@ struct SettingsView: View {
                             app.onboarding.presentAgain()
                         }
                         .accessibilityIdentifier("settings.onboarding")
+                        SettingsDivider(inset: 16)
+                        SettingsRow(title: "What’s New", detail: "What the latest version brought.") {
+                            app.router.whatsNewVisible = true
+                        }
+                        .accessibilityIdentifier("settings.whatsNew")
                     }
                 }
 

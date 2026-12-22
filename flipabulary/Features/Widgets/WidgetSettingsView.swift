@@ -60,7 +60,7 @@ struct WidgetSettingsView: View {
                 guard let built = try? await app.maintenance.buildSnapshot().get(), !Task.isCancelled else { return }
                 snapshot = built
             }
-            .navigationTitle("List widget")
+            .navigationTitle("Widgets")
             .navigationBarTitleDisplayMode(.large)
             .sheet(item: $editingSet) { set in
                 NavigationStack {

@@ -7,10 +7,15 @@ struct StatisticsView: View {
     @Environment(AppEnvironment.self) private var app
     let stackID: UUID?
 
-    @State private var rangeDays = 30
+    @State private var rangeDays: Int
     @State private var statistics: LibraryStatistics?
     @State private var isLoading = true
     @State private var refreshTask: Task<Void, Never>?
+
+    init(stackID: UUID?, rangeDays: Int = 30) {
+        self.stackID = stackID
+        _rangeDays = State(initialValue: rangeDays)
+    }
 
     private var scopeName: String {
         guard let stackID else { return L10n.text("Statistics") }
@@ -143,7 +148,7 @@ struct StatisticsView: View {
                     Text(verbatim: "·")
                     Text(String(format: app.localized("%lld learned"), stats.learned))
                     Text(verbatim: "·")
-                    Text(String(format: app.localized("%lld mastered"), stats.mastered))
+                    Text(String(format: app.localized("%lld fully learned"), stats.mastered))
                 }
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
@@ -259,7 +264,7 @@ struct StatisticsView: View {
             SectionHeader(title: "By stack")
             GroupedSurface {
                 ForEach(Array(stats.stacks.enumerated()), id: \.element.id) { index, stack in
-                    NavigationLink(value: AppRoute.statistics(stack.id)) {
+                    NavigationLink(value: AppRoute.statistics(stack.id, rangeDays: rangeDays)) {
                         HStack(spacing: 12) {
                             InitialTile(word: stack.name, id: stack.id, size: 38)
                             VStack(alignment: .leading, spacing: 2) {

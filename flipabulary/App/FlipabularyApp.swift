@@ -166,8 +166,6 @@ struct RootView: View {
             StackSettingsView(stackID: id)
         case .stackRules(let id):
             LearningRulesView(stackID: id)
-        case .learningRules:
-            LearningRulesView(stackID: nil)
         case .settings:
             SettingsView()
         case .widgets:
@@ -176,8 +174,8 @@ struct RootView: View {
             RemindersView()
         case .importExport:
             ImportExportView()
-        case .statistics(let stackID):
-            StatisticsView(stackID: stackID)
+        case .statistics(let stackID, let rangeDays):
+            StatisticsView(stackID: stackID, rangeDays: rangeDays)
         }
     }
 }

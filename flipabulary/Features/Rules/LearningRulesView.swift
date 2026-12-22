@@ -3,7 +3,7 @@ import SwiftUI
 struct LearningRulesView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dismiss) private var dismiss
-    let stackID: UUID?
+    let stackID: UUID
     var showsClose: Bool = false
     @State private var showSupport = false
 
@@ -15,6 +15,13 @@ struct LearningRulesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // Every stack has its own steps, so the rules always say whose they are.
+                if let stack = app.library.stack(id: stackID) {
+                    Label { Text(verbatim: stack.displayName) } icon: { Image(systemName: "rectangle.stack.fill") }
+                        .font(AppFont.font(13, .semibold))
+                        .foregroundStyle(AppColor.accentInk)
+                        .accessibilityIdentifier("rules.stack")
+                }
                 SectionHeader(title: "Why there is a pause")
                 GroupedSurface {
                     VStack(alignment: .leading, spacing: 12) {

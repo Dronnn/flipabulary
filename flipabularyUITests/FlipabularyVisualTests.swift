@@ -94,7 +94,7 @@ final class FlipabularyVisualTests: XCTestCase {
         back(app)
 
         app.staticTexts["Widgets"].tap()
-        XCTAssertTrue(app.navigationBars["List widget"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
         attach("widget-config", app)
         back(app)
 
@@ -130,7 +130,7 @@ final class FlipabularyVisualTests: XCTestCase {
         back(app)
 
         app.staticTexts["Widgets"].tap()
-        XCTAssertTrue(app.navigationBars["List widget"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
         attach("widget-config", app)
         back(app)
 

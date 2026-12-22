@@ -638,7 +638,7 @@ struct StackSettingsView: View {
                         SectionHeader(title: "Learning section")
                         GroupedSurface {
                             SettingsRow(
-                                title: "Steps",
+                                title: "Learning steps",
                                 value: formattedSteps(stack.steps),
                                 showsChevron: true
                             ) {
@@ -647,7 +647,7 @@ struct StackSettingsView: View {
                             .accessibilityIdentifier("stack.steps")
                             SettingsDivider(inset: 16)
                             SettingsRow(
-                                title: "Repeats & decay",
+                                title: "Learning rules",
                                 value: rulesSummary(stack),
                                 detail: "Complete each interval; any mistake restarts learning.",
                                 showsChevron: true
@@ -676,9 +676,10 @@ struct StackSettingsView: View {
 
                     if let error { InlineMessage(text: error) }
 
-                    Text("Changes apply to the next session.")
+                    Text("Changes apply to the next session. New learning steps act at once, also in an open review; words keep their place.")
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
+                        .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .frame(maxWidth: min(proxy.size.width, 820), alignment: .center)
@@ -965,7 +966,7 @@ struct StepsEditorView: View {
                 .padding(20)
             }
             .pageBackground()
-            .navigationTitle("Steps")
+            .navigationTitle("Learning steps")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

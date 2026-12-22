@@ -557,7 +557,7 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertNil(harness.review.latestActiveSession(besides: [id, other.id]))
     }
 
-    func testSingleCardRequestReplacesUnfinishedStackSession() throws {
+    func testSingleCardRequestLeavesTheUnfinishedStackSessionAlone() throws {
         let stack = harness.makeStack(newCardsPerDay: 0)
         _ = dueCard(word: "queued", stack: stack)
         let chosen = dueCard(word: "chosen", stack: stack)
@@ -570,8 +570,15 @@ final class ReviewIntegrationTests: XCTestCase {
         }
         XCTAssertEqual(session.singleCardID, chosen.id)
         XCTAssertEqual(harness.review.currentCard(for: session)?.id, chosen.id)
-        XCTAssertEqual(old.status, .completed)
-        XCTAssertEqual(harness.review.activeSessions().count, 1)
+        XCTAssertEqual(old.status, .active)
+        XCTAssertEqual(harness.review.activeSessions().count, 2)
+
+        // The word answered on its own is not asked again when the first review goes on.
+        XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
+        harness.review.repair(old)
+        XCTAssertNotEqual(harness.review.currentCard(for: old)?.id, chosen.id)
+        XCTAssertEqual(harness.review.grade(old, grade: .good, allowUnrevealed: true), .completed)
+        XCTAssertEqual(chosen.learningState?.totalGrades, 1)
     }
 
     func testRequestWithNothingToStartKeepsTheUnfinishedSession() throws {

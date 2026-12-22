@@ -90,8 +90,7 @@ final class OnboardingStore {
     }
 
     func presentAgain() {
-        hasCompleted = false
-        defaults.set(false, forKey: Self.completedKey)
+        // Seen once is seen: closing the app in the middle of a replay must not bring it back at the next start.
         defaults.removeObject(forKey: Self.stepKey)
         step = .welcome
         isPresented = true

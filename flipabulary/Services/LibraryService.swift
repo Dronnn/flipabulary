@@ -399,6 +399,15 @@ final class LibraryService {
         return try? modelContext.fetch(descriptor).first
     }
 
+    /// A stack whose only waiting words are new ones that its daily limit of 0 never lets in.
+    func stackWithNewWordsSwitchedOff(scopeID: UUID?) -> VocabularyStack? {
+        stacks().first { stack in
+            (scopeID == nil || stack.id == scopeID)
+                && stack.newCardsPerDay == 0
+                && stack.cards.contains { $0.snapshot.lifecycle == .new }
+        }
+    }
+
     func card(id: UUID) -> VocabularyCard? {
         let targetID = id
         var descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == targetID })

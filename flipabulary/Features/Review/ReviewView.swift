@@ -52,6 +52,8 @@ struct ReviewView: View {
     @State private var session: ReviewSession?
     @State private var card: VocabularyCard?
     @State private var loadError: String?
+    /// Words of this stack still due after the review.
+    @State private var leftToday: Int?
     @State private var showEndConfirmation = false
     @State private var showSettings = false
     @State private var ratingLocked = false
@@ -201,6 +203,7 @@ struct ReviewView: View {
                             total: app.review.distinctCount(session),
                             current: session.distinctPosition
                         )
+                        earlyRepeatHint(session, card: card)
                     }
                     .padding(.horizontal, 20)
                 }
@@ -232,6 +235,7 @@ struct ReviewView: View {
                             total: app.review.distinctCount(session),
                             current: session.distinctPosition
                         )
+                        earlyRepeatHint(session, card: card)
                         actionArea(session, card: card, config: config)
                     }
                     .frame(maxWidth: mode == .pad ? 452 : 346)
@@ -310,6 +314,20 @@ struct ReviewView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 54)
+    }
+
+    /// One word repeated before its time: the two answers do not weigh the same, so say it before the answer.
+    @ViewBuilder
+    private func earlyRepeatHint(_ session: ReviewSession, card: VocabularyCard) -> some View {
+        let state = card.snapshot
+        if session.singleCardID != nil, state.lifecycle != .new, !LearningEngine.isDue(state, at: now) {
+            Text("This word is not due yet: Good keeps its schedule, Again starts it over.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("review.early")
+        }
     }
 
     @ViewBuilder
@@ -827,6 +845,14 @@ struct ReviewView: View {
             .padding(.horizontal, 20)
             .padding(.top, 24)
 
+            if let leftToday, leftToday > 0 {
+                Text("Left for today: \(leftToday)")
+                    .font(AppFont.body())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("review.summary.left")
+            }
+
             Spacer()
 
             undoButton(session)
@@ -836,6 +862,15 @@ struct ReviewView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
             .accessibilityIdentifier("review.done")
+        }
+        .task {
+            guard session.singleCardID == nil else { return }
+            leftToday = await app.library.computeDueCount(
+                scopeID: session.stackID,
+                rules: app.preferences.preferences.rules,
+                now: app.maintenance.clock.now,
+                calendar: app.maintenance.calendar
+            )
         }
     }
 
