@@ -283,7 +283,9 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(mistake.waitForExistence(timeout: 5))
         mistake.tap()
         let row = app.buttons["card.stats.practice"]
-        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        // Above the buttons at the bottom, not under them.
+        let bar = app.buttons["card.save"].firstMatch
+        for _ in 0..<8 where !row.exists || row.frame.maxY > bar.frame.minY - 80 { app.swipeUp() }
         XCTAssertTrue(row.label.contains("1 answer"), row.label)
         shot(app, "word-practice-row")
         row.tap()

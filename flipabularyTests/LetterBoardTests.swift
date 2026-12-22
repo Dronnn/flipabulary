@@ -92,4 +92,14 @@ final class LetterBoardTests: XCTestCase {
         board.tap(3)
         XCTAssertEqual(board.placed.count, 4)
     }
+
+    /// The hint must never fill the last gap while another letter is wrong: a full board is judged at once.
+    func testHintsNeverEndTheWordAsAMistake() {
+        for wrongTile in [1, 2] {
+            var board = LetterBoard(PracticeLetters(answer: Array("cat"), tiles: Array("cat")))
+            board.move(wrongTile, to: wrongTile == 1 ? 2 : 1)
+            for _ in 0..<5 where !board.isFull { board.hint() }
+            XCTAssertTrue(board.isRight)
+        }
+    }
 }

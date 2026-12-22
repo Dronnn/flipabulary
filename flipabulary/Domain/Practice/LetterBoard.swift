@@ -49,7 +49,9 @@ struct LetterBoard: Equatable {
 
     /// Puts one more right letter in its place.
     mutating func hint() {
-        guard let place = answer.indices.first(where: { !isRight(at: $0) }) else { return }
+        // Wrong letters first: filling the last gap beside one would end the word as a mistake.
+        let open = answer.indices.filter { !isRight(at: $0) }
+        guard let place = open.first(where: { places[$0] != nil }) ?? open.first else { return }
         let fitting = tiles.indices.filter { tile in
             tiles[tile] == answer[place] && !(self.place(of: tile).map(isRight(at:)) ?? false)
         }

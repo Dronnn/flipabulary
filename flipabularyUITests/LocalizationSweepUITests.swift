@@ -35,6 +35,14 @@ final class LocalizationSweepUITests: XCTestCase {
         }
     }()
 
+    /// The samples of the onboarding: English words are what a Russian learner sees on purpose.
+    private static let learnedEnglish: Set<String> = [
+        "ephemeral", "ubiquitous", "mitigate", "resilient", "ambiguous", "lemon", "milk", "friend", "cheese", "monkey",
+        "Success can be ephemeral.", "Phones are ubiquitous today.", "Trees can mitigate the heat.", "Cats are resilient.",
+        "His message was ambiguous.", "I drink tea with lemon.", "The cat stole my milk.", "My friend sings in the shower.",
+        "The mouse dreams of cheese.", "The monkey took my hat."
+    ]
+
     private var leaks: [String: Set<String>] = [:]
 
     @MainActor
@@ -61,7 +69,7 @@ final class LocalizationSweepUITests: XCTestCase {
             let text = String(description[r])
             guard text.rangeOfCharacter(from: .letters) != nil else { continue }
             let textRange = NSRange(text.startIndex..., in: text)
-            for template in Self.englishTemplates where template.regex.firstMatch(in: text, range: textRange) != nil {
+            for template in Self.englishTemplates where !Self.learnedEnglish.contains(template.key) && template.regex.firstMatch(in: text, range: textRange) != nil {
                 leaks["\(text)  [\(template.key)]", default: []].insert(screen)
             }
         }

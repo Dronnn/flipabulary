@@ -849,6 +849,15 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["review.summary.reviewed"].label.contains("1"))
     }
 
+    /// A new word is the last of the list, below the first screen.
+    @MainActor
+    private func openLastWord(_ word: String, _ app: XCUIApplication) {
+        XCTAssertTrue(app.textFields["card.word"].waitForNonExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts[word].waitForExistence(timeout: 5))
+        app.staticTexts[word].tap()
+    }
+
     @MainActor
     func testNewWordSingleCardSwipeGoodUpdatesSummary() throws {
         let app = launch()
@@ -859,8 +868,7 @@ final class FlipabularyUITests: XCTestCase {
         app.textFields["card.translation"].tap()
         app.textFields["card.translation"].typeText("свайп")
         app.buttons["card.save"].tap()
-        XCTAssertTrue(app.staticTexts["swipeword"].waitForExistence(timeout: 5))
-        app.staticTexts["swipeword"].tap()
+        openLastWord("swipeword", app)
         XCTAssertTrue(app.buttons["card.review"].waitForExistence(timeout: 3))
         app.buttons["card.review"].tap()
         XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
@@ -883,8 +891,7 @@ final class FlipabularyUITests: XCTestCase {
         app.textFields["card.translation"].tap()
         app.textFields["card.translation"].typeText("время")
         app.buttons["card.save"].tap()
-        XCTAssertTrue(app.staticTexts["timedword"].waitForExistence(timeout: 5))
-        app.staticTexts["timedword"].tap()
+        openLastWord("timedword", app)
 
         let review = app.buttons["card.review"]
         XCTAssertTrue(review.waitForExistence(timeout: 3))
