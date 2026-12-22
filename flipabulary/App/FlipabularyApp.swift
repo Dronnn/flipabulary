@@ -92,6 +92,7 @@ struct RootView: View {
         .preferredColorScheme(app.preferences.preferences.appearance.colorScheme)
         .fullScreenCover(item: $router.editorTarget) { target in
             CardEditorView(target: target)
+                .showsToasts(at: .top)
                 .environment(app)
         }
         .fullScreenCover(isPresented: $router.supportVisible) {
@@ -111,24 +112,14 @@ struct RootView: View {
             ReviewView(sessionID: launch.id) {
                 router.reviewLaunch = nil
             }
+            .showsToasts(at: .top)
             .environment(app)
         }
         .fullScreenCover(isPresented: $onboarding.isPresented) {
             OnboardingView()
                 .environment(app)
         }
-        .overlay(alignment: .bottom) {
-            if let toast = router.toast {
-                ToastView(message: toast.text, secondText: toast.secondText) {
-                    router.toast = nil
-                }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 20)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .id(toast.id)
-            }
-        }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: router.toast?.id)
+        .showsToasts(at: .bottom)
         .onOpenURL { url in
             Task { await app.handle(url: url) }
         }
@@ -136,6 +127,7 @@ struct RootView: View {
             await app.bootstrap()
             try? await Task.sleep(for: .milliseconds(450))
             app.showWhatsNewIfNeeded()
+            app.reopenUnsavedWord()
             app.services.startDeliveringNotifications()
         }
         .onChange(of: scenePhase) { _, phase in
@@ -147,6 +139,9 @@ struct RootView: View {
             default:
                 break
             }
+        }
+        .onChange(of: router.editorTarget) { _, target in
+            if target == nil { app.openPostponedLink() }
         }
         .onChange(of: app.ratingRequestTrigger) { _, _ in
             requestReview()
@@ -184,47 +179,5 @@ struct RootView: View {
         case .statistics(let stackID):
             StatisticsView(stackID: stackID)
         }
-    }
-}
-
-struct ToastView: View {
-    let message: String
-    var secondText: String?
-    var onTap: (() -> Void)?
-
-    var body: some View {
-        Group {
-            if let secondText {
-                VStack(spacing: 4) {
-                    Text(LocalizedStringKey(message))
-                        .font(AppFont.font(14, .semibold))
-                    Text(LocalizedStringKey(secondText))
-                        .font(AppFont.font(13, .regular))
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(AppColor.textPrimary.opacity(0.94))
-                        .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .onTapGesture { onTap?() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isStaticText)
-            } else {
-                Text(LocalizedStringKey(message))
-                    .font(AppFont.font(14, .medium))
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
-                    .background(
-                        Capsule().fill(AppColor.textPrimary.opacity(0.94))
-                            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
-                    )
-                    .accessibilityAddTraits(.isStaticText)
-            }
-        }
-        .foregroundStyle(AppColor.onAccent)
-        .multilineTextAlignment(.center)
     }
 }

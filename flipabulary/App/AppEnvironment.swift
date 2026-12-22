@@ -26,6 +26,7 @@ final class AppEnvironment {
 
     var container: ModelContainer { services.container }
     var preferences: PreferencesStore { services.preferences }
+    var drafts: DraftStore { services.drafts }
     var haptics: HapticsService { services.haptics }
     var maintenance: MaintenanceService { services.maintenance }
     var library: LibraryService { services.library }
@@ -207,10 +208,44 @@ final class AppEnvironment {
     }
 
     private var linkNumber = 0
+    private var postponedLink: AppDestination?
+
+    /// iOS closed the app while a word was being typed: open the editor again with that text.
+    func reopenUnsavedWord() {
+        guard let unsaved = drafts.latest, NotificationInbox.shared.pendingDestination == nil,
+              !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }
+        if let id = unsaved.cardID, library.card(id: id) != nil {
+            router.presentEditor(.edit(id))
+        } else {
+            if let id = unsaved.cardID {
+                // The word itself is gone, the text is not.
+                drafts.remove(cardID: id)
+                drafts.save(UnsavedWord(cardID: nil, opened: CardDraft(), draft: unsaved.draft, date: unsaved.date))
+            }
+            router.presentEditor(.new(stackID: unsaved.draft.stackID))
+        }
+    }
+
+    /// The link that waited for the editor to close.
+    func openPostponedLink() {
+        guard let destination = postponedLink else { return }
+        postponedLink = nil
+        Task {
+            // The next cover can open only after the editor is gone.
+            try? await Task.sleep(for: .milliseconds(600))
+            // The learner has gone on to something else meanwhile.
+            guard !router.isCovered else { return }
+            await handle(destination: destination)
+        }
+    }
 
     func handle(destination: AppDestination) async {
-        // Typed text comes first: the learner stays in the editor and can follow the link again later.
-        guard !router.hasUnsavedText else { return }
+        // Typed text comes first: the learner stays in the editor, the link opens when the editor closes.
+        guard !router.hasUnsavedText else {
+            postponedLink = destination
+            router.showToast("Save or close this word first. What you tapped opens right after.")
+            return
+        }
         if case .review = destination, router.reviewLaunch != nil { return }
         linkNumber += 1
         let number = linkNumber

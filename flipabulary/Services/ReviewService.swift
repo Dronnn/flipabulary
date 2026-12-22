@@ -28,7 +28,9 @@ final class ReviewService {
     let seedProvider: () -> UInt64
 
     var onSessionCompleted: (() -> Void)?
-    private var hasUnpublishedAnswers = false
+    var hasUnpublishedAnswers = false
+    /// The last answer of each open review, until the next one.
+    var undoableAnswers: [UUID: UndoableAnswer] = [:]
     /// Test hook. When set, replaces the SwiftData save step so retry/failure paths can be verified.
     var saveOverride: (() throws -> Void)?
 
@@ -168,6 +170,7 @@ final class ReviewService {
         // The learner chose something new: finish any unfinished session first. Its answers are already saved.
         for old in activeSessions() where !openElsewhere.contains(old.id) {
             markEnded(old, now: now)
+            undoableAnswers[old.id] = nil
         }
         modelContext.insert(session)
         do {
@@ -263,6 +266,8 @@ final class ReviewService {
             return skipCurrent(session, reason: "Today's new-card limit is reached. The remaining new cards stay in your library.")
         }
 
+        let beforeRulesVersion = card.learningState?.rulesVersion ?? config.rules.version
+        let usedDailyPlace = before.lifecycle == .new && !dailyRecord.cardIDs.contains(card.id)
         let transition = LearningEngine.grade(before, grade: grade, rules: config.rules, at: now, calendar: calendar)
         if card.learningState == nil {
             let state = CardLearningState(card: card)
@@ -279,6 +284,23 @@ final class ReviewService {
         }
 
         accumulateFace(in: session, now: now)
+        let undoable = UndoableAnswer(
+            presentationID: presentation.id,
+            cardID: card.id,
+            timestamp: now,
+            before: before,
+            beforeRulesVersion: beforeRulesVersion,
+            after: state.snapshot,
+            usedDailyPlace: usedDailyPlace,
+            queueData: session.queueData,
+            committedPresentationIDsData: session.committedPresentationIDsData,
+            goodCount: session.goodCount,
+            againCount: session.againCount,
+            revealed: session.revealed,
+            showingBack: session.showingBack,
+            frontSeconds: session.currentFrontSeconds,
+            backSeconds: session.currentBackSeconds
+        )
         let event = ReviewEvent(
             presentationID: presentation.id,
             sessionID: session.id,
@@ -335,6 +357,7 @@ final class ReviewService {
             return .failure(L10n.format("The rating could not be saved. Nothing was lost. %@", error.localizedDescription))
         }
 
+        undoableAnswers[session.id] = undoable
         hasUnpublishedAnswers = true
         if session.status == .completed {
             publishAnswers()
@@ -528,7 +551,7 @@ final class ReviewService {
     }
 
     @discardableResult
-    private func saveSilently() -> Bool {
+    func saveSilently() -> Bool {
         do {
             try persist()
             return true

@@ -265,20 +265,20 @@ struct ReviewView: View {
 
             Spacer()
 
-            if session.status == .active {
-                let counter = session.progressCounter
-                VStack(spacing: 1) {
-                    Text("\(counter.position) of \(counter.total)")
-                        .font(AppFont.font(14, .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                        .monospacedDigit()
-                    Text("cards")
-                        .font(AppFont.font(9, .medium))
+            if app.review.canUndoLastAnswer(in: session) {
+                Button {
+                    undo(session)
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                        .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(AppColor.textSecondary)
+                        .frame(width: 44, height: 44)
                 }
+                .buttonStyle(.plain)
+                .disabled(isThrowing)
+                .accessibilityLabel("Undo last answer")
+                .accessibilityIdentifier("review.undo")
             }
-
-            Spacer()
 
             Button {
                 finishThrow?()
@@ -294,8 +294,39 @@ struct ReviewView: View {
             .accessibilityLabel("Session settings")
             .accessibilityIdentifier("review.settings")
         }
+        .overlay {
+            if session.status == .active {
+                let counter = session.progressCounter
+                VStack(spacing: 1) {
+                    Text("\(counter.position) of \(counter.total)")
+                        .font(AppFont.font(14, .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .monospacedDigit()
+                    Text("cards")
+                        .font(AppFont.font(9, .medium))
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+            }
+        }
         .padding(.horizontal, 12)
         .frame(height: 54)
+    }
+
+    @ViewBuilder
+    private func undoButton(_ session: ReviewSession) -> some View {
+        if app.review.canUndoLastAnswer(in: session) {
+            Button {
+                undo(session)
+            } label: {
+                Label("Undo last answer", systemImage: "arrow.uturn.backward")
+                    .font(AppFont.font(14, .medium))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("review.undo")
+        }
     }
 
     private func progressHeader(_ session: ReviewSession) -> some View {
@@ -798,6 +829,7 @@ struct ReviewView: View {
 
             Spacer()
 
+            undoButton(session)
             PrimaryActionButton(title: "Done", systemImage: "checkmark") {
                 closeSummary(session)
             }
@@ -931,6 +963,17 @@ struct ReviewView: View {
             app.router.showToast(message)
         }
         ratingLocked = false
+    }
+
+    private func undo(_ session: ReviewSession) {
+        guard !ratingLocked, !isThrowing else { return }
+        guard app.review.undoLastAnswer(in: session) else {
+            app.router.showToast("The session could not be updated.")
+            return
+        }
+        app.haptics.impact(.light)
+        refresh(session)
+        UIAccessibility.post(notification: .announcement, argument: app.localized("Answer undone"))
     }
 
     private func end(_ session: ReviewSession) {

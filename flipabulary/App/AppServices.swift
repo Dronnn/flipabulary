@@ -8,6 +8,7 @@ final class AppServices {
     let container: ModelContainer
     let modelContext: ModelContext
     let preferences: PreferencesStore
+    let drafts: DraftStore
     let haptics: HapticsService
     let maintenance: MaintenanceService
     let library: LibraryService
@@ -28,6 +29,7 @@ final class AppServices {
         let resetPreferences = false
         #endif
         preferences = PreferencesStore(defaults: defaults, reset: resetPreferences)
+        drafts = DraftStore(defaults: defaults, reset: resetPreferences)
         #if DEBUG
         if resetPreferences {
             // A fresh install has never handed a language to iOS.

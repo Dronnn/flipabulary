@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-struct CardDraft: Equatable, Sendable {
+struct CardDraft: Codable, Equatable, Sendable {
     static let exampleLimit = 2_000
 
     var word: String = ""
@@ -186,6 +186,8 @@ final class LibraryService {
     let preferences: PreferencesStore
     let maintenance: MaintenanceService
     let clock: DateProviding
+    /// Progress of words marked as fully learned by hand, so that the mark can be taken back. Memory only.
+    var progressBeforeMark: [UUID: ProgressBeforeMark] = [:]
 
     init(
         modelContext: ModelContext,

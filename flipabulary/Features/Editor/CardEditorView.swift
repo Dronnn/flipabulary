@@ -5,6 +5,7 @@ struct CardEditorView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
 
     let target: EditorTarget
     var onSaved: ((VocabularyCard) -> Void)? = nil
@@ -22,6 +23,7 @@ struct CardEditorView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var showDiscardConfirmation = false
     @State private var showDeleteConfirmation = false
+    @State private var showStartOverConfirmation = false
     @State private var showStackPicker = false
     @State private var showTagPicker = false
     @State private var addAnother = false
@@ -120,14 +122,27 @@ struct CardEditorView: View {
                 isPresented: $showDiscardConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Discard draft", role: .destructive) { dismiss() }
+                Button("Discard draft", role: .destructive) {
+                    draft = initialDraft
+                    dismiss()
+                }
                 Button("Keep editing", role: .cancel) {}
             }
             .alert("Delete this word?", isPresented: $showDeleteConfirmation) {
                 Button("Delete word", role: .destructive) { deleteCard() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The word, its examples, and its learning history will be removed from all surfaces.")
+                Text(verbatim: (existingCard?.word ?? draft.word) + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
+            }
+            .confirmationDialog(
+                "Start this word over?",
+                isPresented: $showStartOverConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Start over", role: .destructive) { setFullyLearned(false) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The word returns to the first learning step. Its answer history stays.")
             }
             .sheet(isPresented: $showStackPicker) {
                 StackPickerView(selection: $draft.stackID)
@@ -138,12 +153,10 @@ struct CardEditorView: View {
                     .environment(app)
             }
             .interactiveDismissDisabled(isDirty || isSaving)
-            .onChange(of: isDirty) { _, isDirty in app.router.hasUnsavedText = isDirty }
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
                 // Deleted in another window: the text stays here and can be saved as a new word.
                 if let existingCard, existingCard.modelContext == nil { self.existingCard = nil }
             }
-            .onDisappear { app.router.hasUnsavedText = false }
             .task {
                 loadIfNeeded()
             }
@@ -151,6 +164,35 @@ struct CardEditorView: View {
                 updateStackName()
             }
         }
+        // Outside the stack: opening the answer history must not count as closing the editor.
+        .onChange(of: isDirty) { _, isDirty in
+            app.router.hasUnsavedText = isDirty
+            if !isDirty { app.drafts.remove(cardID: existingCard?.id) }
+        }
+        .task(id: draft) {
+            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+            keepUnsavedText()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { keepUnsavedText() }
+        }
+        .onDisappear {
+            app.router.hasUnsavedText = false
+            app.drafts.remove(cardID: existingCard?.id)
+            app.drafts.remove(cardID: target.cardID)
+        }
+    }
+
+    private func keepUnsavedText() {
+        guard didLoad, isDirty else { return }
+        app.drafts.save(UnsavedWord(cardID: existingCard?.id, opened: initialDraft, draft: draft, date: Date()))
+    }
+
+    private func restoreUnsavedText() {
+        guard let unsaved = app.drafts.word(cardID: existingCard?.id) else { return }
+        draft = unsaved.draft.rebased(from: unsaved.opened, onto: initialDraft)
+        updateStackName()
+        if isDirty { savedFeedback = "Your unsaved text is back." }
     }
 
     // MARK: Forms
@@ -400,6 +442,10 @@ struct CardEditorView: View {
                         .frame(maxWidth: .infinity, minHeight: 96)
                 }
             }
+            Text("Changes in this section are saved at once.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
+                .padding(.horizontal, 4)
         }
     }
 
@@ -505,7 +551,11 @@ struct CardEditorView: View {
     @ViewBuilder
     private func masteryRow(_ stats: WordStatistics) -> some View {
         Button {
-            setFullyLearned(!stats.isFullyMastered)
+            if stats.isFullyMastered, let cardID = existingCard?.id, !app.library.canRestoreProgress(cardID: cardID) {
+                showStartOverConfirmation = true
+            } else {
+                setFullyLearned(!stats.isFullyMastered)
+            }
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: stats.isFullyMastered ? "checkmark.seal.fill" : "checkmark.seal")
@@ -630,7 +680,7 @@ struct CardEditorView: View {
 
     private var editingActions: some View {
         VStack(spacing: 10) {
-            SecondaryActionButton(title: "Review this card", systemImage: "play.fill") {
+            SecondaryActionButton(title: isDirty ? "Save and review" : "Review this card", systemImage: "play.fill") {
                 startCardReview()
             }
             .accessibilityIdentifier("card.review")
@@ -735,8 +785,10 @@ struct CardEditorView: View {
         Button {
             startCardReview()
         } label: {
-            Label("Review", systemImage: "play.fill")
+            Label(isDirty ? "Save and review" : "Review", systemImage: "play.fill")
                 .font(AppFont.font(14, .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(AppColor.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
@@ -810,6 +862,7 @@ struct CardEditorView: View {
             draft.stackID = stackID ?? app.selectedStack()?.id ?? app.library.defaultStack()?.id
             initialDraft = draft
             updateStackName()
+            restoreUnsavedText()
         case .edit(let id):
             guard let card = app.library.card(id: id) else {
                 generalError = "This word is no longer available."
@@ -820,6 +873,7 @@ struct CardEditorView: View {
             initialDraft = draft
             updateStackName()
             refreshWordStatistics()
+            restoreUnsavedText()
         }
     }
 
@@ -883,11 +937,14 @@ struct CardEditorView: View {
 
     private func setFullyLearned(_ mastered: Bool) {
         guard let cardID = existingCard?.id else { return }
+        let restores = !mastered && app.library.canRestoreProgress(cardID: cardID)
         switch app.library.setFullyLearned(cardID: cardID, mastered: mastered) {
         case .success:
             generalError = nil
             app.haptics.selection()
-            app.router.showToast(mastered ? "Word marked as fully learned." : "Word returned to learning.")
+            app.router.showToast(mastered
+                ? "Word marked as fully learned."
+                : restores ? "The mark is removed. Progress is back." : "Word returned to learning.")
             refreshWordStatistics()
         case .failure(let error):
             generalError = error.localizedDescription
@@ -934,7 +991,13 @@ struct CardEditorView: View {
                 keepOrganizationAndClear()
             } else {
                 dismiss()
-                app.router.showToast(wasEditing ? "Changes saved." : "Word added.")
+                if wasEditing {
+                    app.router.showToast("Changes saved.")
+                } else {
+                    let router = app.router
+                    let id = card.id
+                    router.showToast("Word added.", action: ToastAction(title: "Show") { router.presentEditor(.edit(id)) })
+                }
             }
         case .failure(let error):
             if case .duplicate(let duplicateID) = error {
@@ -957,6 +1020,7 @@ struct CardEditorView: View {
     private func editDuplicate() {
         guard let duplicate = duplicateCard else { return }
         let typed = draft
+        app.drafts.remove(cardID: nil)
         existingCard = duplicate
         initialDraft = CardDraft(card: duplicate)
         draft = initialDraft.filled(from: typed)
@@ -964,7 +1028,14 @@ struct CardEditorView: View {
         refreshWordStatistics()
         validation = .valid
         duplicateCard = nil
-        app.router.showToast("Editing the existing word.")
+        // The saved word keeps its own transcription and part of speech; show what was typed instead of dropping it.
+        let notTaken = [(typed.phonetic, draft.phonetic), (typed.partOfSpeech, draft.partOfSpeech)]
+            .filter { !$0.0.isEmpty && $0.0 != $0.1 }
+            .map(\.0)
+        app.router.showToast(
+            "Editing the existing word.",
+            secondText: notTaken.isEmpty ? nil : L10n.format("Not taken over: %@", notTaken.joined(separator: ", "))
+        )
     }
 
     private func keepOrganizationAndClear() {

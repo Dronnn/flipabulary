@@ -40,12 +40,18 @@ struct ScopePickerState: Identifiable, Hashable {
     var stacks: [StackDisplayModel]
 }
 
-struct ToastMessage: Identifiable, Equatable {
+struct ToastAction {
+    let title: String
+    let perform: @MainActor () -> Void
+}
+
+struct ToastMessage: Identifiable {
     let id = UUID()
     var text: String
     var secondText: String? = nil
+    var action: ToastAction? = nil
 
-    var duration: TimeInterval { secondText == nil ? 3 : 8 }
+    var duration: TimeInterval { secondText != nil ? 8 : action != nil ? 5 : 3 }
 }
 
 @MainActor
@@ -71,9 +77,11 @@ final class AppRouter {
         path.removeAll()
     }
 
-    func showToast(_ text: String, secondText: String? = nil) {
-        let message = ToastMessage(text: text, secondText: secondText)
+    func showToast(_ text: String, secondText: String? = nil, action: ToastAction? = nil) {
+        let message = ToastMessage(text: text, secondText: secondText, action: action)
         toast = message
+        let spoken = [text, secondText].compactMap { $0 }.map(L10n.text).joined(separator: " ")
+        AccessibilityNotification.Announcement(spoken).post()
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(message.duration))
             if toast?.id == message.id {

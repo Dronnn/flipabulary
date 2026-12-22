@@ -322,6 +322,12 @@ extension LibraryService {
         return .success(())
     }
 
+    /// True when taking the mark back brings the old progress back. Otherwise the word starts over.
+    func canRestoreProgress(cardID: UUID) -> Bool {
+        guard let saved = progressBeforeMark[cardID] else { return false }
+        return card(id: cardID)?.learningState?.snapshot == saved.marked
+    }
+
     func setFullyLearned(cardID: UUID, mastered: Bool) -> Result<Void, LibraryWriteError> {
         guard let card = card(id: cardID), let stack = card.stack else {
             return .failure(.missingStack)
@@ -337,6 +343,8 @@ extension LibraryService {
             state = created
         }
 
+        let before = state.snapshot
+        let beforeRulesVersion = state.rulesVersion
         if mastered {
             state.repeatCount = max(state.repeatCount, rules.correctThreshold)
             state.lifecycle = .learned
@@ -346,6 +354,11 @@ extension LibraryService {
             state.appliedMilestones = Set(LearningEngine.decayMilestones.map(\.index))
             state.nextDueAt = nil
             state.mistakeReturn = false
+        } else if canRestoreProgress(cardID: cardID), let saved = progressBeforeMark[cardID] {
+            var restored = saved.progress
+            // The steps of the stack may have become fewer meanwhile.
+            if restored.lifecycle == .learning { restored.stepIndex = min(restored.stepIndex, rules.steps.count - 1) }
+            state.apply(restored, rulesVersion: saved.rulesVersion)
         } else {
             var reset = LearningSnapshot.fresh
             reset.lifecycle = .learning
@@ -359,7 +372,17 @@ extension LibraryService {
             modelContext.rollback()
             return .failure(.storage(L10n.format("The learning state could not be saved. %@", error.localizedDescription)))
         }
+        progressBeforeMark[cardID] = mastered && !before.isFullyMastered
+            ? ProgressBeforeMark(progress: before, rulesVersion: beforeRulesVersion, marked: state.snapshot)
+            : nil
         maintenance.publishSnapshot()
         return .success(())
     }
+}
+
+struct ProgressBeforeMark {
+    let progress: LearningSnapshot
+    let rulesVersion: Int
+    /// The state right after the mark. Any later change means that there is nothing to take back.
+    let marked: LearningSnapshot
 }
