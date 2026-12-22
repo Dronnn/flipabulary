@@ -7,10 +7,11 @@ struct LetterBoard: Equatable {
     /// Index of the tile in each place. Places may stay empty in between.
     private(set) var places: [Int?]
 
-    init(_ letters: PracticeLetters) {
+    /// - Parameter isFilled: the tiles already stand in the places and only change them.
+    init(_ letters: PracticeLetters, isFilled: Bool = false) {
         answer = letters.answer
         tiles = letters.tiles
-        places = Array(repeating: nil, count: letters.answer.count)
+        places = isFilled ? Array(letters.tiles.indices) : Array(repeating: nil, count: letters.answer.count)
     }
 
     var isFull: Bool { places.allSatisfy { $0 != nil } }

@@ -8,6 +8,8 @@ struct PracticeFeedback: Equatable {
     var given: String?
     /// The text the typed answer was closest to.
     var match: String?
+    /// The whole sentence, when it was asked.
+    var sentence: String?
     var isRepeat = false
     var comesBack = false
 }
@@ -121,8 +123,23 @@ struct PracticeSessionView: View {
             PracticePairsView(run: run, question: question, onError: showError) { advance() }
         } else if let word = question.wordIDs.first.flatMap(run.pool.word) {
             switch question.mode {
-            case .letters:
-                PracticeLettersView(word: word, letters: run.letters, feedback: feedback, submit: submit(to: question.id)) { panel }
+            case .letters, .mixedLetters:
+                PracticeLettersView(
+                    word: word, isMixed: question.mode == .mixedLetters, letters: run.letters,
+                    feedback: feedback, submit: submit(to: question.id)
+                ) { panel }
+            case .missingLetters:
+                if let letters = run.missingLetters {
+                    PracticeMissingLettersView(word: word, letters: letters, feedback: feedback, submit: submit(to: question.id)) { panel }
+                }
+            case .sentence:
+                if let sentence = run.sentence {
+                    PracticeSentenceView(word: word, sentence: sentence, feedback: feedback, submit: submit(to: question.id)) { panel }
+                }
+            case .trueFalse:
+                if let statement = run.choices.first {
+                    PracticeTrueFalseView(word: word, statement: statement, feedback: feedback, submit: submit(to: question.id)) { panel }
+                }
             case .typing:
                 PracticeTypingView(
                     word: word,
@@ -166,6 +183,7 @@ struct PracticeSessionView: View {
             withAnimation(.easeOut(duration: 0.2)) {
                 feedback = PracticeFeedback(
                     result: result, word: word, given: given, match: match,
+                    sentence: run.sentence?.answer.joined(separator: " "),
                     isRepeat: question.repeatNumber > 0,
                     comesBack: result == .wrong && question.repeatNumber < PracticeQueue.maximumRepeats
                 )
@@ -215,6 +233,32 @@ struct PracticeSessionView: View {
 }
 
 // MARK: - Shared parts
+
+extension PracticeWord {
+    /// Letters stand in the direction of the word, whatever the language of the app.
+    var direction: LayoutDirection {
+        let language = wordLanguage.map(Locale.Language.init(identifier:))
+        let isRightToLeft = language?.characterDirection == .rightToLeft
+            || word.unicodeScalars.contains { (0x590...0x8FF).contains($0.value) }
+        return isRightToLeft ? .rightToLeft : .leftToRight
+    }
+}
+
+/// A small line over a part of the question.
+struct PracticeCaption: View {
+    let title: String
+    var value = ""
+
+    var body: some View {
+        HStack {
+            Text(LocalizedStringKey(title))
+            Spacer()
+            Text(verbatim: value).monospacedDigit()
+        }
+        .font(AppFont.caption())
+        .foregroundStyle(AppColor.textSecondary)
+    }
+}
 
 /// The question as a card: its text, a label when it is not clear which side it is, the phonetic of the word.
 struct PracticePrompt: View {
@@ -337,9 +381,15 @@ struct PracticeFeedbackPanel: View {
                             .foregroundStyle(AppColor.textSecondary)
                     }
                 }
+                if let sentence = feedback.sentence {
+                    Text(verbatim: sentence)
+                        .font(AppFont.font(16, .semibold))
+                        .foregroundStyle(isRight ? AppColor.textPrimary : AppColor.success)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(verbatim: pair)
                     .font(AppFont.font(14, .regular))
-                    .foregroundStyle(isRight ? AppColor.textPrimary : AppColor.success)
+                    .foregroundStyle(isRight || feedback.sentence != nil ? AppColor.textPrimary : AppColor.success)
                     .fixedSize(horizontal: false, vertical: true)
                 if feedback.result == .almost, let given = feedback.given, let match = feedback.match {
                     PracticeDifference(given: given, match: match)

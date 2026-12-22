@@ -208,7 +208,7 @@ enum AnswerText {
     }
 
     /// Latin and Greek accents only. In other scripts such marks make another letter: "и" and "й", "か" and "が".
-    private static func withoutAccents(_ text: String) -> String {
+    static func withoutAccents(_ text: String) -> String {
         String(text.map { character in
             let base = String(character).folding(options: .diacriticInsensitive, locale: nil)
             guard let scalar = base.unicodeScalars.first?.value, scalar < 0x250 || (0x370..<0x400).contains(scalar),

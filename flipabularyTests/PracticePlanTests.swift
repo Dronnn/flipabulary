@@ -74,6 +74,50 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertNil(gap("cat", "A category is 分類."))
     }
 
+    func testGapTranslation() {
+        let two = word("cat", "кот", example: "No match.\nMy cat sleeps.", translated: "Мимо.\nМой кот спит.")
+        XCTAssertEqual(PracticePool.gapTranslation(of: two, line: "My cat sleeps."), "Мой кот спит.")
+        let uneven = word("cat", "кот", example: "No match.\nMy cat sleeps.", translated: "Мой кот спит.")
+        XCTAssertEqual(PracticePool.gapTranslation(of: uneven, line: "My cat sleeps."), "Мой кот спит.")
+        XCTAssertNil(PracticePool.gapTranslation(of: word("cat", "кот", example: "My cat sleeps."), line: "My cat sleeps."))
+    }
+
+    func testMissingLetters() throws {
+        for seed in 1...30 {
+            var generator = SeededGenerator(seed: UInt64(seed))
+            let letters = try XCTUnwrap(PracticePool.missingLetters(of: word("ice-cream", "x"), using: &generator))
+            XCTAssertEqual(letters.hidden.count, 2)
+            XCTAssertFalse(letters.hidden.contains(0))
+            XCTAssertFalse(letters.hidden.contains(3), "the hyphen stays")
+        }
+        // é p _ e m _ r e
+        let letters = MissingLetters(letters: Array("éphémère"), hidden: [2, 5])
+        XCTAssertNil(letters.letter(at: 5, typed: "h"))
+        XCTAssertEqual(letters.letter(at: 5, typed: "h è"), "è")
+        XCTAssertFalse(letters.canBeChecked("h"))
+        XCTAssertEqual(letters.verdict(typed: "HÈ", language: nil), .right)
+        XCTAssertEqual(letters.verdict(typed: "he", language: nil), .almost)
+        XCTAssertEqual(letters.verdict(typed: "ha", language: nil), .wrong, "no typo with so few letters")
+        XCTAssertEqual(letters.verdict(typed: "éphémère", language: nil), .right, "the whole word")
+        XCTAssertEqual(letters.verdict(typed: "hèè", language: nil), .wrong)
+        XCTAssertEqual(letters.hint(typed: "x", language: nil), "h")
+        XCTAssertEqual(letters.hint(typed: "ho", language: nil), "hè")
+    }
+
+    func testMixedLettersAndSentencesAreNeverInOrder() throws {
+        let asked = word("Anna", "x", example: "He is what he is", translated: "x")
+        let pool = PracticePool(words: [asked])
+        for seed in 1...30 {
+            var generator = SeededGenerator(seed: UInt64(seed))
+            let letters = try XCTUnwrap(pool.mixedLetters(for: asked, using: &generator))
+            XCTAssertNotEqual(letters.tiles, letters.answer)
+            XCTAssertEqual(letters.tiles.sorted(), letters.answer.sorted())
+            let sentence = try XCTUnwrap(PracticePool.sentenceTiles(of: asked, using: &generator))
+            XCTAssertNotEqual(sentence.tiles, sentence.answer)
+            XCTAssertEqual(sentence.tiles.sorted(), sentence.answer.sorted())
+        }
+    }
+
     func testSentence() {
         func tiles(_ example: String?, _ translated: String?) -> [String]? {
             PracticePool.sentence(of: word("a", "b", example: example, translated: translated))?.tiles

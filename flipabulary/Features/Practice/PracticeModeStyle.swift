@@ -2,7 +2,9 @@ import SwiftUI
 
 extension PracticeMode {
     /// Modes that can be chosen so far.
-    static let available: [PracticeMode] = [.quiz, .reverseQuiz, .pairs, .letters, .typing]
+    static let available: [PracticeMode] = [
+        .quiz, .reverseQuiz, .pairs, .trueFalse, .letters, .missingLetters, .mixedLetters, .typing, .gap, .sentence
+    ]
 
     var title: String {
         switch self {

@@ -304,20 +304,24 @@ extension LibraryService {
                       state.snapshot.isFullyMastered else { return total }
                 return total + 1
             }
-            // Counted back from today: an answer that made a word learned was not given yet on the days before.
-            var learnedChanges: [String: Int] = [:]
-            for event in events where cardStackByID[event.cardID] != nil {
-                let change = (event.afterLifecycleRaw == CardLifecycle.learned.rawValue ? 1 : 0)
-                    - (event.beforeLifecycleRaw == CardLifecycle.learned.rawValue ? 1 : 0)
-                if change != 0 {
-                    learnedChanges[CalendarTools.dayKey(for: event.timestamp, calendar: calendar), default: 0] += change
+            let isLearned = CardLifecycle.learned.rawValue
+            let changes = Dictionary(grouping: events) { $0.cardID }.mapValues { events in
+                events.sorted { $0.timestamp < $1.timestamp }.map {
+                    LearnedHistory.Change(
+                        date: $0.timestamp, before: $0.beforeLifecycleRaw == isLearned, after: $0.afterLifecycleRaw == isLearned
+                    )
                 }
             }
+            let histories = cards.compactMap { card -> LearnedHistory? in
+                let isLearned = card.learningState?.lifecycle == .learned
+                let changes = changes[card.id] ?? []
+                guard isLearned || changes.contains(where: { $0.before || $0.after }) else { return nil }
+                return LearnedHistory(isLearned: isLearned, since: card.learningState?.learnedAnchor, changes: changes)
+            }
             var days = dayPoints.values.sorted { $0.date < $1.date }
-            var learnedThen = learned
-            for index in days.indices.reversed() {
-                days[index].learned = max(0, learnedThen)
-                learnedThen -= learnedChanges[days[index].dayKey] ?? 0
+            let ends = days.map { calendar.date(byAdding: .day, value: 1, to: $0.date) ?? $0.date }
+            for (index, count) in LearnedHistory.counts(of: histories, ends: ends).enumerated() {
+                days[index].learned = count
             }
             let stacksOut = stackStats.values.sorted {
                 $0.name.localizedStandardCompare($1.name) == .orderedAscending

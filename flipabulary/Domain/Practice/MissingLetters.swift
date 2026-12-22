@@ -1,0 +1,47 @@
+import Foundation
+
+/// A word with a third of its letters hidden, never the first one.
+struct MissingLetters: Equatable {
+    let letters: [Character]
+    /// Hidden places in the order of the word.
+    let hidden: [Int]
+
+    /// The places are filled one after another by what is typed.
+    func letter(at place: Int, typed: String) -> Character? {
+        guard let order = hidden.firstIndex(of: place) else { return letters[place] }
+        return Self.entered(typed).dropFirst(order).first
+    }
+
+    /// The whole word may be typed as well.
+    func canBeChecked(_ typed: String) -> Bool { Self.entered(typed).count >= hidden.count }
+
+    func text(typed: String) -> String {
+        let entered = Self.entered(typed)
+        guard entered.count == hidden.count else { return typed }
+        var result = letters
+        for (place, letter) in zip(hidden, entered) { result[place] = letter }
+        return String(result)
+    }
+
+    /// There are too few letters to forgive a typo; only accents are, as in Typing.
+    func verdict(typed: String, language: String?) -> AnswerCheck.Verdict {
+        let answer = AnswerText.key(String(letters), language: language)
+        let given = AnswerText.key(text(typed: typed), language: language)
+        if given == answer { return .right }
+        return AnswerText.withoutAccents(given) == AnswerText.withoutAccents(answer) ? .almost : .wrong
+    }
+
+    func isRight(at place: Int, typed: String, language: String?) -> Bool {
+        letter(at: place, typed: typed).map {
+            AnswerText.key(String($0), language: language) == AnswerText.key(String(letters[place]), language: language)
+        } ?? false
+    }
+
+    /// Keeps the right beginning and adds one letter.
+    func hint(typed: String, language: String?) -> String {
+        let right = hidden.prefix { isRight(at: $0, typed: typed, language: language) }.count
+        return String(hidden.prefix(right + 1).map { letters[$0] })
+    }
+
+    private static func entered(_ typed: String) -> [Character] { typed.filter { !$0.isWhitespace } }
+}

@@ -26,6 +26,8 @@ final class PracticeSession {
 /// One answer in a practice. It never touches the schedule of the word.
 @Model
 final class PracticeAnswer {
+    #Index<PracticeAnswer>([\.cardID, \.timestamp], [\.timestamp])
+
     /// The id of the question: a second tap on it saves nothing new.
     @Attribute(.unique) var id: UUID
     var sessionID: UUID

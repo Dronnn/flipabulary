@@ -58,4 +58,38 @@ final class LetterBoardTests: XCTestCase {
         wrong.hint()
         XCTAssertTrue(wrong.isRight)
     }
+
+    func testMixedLettersOnlyChangePlaces() {
+        var board = LetterBoard(PracticeLetters(answer: Array("noon"), tiles: Array("onno")), isFilled: true)
+        XCTAssertTrue(board.isFull)
+        board.move(0, to: board.place(of: 1))
+        XCTAssertEqual(board.places, [1, 0, 2, 3])
+        XCTAssertFalse(board.isRight)
+        board.hint()
+        XCTAssertTrue(board.isFull)
+        XCTAssertTrue(board.isRight)
+    }
+
+    func testSentenceBoard() {
+        // 0 is, 1 he, 2 what, 3 He, 4 is
+        var board = SentenceBoard(PracticeSentence(answer: ["He", "is", "what", "he", "is"], tiles: ["is", "he", "what", "He", "is"], translation: ""))
+        board.tap(3); board.tap(2); board.tap(4)
+        XCTAssertEqual(board.text, "He what is")
+        board.move(4, to: 1)
+        XCTAssertEqual(board.text, "He is what")
+        board.tap(1); board.tap(0)
+        XCTAssertTrue(board.isFull)
+        XCTAssertTrue(board.isRight, "either \"is\" is right")
+        board.move(2, to: nil)
+        XCTAssertEqual(board.text, "He is he is")
+        XCTAssertFalse(board.isFull)
+        XCTAssertFalse(board.isRight(at: 2))
+        for _ in 0..<5 where !board.isRight { board.hint() }
+        XCTAssertTrue(board.isRight)
+        let done = board
+        board.hint()
+        XCTAssertEqual(board, done)
+        board.tap(3)
+        XCTAssertEqual(board.placed.count, 4)
+    }
 }

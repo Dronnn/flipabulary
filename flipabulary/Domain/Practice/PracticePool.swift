@@ -170,6 +170,37 @@ struct PracticePool: Sendable {
         return (answer, (answer + extra).shuffled(using: &generator))
     }
 
+    /// The letters of the word in another order. Every tile has its place, there are no others.
+    func mixedLetters(for word: PracticeWord, using generator: inout some RandomNumberGenerator) -> (answer: [Character], tiles: [Character])? {
+        guard let letters = Self.letters(of: word) else { return nil }
+        let locale = word.wordLanguage.map(Locale.init(identifier:))
+        let lower = Array(String(letters).lowercased(with: locale))
+        let answer = lower.count == letters.count ? lower : letters
+        guard let tiles = Self.shuffled(answer, using: &generator) else { return nil }
+        return (answer, tiles)
+    }
+
+    static func missingLetters(of word: PracticeWord, using generator: inout some RandomNumberGenerator) -> MissingLetters? {
+        guard let letters = letters(of: word) else { return nil }
+        let places = letters.indices.filter { letters[$0].isLetter }
+        guard places.count > 1 else { return nil }
+        let hidden = places.dropFirst().shuffled(using: &generator).prefix(max(1, places.count / 3))
+        return MissingLetters(letters: letters, hidden: hidden.sorted())
+    }
+
+    static func sentenceTiles(of word: PracticeWord, using generator: inout some RandomNumberGenerator) -> PracticeSentence? {
+        guard let (words, translation) = sentence(of: word), let tiles = shuffled(words, using: &generator) else { return nil }
+        return PracticeSentence(answer: words, tiles: tiles, translation: translation)
+    }
+
+    /// Never the order it came in. Nil when all elements are equal.
+    private static func shuffled<T: Hashable>(_ items: [T], using generator: inout some RandomNumberGenerator) -> [T]? {
+        guard Set(items).count > 1 else { return nil }
+        var result = items
+        while result == items { result.shuffle(using: &generator) }
+        return result
+    }
+
     /// A rough writing system: enough not to offer a Cyrillic letter for an English word.
     private static func script(_ character: Character) -> Int {
         switch character.unicodeScalars.first?.value ?? 0 {
@@ -210,13 +241,24 @@ struct PracticePool: Sendable {
         return nil
     }
 
+    /// The translation of that line, or all of them when the lines do not match.
+    static func gapTranslation(of word: PracticeWord, line: String) -> String? {
+        let source = lines(word.sourceExample)
+        let translated = lines(word.translatedExample)
+        if source.count == translated.count, let index = source.firstIndex(of: line.trimmingCharacters(in: .whitespaces)) {
+            return translated[index]
+        }
+        return translated.isEmpty ? nil : translated.joined(separator: "\n")
+    }
+
+    private static func lines(_ text: String?) -> [String] {
+        (text ?? "").split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
     /// The first pair of example lines that can be put together from 3-12 words.
     static func sentence(of word: PracticeWord) -> (tiles: [String], translation: String)? {
-        func lines(_ text: String?) -> [String] {
-            (text ?? "").split(whereSeparator: \.isNewline)
-                .map { $0.trimmingCharacters(in: .whitespaces) }
-                .filter { !$0.isEmpty }
-        }
         let source = lines(word.sourceExample)
         let translated = lines(word.translatedExample)
         guard source.count == translated.count else { return nil }

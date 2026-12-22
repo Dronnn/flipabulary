@@ -121,7 +121,9 @@ struct PracticeHistoryView: View {
         defer { isLoading = false }
         let page = await app.library.practiceHistory(cardID: cardID, offset: items.count, limit: pageSize)
         guard !Task.isCancelled else { return }
-        items.append(contentsOf: page)
+        // An answer given meanwhile in another window moves the pages.
+        let known = Set(items.map(\.id))
+        items.append(contentsOf: page.filter { !known.contains($0.id) })
         hasMore = page.count == pageSize
     }
 }

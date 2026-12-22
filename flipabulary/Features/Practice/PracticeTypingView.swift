@@ -25,7 +25,8 @@ struct PracticeTypingView<Panel: View>: View {
                 Text("Your answer")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
-                field
+                PracticeAnswerField(text: $text, result: feedback?.result, label: "Your answer", onSubmit: check)
+                    .focused($isFocused)
                 if feedback == nil {
                     HStack(spacing: 12) {
                         SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
@@ -53,42 +54,6 @@ struct PracticeTypingView<Panel: View>: View {
         }
     }
 
-    private var field: some View {
-        let color: Color = switch feedback?.result {
-        case nil: AppColor.accent
-        case .wrong: AppColor.danger
-        default: AppColor.success
-        }
-        return HStack {
-            TextField("", text: $text)
-                .font(AppFont.font(21, .semibold))
-                .foregroundStyle(AppColor.textPrimary)
-                .focused($isFocused)
-                // Suggestions and corrections would type the answer.
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.done)
-                .onSubmit(check)
-                .disabled(feedback != nil)
-                .accessibilityLabel("Your answer")
-                .accessibilityIdentifier("practice.answer")
-            if let result = feedback?.result {
-                Image(systemName: result.countsAsRight ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 24))
-                    .foregroundStyle(color)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 58)
-        .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(AppColor.surface)
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).fill((feedback == nil ? .clear : color).opacity(0.14)) }
-        }
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color, lineWidth: 1.5))
-    }
-
     private func check() {
         guard feedback == nil else { return }
         // Return on an empty field keeps the keyboard.
@@ -114,5 +79,47 @@ struct PracticeTypingView<Panel: View>: View {
         if next.last?.isWhitespace == true { next = answer.prefix(right + 2) }
         text = String(next)
         isFocused = true
+    }
+}
+
+/// Suggestions and corrections would type the answer, so they are off.
+struct PracticeAnswerField: View {
+    @Binding var text: String
+    let result: PracticeResult?
+    let label: String
+    let onSubmit: () -> Void
+
+    var body: some View {
+        let color: Color = switch result {
+        case nil: AppColor.accent
+        case .wrong: AppColor.danger
+        default: AppColor.success
+        }
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        HStack {
+            TextField("", text: $text)
+                .font(AppFont.font(21, .semibold))
+                .foregroundStyle(AppColor.textPrimary)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.done)
+                .onSubmit(onSubmit)
+                .disabled(result != nil)
+                .accessibilityLabel(LocalizedStringKey(label))
+                .accessibilityIdentifier("practice.answer")
+            if let result {
+                Image(systemName: result.countsAsRight ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .font(.system(size: 24))
+                    .foregroundStyle(color)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 58)
+        .background {
+            shape.fill(AppColor.surface)
+                .overlay { shape.fill((result == nil ? .clear : color).opacity(0.14)) }
+        }
+        .overlay(shape.stroke(color, lineWidth: 1.5))
     }
 }

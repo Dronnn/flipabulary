@@ -5,6 +5,7 @@ import Combine
 
 struct StatisticsView: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let stackID: UUID?
 
     @State private var rangeDays: Int
@@ -34,7 +35,7 @@ struct StatisticsView: View {
                     if stackID == nil {
                         stackBreakdown(statistics)
                     }
-                    if statistics.practice.answers > 0 { practice(statistics.practice) }
+                    if statistics.practice.seconds > 0 { practice(statistics.practice) }
                 } else if isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 240)
@@ -191,6 +192,8 @@ struct StatisticsView: View {
                     Chart(stats.days) { day in
                         BarMark(x: .value("Day", day.date), y: .value("Count", day.learned))
                             .foregroundStyle(day.id == stats.days.last?.id ? AppColor.accentStrong : AppColor.accent)
+                            .accessibilityLabel(Text(verbatim: L10n.day(day.date)))
+                            .accessibilityValue(Text(verbatim: L10n.text("Learned words") + ": \(day.learned)"))
                     }
                     .frame(height: 190)
                     .padding(16)
@@ -203,11 +206,12 @@ struct StatisticsView: View {
     private func practice(_ practice: PracticeStatistics) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Cram")
-            HStack(spacing: 0) {
+            let facts = isLargeText ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 0))
+            facts {
                 practiceFact("Answers", practice.answers.formatted(.number.locale(L10n.locale)))
-                Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
-                practiceFact("Accuracy", L10n.percent(practice.accuracy))
-                Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
+                practiceDivider
+                practiceFact("Accuracy", practice.answers > 0 ? L10n.percent(practice.accuracy) : "-")
+                practiceDivider
                 practiceFact("Time", DurationFormatting.short(practice.seconds))
             }
             .padding(.vertical, 14)
@@ -225,10 +229,12 @@ struct StatisticsView: View {
                             .font(AppFont.font(15, .regular))
                             .foregroundStyle(AppColor.textPrimary)
                         Spacer(minLength: 8)
-                        ProgressView(value: mode.accuracy)
-                            .tint(AppColor.accent)
-                            .frame(width: 110)
-                            .accessibilityHidden(true)
+                        if !isLargeText {
+                            ProgressView(value: mode.accuracy)
+                                .tint(AppColor.accent)
+                                .frame(width: 110)
+                                .accessibilityHidden(true)
+                        }
                         Text(verbatim: L10n.percent(mode.accuracy))
                             .font(AppFont.font(13, .medium))
                             .foregroundStyle(AppColor.textSecondary)
@@ -245,6 +251,13 @@ struct StatisticsView: View {
                 .foregroundStyle(AppColor.textSecondary)
         }
         .accessibilityIdentifier("statistics.practice")
+    }
+
+    private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    @ViewBuilder
+    private var practiceDivider: some View {
+        if !isLargeText { Rectangle().fill(AppColor.divider).frame(width: 1, height: 40) }
     }
 
     private func practiceFact(_ title: String, _ value: String) -> some View {
@@ -291,26 +304,26 @@ struct StatisticsView: View {
                                 series: .value("Kind", reviewLabel)
                             )
                             .foregroundStyle(by: .value("Kind", reviewLabel))
-                            if hasPractice {
-                                LineMark(
-                                    x: .value("Day", day.date),
-                                    y: .value("Minutes", day.practiceSeconds / 60),
-                                    series: .value("Kind", practiceLabel)
-                                )
-                                .foregroundStyle(by: .value("Kind", practiceLabel))
-                                .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
-                            }
                         } else {
                             BarMark(
                                 x: .value("Day", day.date),
                                 y: .value("Minutes", day.reviewSeconds / 60)
                             )
-                            .foregroundStyle(AppColor.accentStrong)
+                            .foregroundStyle(by: .value("Kind", reviewLabel))
+                        }
+                        if hasPractice {
+                            LineMark(
+                                x: .value("Day", day.date),
+                                y: .value("Minutes", day.practiceSeconds / 60),
+                                series: .value("Kind", practiceLabel)
+                            )
+                            .foregroundStyle(by: .value("Kind", practiceLabel))
+                            .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
                         }
                     }
                     .chartForegroundStyleScale(
-                        domain: [appLabel, reviewLabel] + (hasPractice ? [practiceLabel] : []),
-                        range: [AppColor.accentSoft, AppColor.accentStrong] + (hasPractice ? [AppColor.success] : [])
+                        domain: (stackID == nil ? [appLabel] : []) + [reviewLabel] + (hasPractice ? [practiceLabel] : []),
+                        range: (stackID == nil ? [AppColor.accentSoft] : []) + [AppColor.accentStrong] + (hasPractice ? [AppColor.success] : [])
                     )
                     .chartYAxisLabel("Minutes")
                     .frame(height: 190)

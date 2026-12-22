@@ -41,6 +41,12 @@ struct SwipeAxisLock {
     }
 }
 
+private struct MissedWord: Identifiable {
+    let id: UUID
+    let word: String
+    let translation: String
+}
+
 struct ReviewView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -54,7 +60,7 @@ struct ReviewView: View {
     @State private var loadError: String?
     /// Words of this stack still due after the review.
     @State private var openedMistake: EditorTarget?
-    @State private var missedIDs: [UUID] = []
+    @State private var missed: [MissedWord] = []
     @State private var leftToday: Int?
     @State private var showEndConfirmation = false
     @State private var showSettings = false
@@ -851,13 +857,13 @@ struct ReviewView: View {
             .padding(.bottom, 20)
             .accessibilityIdentifier("review.done")
         }
-        .fullScreenCover(item: $openedMistake) { target in
+        .fullScreenCover(item: $openedMistake, onDismiss: { loadMissed(session) }) { target in
             CardEditorView(target: target, offersReview: false)
                 .showsToasts(at: .top)
                 .environment(app)
         }
         .task {
-            missedIDs = app.review.missedCardIDs(session)
+            loadMissed(session)
             guard session.singleCardID == nil else { return }
             leftToday = await app.library.computeDueCount(
                 scopeID: session.stackID,
@@ -911,15 +917,20 @@ struct ReviewView: View {
         .padding(.vertical, 12)
     }
 
+    private func loadMissed(_ session: ReviewSession) {
+        missed = app.review.missedCardIDs(session).compactMap { id in
+            app.library.card(id: id).map { MissedWord(id: id, word: $0.word, translation: $0.translation) }
+        }
+    }
+
     /// Words answered "Again" at least once, in the order they were asked.
     @ViewBuilder
     private var mistakes: some View {
-        let cards = missedIDs.compactMap { app.library.card(id: $0) }
-        if !cards.isEmpty {
+        if !missed.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "Mistakes")
                 GroupedSurface {
-                    ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                    ForEach(Array(missed.enumerated()), id: \.element.id) { index, card in
                         if index > 0 { SettingsDivider(inset: 64) }
                         Button { openedMistake = .edit(card.id) } label: {
                             HStack(spacing: 12) {

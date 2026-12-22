@@ -44,6 +44,8 @@ final class PracticeRun: Identifiable {
     /// The options of a quiz question.
     private(set) var choices: [PracticeChoice] = []
     private(set) var letters: PracticeLetters?
+    private(set) var missingLetters: MissingLetters?
+    private(set) var sentence: PracticeSentence?
     private let startedAt: Date
     @ObservationIgnored private var modeOfWord: [UUID: PracticeMode] = [:]
     @ObservationIgnored private var runningSince: Date?
@@ -225,8 +227,7 @@ final class PracticeRun: Identifiable {
     private func prepareQuestion() {
         answers = [:]
         results = [:]
-        choices = []
-        letters = nil
+        clearQuestion()
         elapsed = 0
         runningSince = runningSince == nil ? nil : service.clock.now
         while let question = queue.current {
@@ -302,16 +303,41 @@ final class PracticeRun: Identifiable {
 
     private func prepareFromMemory(_ question: PracticeQuestion) -> Bool {
         guard let word = question.wordIDs.first.flatMap(pool.word) else { return false }
-        choices = []
-        letters = nil
+        clearQuestion()
         switch question.mode {
         case .quiz: return prepareChoices(for: word, side: .translation)
         case .reverseQuiz: return prepareChoices(for: word, side: .word)
         case .letters:
             letters = pool.letterTiles(for: word, using: &generator).map { PracticeLetters(answer: $0.answer, tiles: $0.tiles) }
             return letters != nil
+        case .mixedLetters:
+            letters = pool.mixedLetters(for: word, using: &generator).map { PracticeLetters(answer: $0.answer, tiles: $0.tiles) }
+            return letters != nil
+        case .missingLetters:
+            missingLetters = PracticePool.missingLetters(of: word, using: &generator)
+            return missingLetters != nil
+        case .sentence:
+            sentence = PracticePool.sentenceTiles(of: word, using: &generator)
+            return sentence != nil
+        case .gap: return PracticePool.gap(in: word) != nil && prepareChoices(for: word, side: .word)
+        case .trueFalse:
+            // One statement: the right translation or the one of another word.
+            guard let other = pool.wrongOptions(for: word, side: .translation, count: 1, using: &generator).first else { return false }
+            choices = [
+                Bool.random(using: &generator)
+                    ? PracticeChoice(id: word.id, text: word.translation, isRight: true)
+                    : PracticeChoice(id: other.id, text: other.translation, isRight: false)
+            ]
+            return true
         default: return true
         }
+    }
+
+    private func clearQuestion() {
+        choices = []
+        letters = nil
+        missingLetters = nil
+        sentence = nil
     }
 
     private func prepareChoices(for word: PracticeWord, side: PracticeSide) -> Bool {

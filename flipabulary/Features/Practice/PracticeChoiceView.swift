@@ -2,7 +2,7 @@ import SwiftUI
 
 typealias PracticeSubmit = (_ result: PracticeResult, _ given: String?, _ match: String?) -> Void
 
-/// Quiz and Reverse quiz: one tap is the answer.
+/// Quiz, Reverse quiz and the gap in a sentence: one tap is the answer.
 struct PracticeChoiceView<Panel: View>: View {
     let mode: PracticeMode
     let word: PracticeWord
@@ -15,7 +15,11 @@ struct PracticeChoiceView<Panel: View>: View {
     var body: some View {
         PracticeLayout {
             VStack(spacing: 10) {
-                PracticePrompt(word: word, side: mode == .reverseQuiz ? .translation : .word)
+                if mode == .gap {
+                    PracticeGapCard(word: word, isAnswered: feedback != nil)
+                } else {
+                    PracticePrompt(word: word, side: mode == .reverseQuiz ? .translation : .word)
+                }
                 Spacer(minLength: 16)
                 ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
                     option(choice, number: index + 1)
@@ -80,5 +84,54 @@ struct PracticeChoiceView<Panel: View>: View {
         // Not `disabled`: that would fade the answer.
         .allowsHitTesting(!isAnswered)
         .accessibilityIdentifier(choice.isRight ? "practice.choice.right" : "practice.choice.wrong")
+    }
+}
+
+/// The example without the word; with it after the answer.
+private struct PracticeGapCard: View {
+    let word: PracticeWord
+    let isAnswered: Bool
+
+    var body: some View {
+        VStack(spacing: 14) {
+            sentence
+                .font(AppFont.font(21, .semibold, relativeTo: .title2))
+                .foregroundStyle(AppColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Rectangle().fill(AppColor.divider).frame(height: 1)
+            VStack(spacing: 5) {
+                Text("Translation").sectionLabelStyle()
+                Text(verbatim: translation)
+                    .font(AppFont.font(16, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .frame(maxWidth: .infinity)
+        .raisedSurface()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("practice.prompt")
+    }
+
+    private var gap: (line: String, ranges: [Range<String.Index>])? { PracticePool.gap(in: word) }
+
+    /// Without a translated example only the word tells which of the options is meant.
+    private var translation: String {
+        gap.flatMap { PracticePool.gapTranslation(of: word, line: $0.line) } ?? word.translation
+    }
+
+    private var sentence: Text {
+        guard let gap else { return Text(verbatim: "") }
+        var result = Text(verbatim: "")
+        var start = gap.line.startIndex
+        for range in gap.ranges {
+            result = result + Text(verbatim: String(gap.line[start..<range.lowerBound]))
+                + (isAnswered ? Text(verbatim: String(gap.line[range])).foregroundColor(AppColor.success) : Text(verbatim: "______"))
+            start = range.upperBound
+        }
+        return result + Text(verbatim: String(gap.line[start...]))
     }
 }

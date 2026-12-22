@@ -12,7 +12,7 @@ struct FlowLayout: Layout {
         var widest: CGFloat = 0
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = Self.size(of: subview, maxWidth: maxWidth)
             let proposedWidth = rowWidth == 0 ? size.width : rowWidth + spacing + size.width
             if proposedWidth > maxWidth, rowWidth > 0 {
                 totalHeight += rowHeight + lineSpacing
@@ -29,13 +29,19 @@ struct FlowLayout: Layout {
         return CGSize(width: min(maxWidth, widest), height: totalHeight)
     }
 
+    /// One that is wider than the line has to fit into it.
+    private static func size(of subview: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let size = subview.sizeThatFits(.unspecified)
+        return size.width <= maxWidth ? size : subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+    }
+
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX
         var y = bounds.minY
         var rowHeight: CGFloat = 0
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = Self.size(of: subview, maxWidth: bounds.width)
             if x > bounds.minX, x + size.width > bounds.maxX {
                 x = bounds.minX
                 y += rowHeight + lineSpacing

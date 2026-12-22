@@ -1184,4 +1184,22 @@ final class StatisticsFeatureTests: XCTestCase {
         // "old" and "lost", then "recent" joins them, then "lost" leaves.
         XCTAssertEqual(stats.days.map(\.learned), [2, 2, 3, 2, 2])
     }
+
+    func testLearnedWordsWithoutAnAnswerAndMergedOnes() {
+        let days = (1...4).map { Date(timeIntervalSince1970: Double($0) * 86_400) }
+        func change(_ day: Double, _ before: Bool, _ after: Bool) -> LearnedHistory.Change {
+            .init(date: Date(timeIntervalSince1970: (day - 0.5) * 86_400), before: before, after: after)
+        }
+        func counts(_ word: LearnedHistory) -> [Int] { LearnedHistory.counts(of: [word], ends: days) }
+        // Marked by hand on day 3, without an answer.
+        XCTAssertEqual(counts(LearnedHistory(isLearned: true, since: days[1].addingTimeInterval(60), changes: [])), [0, 0, 1, 1])
+        // Imported as learned.
+        XCTAssertEqual(counts(LearnedHistory(isLearned: true, since: nil, changes: [])), [1, 1, 1, 1])
+        // Two merged words, both learned on their own.
+        XCTAssertEqual(
+            counts(LearnedHistory(isLearned: true, since: days[0], changes: [change(2, false, true), change(3, false, true)])), [0, 1, 1, 1]
+        )
+        // The mark was taken away today.
+        XCTAssertEqual(counts(LearnedHistory(isLearned: false, since: nil, changes: [change(2, false, true)])), [0, 1, 1, 0])
+    }
 }
