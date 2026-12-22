@@ -44,6 +44,8 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To record words in your own voice and listen to them on the cards.</string>
 	<key>SKIncludeConsumableInAppPurchaseHistory</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

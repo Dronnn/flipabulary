@@ -146,6 +146,19 @@ struct SettingsView: View {
                             ),
                             accessibilityIdentifier: "settings.haptics"
                         )
+                        SettingsDivider(inset: 16)
+                        SettingsToggleRow(
+                            title: "Play words automatically",
+                            detail: "Your recording plays by itself every time the word appears on a card.",
+                            isOn: Binding(
+                                get: { app.preferences.preferences.playsRecordings },
+                                set: { newValue in
+                                    app.preferences.preferences.playsRecordings = newValue
+                                    app.haptics.selection()
+                                }
+                            ),
+                            accessibilityIdentifier: "settings.playsRecordings"
+                        )
                     }
                 }
 

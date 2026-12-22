@@ -55,6 +55,19 @@ final class AppEnvironment {
     var preferences: PreferencesStore { services.preferences }
     var drafts: DraftStore { services.drafts }
     var haptics: HapticsService { services.haptics }
+    var sound: WordSoundService { services.sound }
+
+    func toggleSound(_ recording: Data, owner: UUID) {
+        guard !sound.isPlaying(owner) else { return sound.stop() }
+        Task {
+            if await !sound.play(recording, owner: owner) { router.showToast("The recording can't be played.") }
+        }
+    }
+
+    func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
     var maintenance: MaintenanceService { services.maintenance }
     var library: LibraryService { services.library }
     var review: ReviewService { services.review }

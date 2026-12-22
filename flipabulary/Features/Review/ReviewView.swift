@@ -115,6 +115,7 @@ struct ReviewView: View {
         .onDisappear {
             finishThrow?()
             app.router.reviewIsCovered = false
+            if let card { app.sound.stop(owner: card.id) }
             if let session, session.status == .active {
                 app.review.pause(session)
             }
@@ -127,6 +128,9 @@ struct ReviewView: View {
             dragOffset = .zero
             swipeAxis.reset()
             didCrossSwipeThreshold = false
+        }
+        .onChange(of: spokenWord, initial: true) { old, new in
+            wordChanged(from: old, to: new)
         }
         .sheet(isPresented: $showSettings) {
             if let session {
@@ -617,6 +621,11 @@ struct ReviewView: View {
             .accessibilityAction {
                 flip(session)
             }
+            .accessibilityActions {
+                if let recording = card.recording, !translationFirst || showingBack {
+                    Button("Play recording") { app.toggleSound(recording, owner: card.id) }
+                }
+            }
             .accessibilityIdentifier("review.card")
     }
 
@@ -734,6 +743,8 @@ struct ReviewView: View {
                     .padding(.horizontal, 26)
                     .padding(.top, 4)
             }
+            // Asked from the translation, the sound would give the answer away.
+            if !translationFirst { soundButton(card) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityPrompt(prompt: prompt, phonetic: translationFirst ? nil : card.phonetic, example: example))
@@ -766,6 +777,7 @@ struct ReviewView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 26)
             }
+            if translationFirst { soundButton(card) }
             Rectangle()
                 .fill(AppColor.divider)
                 .frame(height: 1)
@@ -787,12 +799,42 @@ struct ReviewView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 26)
             }
+            if !translationFirst { soundButton(card) }
             if expanded, let pos = card.partOfSpeech {
                 partOfSpeechChips(pos)
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityPrompt(prompt: answer, phonetic: nil, example: answerExample))
+    }
+
+    /// Under the example of the word being learned, on both sides of the card.
+    @ViewBuilder
+    private func soundButton(_ card: VocabularyCard) -> some View {
+        if let recording = card.recording {
+            CardSoundButton(recording: recording, owner: card.id)
+                .padding(.top, 6)
+        }
+    }
+
+    /// Changes when the word being learned comes into sight.
+    private struct SpokenWord: Equatable {
+        var presentationID: UUID?
+        var isVisible = false
+    }
+
+    private var spokenWord: SpokenWord {
+        guard let session, session.status == .active, let presentationID = session.currentPresentationID else { return SpokenWord() }
+        let translationFirst = session.currentPresentation()?.translationFirst ?? config?.translationFirst ?? false
+        return SpokenWord(presentationID: presentationID, isVisible: !translationFirst || session.showingBack)
+    }
+
+    private func wordChanged(from old: SpokenWord, to new: SpokenWord) {
+        if old.presentationID != new.presentationID { app.sound.stopPlaying() }
+        guard new.isVisible, app.preferences.preferences.playsRecordings,
+              let session, let card = app.review.currentCard(for: session), let recording = card.recording else { return }
+        let id = card.id
+        Task { _ = await app.sound.play(recording, owner: id) }
     }
 
     private func partOfSpeechChips(_ value: String) -> some View {

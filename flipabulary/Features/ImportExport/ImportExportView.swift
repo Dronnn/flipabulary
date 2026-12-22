@@ -169,6 +169,9 @@ struct ImportExportView: View {
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Text("Voice recordings stay in the app.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
             GroupedSurface {
                 Menu {
                     ForEach(stacks) { stack in

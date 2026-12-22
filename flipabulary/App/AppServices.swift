@@ -10,6 +10,7 @@ final class AppServices {
     let preferences: PreferencesStore
     let drafts: DraftStore
     let haptics: HapticsService
+    let sound: WordSoundService
     let maintenance: MaintenanceService
     let library: LibraryService
     let review: ReviewService
@@ -62,6 +63,7 @@ final class AppServices {
             L10n.language = language
         }
         haptics = HapticsService(preferences: preferences)
+        sound = WordSoundService(device: Self.soundDevice())
         maintenance = MaintenanceService(modelContext: modelContext, preferences: preferences)
         library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance)
         review = ReviewService(
@@ -108,6 +110,17 @@ final class AppServices {
         let store = OnboardingStore()
         if firstOnboarding?.isPresented == true { store.isPresented = false } else { firstOnboarding = store }
         return store
+    }
+
+    private static func soundDevice() -> WordSoundDevice? {
+        #if DEBUG
+        // -DebugSound granted|ask|denied: no microphone, no noise.
+        let arguments = ProcessInfo.processInfo.arguments
+        if let state = arguments.firstIndex(of: "-DebugSound").flatMap({ arguments.dropFirst($0 + 1).first }) {
+            return PreviewWordSoundDevice(microphoneAccess: state == "ask" ? .notAsked : state == "denied" ? .denied : .granted)
+        }
+        #endif
+        return nil
     }
 
     private static func practiceStore() -> PracticePurchasing {

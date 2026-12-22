@@ -12,6 +12,8 @@ struct CardDraft: Codable, Equatable, Sendable {
     var partOfSpeech: String = ""
     var stackID: UUID?
     var tagNames: [String] = []
+    /// The learner's own voice.
+    var recording: Data?
 
     init() {}
 
@@ -24,6 +26,7 @@ struct CardDraft: Codable, Equatable, Sendable {
         partOfSpeech = card.partOfSpeech ?? ""
         stackID = card.stack?.id
         tagNames = card.tags.map(\.name).sorted()
+        recording = card.recording
     }
 
     /// Both examples of one word, each on its own line, unless one already holds the other. Nothing is cut: if
@@ -48,6 +51,7 @@ struct CardDraft: Codable, Equatable, Sendable {
         update(\.phonetic)
         update(\.partOfSpeech)
         update(\.stackID)
+        update(\.recording)
         // Tags add up: one window may add one and the other window another.
         result.tagNames = saved.tagNames.filter { !opened.tagNames.contains($0) || tagNames.contains($0) }
             + tagNames.filter { !opened.tagNames.contains($0) }
@@ -65,6 +69,7 @@ struct CardDraft: Codable, Equatable, Sendable {
         result.translatedExample = Self.joinedExamples(translatedExample, other.translatedExample) ?? ""
         result.phonetic = pick(phonetic, other.phonetic)
         result.partOfSpeech = pick(partOfSpeech, other.partOfSpeech)
+        result.recording = recording ?? other.recording
         result.tagNames = tagNames + other.tagNames
         result.tagNames = result.normalizedTagNames
         return result
@@ -526,6 +531,7 @@ final class LibraryService {
         card.translatedExample = draft.trimmedTranslatedExample.isEmpty ? nil : draft.trimmedTranslatedExample
         card.phonetic = draft.phonetic.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         card.partOfSpeech = draft.partOfSpeech.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        if card.recording != draft.recording { card.recording = draft.recording }
         card.stack = stack
         card.updatedAt = clock.now
         card.tags = resolveTags(draft.normalizedTagNames)

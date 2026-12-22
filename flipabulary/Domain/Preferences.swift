@@ -226,6 +226,8 @@ struct AppPreferences: Codable, Equatable, Sendable {
     var language: AppLanguage?
     var widgetWordSets: [WidgetWordSet]
     var hapticsEnabled: Bool
+    /// The learner's recording is heard as soon as the word is seen on a card.
+    var playsRecordings: Bool
     var lastRatingRequest: RatingRequestRecord?
     var lastDonationOffer: Date?
     /// Modes chosen for the last practice.
@@ -243,6 +245,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         language: AppLanguage?,
         widgetWordSets: [WidgetWordSet] = [],
         hapticsEnabled: Bool = true,
+        playsRecordings: Bool = false,
         lastRatingRequest: RatingRequestRecord? = nil,
         lastDonationOffer: Date? = nil,
         practiceModes: [PracticeMode] = [.quiz, .pairs, .letters],
@@ -258,6 +261,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         self.language = language
         self.widgetWordSets = widgetWordSets
         self.hapticsEnabled = hapticsEnabled
+        self.playsRecordings = playsRecordings
         self.lastRatingRequest = lastRatingRequest
         self.lastDonationOffer = lastDonationOffer
         self.practiceModes = practiceModes
@@ -275,6 +279,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         case language
         case widgetWordSets
         case hapticsEnabled
+        case playsRecordings
         case lastRatingRequest
         case lastDonationOffer
         case practiceModes
@@ -295,6 +300,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
         language = container.lenient(AppLanguage?.self, .language, default: fallback.language)
         widgetWordSets = container.lossyArray(WidgetWordSet.self, .widgetWordSets) ?? []
         hapticsEnabled = container.lenient(Bool.self, .hapticsEnabled, default: fallback.hapticsEnabled)
+        playsRecordings = container.lenient(Bool.self, .playsRecordings, default: false)
         lastRatingRequest = container.lenient(RatingRequestRecord?.self, .lastRatingRequest, default: nil)
         lastDonationOffer = container.lenient(Date?.self, .lastDonationOffer, default: nil)
         practiceModes = container.lossyArray(PracticeMode.self, .practiceModes) ?? fallback.practiceModes

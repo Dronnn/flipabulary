@@ -40,6 +40,10 @@ struct CardEditorView: View {
     @State private var statsTask: Task<Void, Never>?
     @State private var showsAnswerHistory = false
     @State private var showsPracticeHistory = false
+    /// This editor, for the sounds of the word.
+    @State private var soundOwner = UUID()
+    @State private var asksForMicrophone = false
+    @State private var needsMicrophone = false
 
     @FocusState private var focus: Field?
 
@@ -161,7 +165,11 @@ struct CardEditorView: View {
                 TagPickerView(selectedNames: $draft.tagNames)
                     .environment(app)
             }
-            .interactiveDismissDisabled(isDirty || isSaving)
+            .sheet(isPresented: $asksForMicrophone) {
+                MicrophonePrompt(isPresented: $asksForMicrophone)
+                    .environment(app)
+            }
+            .interactiveDismissDisabled(isDirty || isSaving || app.sound.isRecording(soundOwner))
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
                 // Deleted in another window: the text stays here and can be saved as a new word.
                 if let existingCard, existingCard.modelContext == nil { self.existingCard = nil }
@@ -183,9 +191,11 @@ struct CardEditorView: View {
             keepUnsavedText()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { keepUnsavedText() }
+            if phase != .active { keepUnsavedText() } else { app.sound.refreshMicrophoneAccess() }
         }
         .onDisappear {
+            app.sound.cancelRecording(owner: soundOwner)
+            app.sound.stop(owner: soundOwner)
             app.router.hasUnsavedText = false
             app.drafts.remove(draftID)
         }
@@ -321,6 +331,15 @@ struct CardEditorView: View {
                     identifier: "card.word",
                     isRequired: true
                 )
+                .overlay(alignment: .topTrailing) {
+                    WordSoundButtons(
+                        recording: $draft.recording, owner: soundOwner,
+                        asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone
+                    )
+                    .padding(.top, 15)
+                    .padding(.trailing, 12)
+                }
+                WordSoundStatus(hasRecording: draft.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
                 SettingsDivider(inset: 16)
                 fieldBlock(
                     label: "Example",
@@ -879,6 +898,8 @@ struct CardEditorView: View {
                 .autocorrectionDisabled(field == .phonetic)
                 .accessibilityLabel(Text(LocalizedStringKey(label)))
                 .accessibilityIdentifier(identifier ?? "")
+                // Room for the round buttons of the sound.
+                .padding(.trailing, field == .word ? (draft.recording == nil || app.sound.isRecording(soundOwner) ? 48 : 94) : 0)
             HStack {
                 if let error {
                     Text(verbatim: error)
@@ -1004,6 +1025,7 @@ struct CardEditorView: View {
     }
 
     private func attemptClose() {
+        app.sound.cancelRecording(owner: soundOwner)
         if isDirty {
             showDiscardConfirmation = true
         } else {
@@ -1013,6 +1035,8 @@ struct CardEditorView: View {
 
     private func attemptSave(addAnyway: Bool) {
         guard !isSaving else { return }
+        // A running recording belongs to the word.
+        app.sound.stop(owner: soundOwner)
         takeChangesFromOtherWindows()
         validation = app.library.validate(draft, excluding: existingCard?.id)
         generalError = nil
@@ -1085,6 +1109,7 @@ struct CardEditorView: View {
         let notTaken = [(typed.phonetic, draft.phonetic), (typed.partOfSpeech, draft.partOfSpeech)]
             .filter { !$0.0.isEmpty && $0.0 != $0.1 }
             .map(\.0)
+            + (typed.recording != nil && typed.recording != draft.recording ? [L10n.text("Voice recording")] : [])
         app.router.showToast(
             "Editing the existing word.",
             secondText: notTaken.isEmpty ? nil : L10n.format("Not taken over: %@", notTaken.joined(separator: ", "))
@@ -1121,6 +1146,7 @@ struct CardEditorView: View {
     }
 
     private func startCardReview() {
+        app.sound.stop(owner: soundOwner)
         if isDirty {
             takeChangesFromOtherWindows()
             validation = app.library.validate(draft, excluding: existingCard?.id)
