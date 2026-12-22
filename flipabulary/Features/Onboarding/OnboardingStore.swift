@@ -26,6 +26,13 @@ struct OnboardingWord: Codable, Equatable, Identifiable {
 
     var id: String { SearchNormalizer.normalize(word) }
 
+    static var sample: OnboardingWord {
+        let sample = OnboardingSample.cards[0]
+        return OnboardingWord(word: sample.word, translation: sample.translation, example: sample.example)
+    }
+
+    var isEmpty: Bool { word.isEmpty && translation.isEmpty && example.isEmpty }
+
     var draft: CardDraft {
         var draft = CardDraft()
         draft.word = word
@@ -42,6 +49,7 @@ final class OnboardingStore {
     /// The steps of version 1 had other numbers.
     static let stepKey = "flipabulary.onboarding.step.v2"
     static let wordsKey = "flipabulary.onboarding.words.v1"
+    static let declinedKey = "flipabulary.onboarding.declinesWords.v1"
 
     private let defaults: UserDefaults
 
@@ -49,6 +57,17 @@ final class OnboardingStore {
     private(set) var step: OnboardingStep
     /// Typed in the step "Your words", the sample included.
     private(set) var words: [OnboardingWord]
+    /// Nil until something is typed.
+    private var typed: OnboardingWord?
+    /// In the fields of that step: first the sample in the language of the moment, ready to be added with one tap.
+    var entry: OnboardingWord {
+        get { typed ?? (words.isEmpty ? .sample : OnboardingWord()) }
+        set { typed = newValue }
+    }
+    /// The switch of the last step.
+    var keepsWords: Bool {
+        didSet { defaults.set(!keepsWords, forKey: Self.declinedKey) }
+    }
     /// Set at the end, carried out when the onboarding has closed.
     private(set) var exit = OnboardingExit.look
 
@@ -65,6 +84,7 @@ final class OnboardingStore {
                 defaults.removeObject(forKey: Self.completedKey)
                 defaults.removeObject(forKey: Self.stepKey)
                 defaults.removeObject(forKey: Self.wordsKey)
+                defaults.removeObject(forKey: Self.declinedKey)
             } else if !arguments.contains("-UITestOnboardingKeepState"),
                       arguments.contains("-UITestInMemory") {
                 suppressForUITests = true
@@ -84,6 +104,7 @@ final class OnboardingStore {
         }
 
         words = defaults.data(forKey: Self.wordsKey).flatMap { try? JSONDecoder().decode([OnboardingWord].self, from: $0) } ?? []
+        keepsWords = !defaults.bool(forKey: Self.declinedKey)
         isPresented = !completed
     }
 
@@ -96,13 +117,39 @@ final class OnboardingStore {
     }
 
     /// False when it is there already or cannot be saved as a word.
-    func add(_ word: OnboardingWord) -> Bool {
-        guard known(word.word) == nil, word.draft.validateBasic(stackExists: true).isValid else { return false }
-        setWords(words + [word])
-        return true
+    func canAdd(_ word: OnboardingWord) -> Bool {
+        known(word.word) == nil && word.draft.validateBasic(stackExists: true).isValid
     }
 
-    func forgetWords() { setWords([]) }
+    func clearEntry() { typed = nil }
+
+    /// Takes the word out of the fields. Nil when it cannot be added.
+    @discardableResult
+    func addEntry() -> OnboardingWord? {
+        guard canAdd(entry) else { return nil }
+        let sample = OnboardingWord.sample
+        var word = entry
+        word.word = entry.draft.trimmedWord
+        word.translation = entry.draft.trimmedTranslation
+        word.example = entry.draft.trimmedSourceExample
+        // The sentence of the sample says nothing about another word.
+        if word.word != sample.word, word.example == sample.example { word.example = "" }
+        word.isSample = word == sample
+        setWords(words + [word])
+        typed = nil
+        return word
+    }
+
+    /// An own word typed but not added is not lost by going on.
+    private func addTypedEntry() {
+        if step == .words, typed != nil { addEntry() }
+    }
+
+    func forgetWords() {
+        setWords([])
+        typed = nil
+        keepsWords = true
+    }
 
     private func setWords(_ words: [OnboardingWord]) {
         self.words = words
@@ -120,6 +167,7 @@ final class OnboardingStore {
     }
 
     func advance() {
+        addTypedEntry()
         guard let next = Self.nextStep(after: step) else {
             complete()
             return
@@ -134,6 +182,7 @@ final class OnboardingStore {
 
     /// A word typed by hand is not lost: the last step offers to keep it.
     func skip() {
+        addTypedEntry()
         if step != .ready, !ownWords.isEmpty { setStep(.ready) } else { complete() }
     }
 

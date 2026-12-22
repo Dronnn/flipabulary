@@ -222,6 +222,7 @@ private struct OnboardingWidgetPreview: View {
 struct OnboardingPracticeStep: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let practice: OnboardingPractice
     let isKeyboardUp: Bool
 
@@ -281,7 +282,7 @@ struct OnboardingPracticeStep: View {
                 .padding(.vertical, 2)
             }
             .onChange(of: practice.mode, initial: true) { _, mode in
-                withAnimation(.easeInOut(duration: 0.25)) { reader.scrollTo(mode, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { reader.scrollTo(mode, anchor: .center) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -386,6 +387,16 @@ struct OnboardingProgressStep: View {
         }
     }
 
+    /// In a replay the learner may have chosen days already.
+    private var weekdays: String {
+        let chosen = app.preferences.preferences.reminders.weekdays
+        guard chosen.count < 7 else { return L10n.text("Every day") }
+        let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        let names = formatter.shortStandaloneWeekdaySymbols ?? []
+        return [2, 3, 4, 5, 6, 7, 1].filter { chosen.contains($0) && $0 <= names.count }.map { names[$0 - 1] }.joined(separator: ", ")
+    }
+
     private var clock: some View {
         VStack(spacing: 0) {
             Button {
@@ -399,7 +410,7 @@ struct OnboardingProgressStep: View {
                             .font(AppFont.font(32, .bold, relativeTo: .largeTitle))
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
-                        Text("Every day")
+                        Text(verbatim: weekdays)
                             .font(AppFont.caption())
                             .foregroundStyle(AppColor.textSecondary)
                     }

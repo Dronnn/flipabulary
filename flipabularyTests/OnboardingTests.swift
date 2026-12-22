@@ -51,19 +51,30 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(store.isPresented)
     }
 
+    private func type(_ word: String, _ translation: String, example: String = "", into store: OnboardingStore) {
+        store.entry = OnboardingWord(word: word, translation: translation, example: example)
+    }
+
     func testTypedWordsAreKeptUntilTheEnd() {
         let store = makeStore()
         store.advance()
-        XCTAssertTrue(store.add(OnboardingWord(word: "ephemeral", translation: "мимолётный", isSample: true)))
-        XCTAssertFalse(store.add(OnboardingWord(word: " Ephemeral ", translation: "другое")), "it is there already")
-        XCTAssertFalse(store.add(OnboardingWord(word: "sunrise", translation: " ")))
-        XCTAssertEqual(store.ownWords, [])
-        XCTAssertTrue(store.add(OnboardingWord(word: "sunrise", translation: "рассвет")))
+        XCTAssertEqual(store.entry, .sample)
+        XCTAssertNotNil(store.addEntry())
+        XCTAssertEqual(store.ownWords, [], "the sample is not kept")
+        type(" " + OnboardingWord.sample.word.uppercased() + " ", "other", into: store)
+        XCTAssertNil(store.addEntry(), "it is there already")
+        type("sunrise", " ", into: store)
+        XCTAssertNil(store.addEntry())
+        type("sunrise", "dawn", example: OnboardingWord.sample.example, into: store)
+        XCTAssertNotNil(store.addEntry())
+        XCTAssertEqual(store.ownWords.map(\.example), [""], "the sentence belongs to the sample")
 
         // The app was closed in between.
+        store.keepsWords = false
         let reloaded = makeStore()
         XCTAssertEqual(reloaded.step, .words)
         XCTAssertEqual(reloaded.ownWords.map(\.word), ["sunrise"])
+        XCTAssertFalse(reloaded.keepsWords)
 
         // Skipping leads to the offer to keep it, the second time out.
         reloaded.skip()
@@ -73,6 +84,54 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(reloaded.exit, .importList)
         XCTAssertEqual(reloaded.words, [])
         XCTAssertEqual(makeStore().words, [])
+        XCTAssertTrue(makeStore().keepsWords)
+    }
+
+    func testGoingOnTakesTheTypedWordAlong() {
+        let store = makeStore()
+        store.advance()
+        store.advance()
+        XCTAssertEqual(store.words, [], "the untouched sample is not a word of the learner")
+
+        store.goBack()
+        type("sunrise", "dawn", into: store)
+        store.skip()
+        XCTAssertEqual(store.step, .ready)
+        XCTAssertEqual(store.ownWords.map(\.word), ["sunrise"])
+    }
+
+    func testAChangedSampleIsAnOwnWord() {
+        let store = makeStore()
+        store.advance()
+        type(OnboardingWord.sample.word, "my own translation", into: store)
+        XCTAssertNotNil(store.addEntry())
+        XCTAssertEqual(store.ownWords.count, 1)
+    }
+
+    func testTheSampleFollowsTheLanguage() {
+        defer { L10n.language = nil }
+        L10n.language = .english
+        let store = makeStore()
+        let english = store.entry
+        L10n.language = .russian
+        XCTAssertNotEqual(store.entry, english)
+        XCTAssertEqual(store.entry, .sample)
+    }
+
+    func testAnExerciseEndedByLeavingComesBack() {
+        let practice = OnboardingPractice()
+        practice.select(.letters)
+        practice.run?.finish()
+        practice.select(practice.mode)
+        XCTAssertEqual(practice.mode, .letters)
+        XCTAssertNotNil(practice.run?.current)
+    }
+
+    func testTwoWindowsMergeTheirChangesOfASet() {
+        let (a, b, c, d) = (UUID(), UUID(), UUID(), UUID())
+        XCTAssertEqual(WidgetWordSet.merge(edited: [b, a], base: [a, b], latest: [a, b]), [b, a])
+        XCTAssertEqual(WidgetWordSet.merge(edited: [b, a], base: [a, b], latest: [a, b, c]), [b, a, c])
+        XCTAssertEqual(WidgetWordSet.merge(edited: [b, a, d], base: [a, b], latest: [b]), [b, d])
     }
 
     func testEveryExerciseCanBePlayedToTheEnd() throws {

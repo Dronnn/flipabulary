@@ -76,6 +76,14 @@ struct WidgetWordSet: Codable, Equatable, Identifiable, Sendable {
         self.name = name
         self.cardIDs = cardIDs
     }
+
+    /// The edited order on top of what another window did to the set since it was read.
+    static func merge(edited: [UUID], base: [UUID], latest: [UUID]) -> [UUID] {
+        guard latest != base else { return edited }
+        let known = Set(base).union(edited)
+        let removed = Set(base).subtracting(latest)
+        return edited.filter { !removed.contains($0) } + latest.filter { !known.contains($0) }
+    }
 }
 
 struct WidgetDefaults: Codable, Equatable, Sendable {

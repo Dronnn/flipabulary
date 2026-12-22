@@ -121,7 +121,8 @@ struct OnboardingWordsStep: View {
 
     private enum Field { case word, translation, example }
 
-    @State private var entry = OnboardingWord()
+    @State private var saved: String?
+    @State private var isInLibrary = false
     @State private var flying: String?
     @State private var hasLanded = false
     @FocusState private var focus: Field?
@@ -130,18 +131,21 @@ struct OnboardingWordsStep: View {
     private let sample = OnboardingSample.cards[0]
 
     var body: some View {
+        @Bindable var store = store
         VStack(spacing: 14) {
             VStack(spacing: 10) {
                 OnboardingCaption(title: "Add word")
                 VStack(alignment: .leading, spacing: 8) {
-                    field("Word", $entry.word, prompt: sample.word, font: AppFont.font(21, .bold, relativeTo: .title2), focus: .word, next: .translation)
+                    field("Word", $store.entry.word, prompt: sample.word, font: AppFont.font(21, .bold, relativeTo: .title2), focus: .word, next: .translation)
                     SettingsDivider(inset: 0)
-                    field("Translation", $entry.translation, prompt: sample.translation, font: AppFont.font(17, .medium), focus: .translation, next: .example)
+                    field("Translation", $store.entry.translation, prompt: sample.translation, font: AppFont.font(17, .medium), focus: .translation, next: .example)
                     SettingsDivider(inset: 0)
-                    field("Example", $entry.example, prompt: sample.example, font: AppFont.font(15, .regular), focus: .example, next: nil)
+                    field("Example", $store.entry.example, prompt: sample.example, font: AppFont.font(15, .regular), focus: .example, next: nil)
                     if let known {
-                        InlineMessage(text: L10n.format("“%1$@” is already saved as “%2$@” in %3$@.", known.word, known.translation, L10n.text("My words")), kind: .info)
+                        InlineMessage(text: savedText(known.word, known.translation, L10n.text("My words")), kind: .info)
                             .accessibilityIdentifier("onboarding.words.known")
+                    } else if let saved {
+                        InlineMessage(text: saved, kind: .info)
                     }
                     PrimaryActionButton(title: "Add", isEnabled: canAdd, action: add)
                         .accessibilityIdentifier("onboarding.words.add")
@@ -173,16 +177,38 @@ struct OnboardingWordsStep: View {
                     .multilineTextAlignment(.center)
             }
         }
-        .onAppear {
-            // Ready to be added with one tap; typing replaces it.
-            guard store.words.isEmpty else { return }
-            entry = OnboardingWord(word: sample.word, translation: sample.translation, example: sample.example)
+        .onChange(of: focus) { _, field in
+            // Typing replaces the sample; its text stays visible as a hint. Without a word it comes back.
+            if field == .word, store.entry == .sample {
+                store.entry = OnboardingWord()
+            } else if field == nil, store.entry.isEmpty {
+                store.clearEntry()
+            }
+        }
+        // In a replay the library has words already.
+        .task(id: store.entry) {
+            saved = nil
+            isInLibrary = false
+            let entry = store.entry
+            guard !entry.word.isEmpty, entry != .sample else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            if let card = app.library.duplicateInLibrary(of: entry.draft) {
+                isInLibrary = true
+                saved = savedText(card.word, card.translation, card.stack?.displayName ?? L10n.text("My words"))
+            } else if let word = await app.library.sameWordWithAnotherTranslation(of: entry.draft), !Task.isCancelled {
+                saved = savedText(word.word, word.translation, word.stackName ?? L10n.text("My words"))
+            }
         }
     }
 
-    private var known: OnboardingWord? { store.known(entry.word) }
+    private func savedText(_ word: String, _ translation: String, _ stack: String) -> String {
+        L10n.format("“%1$@” is already saved as “%2$@” in %3$@.", word, translation, stack)
+    }
 
-    private var canAdd: Bool { known == nil && entry.draft.validateBasic(stackExists: true).isValid }
+    private var known: OnboardingWord? { store.known(store.entry.word) }
+
+    private var canAdd: Bool { !isInLibrary && store.canAdd(store.entry) }
 
     private func field(_ title: String, _ text: Binding<String>, prompt: String, font: Font, focus field: Field, next: Field?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -255,15 +281,9 @@ struct OnboardingWordsStep: View {
     }
 
     private func add() {
-        var word = entry
-        word.word = word.draft.trimmedWord
-        word.translation = word.draft.trimmedTranslation
-        word.example = word.draft.trimmedSourceExample
-        word.isSample = word.word == sample.word
-        guard store.add(word) else { return app.haptics.error() }
+        guard let word = store.addEntry() else { return app.haptics.error() }
         app.haptics.success()
         focus = nil
-        entry = OnboardingWord()
         AccessibilityNotification.Announcement(L10n.text("My words") + ": " + word.word).post()
         guard !reduceMotion else { return }
         withAnimation(.easeIn(duration: 0.35)) { flying = word.word }
@@ -400,6 +420,10 @@ struct OnboardingCardsStep: View {
     }
 
     private func throwCard(_ grade: ReviewGrade) {
+        guard !reduceMotion else {
+            offset = .zero
+            return rate(grade)
+        }
         isThrowing = true
         withAnimation(.easeOut(duration: 0.28)) {
             offset = CGSize(width: grade == .good ? 900 : -900, height: offset.height)

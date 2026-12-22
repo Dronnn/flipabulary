@@ -4,6 +4,8 @@ import SwiftUI
 struct WordSetsSection: View {
     @Environment(AppEnvironment.self) private var app
     let isEditing: Bool
+    /// Words that still exist, by set.
+    let counts: [UUID: Int]
     @Binding var editor: WordSetEditing?
     @Binding var deleting: WidgetWordSet?
 
@@ -18,7 +20,7 @@ struct WordSetsSection: View {
                         .accessibilityIdentifier("stacks.set")
                     Menu {
                         Button("Edit") { editor = WordSetEditing(set: set) }
-                        if !set.cardIDs.isEmpty { Button("Cram") { app.startPractice(.wordSet(set.id)) } }
+                        if count(set) > 0 { Button("Cram") { app.startPractice(.wordSet(set.id)) } }
                         Divider()
                         Button("Delete", role: .destructive) { deleting = set }
                     } label: {
@@ -57,6 +59,8 @@ struct WordSetsSection: View {
         }
     }
 
+    private func count(_ set: WidgetWordSet) -> Int { counts[set.id] ?? set.cardIDs.count }
+
     private func row(_ set: WidgetWordSet) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "bookmark")
@@ -70,7 +74,7 @@ struct WordSetsSection: View {
                     .font(AppFont.fieldValue())
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(1)
-                Text("\(set.cardIDs.count) words")
+                Text("\(count(set)) words")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -92,7 +96,7 @@ struct WordSetsSection: View {
     /// An empty set has nothing to show but its editor.
     private func show(_ set: WidgetWordSet) {
         app.haptics.selection()
-        guard !set.cardIDs.isEmpty else { return editor = WordSetEditing(set: set) }
+        guard count(set) > 0 else { return editor = WordSetEditing(set: set) }
         app.showWords(of: set.id)
     }
 }

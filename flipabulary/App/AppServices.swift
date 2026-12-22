@@ -19,6 +19,7 @@ final class AppServices {
     let purchasing: SupportPurchasing
 
     private var didBootstrap = false
+    private weak var firstOnboarding: OnboardingStore?
     private let usageTracker = AppUsageTracker()
 
     init(container: ModelContainer, defaults: UserDefaults = .standard) {
@@ -100,6 +101,13 @@ final class AppServices {
                 await self.reminders.reconcile()
             }
         }
+    }
+
+    /// The onboarding of a new install comes in one window only: two would write over each other's words.
+    func makeOnboarding() -> OnboardingStore {
+        let store = OnboardingStore()
+        if firstOnboarding?.isPresented == true { store.isPresented = false } else { firstOnboarding = store }
+        return store
     }
 
     private static func practiceStore() -> PracticePurchasing {

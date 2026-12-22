@@ -158,8 +158,16 @@ struct WidgetWordSetEditorView: View {
         guard let index = preferences.widgetWordSets.firstIndex(where: { $0.id == setID }) else { return }
         let edited = WidgetWordSet(id: setID, name: normalizedName, cardIDs: cardIDs)
         if edited.name != stored?.name { preferences.widgetWordSets[index].name = edited.name }
-        if edited.cardIDs != stored?.cardIDs { preferences.widgetWordSets[index].cardIDs = edited.cardIDs }
-        stored = edited
+        if edited.cardIDs != stored?.cardIDs {
+            cardIDs = WidgetWordSet.merge(
+                edited: edited.cardIDs,
+                base: stored?.cardIDs ?? [],
+                latest: preferences.widgetWordSets[index].cardIDs.filter { app.library.card(id: $0) != nil }
+            )
+            preferences.widgetWordSets[index].cardIDs = cardIDs
+            loadRows()
+        }
+        stored = WidgetWordSet(id: setID, name: edited.name, cardIDs: cardIDs)
         guard preferences != app.preferences.preferences else { return }
         app.preferences.preferences = preferences
         app.maintenance.publishSnapshot()

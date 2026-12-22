@@ -10,7 +10,7 @@ import UIKit
 final class AppEnvironment {
     let services: AppServices
     let router = AppRouter()
-    @ObservationIgnored private(set) lazy var onboarding = OnboardingStore()
+    @ObservationIgnored private(set) lazy var onboarding = services.makeOnboarding()
     @ObservationIgnored private var ratingRequestTask: Task<Void, Never>?
     private(set) var ratingRequestTrigger = 0
 

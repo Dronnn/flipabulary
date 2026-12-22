@@ -9,9 +9,9 @@ struct OnboardingView: View {
     @State private var isKeyboardUp = false
     @State private var cards = OnboardingLearningDemo()
     @State private var practice: OnboardingPractice?
-    @State private var reminderTime = Date()
+    /// Set when the learner chooses another time.
+    @State private var chosenTime: Date?
     @State private var isAsking = false
-    @State private var keepsWords = true
     @State private var problem: String?
 
     private var store: OnboardingStore { app.onboarding }
@@ -38,12 +38,13 @@ struct OnboardingView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
         .onChange(of: store.step, initial: true) { _, step in
             problem = nil
-            guard step == .practice, practice?.language != OnboardingSample.interfaceLanguage else { return }
-            practice = OnboardingPractice(tried: practice?.tried ?? [])
-        }
-        .onAppear {
-            let time = app.preferences.preferences.reminders.allTimes[0]
-            reminderTime = Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()) ?? Date()
+            guard step == .practice else { return }
+            if practice?.language != OnboardingSample.interfaceLanguage {
+                practice = OnboardingPractice(tried: practice?.tried ?? [])
+            } else if let practice, practice.run?.isFinished != false {
+                // Leaving the step has ended the exercise.
+                practice.select(practice.mode)
+            }
         }
     }
 
@@ -74,11 +75,11 @@ struct OnboardingView: View {
 
     private var topBar: some View {
         ZStack {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach(OnboardingStep.allCases, id: \.rawValue) { step in
                     Capsule()
                         .fill(step == store.step ? AppColor.accentStrong : step.rawValue < store.step.rawValue ? AppColor.accent : AppColor.divider)
-                        .frame(width: step == store.step ? 22 : 8, height: 8)
+                        .frame(width: step == store.step ? 20 : 7, height: 7)
                 }
             }
             .frame(height: 44)
@@ -102,7 +103,7 @@ struct OnboardingView: View {
                         Text("Skip")
                             .font(AppFont.font(14, .semibold, upTo: 22))
                             .foregroundStyle(AppColor.textPrimary)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 14)
                             .frame(minHeight: 44)
                             .background(AppColor.surface, in: Capsule())
                             .overlay(Capsule().stroke(AppColor.divider, lineWidth: 1))
@@ -148,11 +149,11 @@ struct OnboardingView: View {
             }
         case .progress:
             OnboardingPage(title: "Reminders and progress", text: "Choose a time. A reminder comes only when words are waiting.") {
-                OnboardingProgressStep(time: $reminderTime, isOn: app.reminders.isEnabled)
+                OnboardingProgressStep(time: reminderTime, isOn: app.reminders.isEnabled)
             }
         case .ready:
             OnboardingPage(title: "You're ready", text: "Choose where to start. Everything can be changed later.") {
-                OnboardingReadyStep(words: store.ownWords, keepsWords: $keepsWords) { leave($0) }
+                OnboardingReadyStep(words: store.ownWords, keepsWords: Bindable(store).keepsWords) { leave($0) }
             }
         }
     }
@@ -202,14 +203,24 @@ struct OnboardingView: View {
         }
     }
 
+    private var reminderTime: Binding<Date> {
+        Binding {
+            if let chosenTime { return chosenTime }
+            let time = app.preferences.preferences.reminders.allTimes[0]
+            return Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()) ?? Date()
+        } set: { chosenTime = $0 }
+    }
+
     private func turnOnReminders() {
         guard !isAsking else { return }
         isAsking = true
         problem = nil
-        let time = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
-        var reminders = app.preferences.preferences.reminders
-        reminders.setTime(reminders.allTimes[0].id, hour: time.hour ?? 20, minute: time.minute ?? 0)
-        app.preferences.preferences.reminders = reminders
+        if let chosenTime {
+            let time = Calendar.current.dateComponents([.hour, .minute], from: chosenTime)
+            var reminders = app.preferences.preferences.reminders
+            reminders.setTime(reminders.allTimes[0].id, hour: time.hour ?? 20, minute: time.minute ?? 0)
+            app.preferences.preferences.reminders = reminders
+        }
         Task {
             await app.reminders.setEnabled(true)
             isAsking = false
@@ -222,7 +233,7 @@ struct OnboardingView: View {
         }
     }
 
-    private var savesWords: Bool { keepsWords && !store.ownWords.isEmpty }
+    private var savesWords: Bool { store.keepsWords && !store.ownWords.isEmpty }
 
     private func leave(_ exit: OnboardingExit) {
         app.haptics.selection()

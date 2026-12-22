@@ -1,6 +1,11 @@
 import SwiftUI
 import SwiftData
 
+private struct SetCountInput: Equatable {
+    let version: Int
+    let sets: [WidgetWordSet]
+}
+
 struct StacksView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.editMode) private var editMode
@@ -25,6 +30,7 @@ struct StacksView: View {
     @State private var displaysByID: [UUID: StackDisplayModel]?
     @State private var dataVersion = 0
     @State private var setEditor: WordSetEditing?
+    @State private var setCounts: [UUID: Int] = [:]
     @State private var deletingSet: WidgetWordSet?
     private let allStacksTileID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
     private var isEditing: Bool { editMode?.wrappedValue.isEditing == true }
@@ -185,7 +191,7 @@ struct StacksView: View {
                     .accessibilityIdentifier("stacks.add")
                 }
 
-                WordSetsSection(isEditing: isEditing, editor: $setEditor, deleting: $deletingSet)
+                WordSetsSection(isEditing: isEditing, counts: setCounts, editor: $setEditor, deleting: $deletingSet)
 
                 Section {
                     Button {
@@ -240,6 +246,12 @@ struct StacksView: View {
             Text(verbatim: set.name)
         }
         .task(id: dataVersion) { await reloadDisplays() }
+        .task(id: SetCountInput(version: dataVersion, sets: app.preferences.preferences.widgetWordSets)) {
+            let sets = app.preferences.preferences.widgetWordSets
+            guard !sets.isEmpty else { return }
+            let words = Set(app.library.cards().map(\.id))
+            setCounts = Dictionary(uniqueKeysWithValues: sets.map { ($0.id, $0.cardIDs.count(where: words.contains)) })
+        }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
             dataVersion += 1
         }
