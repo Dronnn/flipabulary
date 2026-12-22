@@ -182,7 +182,7 @@ final class PracticeServiceTests: XCTestCase {
         let run = try start([.letters], 4)
         let ids = run.queue.questions.map { $0.wordIDs[0] }
         // The second is deleted, the third becomes a phrase, the fourth gets another word.
-        let second = try XCTUnwrap(service.card(ids[1])), third = try XCTUnwrap(service.card(ids[2])), fourth = try XCTUnwrap(service.card(ids[3]))
+        let second = try XCTUnwrap(try service.card(ids[1])), third = try XCTUnwrap(try service.card(ids[2])), fourth = try XCTUnwrap(try service.card(ids[3]))
         third.word = "ice cream"
         fourth.word = "castle"
         harness.library.deleteCards([second])
@@ -201,7 +201,7 @@ final class PracticeServiceTests: XCTestCase {
     func testTheWordOnTheScreenIsDeleted() throws {
         let run = try start([.quiz], 2)
         let question = try XCTUnwrap(run.current)
-        harness.library.deleteCards([try XCTUnwrap(service.card(question.wordIDs[0]))])
+        harness.library.deleteCards([try XCTUnwrap(try service.card(question.wordIDs[0]))])
         try harness.save()
         XCTAssertEqual(run.record(.right, for: question.wordIDs[0], in: question.id), .ignored)
         XCTAssertNotEqual(run.current?.id, question.id)
@@ -209,7 +209,7 @@ final class PracticeServiceTests: XCTestCase {
         // Deleted between the answer and "Continue".
         let last = try XCTUnwrap(run.current)
         XCTAssertEqual(run.record(.wrong, for: last.wordIDs[0], in: last.id), .saved)
-        harness.library.deleteCards([try XCTUnwrap(service.card(last.wordIDs[0]))])
+        harness.library.deleteCards([try XCTUnwrap(try service.card(last.wordIDs[0]))])
         try harness.save()
         run.next()
         XCTAssertTrue(run.isFinished)
@@ -227,5 +227,93 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(run.onlyMistakes()?.wordIDs, [missed])
         XCTAssertNil(service.start(wordIDs: [], modes: [.quiz], count: 10))
         XCTAssertNil(service.start(wordIDs: cards.map(\.id), modes: [.sentence], count: 10))
+    }
+
+    func testChoicesHoldOneRightAnswerAndFollowChanges() throws {
+        let run = try start([.quiz], 3)
+        for _ in 0..<3 {
+            let question = try XCTUnwrap(run.current)
+            XCTAssertEqual(run.choices.count, 4)
+            XCTAssertEqual(run.choices.filter(\.isRight).map(\.id), question.wordIDs)
+            XCTAssertEqual(run.choices, run.choices)
+            // Another window deletes a word that is not asked any more: it cannot be offered next.
+            if let gone = cards.first(where: { !run.wordIDs.contains($0.id) && $0.modelContext != nil }), cards.count == 6 {
+                cards.removeAll { $0 === gone }
+                harness.library.deleteCards([gone])
+                try harness.save()
+                try answer(run, .right)
+                XCTAssertFalse(run.choices.contains { $0.id == gone.id })
+            } else {
+                try answer(run, .right)
+            }
+        }
+        XCTAssertTrue(run.isFinished)
+    }
+
+    func testLettersAreThoseOfTheWordAndAFewOthers() throws {
+        let run = try start([.letters], 6)
+        while let question = run.current {
+            let word = try XCTUnwrap(run.pool.word(question.wordIDs[0]))
+            let letters = try XCTUnwrap(run.letters)
+            XCTAssertEqual(String(letters.answer), word.word)
+            XCTAssertEqual(letters.tiles.count, 7)
+            var rest = letters.tiles
+            for letter in letters.answer { rest.remove(at: try XCTUnwrap(rest.firstIndex(of: letter))) }
+            XCTAssertEqual(rest.count, 2)
+            try answer(run, .right)
+        }
+    }
+
+    func testARoundOfPairsAfterChangesInAnotherWindow() throws {
+        let run = try start([.pairs], 6)
+        XCTAssertEqual(run.queue.questions.count, 2)
+        let second = run.queue.questions[1].wordIDs
+        try XCTUnwrap(try service.card(second[0])).translation = "то же"
+        try XCTUnwrap(try service.card(second[1])).translation = "то же"
+        try harness.save()
+        try answer(run, .right)
+        XCTAssertEqual(run.current?.mode, .pairs)
+        XCTAssertEqual(run.current?.wordIDs, [second[0], second[2]], "two equal translations cannot stay in one round")
+        try answer(run, .right)
+        XCTAssertEqual(run.current?.wordIDs, [second[1]])
+        XCTAssertNotEqual(run.current?.mode, .pairs)
+        try answer(run, .right)
+        XCTAssertTrue(run.isFinished)
+        XCTAssertEqual(run.summary.words, 6)
+    }
+
+    func testARoundOfPairsWithDeletedWordsStaysAnswerable() throws {
+        let run = try start([.pairs], 3)
+        let question = try XCTUnwrap(run.current)
+        harness.library.deleteCards(try question.wordIDs.prefix(2).map { try XCTUnwrap(try service.card($0)) })
+        try harness.save()
+        for id in question.wordIDs.prefix(2) { XCTAssertEqual(run.record(.right, for: id, in: question.id), .ignored) }
+        XCTAssertEqual(run.current?.wordIDs, [question.wordIDs[2]])
+        XCTAssertEqual(run.current?.mode, .quiz)
+        try answer(run, .right)
+        XCTAssertTrue(run.isFinished)
+    }
+
+    func testOneMistakeInPairsCanBePractisedAlone() throws {
+        let run = try start([.pairs], 3)
+        let question = try XCTUnwrap(run.current)
+        for (index, id) in question.wordIDs.enumerated() {
+            XCTAssertEqual(run.record(index == 0 ? .wrong : .right, for: id, in: question.id), .saved)
+        }
+        XCTAssertEqual(run.onlyMistakes()?.wordIDs, [question.wordIDs[0]])
+    }
+
+    func testTheTimeAfterAFailedSaveDoesNotCount() throws {
+        let run = try start([.quiz], 2)
+        let question = try XCTUnwrap(run.current)
+        harness.clock.advance(by: 2)
+        service.saveOverride = { throw SaveError() }
+        _ = run.record(.right, for: question.wordIDs[0], in: question.id)
+        harness.clock.advance(by: 30)
+        service.saveOverride = nil
+        XCTAssertEqual(run.record(.right, for: question.wordIDs[0], in: question.id), .saved)
+        run.next()
+        try answer(run, .right, after: 3)
+        XCTAssertEqual(try answers().map(\.seconds), [2, 3])
     }
 }

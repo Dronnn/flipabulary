@@ -22,10 +22,10 @@ final class PracticeService {
     }
 
     /// The chosen words with the rest of their stacks, which lend wrong options. Deleted words are left out.
-    func pool(wordIDs: [UUID]) -> PracticePool {
+    func pool(wordIDs: [UUID]) throws -> PracticePool {
         let wanted = Set(wordIDs)
         let descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { wanted.contains($0.id) })
-        let cards = Dictionary(((try? modelContext.fetch(descriptor)) ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let cards = Dictionary(try modelContext.fetch(descriptor).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let words = wordIDs.compactMap { cards[$0] }
         var stacks: [UUID: VocabularyStack] = [:]
         for case let stack? in words.map(\.stack) { stacks[stack.id] = stack }
@@ -40,7 +40,7 @@ final class PracticeService {
         count: Int,
         lastModes: [UUID: PracticeMode] = [:]
     ) -> PracticeRun? {
-        let pool = pool(wordIDs: wordIDs)
+        guard let pool = try? pool(wordIDs: wordIDs) else { return nil }
         var generator = SeededGenerator(seed: seedProvider())
         let questions = PracticePlan.questions(pool: pool, modes: modes, count: count, lastModes: lastModes, using: &generator)
         guard !questions.isEmpty else { return nil }
@@ -64,8 +64,9 @@ final class PracticeService {
         try? save()
     }
 
-    func card(_ id: UUID) -> VocabularyCard? {
-        try? modelContext.fetch(FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == id })).first
+    /// Nil only when the word is gone. A library that cannot be read is an error, not a missing word.
+    func card(_ id: UUID) throws -> VocabularyCard? {
+        try modelContext.fetch(FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == id })).first
     }
 
     /// Everything or nothing: after a failure the library is as before.
@@ -91,6 +92,7 @@ extension PracticeWord {
             sourceExample: card.sourceExample,
             translatedExample: card.translatedExample,
             partOfSpeech: card.partOfSpeech,
+            phonetic: card.phonetic.nonBlank,
             lifecycle: card.snapshot.lifecycle,
             wordLanguage: stack.wordLanguageCode,
             translationLanguage: stack.translationLanguageCode

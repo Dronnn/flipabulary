@@ -9,6 +9,7 @@ struct PracticeWord: Identifiable, Equatable, Sendable {
     var sourceExample: String?
     var translatedExample: String?
     var partOfSpeech: String?
+    var phonetic: String?
     var lifecycle: CardLifecycle = .new
     var wordLanguage: String?
     var translationLanguage: String?
@@ -145,6 +146,44 @@ struct PracticePool: Sendable {
         return text
     }
 
+    /// The word cut into letters, and the same letters shuffled together with a few of other words.
+    func letterTiles(
+        for word: PracticeWord,
+        using generator: inout some RandomNumberGenerator
+    ) -> (answer: [Character], tiles: [Character])? {
+        func tiles(_ word: PracticeWord) -> [Character]? {
+            guard let letters = Self.letters(of: word) else { return nil }
+            let locale = word.wordLanguage.map(Locale.init(identifier:))
+            let lower = Array(String(letters).lowercased(with: locale))
+            // Lowering can add characters in some languages; then the word stays as saved.
+            return lower.count == letters.count ? lower : letters
+        }
+        guard let answer = tiles(word) else { return nil }
+        let scripts = Set(answer.filter(\.isLetter).map(Self.script))
+        let foreign = (stacks[word.stackID] ?? []).shuffled(using: &generator).lazy
+            .filter { $0.id != word.id }
+            .compactMap(tiles)
+            .prefix(20)
+            .flatMap { $0 }
+            .filter { $0.isLetter && scripts.contains(Self.script($0)) }
+        let extra = Array(foreign).shuffled(using: &generator).prefix(min(4, max(2, answer.count / 3)))
+        return (answer, (answer + extra).shuffled(using: &generator))
+    }
+
+    /// A rough writing system: enough not to offer a Cyrillic letter for an English word.
+    private static func script(_ character: Character) -> Int {
+        switch character.unicodeScalars.first?.value ?? 0 {
+        case ..<0x250, 0x1E00...0x1EFF: 0
+        case 0x370...0x3FF, 0x1F00...0x1FFF: 1
+        case 0x400...0x52F: 2
+        case 0x3040...0x309F: 3
+        case 0x30A0...0x30FF: 4
+        case 0x3400...0x9FFF, 0x20000...0x3FFFF: 5
+        case 0x1100...0x11FF, 0xAC00...0xD7AF: 6
+        case let value: 100 + Int(value / 0x80)
+        }
+    }
+
     /// The first line of the example that contains the word exactly as saved, as a word of its own.
     /// All places are cut out: a second one would show the answer.
     static func gap(in word: PracticeWord) -> (line: String, ranges: [Range<String.Index>])? {
@@ -217,6 +256,11 @@ struct PracticePool: Sendable {
         let same = sharing(side.other, with: word).subtracting([word.id])
         let others = same.isEmpty ? [] : (stacks[word.stackID] ?? []).filter { same.contains($0.id) }
         return ([word] + others).map { $0.text(side) }
+    }
+
+    /// Texts of the other words of the stack: one of them typed by mistake is no typo.
+    func otherAnswers(than word: PracticeWord, side: PracticeSide) -> [String] {
+        (stacks[word.stackID] ?? []).filter { $0.id != word.id }.map { $0.text(side) }
     }
 
     /// Words of the same stack with the same text on this side, the word itself included.

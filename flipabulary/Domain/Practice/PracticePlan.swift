@@ -319,6 +319,15 @@ struct PracticeQueue: Equatable, Sendable {
         }
     }
 
+    /// Leaves these words in the current round of Pairs; the others are asked right after it, one by one.
+    mutating func splitRound(keeping kept: [UUID], others: [(id: UUID, mode: PracticeMode)], using generator: inout some RandomNumberGenerator) {
+        guard let current else { return }
+        questions[position] = PracticeQuestion(id: current.id, mode: .pairs, wordIDs: kept)
+        questions.insert(contentsOf: others.map {
+            PracticeQuestion(id: UUID.random(using: &generator), mode: $0.mode, wordIDs: [$0.id])
+        }, at: position + 1)
+    }
+
     /// Asks the current word in another mode, or not at all.
     mutating func replaceMode(with mode: PracticeMode?) {
         guard let current else { return }
