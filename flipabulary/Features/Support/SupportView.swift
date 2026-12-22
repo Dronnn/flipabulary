@@ -73,7 +73,7 @@ struct SupportView: View {
                 .font(AppFont.screenTitle())
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text("Flipabulary is made by one person. A small tip keeps the app free, offline, and focused on learning. Thank you for helping the words keep coming.")
+            Text("Flipabulary is made by one person. A small tip helps it stay independent, offline, and focused on learning. Thank you for helping the words keep coming.")
                 .font(AppFont.body())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -174,7 +174,7 @@ struct SupportView: View {
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Learning, widgets, and reminders work without any purchase.")
+            Text("Cards, widgets, and reminders work without any purchase.")
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textMuted)
         }

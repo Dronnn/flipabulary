@@ -8,6 +8,8 @@ final class PracticeService {
     let modelContext: ModelContext
     let clock: DateProviding
     private let seedProvider: () -> UInt64
+    /// The first answer of a practice is saved.
+    var onBegin: (() -> Void)?
     /// Test hook. When set, replaces the SwiftData save step.
     var saveOverride: (() throws -> Void)?
 

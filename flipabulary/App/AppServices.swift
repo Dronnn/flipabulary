@@ -14,6 +14,7 @@ final class AppServices {
     let library: LibraryService
     let review: ReviewService
     let practice: PracticeService
+    let practiceAccess: PracticeAccess
     let reminders: ReminderService
     let purchasing: SupportPurchasing
 
@@ -69,6 +70,11 @@ final class AppServices {
             maintenance: maintenance
         )
         practice = PracticeService(modelContext: modelContext)
+        let maintenance = maintenance
+        practiceAccess = PracticeAccess(
+            store: Self.practiceStore(), defaults: defaults, calendar: { maintenance.calendar }, reset: resetPreferences
+        )
+        practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
         reminders = ReminderService(preferences: preferences, maintenance: maintenance)
         #if DEBUG
         purchasing = ProcessInfo.processInfo.arguments.contains("-DebugSupportPreview")
@@ -94,6 +100,21 @@ final class AppServices {
                 await self.reminders.reconcile()
             }
         }
+    }
+
+    private static func practiceStore() -> PracticePurchasing {
+        #if DEBUG
+        // -DebugPracticeStore ok|offline|pending|restorable
+        let arguments = ProcessInfo.processInfo.arguments
+        if let state = arguments.firstIndex(of: "-DebugPracticeStore").flatMap({ arguments.dropFirst($0 + 1).first }) {
+            let store = PreviewPracticeStore()
+            store.isReachable = state != "offline"
+            if state == "pending" { store.outcome = .pending }
+            if state == "restorable" { store.restorable = [.forever] }
+            return store
+        }
+        #endif
+        return StoreKitPracticeStore()
     }
 
     /// Launch work for the whole app. It runs once, however many windows open.

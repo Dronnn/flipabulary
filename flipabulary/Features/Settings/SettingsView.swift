@@ -1,8 +1,30 @@
 import SwiftUI
+import StoreKit
 import SwiftData
 
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var app
+
+    @State private var showsPurchase = false
+    @State private var managesSubscription = false
+
+    private var access: PracticeAccess { app.services.practiceAccess }
+
+    private var purchaseTitle: String {
+        if access.owned.contains(.forever) { return "Yours forever" }
+        return access.isUnlocked ? "Your subscription is active" : "Unlock Cram"
+    }
+
+    private var ownedPeriod: String? {
+        guard !access.owned.contains(.forever) else { return nil }
+        return PracticeTariff.allCases.first(where: access.owned.contains).map { L10n.text($0.title) }
+    }
+
+    private var purchaseDetail: String? {
+        guard access.isUnlocked else { return access.freeDaysText }
+        guard access.owned.contains(where: { $0.months != nil }) else { return nil }
+        return access.owned.contains(.forever) ? "A subscription still runs beside it. You can cancel it." : "Manage subscription"
+    }
 
     private var versionText: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -195,11 +217,25 @@ struct SettingsView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "Cram")
+                    GroupedSurface {
+                        SettingsRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail, showsChevron: access.owned != [.forever]) {
+                            if access.owned.contains(where: { $0.months != nil }) {
+                                managesSubscription = true
+                            } else if !access.isUnlocked {
+                                showsPurchase = true
+                            }
+                        }
+                        .accessibilityIdentifier("settings.practice")
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "Support")
                     GroupedSurface {
                         SettingsRow(
                             title: "Support Flipabulary",
-                            detail: "Voluntary tips keep learning free. No features are unlocked."
+                            detail: "A voluntary thank-you. No features are unlocked."
                         ) {
                             app.router.supportVisible = true
                         }
@@ -225,6 +261,12 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity)
         }
         .pageBackground()
+        .manageSubscriptionsSheet(isPresented: $managesSubscription)
+        .fullScreenCover(isPresented: $showsPurchase) {
+            PracticePurchaseView {}
+                .environment(app)
+        }
+        .task { await access.refresh() }
         .navigationTitle(app.localized("Settings"))
         .navigationBarTitleDisplayMode(.large)
     }

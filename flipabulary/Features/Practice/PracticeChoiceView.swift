@@ -98,6 +98,7 @@ private struct PracticeGapCard: View {
                 .font(AppFont.font(21, .semibold, relativeTo: .title2))
                 .foregroundStyle(AppColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(Text(verbatim: spoken))
             Rectangle().fill(AppColor.divider).frame(height: 1)
             VStack(spacing: 5) {
                 Text("Translation").sectionLabelStyle()
@@ -121,6 +122,12 @@ private struct PracticeGapCard: View {
     /// Without a translated example only the word tells which of the options is meant.
     private var translation: String {
         gap.flatMap { PracticePool.gapTranslation(of: word, line: $0.line) } ?? word.translation
+    }
+
+    /// Underscores can be skipped by VoiceOver.
+    private var spoken: String {
+        guard let gap, !isAnswered else { return gap?.line ?? "" }
+        return gap.ranges.reversed().reduce(into: gap.line) { $0.replaceSubrange($1, with: L10n.text("blank")) }
     }
 
     private var sentence: Text {

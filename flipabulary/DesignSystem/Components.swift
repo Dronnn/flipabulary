@@ -91,7 +91,10 @@ struct PrimaryActionButton: View {
             .font(AppFont.primaryAction())
             .foregroundStyle(AppColor.onAccent)
             .frame(maxWidth: .infinity)
-            .frame(height: AppMetrics.actionHeight)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: AppMetrics.actionHeight)
             .background(
                 RoundedRectangle(cornerRadius: AppMetrics.primaryRadius, style: .continuous)
                     .fill(isEnabled ? AppColor.accentStrong : AppColor.textMuted.opacity(0.55))

@@ -316,7 +316,7 @@ extension LibraryService {
                 let isLearned = card.learningState?.lifecycle == .learned
                 let changes = changes[card.id] ?? []
                 guard isLearned || changes.contains(where: { $0.before || $0.after }) else { return nil }
-                return LearnedHistory(isLearned: isLearned, since: card.learningState?.learnedAnchor, changes: changes)
+                return LearnedHistory(isLearned: isLearned, since: card.learningState?.learnedAnchor, created: card.createdAt, changes: changes)
             }
             var days = dayPoints.values.sorted { $0.date < $1.date }
             let ends = days.map { calendar.date(byAdding: .day, value: 1, to: $0.date) ?? $0.date }

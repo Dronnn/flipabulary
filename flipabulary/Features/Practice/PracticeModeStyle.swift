@@ -14,7 +14,7 @@ extension PracticeMode {
         case .trueFalse: "True or false"
         case .letters: "Letters"
         case .missingLetters: "Missing letters"
-        case .mixedLetters: "Mixed-up letters"
+        case .mixedLetters: "Scrambled letters"
         case .typing: "Typing"
         case .gap: "Fill the gap"
         case .sentence: "Build the sentence"

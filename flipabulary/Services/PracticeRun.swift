@@ -134,6 +134,7 @@ final class PracticeRun: Identifiable {
             return .failure(error.localizedDescription)
         }
         self.session = session
+        if isNewSession { service.onBegin?() }
         answers[wordID] = answer
         results[wordID] = result
         elapsed = 0

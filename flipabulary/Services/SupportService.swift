@@ -173,6 +173,8 @@ final class StoreKitSupportService: SupportPurchasing {
     @discardableResult
     private func record(_ verification: VerificationResult<Transaction>) async -> SupportPurchaseOutcome {
         guard case .verified(let transaction) = verification else { return .unverified }
+        // Purchases of Practice have their own handling.
+        guard SupportSlot.all.contains(where: { $0.productID == transaction.productID }) else { return .duplicate }
         var processed = processedTransactionIDs
         let isNew = processed.insert(String(transaction.id)).inserted
         processedTransactionIDs = processed

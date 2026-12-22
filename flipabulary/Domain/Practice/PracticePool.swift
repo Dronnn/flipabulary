@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// What Practice needs to know about a word.
 struct PracticeWord: Identifiable, Equatable, Sendable {
@@ -127,10 +128,10 @@ struct PracticePool: Sendable {
         case .trueFalse: return hasWrongOptions(for: word, side: .translation, count: 1)
         case .letters: return (3...12).contains(Self.letters(of: word)?.count ?? 0)
         case .typing: return word.word.count <= 60 && word.translation.count <= 60
-        case .missingLetters: return (Self.letters(of: word)?.count ?? 0) >= 4
+        case .missingLetters: return (Self.letters(of: word)?.filter(\.isLetter).count ?? 0) >= 4
         case .mixedLetters:
             guard let letters = Self.letters(of: word) else { return false }
-            return (4...10).contains(letters.count) && Set(letters.map { AnswerText.key(String($0), language: word.wordLanguage) }).count > 1
+            return letters.filter(\.isLetter).count >= 4 && letters.count <= 10 && Set(letters.map { AnswerText.key(String($0), language: word.wordLanguage) }).count > 1
         case .gap: return Self.gap(in: word) != nil && hasWrongOptions(for: word, side: .word, count: 3)
         case .sentence: return Self.sentence(of: word) != nil
         case .listening: return word.canBeHeard && hasWrongOptions(for: word, side: .translation, count: 3)
@@ -146,23 +147,23 @@ struct PracticePool: Sendable {
         return text
     }
 
+    /// Small letters by the rules of the language; without it, or when lowering adds characters, as saved.
+    private static func tiles(of word: PracticeWord) -> [Character]? {
+        guard let letters = letters(of: word), let language = word.wordLanguage else { return letters(of: word) }
+        let lower = Array(String(letters).lowercased(with: Locale(identifier: language)))
+        return lower.count == letters.count ? lower : letters
+    }
+
     /// The word cut into letters, and the same letters shuffled together with a few of other words.
     func letterTiles(
         for word: PracticeWord,
         using generator: inout some RandomNumberGenerator
     ) -> (answer: [Character], tiles: [Character])? {
-        func tiles(_ word: PracticeWord) -> [Character]? {
-            guard let letters = Self.letters(of: word) else { return nil }
-            let locale = word.wordLanguage.map(Locale.init(identifier:))
-            let lower = Array(String(letters).lowercased(with: locale))
-            // Lowering can add characters in some languages; then the word stays as saved.
-            return lower.count == letters.count ? lower : letters
-        }
-        guard let answer = tiles(word) else { return nil }
+        guard let answer = Self.tiles(of: word) else { return nil }
         let scripts = Set(answer.filter(\.isLetter).map(Self.script))
         let foreign = (stacks[word.stackID] ?? []).shuffled(using: &generator).lazy
             .filter { $0.id != word.id }
-            .compactMap(tiles)
+            .compactMap(Self.tiles)
             .prefix(20)
             .flatMap { $0 }
             .filter { $0.isLetter && scripts.contains(Self.script($0)) }
@@ -172,11 +173,7 @@ struct PracticePool: Sendable {
 
     /// The letters of the word in another order. Every tile has its place, there are no others.
     func mixedLetters(for word: PracticeWord, using generator: inout some RandomNumberGenerator) -> (answer: [Character], tiles: [Character])? {
-        guard let letters = Self.letters(of: word) else { return nil }
-        let locale = word.wordLanguage.map(Locale.init(identifier:))
-        let lower = Array(String(letters).lowercased(with: locale))
-        let answer = lower.count == letters.count ? lower : letters
-        guard let tiles = Self.shuffled(answer, using: &generator) else { return nil }
+        guard let answer = Self.tiles(of: word), let tiles = Self.shuffled(answer, using: &generator) else { return nil }
         return (answer, tiles)
     }
 
@@ -221,24 +218,47 @@ struct PracticePool: Sendable {
         let text = word.word.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         for line in (word.sourceExample ?? "").split(whereSeparator: \.isNewline).map(String.init) {
-            var ranges: [Range<String.Index>] = []
-            var start = line.startIndex
-            while let range = line.range(of: text, range: start..<line.endIndex) {
-                let before = range.lowerBound > line.startIndex ? line[line.index(before: range.lowerBound)] : " "
-                let after = range.upperBound < line.endIndex ? line[range.upperBound] : " "
-                if isBoundary(before, text.first ?? " "), isBoundary(after, text.last ?? " ") {
-                    ranges.append(range)
-                    start = range.upperBound
-                } else {
-                    start = line.index(after: range.lowerBound)
-                }
-            }
+            guard !places(of: text, in: line, options: []).isEmpty else { continue }
+            // "Cat after cat": the other one would show the answer.
+            let ranges = places(of: text, in: line, options: .caseInsensitive)
             // An example that is only the word asks nothing.
             var rest = line
             for range in ranges.reversed() { rest.removeSubrange(range) }
-            if !ranges.isEmpty, rest.contains(where: \.isLetter) { return (line, ranges) }
+            if rest.contains(where: \.isLetter) { return (line, ranges) }
         }
         return nil
+    }
+
+    private static func places(of text: String, in line: String, options: String.CompareOptions) -> [Range<String.Index>] {
+        var ranges: [Range<String.Index>] = []
+        var start = line.startIndex
+        while let range = line.range(of: text, options: options, range: start..<line.endIndex) {
+            if isWord(range, in: line) {
+                ranges.append(range)
+                start = range.upperBound
+            } else {
+                start = line.index(after: range.lowerBound)
+            }
+        }
+        return ranges
+    }
+
+    /// Whether the text stands there as a word of its own.
+    private static func isWord(_ range: Range<String.Index>, in line: String) -> Bool {
+        let before = range.lowerBound > line.startIndex ? line[line.index(before: range.lowerBound)] : " "
+        let after = range.upperBound < line.endIndex ? line[range.upperBound] : " "
+        guard isBoundary(before, line[range].first ?? " "), isBoundary(after, line[range].last ?? " ") else { return false }
+        guard needsNoSpaces(before) || needsNoSpaces(after) else { return true }
+        // Without spaces only a dictionary knows where words end: "人" is no word in "人民币".
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = line
+        var starts: Set<String.Index> = [], ends: Set<String.Index> = []
+        tokenizer.enumerateTokens(in: line.startIndex..<line.endIndex) { token, _ in
+            starts.insert(token.lowerBound)
+            ends.insert(token.upperBound)
+            return true
+        }
+        return starts.contains(range.lowerBound) && ends.contains(range.upperBound)
     }
 
     /// The translation of that line, or all of them when the lines do not match.

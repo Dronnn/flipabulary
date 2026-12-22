@@ -72,6 +72,8 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(gap("犬", "私は犬が好き"), "私は_が好き")
         XCTAssertEqual(gap("cat", "私はcatが好き"), "私は_が好き")
         XCTAssertNil(gap("cat", "A category is 分類."))
+        XCTAssertEqual(gap("cat", "Cat after cat walked in."), "_ after _ walked in.")
+        XCTAssertNil(gap("人", "我喜欢人民币"))
     }
 
     func testGapTranslation() {
@@ -100,6 +102,7 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(letters.verdict(typed: "ha", language: nil), .wrong, "no typo with so few letters")
         XCTAssertEqual(letters.verdict(typed: "éphémère", language: nil), .right, "the whole word")
         XCTAssertEqual(letters.verdict(typed: "hèè", language: nil), .wrong)
+        XCTAssertEqual(letters.letter(at: 2, typed: "éphémère"), "h", "the places show what was meant")
         XCTAssertEqual(letters.hint(typed: "x", language: nil), "h")
         XCTAssertEqual(letters.hint(typed: "ho", language: nil), "hè")
     }

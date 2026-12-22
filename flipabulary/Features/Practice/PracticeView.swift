@@ -25,6 +25,7 @@ struct PracticeView: View {
 
 /// The way into Practice on the Words screen.
 struct PracticeEntryRow: View {
+    @Environment(AppEnvironment.self) private var app
     let action: () -> Void
 
     var body: some View {
@@ -45,6 +46,15 @@ struct PracticeEntryRow: View {
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 8)
+                if let badge = app.services.practiceAccess.badge {
+                    Text(LocalizedStringKey(badge))
+                        .font(AppFont.font(11, .semibold))
+                        .foregroundStyle(AppColor.accentInk)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(AppColor.accentSoft, in: Capsule())
+                }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppColor.textMuted)

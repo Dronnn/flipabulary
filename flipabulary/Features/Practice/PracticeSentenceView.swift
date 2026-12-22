@@ -185,8 +185,8 @@ struct PracticeSentenceView<Panel: View>: View {
         return Text(verbatim: text)
             .font(AppFont.font(17, .semibold))
             .foregroundStyle(AppColor.textPrimary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            .lineLimit(3)
+            .minimumScaleFactor(0.6)
             .padding(.horizontal, 14)
             .frame(minWidth: 44, minHeight: 48)
             .background {

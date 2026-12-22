@@ -11,10 +11,13 @@ struct LearnedHistory {
     let isLearned: Bool
     /// Since when, if it is known: marked by hand or imported, there is no answer that tells it.
     let since: Date?
+    /// The word was not in the library before.
+    let created: Date
     /// Answers of the period, the oldest first.
     let changes: [Change]
 
     func wasLearned(at end: Date) -> Bool {
+        guard created < end else { return false }
         if isLearned, let since, since < end { return true }
         if let last = changes.last(where: { $0.date < end }) { return last.after }
         if let next = changes.first { return next.before }

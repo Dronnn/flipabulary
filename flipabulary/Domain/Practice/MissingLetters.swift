@@ -9,7 +9,8 @@ struct MissingLetters: Equatable {
     /// The places are filled one after another by what is typed.
     func letter(at place: Int, typed: String) -> Character? {
         guard let order = hidden.firstIndex(of: place) else { return letters[place] }
-        return Self.entered(typed).dropFirst(order).first
+        let entered = Self.entered(typed)
+        return entered.count == letters.count ? entered[place] : entered.dropFirst(order).first
     }
 
     /// The whole word may be typed as well.

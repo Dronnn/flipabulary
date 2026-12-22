@@ -1174,6 +1174,7 @@ final class StatisticsFeatureTests: XCTestCase {
         let old = harness.makeCard(word: "old", stack: stack)
         let recent = harness.makeCard(word: "recent", stack: stack)
         let lost = harness.makeCard(word: "lost", stack: stack)
+        for card in [old, recent, lost] { card.createdAt = now.addingTimeInterval(-30 * 86_400) }
         old.learningState?.lifecycle = .learned
         recent.learningState?.lifecycle = .learned
         change(recent, from: .learning, to: .learned, daysAgo: 2)
@@ -1192,14 +1193,14 @@ final class StatisticsFeatureTests: XCTestCase {
         }
         func counts(_ word: LearnedHistory) -> [Int] { LearnedHistory.counts(of: [word], ends: days) }
         // Marked by hand on day 3, without an answer.
-        XCTAssertEqual(counts(LearnedHistory(isLearned: true, since: days[1].addingTimeInterval(60), changes: [])), [0, 0, 1, 1])
+        XCTAssertEqual(counts(LearnedHistory(isLearned: true, since: days[1].addingTimeInterval(60), created: .distantPast, changes: [])), [0, 0, 1, 1])
         // Imported as learned.
-        XCTAssertEqual(counts(LearnedHistory(isLearned: true, since: nil, changes: [])), [1, 1, 1, 1])
+        XCTAssertEqual(counts(LearnedHistory(isLearned: true, since: nil, created: days[1], changes: [])), [0, 0, 1, 1])
         // Two merged words, both learned on their own.
         XCTAssertEqual(
-            counts(LearnedHistory(isLearned: true, since: days[0], changes: [change(2, false, true), change(3, false, true)])), [0, 1, 1, 1]
+            counts(LearnedHistory(isLearned: true, since: days[0], created: .distantPast, changes: [change(2, false, true), change(3, false, true)])), [0, 1, 1, 1]
         )
         // The mark was taken away today.
-        XCTAssertEqual(counts(LearnedHistory(isLearned: false, since: nil, changes: [change(2, false, true)])), [0, 1, 1, 0])
+        XCTAssertEqual(counts(LearnedHistory(isLearned: false, since: nil, created: .distantPast, changes: [change(2, false, true)])), [0, 1, 1, 0])
     }
 }

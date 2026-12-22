@@ -16,6 +16,11 @@ struct PracticeTrueFalseView<Panel: View>: View {
                     Text(verbatim: word.word)
                         .font(AppFont.font(32, .semibold, relativeTo: .title))
                         .foregroundStyle(AppColor.textPrimary)
+                    if let phonetic = word.phonetic {
+                        Text(verbatim: phonetic)
+                            .font(AppFont.font(14, .regular))
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
                     Text(verbatim: statement.text)
                         .font(AppFont.font(22, .medium, relativeTo: .title2))
                         .foregroundStyle(AppColor.textSecondary)

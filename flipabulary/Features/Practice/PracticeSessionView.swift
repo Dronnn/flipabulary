@@ -23,6 +23,10 @@ struct PracticeSessionView: View {
     @State private var run: PracticeRun
     @State private var feedback: PracticeFeedback?
     @State private var advanceTask: Task<Void, Never>?
+    /// Waits for the purchase.
+    @State private var lockedRun: PracticeRun?
+    @State private var isStarting = false
+    @State private var unlockedRun: PracticeRun?
 
     init(run: PracticeRun, onClose: @escaping () -> Void) {
         _run = State(initialValue: run)
@@ -53,6 +57,14 @@ struct PracticeSessionView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { run.resume() } else { run.pause() }
+        }
+        .fullScreenCover(item: $lockedRun, onDismiss: {
+            guard let next = unlockedRun else { return }
+            unlockedRun = nil
+            Task { if await app.services.practiceAccess.canStart() { show(next) } }
+        }) { next in
+            PracticePurchaseView(startsPractice: true) { unlockedRun = next }
+                .environment(app)
         }
         .onDisappear {
             advanceTask?.cancel()
@@ -227,8 +239,21 @@ struct PracticeSessionView: View {
 
     private func again(_ next: PracticeRun?) {
         guard let next else { return onClose() }
+        guard !isStarting else { return }
+        isStarting = true
+        Task {
+            defer { isStarting = false }
+            if await app.services.practiceAccess.canStart() { return show(next) }
+            // The time in the purchase window is no practice.
+            next.pause()
+            lockedRun = next
+        }
+    }
+
+    private func show(_ next: PracticeRun) {
         feedback = nil
         run = next
+        next.resume()
     }
 }
 

@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// The path through a practice: every mode, right and wrong, to the end.
@@ -366,7 +367,7 @@ final class PracticeUITests: XCTestCase {
     func testGapInTheSentence() throws {
         let app = launch("gap")
         shot(app, "gap")
-        XCTAssertTrue(prompt(app).contains("______"))
+        XCTAssertTrue(prompt(app).contains("blank"))
         app.buttons["practice.choice.right"].tap()
         shot(app, "gap-right")
         assertPosition(app, "2 of 5")
@@ -399,5 +400,125 @@ final class PracticeUITests: XCTestCase {
         for _ in 0..<12 where !app.buttons["practice.check"].isEnabled { app.buttons["practice.hint"].tap() }
         app.buttons["practice.check"].tap()
         assertPosition(app, "3 of 5")
+    }
+
+    // MARK: Payment
+
+    @MainActor
+    private func launchSetup(_ arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-DebugRoute", "practice"
+        ] + arguments
+        app.launch()
+        XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    func testAFreeDayIsUsedByTheFirstAnswer() throws {
+        let app = launchSetup(["-DebugPracticeStore", "ok"])
+        XCTAssertEqual(app.staticTexts["practice.freeDays"].label, "3 days free")
+        shot(app, "setup-free")
+        app.buttons["practice.start"].tap()
+        XCTAssertTrue(app.buttons["practice.close"].waitForExistence(timeout: 5))
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.staticTexts["3 days free"].waitForExistence(timeout: 5), "closed without an answer")
+        shot(app, "words-free")
+    }
+
+    @MainActor
+    func testBuyingStartsThePractice() throws {
+        let app = launchSetup(["-DebugPracticeStore", "ok", "-DebugPracticeDaysOver"])
+        XCTAssertEqual(app.staticTexts["practice.freeDays"].label, "The free days are over")
+        app.buttons["practice.start"].tap()
+        let year = app.buttons["purchase.year"]
+        XCTAssertTrue(year.waitForExistence(timeout: 5))
+        XCTAssertTrue(year.isSelected)
+        shot(app, "purchase")
+        app.buttons["purchase.close"].tap()
+        XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
+        app.buttons["practice.start"].tap()
+        XCTAssertTrue(app.buttons["purchase.more"].waitForExistence(timeout: 5))
+        app.buttons["purchase.more"].tap()
+        app.swipeUp()
+        app.buttons["purchase.halfYear"].tap()
+        shot(app, "purchase-all")
+        app.buttons["purchase.more"].tap()
+        XCTAssertTrue(year.isSelected, "a hidden choice is not bought")
+        app.buttons["purchase.forever"].tap()
+        app.buttons["purchase.buy"].tap()
+        XCTAssertTrue(app.buttons["purchase.done"].waitForExistence(timeout: 5))
+        shot(app, "purchase-done")
+        app.buttons["purchase.done"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheStoreCannotBeReached() throws {
+        let app = launchSetup(["-DebugPracticeStore", "offline", "-DebugPracticeDaysOver"])
+        app.buttons["practice.start"].tap()
+        XCTAssertTrue(app.buttons["purchase.retry"].waitForExistence(timeout: 5))
+        shot(app, "purchase-offline")
+        app.buttons["purchase.restore"].tap()
+        XCTAssertTrue(app.staticTexts["No earlier purchase of Cram was found."].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheRowInTheSettingsKnowsThePurchase() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-DebugRoute", "settings", "-DebugPracticeStore", "restorable"
+        ]
+        app.launch()
+        let row = app.buttons["settings.practice"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.label.contains("Unlock Cram"), row.label)
+        shot(app, "settings-locked")
+        row.tap()
+        XCTAssertTrue(app.buttons["purchase.restore"].waitForExistence(timeout: 5))
+        app.buttons["purchase.restore"].tap()
+        XCTAssertTrue(app.buttons["purchase.done"].waitForExistence(timeout: 5))
+        app.buttons["purchase.done"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.label.contains("Unlock"), row.label)
+        shot(app, "settings-owned")
+    }
+
+    /// The real StoreKit code with the local catalogue.
+    @MainActor
+    func testASubscriptionFromTheAppStore() throws {
+        let configuration = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("flipabulary/Resources/Flipabulary.storekit")
+        let session = try SKTestSession(contentsOf: configuration)
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+
+        var app = launchSetup(["-DebugPracticeDaysOver"])
+        app.buttons["practice.start"].tap()
+        let year = app.buttons["purchase.year"]
+        XCTAssertTrue(year.waitForExistence(timeout: 15))
+        XCTAssertTrue(year.label.contains("13.99") && year.label.contains("1.17") && year.label.contains("41%"), year.label)
+        app.buttons["purchase.buy"].tap()
+        XCTAssertTrue(app.buttons["purchase.done"].waitForExistence(timeout: 15))
+        app.terminate()
+        // Known again after a new start.
+        app = launchSetup(["-DebugPracticeDaysOver"])
+        XCTAssertTrue(app.staticTexts["practice.freeDays"].waitForNonExistence(timeout: 10))
+        app.buttons["practice.start"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.waitForExistence(timeout: 5))
+        app.terminate()
+        // It has ended.
+        try session.expireSubscription(productIdentifier: "com.mrmaier.flipabulary.practice.year")
+        app = launchSetup(["-DebugPracticeDaysOver"])
+        app.buttons["practice.start"].tap()
+        XCTAssertTrue(app.buttons["purchase.buy"].waitForExistence(timeout: 10))
+        session.clearTransactions()
     }
 }

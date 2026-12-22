@@ -19,12 +19,15 @@ struct PracticeSetupView: View {
     @State private var pool: PracticePool?
     @State private var revision = 0
     @State private var startsWhenMeasured = false
+    @State private var isStarting = false
     /// Ticked by the app because none of the remembered modes fits.
     @State private var substitute: PracticeMode?
     @State private var reloadTask: Task<Void, Never>?
     @State private var path: [Screen] = []
     @State private var isNaming = false
     @State private var setName = ""
+    @State private var showsPurchase = false
+    @State private var startsAfterPurchase = false
     /// Told until the first practice.
     @AppStorage("flipabulary.hint.practiceSchedule.done") private var knowsSchedule = false
 
@@ -124,6 +127,14 @@ struct PracticeSetupView: View {
         }
         .onChange(of: app.preferences.preferences.widgetWordSets) { reload() }
         .onDisappear { reloadTask?.cancel() }
+        .fullScreenCover(isPresented: $showsPurchase, onDismiss: {
+            guard startsAfterPurchase else { return }
+            startsAfterPurchase = false
+            start()
+        }) {
+            PracticePurchaseView(startsPractice: true) { startsAfterPurchase = true }
+                .environment(app)
+        }
         .alert("Save as a word set", isPresented: $isNaming) {
             TextField("Name", text: $setName)
             Button("Save", action: saveSet)
@@ -184,6 +195,12 @@ struct PracticeSetupView: View {
                     .font(AppFont.largeTitle())
                     .foregroundStyle(AppColor.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                if let days = app.services.practiceAccess.freeDaysText {
+                    Text(LocalizedStringKey(days))
+                        .font(AppFont.font(13, .semibold))
+                        .foregroundStyle(AppColor.accentInk)
+                        .accessibilityIdentifier("practice.freeDays")
+                }
                 if !knowsSchedule {
                     Text("Extra training: it does not change when your cards come back.")
                         .font(AppFont.caption())
@@ -462,7 +479,16 @@ struct PracticeSetupView: View {
     private func start() {
         // The numbers on the screen are still those of the choice before.
         guard fitting?.key == fittingKey else { return startsWhenMeasured = true }
-        guard count > 0 else { return }
+        guard count > 0, !isStarting else { return }
+        isStarting = true
+        Task {
+            defer { isStarting = false }
+            guard await app.services.practiceAccess.canStart() else { return showsPurchase = true }
+            startAllowed()
+        }
+    }
+
+    private func startAllowed() {
         guard let run = app.practice.start(wordIDs: candidates, modes: chosenModes, count: count) else {
             return app.router.showToast("These words cannot be asked now. Choose other words or modes.")
         }

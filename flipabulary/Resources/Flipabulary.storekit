@@ -121,6 +121,21 @@
       "productID": "com.mrmaier.flipabulary.support.legend",
       "referenceName": "Legend",
       "type": "Consumable"
+    },
+    {
+      "displayPrice": "29.99",
+      "familyShareable": false,
+      "internalID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A101",
+      "localizations": [
+        {
+          "description": "All modes of Cram.",
+          "displayName": "Cram forever",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.mrmaier.flipabulary.practice.forever",
+      "referenceName": "Cram forever",
+      "type": "NonConsumable"
     }
   ],
   "settings": {
@@ -129,7 +144,99 @@
     "_storefront": "USA",
     "_storeKitErrors": []
   },
-  "subscriptionGroups": [],
+  "subscriptionGroups": [
+    {
+      "id": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A200",
+      "localizations": [],
+      "name": "Cram",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "1.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A201",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "All modes of Cram.",
+              "displayName": "Cram: Month",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mrmaier.flipabulary.practice.month",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Cram Month",
+          "subscriptionGroupID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A200",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A202",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "All modes of Cram.",
+              "displayName": "Cram: 3 months",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mrmaier.flipabulary.practice.quarter",
+          "recurringSubscriptionPeriod": "P3M",
+          "referenceName": "Cram 3 months",
+          "subscriptionGroupID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A200",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "7.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A203",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "All modes of Cram.",
+              "displayName": "Cram: Half a year",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mrmaier.flipabulary.practice.halfyear",
+          "recurringSubscriptionPeriod": "P6M",
+          "referenceName": "Cram Half a year",
+          "subscriptionGroupID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A200",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "13.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A204",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "All modes of Cram.",
+              "displayName": "Cram: Year",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mrmaier.flipabulary.practice.year",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Cram Year",
+          "subscriptionGroupID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A200",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
   "version": {
     "major": 4,
     "minor": 0
