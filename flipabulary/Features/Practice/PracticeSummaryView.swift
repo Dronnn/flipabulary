@@ -23,12 +23,14 @@ struct PracticeSummaryView: View {
                     .foregroundStyle(AppColor.textPrimary)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                facts
-                if !summary.mistakes.isEmpty { mistakes }
-                Text("Cram does not change when your cards come back.")
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textMuted)
+                Text(verbatim: L10n.format("%lld of %lld words at the first try", summary.right, summary.words)
+                    + " · " + L10n.inLine("Accuracy") + " " + L10n.percent(share))
+                    .font(AppFont.font(13, .medium))
+                    .foregroundStyle(AppColor.textSecondary)
                     .multilineTextAlignment(.center)
+                    .padding(.top, -8)
+                facts
+                if summary.mistakes.isEmpty { clean } else { mistakes }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
@@ -37,7 +39,11 @@ struct PracticeSummaryView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
+                Text("The schedule of your cards has not changed")
+                    .font(AppFont.font(13, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .multilineTextAlignment(.center)
                 if !summary.mistakes.isEmpty {
                     SecondaryActionButton(title: "Only mistakes") { onAgain(run.onlyMistakes()) }
                         .accessibilityIdentifier("practice.onlyMistakes")
@@ -46,7 +52,7 @@ struct PracticeSummaryView: View {
                     .accessibilityIdentifier("practice.again")
                 Button(action: onClose) {
                     Text("Done")
-                        .font(AppFont.font(15, .medium))
+                        .font(AppFont.font(15, .semibold))
                         .foregroundStyle(AppColor.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
@@ -78,16 +84,16 @@ struct PracticeSummaryView: View {
 
     private var ring: some View {
         ZStack {
-            ProgressRing(progress: share, lineWidth: 12, size: 132, label: "Right at the first try")
+            ProgressRing(progress: share, lineWidth: 12, size: 132, label: "Right at the first try", color: AppColor.accentStrong)
             VStack(spacing: 2) {
                 Text("\(summary.right) of \(summary.words)")
-                    .font(AppFont.font(24, .bold, relativeTo: .title2))
+                    .font(AppFont.font(26, .bold, relativeTo: .title2))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-                Text("at the first try")
-                    .font(AppFont.caption())
+                Text("words")
+                    .font(AppFont.font(12.5, .medium))
                     .foregroundStyle(AppColor.textSecondary)
             }
             .frame(width: 100)
@@ -98,7 +104,7 @@ struct PracticeSummaryView: View {
 
     private var facts: some View {
         HStack(spacing: 0) {
-            fact("Accuracy", L10n.percent(share))
+            fact("Right at once", L10n.format("%lld of %lld", summary.right, summary.words))
             Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
             fact("Mistakes", summary.mistakes.count.formatted(.number.locale(L10n.locale)))
             Rectangle().fill(AppColor.divider).frame(width: 1, height: 40)
@@ -115,17 +121,46 @@ struct PracticeSummaryView: View {
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
             Text(verbatim: value)
-                .font(AppFont.font(20, .bold, relativeTo: .title3))
+                .font(AppFont.font(22, .bold, relativeTo: .title3))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 
-    private var mistakes: some View {
+    private var clean: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Mistakes")
+            HStack(spacing: 14) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 26))
+                    .foregroundStyle(AppColor.success)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("No mistakes")
+                        .font(AppFont.font(16, .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("All words were right at the first try")
+                        .font(AppFont.rowTranslation())
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .raisedSurface()
+            .accessibilityElement(children: .combine)
+        }
+        .padding(.top, 6)
+    }
+
+    private var mistakes: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Mistakes", note: L10n.format("%lld words", summary.mistakes.count))
             GroupedSurface {
                 ForEach(Array(summary.mistakes.enumerated()), id: \.element) { index, id in
                     if let word = run.pool.word(id) {

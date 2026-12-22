@@ -328,7 +328,7 @@ struct OnboardingWordsStep: View {
                 Text("My words")
                     .font(AppFont.font(16, .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text(verbatim: L10n.format("%lld words", store.words.count) + " · " + OnboardingCaption.inLine(L10n.text("Stack")))
+                Text(verbatim: L10n.format("%lld words", store.words.count) + " · " + L10n.inLine("Stack"))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
                     .contentTransition(.numericText())

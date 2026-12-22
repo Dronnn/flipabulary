@@ -970,7 +970,7 @@ struct ReviewView: View {
     private var mistakes: some View {
         if !missed.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "Mistakes")
+                SectionHeader(title: "Mistakes", note: L10n.format("%lld words", missed.count))
                 GroupedSurface {
                     ForEach(Array(missed.enumerated()), id: \.element.id) { index, card in
                         if index > 0 { SettingsDivider(inset: 64) }

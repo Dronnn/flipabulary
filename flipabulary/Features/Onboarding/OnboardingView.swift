@@ -322,12 +322,6 @@ struct OnboardingCaption: View {
     /// Shown as it is, not looked up.
     var note: String?
 
-    /// A text of its own in the middle of a line. German nouns stay as they are.
-    static func inLine(_ text: String) -> String {
-        guard OnboardingSample.interfaceLanguage != .german else { return text }
-        return text.prefix(1).lowercased(with: L10n.locale) + text.dropFirst()
-    }
-
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline) {
@@ -349,7 +343,7 @@ struct OnboardingCaption: View {
 
     @ViewBuilder
     private var end: some View {
-        if let text = note ?? hint.map({ Self.inLine(L10n.text($0)) }) {
+        if let text = note ?? hint.map(L10n.inLine) {
             Text(verbatim: text)
                 .font(AppFont.font(11.5, .medium))
                 .foregroundStyle(AppColor.textSecondary)

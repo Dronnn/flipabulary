@@ -44,7 +44,7 @@ struct PracticeSentenceView<Panel: View>: View {
                 VStack(spacing: 6) {
                     Text("Translation").sectionLabelStyle()
                     Text(verbatim: translation)
-                        .font(AppFont.font(20, .semibold, relativeTo: .title2))
+                        .font(AppFont.font(20, .bold, relativeTo: .title2))
                         .foregroundStyle(AppColor.textPrimary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -60,7 +60,7 @@ struct PracticeSentenceView<Panel: View>: View {
                 PracticeCaption(title: "Your sentence", value: L10n.format("%lld of %lld", board.placed.count, board.answer.count))
                 line
                 if !isAnswered {
-                    PracticeCaption(title: "Words left", value: L10n.text("Tap or drag"))
+                    PracticeCaption(title: "Words", value: L10n.text("Tap or drag"))
                         .padding(.top, 14)
                     tray
                 }
@@ -93,7 +93,7 @@ struct PracticeSentenceView<Panel: View>: View {
                         }
                         .accessibilityIdentifier("practice.hint")
                     }
-                    PrimaryActionButton(title: "Check", isEnabled: board.isFull, action: check)
+                    PrimaryActionButton(title: "Check", isEnabled: board.isFull, isQuietWhenDisabled: true, action: check)
                         .accessibilityIdentifier("practice.check")
                 }
                 .padding(.horizontal, 20)
@@ -111,11 +111,19 @@ struct PracticeSentenceView<Panel: View>: View {
             ForEach(Array(board.placed.enumerated()), id: \.element) { place, tile in
                 placedTile(tile, at: place)
             }
+            if !isAnswered {
+                ForEach(board.placed.count..<max(board.placed.count, board.answer.count), id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                        .frame(width: 64, height: 48)
+                        .accessibilityHidden(true)
+                }
+            }
         }
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .padding(10)
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(isTarget ? AppColor.accent : AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
         )
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { lineFrame = $0 }
@@ -173,7 +181,7 @@ struct PracticeSentenceView<Panel: View>: View {
         .frame(maxWidth: .infinity)
         .padding(12)
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
         )
         .environment(\.layoutDirection, direction)

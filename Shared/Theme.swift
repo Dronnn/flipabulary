@@ -261,6 +261,7 @@ struct ProgressRing: View {
     var lineWidth: CGFloat = 8
     var size: CGFloat
     var label: LocalizedStringKey
+    var color = AppColor.accent
 
     var body: some View {
         ZStack {
@@ -268,7 +269,7 @@ struct ProgressRing: View {
                 .stroke(AppColor.divider, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0, min(1, progress)))
-                .stroke(AppColor.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
         .frame(width: size, height: size)

@@ -39,7 +39,7 @@ struct PracticeTypingView<Panel: View>: View {
             }
         } bottom: {
             if feedback == nil {
-                PrimaryActionButton(title: "Check", isEnabled: !isEmpty, action: check)
+                PrimaryActionButton(title: "Check", isEnabled: !isEmpty, isQuietWhenDisabled: true, action: check)
                     .accessibilityIdentifier("practice.check")
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
@@ -95,10 +95,10 @@ struct PracticeAnswerField: View {
         case .wrong: AppColor.danger
         default: AppColor.success
         }
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         HStack {
             TextField("", text: $text)
-                .font(AppFont.font(21, .semibold))
+                .font(AppFont.font(24, .bold))
                 .foregroundStyle(AppColor.textPrimary)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)

@@ -497,7 +497,7 @@ struct OnboardingProgressStep: View {
                             .font(AppFont.font(36, .bold, relativeTo: .largeTitle))
                             .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
-                        Text(verbatim: OnboardingCaption.inLine(weekdays))
+                        Text(verbatim: L10n.inLine(weekdays))
                             .font(AppFont.font(12.5, .medium))
                             .foregroundStyle(AppColor.textSecondary)
                     }

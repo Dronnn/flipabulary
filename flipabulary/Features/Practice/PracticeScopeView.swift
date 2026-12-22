@@ -18,7 +18,7 @@ struct PracticeScopeRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: Self.title(of: scope, in: library))
-                    .font(AppFont.font(16, accessory == .check ? .semibold : .medium))
+                    .font(AppFont.font(16, accessory == .check ? .bold : .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
                 Text("\(count) words")
@@ -82,16 +82,16 @@ struct PracticeScopeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 if case .words = reviewed { group(nil, [reviewed]) }
-                group(nil, [.all])
-                group("Stacks", stacks)
+                group("All words", [.all])
+                group("My stacks", stacks)
                 HStack {
-                    Text("Word sets").sectionLabelStyle()
+                    Text("My word sets").sectionLabelStyle()
                     Spacer()
-                    Button("New set", systemImage: "plus") {
+                    Button("Create a set", systemImage: "plus") {
                         newSet = app.newWordSet()
                     }
-                    .font(AppFont.font(13, .medium))
-                    .foregroundStyle(AppColor.accentInk)
+                    .font(AppFont.font(12.5, .semibold))
+                    .foregroundStyle(AppColor.accentStrong)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("practice.newSet")
                 }
@@ -129,7 +129,11 @@ struct PracticeScopeView: View {
                     let isEmpty = library.cards(in: item).isEmpty
                     Button { choose(item) } label: {
                         PracticeScopeRow(scope: item, library: library, accessory: item == scope ? .check : .none)
-                            .background(item == scope ? AppColor.accentSoft : .clear)
+                            .background {
+                                if item == scope {
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(AppColor.accentSoft).padding(4)
+                                }
+                            }
                             .opacity(isEmpty ? 0.5 : 1)
                     }
                     .buttonStyle(.plain)
@@ -169,17 +173,18 @@ struct PracticeWordPickerView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    SearchField(placeholder: "Search words", text: $search)
+                    SearchField(placeholder: "Find a word or translation", text: $search)
                     HStack {
                         Button("Select all") { picked.formUnion(shown.map(\.id)) }
                             .accessibilityIdentifier("practice.pick.all")
                         Spacer()
                         Button("Clear all") { picked.subtract(shown.map(\.id)) }
+                            .foregroundStyle(AppColor.textSecondary)
                             .accessibilityIdentifier("practice.pick.none")
                     }
                     .buttonStyle(.borderless)
-                    .font(AppFont.font(14, .medium))
-                    .foregroundStyle(AppColor.accentInk)
+                    .font(AppFont.font(13.5, .semibold))
+                    .foregroundStyle(AppColor.accentStrong)
                     .frame(minHeight: 44)
                 }
                 .listRowInsets(EdgeInsets())
@@ -214,7 +219,14 @@ struct PracticeWordPickerView: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isPicked ? .isSelected : [])
                     .accessibilityIdentifier("practice.pick.\(card.word)")
-                    .listRowBackground(isPicked ? AppColor.accentSoft : AppColor.surface)
+                    .listRowBackground(
+                        ZStack {
+                            AppColor.surface
+                            if isPicked {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(AppColor.accentSoft).padding(4)
+                            }
+                        }
+                    )
                     .listRowSeparatorTint(AppColor.divider)
                 }
             }
@@ -225,7 +237,7 @@ struct PracticeWordPickerView: View {
         .navigationTitle("Pick by hand")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            PrimaryActionButton(title: L10n.format("Take %@", L10n.format("%lld words", picked.count)), isEnabled: !picked.isEmpty) {
+            PrimaryActionButton(title: L10n.format("Take %@", L10n.format("%lld words", picked.count)), isEnabled: !picked.isEmpty, isQuietWhenDisabled: true) {
                 // In the order of the list.
                 done(cards.map(\.id).filter(picked.contains))
             }

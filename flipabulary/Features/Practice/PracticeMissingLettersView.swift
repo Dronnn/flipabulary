@@ -27,7 +27,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
                     .accessibilityLabel(Text(verbatim: spoken))
                     .accessibilityIdentifier("practice.places")
                 if !isAnswered {
-                    PracticeCaption(title: "Missing letters")
+                    PracticeCaption(title: "Your answer")
                         .padding(.top, 8)
                     PracticeAnswerField(text: $text, result: nil, label: "Missing letters", onSubmit: check)
                         .focused($isFocused)
@@ -48,7 +48,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
             if isAnswered {
                 panel
             } else {
-                PrimaryActionButton(title: "Check", isEnabled: letters.canBeChecked(text), action: check)
+                PrimaryActionButton(title: "Check", isEnabled: letters.canBeChecked(text), isQuietWhenDisabled: true, action: check)
                     .accessibilityIdentifier("practice.check")
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
@@ -79,18 +79,18 @@ struct PracticeMissingLettersView<Panel: View>: View {
         let isWrong = feedback?.given != nil && isHidden && !letters.isRight(at: index, typed: text, language: word.wordLanguage)
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         return shape
-            .fill(isWrong ? AppColor.danger.opacity(0.14) : letter == nil ? .clear : isHidden ? AppColor.accentSoft : AppColor.surface)
+            .fill(isWrong ? AppColor.danger.opacity(0.14) : letter == nil && !isActive ? .clear : AppColor.accentSoft)
             .overlay {
                 shape.stroke(
-                    isWrong ? AppColor.danger : isActive || (isHidden && letter != nil) ? AppColor.accent : AppColor.divider,
+                    isWrong ? AppColor.danger : isActive || letter != nil ? AppColor.accent : AppColor.divider,
                     style: StrokeStyle(lineWidth: isActive ? 2.5 : 1.5, dash: letter == nil && !isActive ? [5, 4] : [])
                 )
             }
             .overlay {
-                Text(verbatim: letter.map(String.init) ?? "")
+                Text(verbatim: letter.map(String.init) ?? "_")
                     .font(AppFont.font(21, .bold))
                     .minimumScaleFactor(0.5)
-                    .foregroundStyle(AppColor.textPrimary)
+                    .foregroundStyle(letter != nil ? AppColor.textPrimary : isActive ? AppColor.accentInk : AppColor.textMuted)
             }
             .overlay(alignment: .topTrailing) {
                 if isWrong {

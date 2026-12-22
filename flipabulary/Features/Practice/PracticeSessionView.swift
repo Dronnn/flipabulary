@@ -98,11 +98,11 @@ struct PracticeSessionView: View {
                             Text("\(run.position) of \(total)")
                         }
                     }
-                    .font(AppFont.font(12, .regular))
+                    .font(AppFont.font(12, .semibold))
                     .foregroundStyle(AppColor.textSecondary)
                     .monospacedDigit()
                     Text(LocalizedStringKey(question.mode.title))
-                        .font(AppFont.font(15, .semibold))
+                        .font(AppFont.font(15, .bold))
                         .foregroundStyle(AppColor.textPrimary)
                         .multilineTextAlignment(.center)
                 }
@@ -129,7 +129,7 @@ struct PracticeSessionView: View {
 
     private func task(_ question: PracticeQuestion) -> some View {
         Text(LocalizedStringKey(question.mode.task(question.side)))
-            .font(AppFont.font(14, .regular))
+            .font(AppFont.font(14, .medium))
             .foregroundStyle(AppColor.textSecondary)
             .multilineTextAlignment(.center)
     }
@@ -267,6 +267,11 @@ struct PracticeSessionView: View {
 // MARK: - Shared parts
 
 extension PracticeWord {
+    /// In brackets, as in a dictionary.
+    var shownPhonetic: String? {
+        phonetic.map { "[" + $0.trimmingCharacters(in: CharacterSet(charactersIn: "[]/ ")) + "]" }
+    }
+
     /// Letters stand in the direction of the word, whatever the language of the app.
     var direction: LayoutDirection {
         let language = wordLanguage.map(Locale.Language.init(identifier:))
@@ -284,10 +289,12 @@ struct PracticeCaption: View {
     var body: some View {
         HStack {
             Text(LocalizedStringKey(title))
+                .font(AppFont.font(12.5, .semibold))
             Spacer()
-            Text(verbatim: value).monospacedDigit()
+            Text(verbatim: value)
+                .font(AppFont.font(11.5, .semibold))
+                .monospacedDigit()
         }
-        .font(AppFont.caption())
         .foregroundStyle(AppColor.textSecondary)
     }
 }
@@ -301,28 +308,33 @@ extension EnvironmentValues {
 struct PracticePrompt: View {
     let word: PracticeWord
     let side: PracticeSide
+    /// Off where the question alone says what is shown.
+    var showsLabel = true
+    var isAnswered = false
     @Environment(\.isPracticeCompact) private var isCompact
+
+    private var size: CGFloat { isCompact || showsLabel ? 28 : isAnswered ? 30 : 36 }
 
     var body: some View {
         VStack(spacing: isCompact ? 2 : 6) {
-            if !isCompact || side == .translation {
+            if showsLabel {
                 Text(LocalizedStringKey(side == .word ? "Word" : "Translation"))
                     .sectionLabelStyle()
             }
             Text(verbatim: word.text(side))
-                .font(AppFont.font(28, .semibold, relativeTo: .title))
+                .font(AppFont.font(size, size > 30 ? .semibold : .bold, relativeTo: .title))
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
                 .fixedSize(horizontal: false, vertical: true)
-            if side == .word, let phonetic = word.phonetic {
+            if side == .word, let phonetic = word.shownPhonetic {
                 Text(verbatim: phonetic)
-                    .font(AppFont.font(14, .regular))
+                    .font(AppFont.font(15, .regular))
                     .foregroundStyle(AppColor.textSecondary)
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, isCompact ? 8 : 18)
+        .padding(.vertical, isCompact ? 8 : isAnswered ? 14 : showsLabel ? 18 : 22)
         .frame(maxWidth: .infinity)
         .raisedSurface()
         .accessibilityElement(children: .combine)
@@ -389,13 +401,21 @@ struct PracticeFeedbackPanel: View {
                 SecondaryActionButton(title: "Count as right", action: countAsRight)
                     .accessibilityIdentifier("practice.countAsRight")
             }
-            PrimaryActionButton(title: "Continue", action: next)
+            PrimaryActionButton(title: "Next", action: next)
                 .accessibilityIdentifier("practice.continue")
         }
         .padding(20)
+        .overlay(alignment: .top) {
+            Capsule()
+                .fill(AppColor.divider)
+                .frame(width: 36, height: 4)
+                .padding(.top, 8)
+                .accessibilityHidden(true)
+        }
         .background {
-            UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
+            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
                 .fill(AppColor.surface)
+                .stroke(AppColor.divider, lineWidth: 1)
                 .shadow(color: AppColor.shadow.opacity(0.12), radius: 14, y: -4)
                 .ignoresSafeArea(edges: .bottom)
         }
@@ -417,7 +437,7 @@ struct PracticeFeedbackPanel: View {
                     Spacer(minLength: 8)
                     if let note {
                         Text(LocalizedStringKey(note))
-                            .font(AppFont.caption())
+                            .font(AppFont.font(11.5, .semibold))
                             .foregroundStyle(AppColor.textSecondary)
                     }
                 }
@@ -428,12 +448,15 @@ struct PracticeFeedbackPanel: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(verbatim: pair)
-                    .font(AppFont.font(14, .regular))
+                    .font(AppFont.font(14, isRight ? .medium : .semibold))
                     .foregroundStyle(isRight || feedback.sentence != nil ? AppColor.textPrimary : AppColor.success)
                     .fixedSize(horizontal: false, vertical: true)
                 if feedback.result == .almost, let given = feedback.given, let match = feedback.match {
+                    Rectangle()
+                        .fill(AppColor.success.opacity(0.4))
+                        .frame(height: 1)
+                        .padding(.vertical, 5)
                     PracticeDifference(given: given, match: match)
-                        .padding(.top, 4)
                 } else if feedback.result == .wrong, let given = feedback.given {
                     Text("Your answer: \(given)")
                         .font(AppFont.caption())
@@ -464,37 +487,75 @@ struct PracticeFeedbackPanel: View {
     }
 
     private var pair: String {
-        [feedback.word.word, feedback.word.phonetic, "-", feedback.word.translation].compactMap { $0 }.joined(separator: " ")
+        [feedback.word.word, feedback.word.shownPhonetic, "—", feedback.word.translation].compactMap { $0 }.joined(separator: " ")
     }
 }
 
-/// Both texts letter by letter, the different ones marked.
+/// Both texts letter by letter in columns: what is missing leaves a gap, what is right instead is marked.
 private struct PracticeDifference: View {
+    typealias Column = (given: Character?, match: Character?)
+
     let given: String
     let match: String
+    @ScaledMetric(relativeTo: .caption) private var width: CGFloat = 20
+    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 24
 
-    var body: some View {
+    private var columns: [Column] {
         let marks = AnswerCheck.differences(typed: given, saved: match)
-        VStack(alignment: .leading, spacing: 6) {
-            row("You", given, marks.typed, color: AppColor.danger)
-            row("Right", match, marks.saved, color: AppColor.accentStrong)
-        }
-    }
-
-    private func row(_ title: String, _ text: String, _ marked: Set<Int>, color: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(LocalizedStringKey(title))
-                .font(AppFont.font(11, .regular))
-                .foregroundStyle(AppColor.textSecondary)
-                .frame(minWidth: 40, alignment: .leading)
-            text.enumerated().reduce(Text(verbatim: "")) { result, letter in
-                let isMarked = marked.contains(letter.offset)
-                let part = Text(verbatim: String(letter.element))
-                    .font(AppFont.font(17, isMarked ? .bold : .medium))
-                    .foregroundColor(isMarked ? color : AppColor.textPrimary)
-                return result + (isMarked ? part.underline() : part)
+        let given = Array(given), match = Array(match)
+        var result: [Column] = []
+        var i = 0, j = 0
+        while i < given.count || j < match.count {
+            let isExtra = marks.typed.contains(i), isMissing = marks.saved.contains(j)
+            switch (isExtra, isMissing) {
+            case (true, false): result.append((given[i], nil)); i += 1
+            case (false, true): result.append((nil, match[j])); j += 1
+            default:
+                result.append((i < given.count ? given[i] : nil, j < match.count ? match[j] : nil))
+                i += 1
+                j += 1
             }
         }
-        .accessibilityElement(children: .combine)
+        return result
+    }
+
+    var body: some View {
+        let columns = columns
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
+                label("You")
+                label("Right")
+            }
+            // A long text goes on in the next line, both rows together.
+            FlowLayout(spacing: 2, lineSpacing: 8) {
+                ForEach(columns.indices, id: \.self) { index in
+                    let column = columns[index]
+                    let differs = column.given.map { String($0).lowercased() } != column.match.map { String($0).lowercased() }
+                    VStack(spacing: 8) {
+                        tile(column.given, fill: differs ? AppColor.accentSoft : AppColor.surface, ink: differs ? AppColor.accentInk : AppColor.textPrimary, isMarked: differs)
+                        tile(column.match, fill: differs ? AppColor.accentStrong : AppColor.surface, ink: differs ? AppColor.onAccent : AppColor.textPrimary, isMarked: differs)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(L10n.text("You")): \(given). \(L10n.text("Right")): \(match)"))
+    }
+
+    private func label(_ title: String) -> some View {
+        Text(LocalizedStringKey(title))
+            .font(AppFont.font(10.5, .semibold))
+            .foregroundStyle(AppColor.textSecondary)
+            .frame(minWidth: 36, minHeight: height, alignment: .leading)
+    }
+
+    private func tile(_ letter: Character?, fill: Color, ink: Color, isMarked: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        return Text(verbatim: letter.map(String.init) ?? "_")
+            .font(AppFont.font(13.5, .bold))
+            .foregroundStyle(letter == nil ? AppColor.accentInk : ink)
+            .frame(width: width, height: height)
+            .background(letter == nil ? AppColor.accentSoft : fill, in: shape)
+            .overlay(shape.stroke(isMarked ? AppColor.accent : AppColor.divider, style: StrokeStyle(lineWidth: isMarked ? 1.5 : 1, dash: letter == nil ? [3, 2] : [])))
     }
 }

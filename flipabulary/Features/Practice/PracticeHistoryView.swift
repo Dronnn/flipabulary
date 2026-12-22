@@ -3,7 +3,7 @@ import SwiftUI
 extension PracticeStatistics {
     /// "14 answers · Mistakes: 3"
     var countText: String {
-        L10n.format("%lld answers", answers) + " · " + L10n.format("Mistakes: %lld", mistakes)
+        L10n.format("%lld answers", answers) + " · " + L10n.inLine(L10n.format("Mistakes: %lld", mistakes))
     }
 }
 
@@ -26,20 +26,18 @@ struct PracticeHistoryView: View {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: "\(statistics.word) · \(statistics.translation)")
-                        .font(AppFont.font(18, .semibold))
+                        .font(AppFont.font(17, .bold))
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(verbatim: statistics.practice.countText + " · " + L10n.text("Accuracy") + " " + L10n.percent(statistics.practice.accuracy))
+                    Text(verbatim: statistics.practice.countText + " · " + L10n.inLine("Accuracy") + " " + L10n.percent(statistics.practice.accuracy))
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
                 }
                 .padding(.vertical, 4)
                 .accessibilityElement(children: .combine)
-            } footer: {
-                Text("Only first answers count, repeats after a mistake do not.")
-                    .font(AppFont.caption())
             }
-            .listRowBackground(AppColor.surface)
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowBackground(Color.clear)
 
             ForEach(AnswerHistoryGrouping.groups(for: items, calendar: calendar)) { group in
                 Section {
@@ -55,9 +53,7 @@ struct PracticeHistoryView: View {
                     }
                 } header: {
                     Text(verbatim: AnswerHistoryGrouping.title(for: group.date, now: now, calendar: calendar))
-                        .font(AppFont.sectionLabel())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .textCase(nil)
+                        .sectionLabelStyle()
                 }
             }
         }
@@ -82,7 +78,7 @@ struct PracticeHistoryView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(LocalizedStringKey(item.mode?.title ?? "Another mode"))
-                    .font(AppFont.font(15, .medium))
+                    .font(AppFont.font(15, .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                 if item.isRepeat {
                     Text("Repeat")
@@ -99,7 +95,7 @@ struct PracticeHistoryView: View {
             } icon: {
                 Image(systemName: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
             }
-            .font(AppFont.font(13, .medium))
+            .font(AppFont.font(12.5, .semibold))
             .foregroundStyle(isRight ? AppColor.success : AppColor.danger)
         }
         .frame(minHeight: 50)

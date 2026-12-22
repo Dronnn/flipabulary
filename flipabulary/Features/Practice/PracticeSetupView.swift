@@ -135,13 +135,10 @@ struct PracticeSetupView: View {
             PracticePurchaseView(startsPractice: true) { startsAfterPurchase = true }
                 .environment(app)
         }
-        .alert("Save as a word set", isPresented: $isNaming) {
-            TextField("Name", text: $setName)
-            Button("Save", action: saveSet)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The words stay together and can be chosen again.")
+        .overlay {
+            if isNaming { PracticeSetNaming(name: $setName, isPresented: $isNaming, save: saveSet) }
         }
+        .animation(.easeOut(duration: 0.2), value: isNaming)
     }
 
     private var setup: some View {
@@ -175,7 +172,7 @@ struct PracticeSetupView: View {
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
                 }
-                PrimaryActionButton(title: "Let's go", isEnabled: count > 0, action: start)
+                PrimaryActionButton(title: "Let's go", isEnabled: count > 0, isQuietWhenDisabled: true, action: start)
                     .accessibilityIdentifier("practice.start")
             }
             .padding(.horizontal, 20)
@@ -197,8 +194,8 @@ struct PracticeSetupView: View {
                     .accessibilityAddTraits(.isHeader)
                 if let days = app.services.practiceAccess.freeDaysText {
                     Text(LocalizedStringKey(days))
-                        .font(AppFont.font(13, .semibold))
-                        .foregroundStyle(AppColor.accentInk)
+                        .font(AppFont.font(13, .medium))
+                        .foregroundStyle(AppColor.textSecondary)
                         .accessibilityIdentifier("practice.freeDays")
                 }
                 if !knowsSchedule {
@@ -230,7 +227,7 @@ struct PracticeSetupView: View {
                 Text("How many words").sectionLabelStyle()
                 Spacer()
                 Text(verbatim: count.formatted(.number.locale(L10n.locale)))
-                    .font(AppFont.font(24, .bold, relativeTo: .title2))
+                    .font(AppFont.font(26, .bold, relativeTo: .title2))
                     .foregroundStyle(AppColor.accentStrong)
                     .monospacedDigit()
                     .accessibilityHidden(true)
@@ -263,44 +260,63 @@ struct PracticeSetupView: View {
         }
     }
 
+    /// Few words are all taken; from many some are taken at random.
+    private var takesAll: Bool { picked == nil && available <= 10 }
+
     private var wordsRow: some View {
         GroupedSurface {
-            Menu {
-                if picked != nil {
-                    Button("At random", systemImage: "shuffle") { picked = nil }
-                }
-                Button("Pick by hand", systemImage: "checklist") { path = [.words] }
-                Button("Save as a word set", systemImage: "bookmark") {
-                    setName = String(PracticeScopeRow.title(of: scope, in: library ?? PracticeLibrary()).prefix(40)) + " \(picked?.count ?? count)"
-                    isNaming = true
-                }
-                .disabled(count == 0)
-            } label: {
-                HStack {
-                    Group {
+            Group {
+                if takesAll {
+                    Button { path = [.words] } label: { wordsLabel }
+                        .buttonStyle(.plain)
+                } else {
+                    Menu {
                         if picked != nil {
-                            Text("Picked by hand: \(count)")
-                        } else if available > 10 {
-                            Text("Taken at random")
-                        } else {
-                            // Before a mode is chosen nothing fits yet.
-                            Text("All words: \(chosenModes.isEmpty ? candidates.count : count)")
+                            Button("At random", systemImage: "shuffle") { picked = nil }
                         }
-                    }
-                    .font(AppFont.fieldValue())
-                    .foregroundStyle(AppColor.textPrimary)
-                    Spacer(minLength: 8)
-                    Text("Change")
-                        .font(AppFont.font(14, .medium))
-                        .foregroundStyle(AppColor.accentInk)
+                        Button("Pick by hand", systemImage: "checklist") { path = [.words] }
+                        Button("Save as a word set", systemImage: "bookmark") {
+                            setName = String(PracticeScopeRow.title(of: scope, in: library ?? PracticeLibrary()).prefix(40)) + " \(picked?.count ?? count)"
+                            isNaming = true
+                        }
+                        .disabled(count == 0)
+                    } label: { wordsLabel }
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 52)
-                .contentShape(Rectangle())
             }
             .disabled(scopeCards.isEmpty)
             .accessibilityIdentifier("practice.words")
         }
+    }
+
+    private var wordsLabel: some View {
+        HStack {
+            Group {
+                if picked != nil {
+                    Text("Picked by hand: \(count)")
+                } else if available > 10 {
+                    Text("Taken at random")
+                } else {
+                    // Before a mode is chosen nothing fits yet.
+                    Text("Taking all \(chosenModes.isEmpty ? candidates.count : count)")
+                }
+            }
+            .font(AppFont.font(15, .semibold))
+            .foregroundStyle(AppColor.textPrimary)
+            Spacer(minLength: 8)
+            if takesAll {
+                Text("Pick by hand")
+                    .font(AppFont.font(13, .semibold))
+                    .foregroundStyle(AppColor.accentStrong)
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppColor.textMuted)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private var modeGrid: some View {
@@ -308,15 +324,27 @@ struct PracticeSetupView: View {
             HStack {
                 Text("Modes").sectionLabelStyle()
                 Spacer()
-                if let fitting, !fitting.modes.isEmpty, chosenModes != fitting.modes {
-                    Button("Select all") {
-                        modes.formUnion(fitting.modes)
-                        app.haptics.selection()
+                if let fitting {
+                    let selected = Text(verbatim: L10n.inLine(L10n.format("%lld selected", chosenModes.count)))
+                    Group {
+                        if fitting.modes.isEmpty || chosenModes == fitting.modes {
+                            selected
+                        } else {
+                            Button {
+                                modes.formUnion(fitting.modes)
+                                app.haptics.selection()
+                            } label: {
+                                (selected + Text(verbatim: " · " + L10n.inLine("Select all")))
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.vertical, -12)
+                            .accessibilityIdentifier("practice.allModes")
+                        }
                     }
-                    .font(AppFont.font(13, .medium))
-                    .foregroundStyle(AppColor.accentInk)
-                    .frame(minHeight: 32)
-                    .accessibilityIdentifier("practice.allModes")
+                    .font(AppFont.font(12, .semibold))
+                    .foregroundStyle(AppColor.textSecondary)
                 }
             }
             ForEach(PracticeModeGroup.allCases) { group in
@@ -349,7 +377,7 @@ struct PracticeSetupView: View {
                     .frame(width: 22)
                     .accessibilityHidden(true)
                 Text(LocalizedStringKey(mode.title))
-                    .font(AppFont.font(14, isChosen ? .semibold : .regular))
+                    .font(AppFont.font(14, isChosen ? .bold : .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .minimumScaleFactor(0.8)
@@ -361,13 +389,13 @@ struct PracticeSetupView: View {
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .background(isChosen ? AppColor.accentSoft : AppColor.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(isChosen ? AppColor.accentSoft : AppColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(isChosen ? AppColor.accent : AppColor.divider, lineWidth: isChosen ? 1.5 : 1)
             )
             .opacity(isFitting ? 1 : 0.55)
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
@@ -524,5 +552,80 @@ enum PracticeModeGroup: String, CaseIterable, Identifiable {
         case .sound: [.listening, .dictation, .pronunciation]
         }
         return all.filter(PracticeMode.available.contains)
+    }
+}
+
+/// Asks for the name of a new word set over the dimmed setup.
+private struct PracticeSetNaming: View {
+    @Binding var name: String
+    @Binding var isPresented: Bool
+    let save: () -> Void
+    @FocusState private var isFocused: Bool
+
+    private var isEmpty: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.4)
+                .ignoresSafeArea()
+                .onTapGesture { isPresented = false }
+                .accessibilityHidden(true)
+            ScrollView {
+                VStack(spacing: 16) {
+                    Text("Save as a word set")
+                        .font(AppFont.font(17, .bold))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Name of the set").sectionLabelStyle()
+                        TextField("", text: $name)
+                            .font(AppFont.font(15, .semibold))
+                            .foregroundStyle(AppColor.textPrimary)
+                            .multilineTextAlignment(.leading)
+                            .focused($isFocused)
+                            .submitLabel(.done)
+                            .onSubmit(finish)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 48)
+                            .background(AppColor.page, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
+                            .accessibilityLabel("Name of the set")
+                            .accessibilityIdentifier("practice.setName")
+                    }
+                    VStack(spacing: 4) {
+                        PrimaryActionButton(title: "Save", isEnabled: !isEmpty, isQuietWhenDisabled: true, action: finish)
+                            .accessibilityIdentifier("practice.saveSet")
+                        Button { isPresented = false } label: {
+                            Text("Cancel")
+                                .font(AppFont.font(15, .semibold))
+                                .foregroundStyle(AppColor.textSecondary)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .padding(20)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 330)
+            .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.24), radius: 25, y: 20)
+            .padding(24)
+        }
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { isPresented = false }
+        .onAppear { isFocused = true }
+        .transition(.opacity)
+    }
+
+    private func finish() {
+        guard !isEmpty else { return isFocused = true }
+        isPresented = false
+        save()
     }
 }

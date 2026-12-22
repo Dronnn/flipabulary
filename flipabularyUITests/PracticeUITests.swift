@@ -192,7 +192,6 @@ final class PracticeUITests: XCTestCase {
 
         // Two words picked by hand: too few for a quiz of the whole stack? No, the stack lends the options.
         app.buttons["practice.words"].tap()
-        app.buttons["Pick by hand"].tap()
         XCTAssertTrue(app.buttons["practice.pick.none"].waitForExistence(timeout: 5))
         app.buttons["practice.pick.none"].tap()
         XCTAssertFalse(app.buttons["practice.pick.take"].isEnabled)
@@ -205,9 +204,9 @@ final class PracticeUITests: XCTestCase {
 
         app.buttons["practice.words"].tap()
         app.buttons["Save as a word set"].tap()
-        XCTAssertTrue(app.alerts.buttons["Save"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["practice.setName"].waitForExistence(timeout: 5))
         shot(app, "save-set")
-        app.alerts.buttons["Save"].tap()
+        app.buttons["practice.saveSet"].tap()
         XCTAssertTrue(app.buttons["practice.scope"].label.contains("2 words"), app.buttons["practice.scope"].label)
 
         app.buttons["practice.scope"].tap()

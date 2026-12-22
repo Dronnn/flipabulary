@@ -57,7 +57,7 @@ struct PracticePurchaseView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Cram").sectionLabelStyle()
                     Text("Cram as much as you like")
-                        .font(AppFont.font(25, .bold, relativeTo: .title))
+                        .font(AppFont.font(26, .bold, relativeTo: .title))
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -124,7 +124,7 @@ struct PracticePurchaseView: View {
                         .foregroundStyle(AppColor.accentStrong)
                         .accessibilityHidden(true)
                     Text(LocalizedStringKey(text))
-                        .font(AppFont.font(15, .regular))
+                        .font(AppFont.font(15, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -200,7 +200,7 @@ struct PracticePurchaseView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .accessibilityHidden(true)
                 }
-                .font(AppFont.font(14, .medium))
+                .font(AppFont.font(14.5, .semibold))
                 .foregroundStyle(AppColor.textPrimary)
                 .padding(.horizontal, 4)
                 .frame(minHeight: 44)
@@ -256,7 +256,15 @@ struct PracticePurchaseView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .frame(minHeight: 60)
-            .background(isChosen ? AppColor.accentSoft : .clear)
+            .background {
+                if isChosen {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(AppColor.accentSoft)
+                        .stroke(AppColor.accent, lineWidth: 1.5)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 3)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -384,6 +392,11 @@ struct PracticePurchaseView: View {
             Text("Cram is open: all modes, and the future ones too.")
                 .font(AppFont.body())
                 .foregroundStyle(AppColor.textSecondary)
+            if startsPractice {
+                Text("The window closes and the practice begins.")
+                    .font(AppFont.font(13.5, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
             Spacer()
             Spacer()
             PrimaryActionButton(title: startsPractice ? "Let's go" : "Done", action: close)

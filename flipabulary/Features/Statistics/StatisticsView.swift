@@ -207,7 +207,7 @@ struct StatisticsView: View {
                 practiceDivider
                 practiceFact("Accuracy", practice.answers > 0 ? L10n.percent(practice.accuracy) : "-")
                 practiceDivider
-                practiceFact("Time", DurationFormatting.short(practice.seconds))
+                practiceFact("Time", Duration.seconds(practice.seconds).formatted(.time(pattern: practice.seconds >= 3600 ? .hourMinuteSecond : .minuteSecond)))
             }
             .padding(.vertical, 14)
             .raisedSurface()
@@ -218,23 +218,25 @@ struct StatisticsView: View {
                         Image(systemName: mode.mode.systemImage)
                             .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(AppColor.accentInk)
-                            .frame(width: 24)
+                            .frame(width: 30, height: 30)
+                            .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .accessibilityHidden(true)
                         Text(LocalizedStringKey(mode.mode.title))
-                            .font(AppFont.font(15, .regular))
+                            .font(AppFont.font(14.5, .semibold))
                             .foregroundStyle(AppColor.textPrimary)
                         Spacer(minLength: 8)
                         if !isLargeText {
-                            ProgressView(value: mode.accuracy)
-                                .tint(AppColor.accent)
-                                .frame(width: 110)
+                            Capsule()
+                                .fill(AppColor.divider)
+                                .overlay(alignment: .leading) { Capsule().fill(AppColor.accent).frame(width: 130 * mode.accuracy) }
+                                .frame(width: 130, height: 8)
                                 .accessibilityHidden(true)
                         }
                         Text(verbatim: L10n.percent(mode.accuracy))
-                            .font(AppFont.font(13, .medium))
-                            .foregroundStyle(AppColor.textSecondary)
+                            .font(AppFont.font(12.5, .semibold))
+                            .foregroundStyle(AppColor.textPrimary)
                             .monospacedDigit()
-                            .frame(minWidth: 44, alignment: .trailing)
+                            .frame(minWidth: 40, alignment: .trailing)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 50)

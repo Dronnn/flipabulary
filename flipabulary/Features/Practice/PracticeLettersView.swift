@@ -45,7 +45,9 @@ struct PracticeLettersView<Panel: View>: View {
             VStack(alignment: .leading, spacing: isCompact ? 8 : 10) {
                 PracticePrompt(word: word, side: .translation)
                     .padding(.bottom, isCompact ? 4 : 10)
-                PracticeCaption(title: "Word", value: isMixed ? "" : L10n.format("%lld of %lld", board.filledCount, board.answer.count))
+                PracticeCaption(title: "Word", value: isMixed
+                    ? L10n.format("%lld letters", board.answer.count)
+                    : L10n.format("%lld of %lld letters", board.filledCount, board.answer.count))
                 HStack(spacing: 4) {
                     ForEach(board.places.indices, id: \.self, content: place)
                 }
@@ -60,6 +62,13 @@ struct PracticeLettersView<Panel: View>: View {
                             .padding(.top, 6)
                     }
                 } else if !isAnswered {
+                    if dragged != nil {
+                        Text("Drop a letter on any place, or swap it with another one")
+                            .font(AppFont.font(11, .medium))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                    }
                     PracticeCaption(title: "Letters left", value: L10n.text("Tap or drag"))
                         .padding(.top, isCompact ? 6 : 14)
                     FlowLayout(spacing: isCompact ? 6 : 8, lineSpacing: 8) {
@@ -68,7 +77,7 @@ struct PracticeLettersView<Panel: View>: View {
                     .frame(maxWidth: .infinity)
                     .padding(12)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
                             .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
                     )
                     .environment(\.layoutDirection, word.direction)
@@ -123,9 +132,9 @@ struct PracticeLettersView<Panel: View>: View {
             .overlay {
                 if let tile {
                     Text(verbatim: String(board.tiles[tile]))
-                        .font(AppFont.font(21, .bold))
+                        .font(AppFont.font(22, .bold))
                         .minimumScaleFactor(0.5)
-                        .foregroundStyle(AppColor.textPrimary)
+                        .foregroundStyle(isChosen ? AppColor.accentInk : AppColor.textPrimary)
                 }
             }
             .overlay(alignment: .topTrailing) {
@@ -178,7 +187,7 @@ struct PracticeLettersView<Panel: View>: View {
 
     private func tileFace(_ tile: Int) -> some View {
         Text(verbatim: String(board.tiles[tile]))
-            .font(AppFont.font(21, .bold))
+            .font(AppFont.font(22, .bold))
             .minimumScaleFactor(0.5)
             .foregroundStyle(AppColor.textPrimary)
             .frame(width: isCompact ? 36 : 44, height: isCompact ? 46 : 52)

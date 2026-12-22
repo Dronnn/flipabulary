@@ -34,10 +34,20 @@ struct ScreenTitle: View {
 
 struct SectionHeader: View {
     let title: String
+    /// At the end of the line, shown as it is.
+    var note: String?
+
     var body: some View {
-        Text(LocalizedStringKey(title))
-            .sectionLabelStyle()
-            .frame(maxWidth: .infinity, alignment: .leading)
+        HStack {
+            Text(LocalizedStringKey(title))
+                .sectionLabelStyle()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let note {
+                Text(verbatim: note)
+                    .font(AppFont.font(12, .semibold))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+        }
     }
 }
 
@@ -76,6 +86,8 @@ struct PrimaryActionButton: View {
     var systemImage: String?
     var isEnabled: Bool = true
     var isWorking: Bool = false
+    /// Out of work it keeps its place in the colours of the page.
+    var isQuietWhenDisabled = false
     let action: () -> Void
 
     var body: some View {
@@ -89,7 +101,7 @@ struct PrimaryActionButton: View {
                 Text(LocalizedStringKey(title))
             }
             .font(AppFont.primaryAction())
-            .foregroundStyle(AppColor.onAccent)
+            .foregroundStyle(isQuiet ? AppColor.textSecondary : AppColor.onAccent)
             .frame(maxWidth: .infinity)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12)
@@ -97,11 +109,25 @@ struct PrimaryActionButton: View {
             .frame(minHeight: AppMetrics.actionHeight)
             .background(
                 RoundedRectangle(cornerRadius: AppMetrics.primaryRadius, style: .continuous)
-                    .fill(isEnabled ? AppColor.accentStrong : AppColor.textMuted.opacity(0.55))
+                    .fill(isEnabled ? AppColor.accentStrong : isQuiet ? AppColor.accentSoft : AppColor.textMuted.opacity(0.55))
+                    .stroke(isQuiet ? AppColor.divider : .clear, lineWidth: 1)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ActionButtonStyle(dimsWhenDisabled: !isQuietWhenDisabled))
         .disabled(!isEnabled || isWorking)
+    }
+
+    private var isQuiet: Bool { isQuietWhenDisabled && !isEnabled && !isWorking }
+}
+
+/// Like the plain style, but a button with a disabled look of its own is not dimmed on top of it.
+private struct ActionButtonStyle: ButtonStyle {
+    let dimsWhenDisabled: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.75 : isEnabled || !dimsWhenDisabled ? 1 : 0.5)
     }
 }
 

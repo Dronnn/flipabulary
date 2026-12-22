@@ -15,11 +15,14 @@ struct PracticeChoiceView<Panel: View>: View {
 
     var body: some View {
         PracticeLayout {
-            VStack(spacing: isCompact ? 6 : 10) {
+            VStack(spacing: isCompact ? 6 : feedback == nil ? 12 : 10) {
                 if mode == .gap {
                     PracticeGapCard(word: word, isAnswered: feedback != nil)
                 } else {
-                    PracticePrompt(word: word, side: mode == .reverseQuiz ? .translation : .word)
+                    PracticePrompt(
+                        word: word, side: mode == .reverseQuiz ? .translation : .word,
+                        showsLabel: mode == .reverseQuiz, isAnswered: feedback != nil
+                    )
                 }
                 Spacer(minLength: isCompact ? 0 : 16)
                 ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
@@ -51,15 +54,15 @@ struct PracticeChoiceView<Panel: View>: View {
         } label: {
             HStack(spacing: 12) {
                 Text(verbatim: "\(number)")
-                    .font(AppFont.font(11, .bold))
+                    .font(AppFont.font(11.5, .bold))
                     .foregroundStyle(AppColor.textSecondary)
                     .frame(width: 26, height: 26)
-                    .background(AppColor.page, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(isAnswered ? AppColor.surface : AppColor.page, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
                     .accessibilityHidden(true)
                 Text(verbatim: choice.text)
-                    .font(AppFont.font(16, .medium))
-                    .foregroundStyle(isAnswered && color == nil ? AppColor.textSecondary : AppColor.textPrimary)
+                    .font(AppFont.font(isCompact ? 16 : 17, .semibold))
+                    .foregroundStyle(isAnswered && color == nil ? AppColor.textMuted : AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -73,13 +76,13 @@ struct PracticeChoiceView<Panel: View>: View {
             .padding(.vertical, isCompact ? 6 : 12)
             .frame(maxWidth: .infinity, minHeight: isCompact ? 44 : 58)
             .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(isAnswered && color == nil ? AppColor.page : AppColor.surface)
-                    .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).fill((color ?? .clear).opacity(0.14)) }
+                    .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).fill((color ?? .clear).opacity(0.14)) }
                     .shadow(color: AppColor.shadow.opacity(isAnswered ? 0 : 0.06), radius: 8, y: 4)
             }
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         // Not `disabled`: that would fade the answer.
@@ -92,11 +95,12 @@ struct PracticeChoiceView<Panel: View>: View {
 private struct PracticeGapCard: View {
     let word: PracticeWord
     let isAnswered: Bool
+    @Environment(\.isPracticeCompact) private var isCompact
 
     var body: some View {
         VStack(spacing: 14) {
             sentence
-                .font(AppFont.font(21, .semibold, relativeTo: .title2))
+                .font(AppFont.font(isCompact ? 21 : 24, .bold, relativeTo: .title2))
                 .foregroundStyle(AppColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel(Text(verbatim: spoken))
@@ -104,14 +108,14 @@ private struct PracticeGapCard: View {
             VStack(spacing: 5) {
                 Text("Translation").sectionLabelStyle()
                 Text(verbatim: translation)
-                    .font(AppFont.font(16, .regular))
+                    .font(AppFont.font(isCompact ? 16 : 17, .medium))
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 16)
-        .padding(.vertical, 18)
+        .padding(.vertical, isCompact ? 14 : 22)
         .frame(maxWidth: .infinity)
         .raisedSurface()
         .accessibilityElement(children: .combine)

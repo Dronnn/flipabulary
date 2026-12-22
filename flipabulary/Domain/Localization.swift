@@ -42,6 +42,13 @@ enum L10n {
         return chosen
     }
 
+    /// A text of its own put in the middle of a line. German nouns stay as they are.
+    static func inLine(_ key: String) -> String {
+        let text = text(key)
+        guard locale.language.languageCode != .german else { return text }
+        return text.prefix(1).lowercased(with: locale) + text.dropFirst()
+    }
+
     /// A catalog string in the in-app language.
     static func text(_ key: String) -> String {
         string(key, language: language)

@@ -14,15 +14,10 @@ struct PracticeTrueFalseView<Panel: View>: View {
             VStack(spacing: 12) {
                 VStack(spacing: 10) {
                     Text(verbatim: word.word)
-                        .font(AppFont.font(32, .semibold, relativeTo: .title))
+                        .font(AppFont.font(36, .semibold, relativeTo: .title))
                         .foregroundStyle(AppColor.textPrimary)
-                    if let phonetic = word.phonetic {
-                        Text(verbatim: phonetic)
-                            .font(AppFont.font(14, .regular))
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
                     Text(verbatim: statement.text)
-                        .font(AppFont.font(22, .medium, relativeTo: .title2))
+                        .font(AppFont.font(24, .semibold, relativeTo: .title2))
                         .foregroundStyle(AppColor.textSecondary)
                 }
                 .multilineTextAlignment(.center)
@@ -49,7 +44,7 @@ struct PracticeTrueFalseView<Panel: View>: View {
         let isAnswered = feedback != nil
         let isRight = value == statement.isRight
         let color: Color? = !isAnswered ? nil : isRight ? AppColor.success : chosen == value ? AppColor.danger : nil
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return Button {
             guard !isAnswered else { return }
             chosen = value

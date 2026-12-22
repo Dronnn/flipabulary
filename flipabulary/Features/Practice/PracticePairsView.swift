@@ -21,12 +21,19 @@ struct PracticePairsView: View {
     var body: some View {
         PracticeLayout {
             VStack(spacing: isCompact ? 6 : 12) {
-                Text("Pairs found: \(question.wordIDs.filter(found.contains).count) of \(question.wordIDs.count)")
-                    .font(AppFont.font(12, .semibold))
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .accessibilityHidden(true)
+                    Text("Pairs found: \(question.wordIDs.filter(found.contains).count) of \(question.wordIDs.count)")
+                        .font(AppFont.font(12, .semibold))
+                }
                     .foregroundStyle(AppColor.success)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(AppColor.success.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().stroke(AppColor.success.opacity(0.4), lineWidth: 1))
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("practice.pairs.found")
                 Grid(horizontalSpacing: 10, verticalSpacing: isCompact ? 6 : 10) {
                     GridRow {
@@ -47,11 +54,11 @@ struct PracticePairsView: View {
         } bottom: {
             Group {
                 if isSolved, voiceOverEnabled {
-                    PrimaryActionButton(title: "Continue") { run.next() }
+                    PrimaryActionButton(title: "Next") { run.next() }
                         .accessibilityIdentifier("practice.continue")
                 } else {
                     Text("Tap a word, then its translation")
-                        .font(AppFont.font(14, .medium))
+                        .font(AppFont.font(13.5, .semibold))
                         .foregroundStyle(AppColor.accentInk)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -92,9 +99,11 @@ struct PracticePairsView: View {
                     Image(systemName: isFound ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .font(.system(size: 17))
                         .foregroundStyle(color ?? AppColor.accent)
+                } else if isChosen {
+                    Circle().fill(AppColor.accent).frame(width: 8, height: 8)
                 }
                 Text(verbatim: text)
-                    .font(AppFont.font(15, .medium))
+                    .font(AppFont.font(16, .semibold))
                     .foregroundStyle(isChosen && !isFound ? AppColor.accentInk : AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     // A single word gets smaller instead of breaking in the middle.
@@ -106,13 +115,13 @@ struct PracticePairsView: View {
             .padding(.vertical, isCompact ? 6 : 10)
             .frame(maxWidth: .infinity, minHeight: isCompact ? 44 : 60, maxHeight: .infinity)
             .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(isChosen && !isFound && !isMissed ? AppColor.accentSoft : AppColor.surface)
-                    .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).fill((isFound || isMissed ? color ?? .clear : .clear).opacity(0.14)) }
+                    .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).fill((isFound || isMissed ? color ?? .clear : .clear).opacity(0.14)) }
                     .shadow(color: AppColor.shadow.opacity(isFound ? 0 : 0.06), radius: 8, y: 4)
             }
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .allowsHitTesting(!isFound)

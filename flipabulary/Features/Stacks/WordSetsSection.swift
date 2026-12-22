@@ -40,11 +40,11 @@ struct WordSetsSection: View {
         } header: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("Word sets").sectionLabelStyle()
+                    Text("My word sets").sectionLabelStyle()
                     Spacer()
                     Button("New set", systemImage: "plus") { editor = app.newWordSet() }
-                        .font(AppFont.font(13, .medium))
-                        .foregroundStyle(AppColor.accentInk)
+                        .font(AppFont.font(12.5, .semibold))
+                        .foregroundStyle(AppColor.accentStrong)
                         .frame(minHeight: 44)
                         .disabled(isEditing)
                         .accessibilityIdentifier("stacks.newSet")
