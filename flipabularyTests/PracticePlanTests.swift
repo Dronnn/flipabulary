@@ -42,6 +42,10 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(modes(word("ox", "бык")), always)
         XCTAssertEqual(modes(word("aaaa", "а")), always.union([.letters, .missingLetters]), "all letters the same")
         XCTAssertEqual(modes(word("der Hund", "собака")), always)
+        var turkish = word("IIIIı", "x")
+        XCTAssertTrue(modes(turkish).contains(.mixedLetters))
+        turkish.wordLanguage = "tr"
+        XCTAssertFalse(modes(turkish).contains(.mixedLetters), "the tiles are lower case, all of them ı")
         XCTAssertEqual(modes(word("dog, hound", "собака")), always)
         XCTAssertEqual(modes(word(String(repeating: "ab", count: 31), "x")), always.subtracting([.typing]).union([.missingLetters]))
         XCTAssertEqual(modes(word(" ", "собака")), [])
@@ -66,6 +70,8 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertNil(gap("cat", "cat."))
         XCTAssertNil(gap("cat", "Cats run."))
         XCTAssertEqual(gap("犬", "私は犬が好き"), "私は_が好き")
+        XCTAssertEqual(gap("cat", "私はcatが好き"), "私は_が好き")
+        XCTAssertNil(gap("cat", "A category is 分類."))
     }
 
     func testSentence() {
@@ -75,6 +81,7 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(tiles("I see you", "Я вижу тебя"), ["I", "see", "you"])
         XCTAssertNil(tiles("I see", "Я вижу"))
         XCTAssertNil(tiles("I see you", nil))
+        XCTAssertEqual(tiles("A category is 分類.", "x")?.count, 4)
         XCTAssertNil(tiles("私は 犬が とても好き", "x"))
         XCTAssertNil(tiles("One.\nI see you", "Я вижу тебя"), "which translation belongs to which line is not known")
         XCTAssertEqual(tiles("One.\nI see you", "Раз.\nЯ вижу тебя"), ["I", "see", "you"])
@@ -107,6 +114,26 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertTrue(pool.fits(asked, .trueFalse))
         XCTAssertEqual(Set(pool.rightAnswers(for: asked, side: .word)), ["dog", "hound", "doggy"])
         XCTAssertEqual(pool.rightAnswers(for: asked, side: .word).first, "dog")
+    }
+
+    func testAListOfMeaningsDoesNotTakeThePlaceOfTwoOptions() {
+        let asked = word("собака", "dog", pos: "noun")
+        let others = [word("a", "cat, cow", pos: "noun"), word("b", "cat"), word("c", "cow"), word("d", "hen")]
+        for order in [others, others.reversed()] {
+            let pool = PracticePool(words: [asked], others: order)
+            XCTAssertTrue(pool.fits(asked, .quiz))
+            for seed in 1...20 {
+                var generator = SeededGenerator(seed: UInt64(seed))
+                XCTAssertEqual(pool.wrongOptions(for: asked, side: .translation, count: 3, using: &generator).count, 3)
+            }
+        }
+    }
+
+    func testArticlesKeepWordsApart() {
+        var lake = word("der See", "lake"), sea = word("die See", "sea")
+        lake.wordLanguage = "de"
+        sea.wordLanguage = "de"
+        XCTAssertEqual(PracticePool(words: [lake, sea]).rightAnswers(for: lake, side: .translation), ["lake"])
     }
 
     func testPlausibleOptionsComeFirst() {
@@ -205,6 +232,28 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(plan(only, [.pairs, .typing], 3).map(\.mode), [.typing, .typing, .typing])
     }
 
+    func testARoundIsFoundWheneverThereIsOne() {
+        let four = [word("a", "x, y"), word("b", "x"), word("c", "y"), word("d", "z")]
+        let sentence = word("e", "q", example: "I see you", translated: "Я вижу тебя")
+        let nine = ["x", "x", "x", "d", "e", "f", "g", "h", "i"].enumerated().map { word("w\($0.offset)", $0.element) }
+        XCTAssertEqual(PracticePlan.fittingCount(in: PracticePool(words: four), modes: [.pairs]), 3)
+        XCTAssertEqual(PracticePlan.fittingCount(in: PracticePool(words: nine), modes: [.pairs]), 9)
+        for seed in 1...30 {
+            XCTAssertEqual(plan(PracticePool(words: four), [.pairs], 4, seed: UInt64(seed)).map(\.wordIDs.count), [3])
+            XCTAssertEqual(plan(PracticePool(words: nine), [.pairs], 9, seed: UInt64(seed)).map(\.wordIDs.count), [3, 3, 3])
+            let mixed = plan(PracticePool(words: four + [sentence]), [.pairs, .sentence], 5, seed: UInt64(seed))
+            XCTAssertEqual(mixed.map(\.mode), [.pairs, .sentence], "seed \(seed)")
+        }
+    }
+
+    func testAThirdWordCanMakeTwoWordsCollide() {
+        let dog = word("dog", "собака"), hound = word("hound", "гончая")
+        XCTAssertFalse(PracticePool(words: [dog, hound]).collide(dog, hound))
+        let pool = PracticePool(words: [dog, hound], others: [word("dog", "гончая")])
+        XCTAssertTrue(pool.collide(dog, hound))
+        XCTAssertTrue(pool.collide(hound, dog))
+    }
+
     func testFittingCountIsWhatAFullPracticeAsks() {
         let mixed = words(6) + [
             word("der Hund", "собака"), word("die Katze", "кошка"), word("die Kuh", "корова"), word("das Huhn", "курица"),
@@ -222,16 +271,11 @@ final class PracticePlanTests: XCTestCase {
 
     func testALargeSetIsCountedQuickly() {
         let start = Date()
-        let pool = PracticePool(words: (0..<3_000).map { word("word\($0)", "слово\($0)") })
-        print("LARGE POOL", Date().timeIntervalSince(start))
-        XCTAssertEqual(PracticePlan.fittingCount(in: pool, modes: [.quiz, .pairs, .typing]), 3_000)
-        print("LARGE COUNT", Date().timeIntervalSince(start))
-        XCTAssertEqual(PracticePlan.fittingCount(in: pool, modes: [.pairs]), 3_000)
-        print("LARGE PAIRS", Date().timeIntervalSince(start))
-        XCTAssertEqual(plan(pool, [.quiz, .pairs, .typing], 100).flatMap(\.wordIDs).count, 100)
-        let seconds = Date().timeIntervalSince(start)
-        print("LARGE SET", seconds)
-        XCTAssertLessThan(seconds, 3)
+        let pool = PracticePool(words: (0..<10_000).map { word("word\($0)", "слово\($0)") })
+        XCTAssertEqual(PracticePlan.fittingCount(in: pool, modes: [.quiz, .pairs, .typing]), 10_000)
+        XCTAssertEqual(PracticePlan.fittingCount(in: pool, modes: [.pairs]), 10_000)
+        XCTAssertEqual(plan(pool, [.quiz, .pairs, .typing], 10_000).flatMap(\.wordIDs).count, 10_000)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 15, "a debug build; far more than any real set")
     }
 
     // MARK: Repeats

@@ -33,10 +33,8 @@ struct AnswerCheck: Equatable {
             let keys: [String]
         }
         let candidates = accepted.map { text in
-            (text: text, variants: AnswerText.variants(of: text).map { variant in
-                let full = AnswerText.key(variant, language: language)
-                let bare = AnswerText.splitArticle(full, articles: articles).rest
-                return Candidate(text: variant, keys: bare == full ? [full] : [full, bare])
+            (text: text, variants: AnswerText.variants(of: text).map {
+                Candidate(text: $0, keys: AnswerText.keys(ofVariant: $0, articles: articles, language: language))
             })
         }
 
@@ -64,7 +62,9 @@ struct AnswerCheck: Equatable {
             return variant.keys.contains { AnswerText.isAlmost(key, $0) }
         }
         if let close, !otherAnswers.contains(where: { other in
-            AnswerText.variants(of: other).contains { AnswerText.key($0, language: language) == key }
+            AnswerText.variants(of: other).contains {
+                AnswerText.keys(ofVariant: $0, articles: articles, language: language).contains(key)
+            }
         }) {
             self.init(verdict: .almost, match: close.text)
         } else {
@@ -78,9 +78,9 @@ struct AnswerCheck: Equatable {
     }
 
     /// Positions of the characters that differ: in the typed text and in the saved one.
-    static func differences(typed: String, saved: String) -> (typed: Set<Int>, saved: Set<Int>) {
-        let from = typed.map { AnswerText.key(String($0), language: nil) }
-        let to = saved.map { AnswerText.key(String($0), language: nil) }
+    static func differences(typed: String, saved: String, language: String? = nil) -> (typed: Set<Int>, saved: Set<Int>) {
+        let from = typed.map { AnswerText.key(String($0), language: language) }
+        let to = saved.map { AnswerText.key(String($0), language: language) }
         var result = (typed: Set<Int>(), saved: Set<Int>())
         for change in to.difference(from: from) {
             switch change {
@@ -101,7 +101,9 @@ enum AnswerText {
             switch character {
             case "’", "‘", "ʼ", "`", "´", "＇": result.append("'")
             case "‐", "‑", "‒", "–", "—", "−", "－": result.append("-")
-            default: result.append(character.isWhitespace ? " " : character)
+            // Armenian question, exclamation and stress marks stand inside the word.
+            case "՞", "՜", "՛": break
+            default: result.append(character.isWhitespace ? " " : withoutStress(character))
             }
         }
         result = result
@@ -110,10 +112,27 @@ enum AnswerText {
             .replacingOccurrences(of: "ё", with: "е")
             .split(separator: " ")
             .joined(separator: " ")
-        let edges = CharacterSet(charactersIn: ".!?…。｡¡¿ ")
+        let edges = CharacterSet(charactersIn: ".!?…。｡¡¿:;,؟؛،۔։।、 ")
         let trimmed = result.trimmingCharacters(in: edges)
         // "?" or "..." saved as a word stays what it is.
         return trimmed.isEmpty ? result.trimmingCharacters(in: .whitespaces) : trimmed
+    }
+
+    /// The full form, then the form without its article.
+    static func keys(ofVariant variant: String, articles: [String], language: String?) -> [String] {
+        let full = key(variant, language: language)
+        let bare = splitArticle(full, articles: articles).rest
+        return bare == full ? [full] : [full, bare]
+    }
+
+    /// "та́к" is "так": a stress mark is a reading aid. Marks that make a letter ("й", "ї", "ќ") are part of the
+    /// composed character and stay.
+    private static func withoutStress(_ character: Character) -> Character {
+        let scalars = character.unicodeScalars
+        guard scalars.count > 1, let base = scalars.first, (0x400..<0x530).contains(base.value) else { return character }
+        var result = String.UnicodeScalarView()
+        result.append(contentsOf: scalars.filter { $0.value != 0x301 && $0.value != 0x300 })
+        return String(result).first ?? character
     }
 
     /// "wrist (doll), joint" is "wrist", "wrist doll" and "joint". Separators inside brackets do not split.
@@ -123,7 +142,7 @@ enum AnswerText {
         for character in text {
             if "(（[".contains(character) { depth += 1 }
             if ")）]".contains(character) { depth = max(0, depth - 1) }
-            if depth == 0, ",;/，；、،؛".contains(character) || character.isNewline {
+            if depth == 0, ",;/，；／、،؛".contains(character) || character.isNewline {
                 parts.append("")
             } else {
                 parts[parts.count - 1].append(character)

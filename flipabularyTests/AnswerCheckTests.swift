@@ -33,7 +33,14 @@ final class AnswerCheckTests: XCTestCase {
             ("house", "the house", "en-GB"),
             ("犬", "犬、いぬ", nil),
             ("ISTANBUL", "istanbul", nil),
-            ("...", "...", nil)
+            ("...", "...", nil),
+            ("نعم؟", "نعم", nil),
+            ("кіт:", "кіт", nil),
+            ("犬", "犬／いぬ", nil),
+            ("так", "та\u{301}к", nil),
+            ("мама", "ма\u{301}ма", nil),
+            ("ինչու", "ինչո՞ւ", nil),
+            ("IŞIK", "ışık", "tr")
         ]
         for row in table {
             XCTAssertEqual(verdict(row.typed, row.saved, language: row.language), .right, "\(row)")
@@ -87,6 +94,7 @@ final class AnswerCheckTests: XCTestCase {
     func testAnotherWordOfTheLibraryIsNoTypo() {
         XCTAssertEqual(verdict("house", "horse"), .almost)
         XCTAssertEqual(verdict("house", "horse", others: ["home, house"]), .wrong)
+        XCTAssertEqual(verdict("house", "horse", others: ["the house"], language: "en"), .wrong)
         XCTAssertEqual(verdict("schon", "schön", others: ["schon"]), .wrong)
         XCTAssertEqual(verdict("horse", "horse", others: ["horse"]), .right)
     }
@@ -111,5 +119,6 @@ final class AnswerCheckTests: XCTestCase {
         XCTAssertEqual(marks("ephmeral", "ephemeral"), [[], [3]])
         XCTAssertEqual(marks("dogg", "dog").map(\.count), [1, 0])
         XCTAssertEqual(marks("Dog", "dog"), [[], []])
+        XCTAssertTrue(AnswerCheck.differences(typed: "IŞIK", saved: "ışık", language: "tr").typed.isEmpty)
     }
 }

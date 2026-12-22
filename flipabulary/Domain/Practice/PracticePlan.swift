@@ -37,8 +37,13 @@ enum PracticePlan {
         let words = pool.words.shuffled(using: &generator)
 
         if modes == [.pairs] {
-            let fitting = words.filter { pool.fits($0, .pairs) }
-            return rounds(fitting, pool: pool, limit: count).map { question(.pairs, $0, using: &generator) }
+            var result = rounds(words.filter { pool.fits($0, .pairs) }, pool: pool, limit: count)
+            if result.joined().count < min(count, pool.words.count) {
+                // An unlucky order. The one the words were counted in may place more.
+                let counted = rounds(pool.words.filter { pool.fits($0, .pairs) }, pool: pool, limit: count)
+                if counted.joined().count > result.joined().count { result = counted }
+            }
+            return result.map { question(.pairs, $0, using: &generator) }
         }
 
         let split = split(words, pool: pool, modes: modes)
@@ -103,46 +108,80 @@ enum PracticePlan {
         let onlyPairs = Set(split.onlyPairs.map(\.id))
         func rank(_ word: PracticeWord) -> Int {
             if onlyPairs.contains(word.id) { return 0 }
-            return (last.contains(word.id) ? 3 : 1) + (word.lifecycle == .new ? 0 : 1)
+            return word.lifecycle == .new ? 1 : 2
         }
-        let order = (0...4).flatMap { value in words.filter { rank($0) == value } }
-        let round = distinct(order, pool: pool, limit: limit)
-        return round.count >= roundSizes.lowerBound ? round : nil
+        let order = (0...2).flatMap { value in words.filter { rank($0) == value } }
+        // A smaller round is better than one that takes the only word of another mode.
+        for candidates in [order.filter { !last.contains($0.id) }, order.filter { !last.contains($0.id) } + order.filter { last.contains($0.id) }] {
+            let round = distinct(candidates, pool: pool, limit: limit)
+            if round.count >= roundSizes.lowerBound { return round }
+        }
+        return nil
     }
 
+    /// Words that do not collide, in this order. If that gives too few, the words with the fewest relatives first.
     private static func distinct(_ words: [PracticeWord], pool: PracticePool, limit: Int) -> [PracticeWord] {
-        var result: [PracticeWord] = []
-        for word in words where result.count < limit && !result.contains(where: { pool.collide($0, word) }) {
-            result.append(word)
+        func pick(_ words: [PracticeWord]) -> [PracticeWord] {
+            var result: [PracticeWord] = []
+            for word in words {
+                if result.count == limit { break }
+                if !result.contains(where: { pool.collide($0, word) }) { result.append(word) }
+            }
+            return result
         }
-        return result
+        let first = pick(words)
+        if first.count == min(limit, words.count) { return first }
+        let second = pick(byRelatives(words, pool: pool))
+        return second.count > first.count ? second : first
+    }
+
+    private static func byRelatives(_ words: [PracticeWord], pool: PracticePool) -> [PracticeWord] {
+        let groups = Dictionary(grouping: words, by: pool.relatives)
+        return groups.keys.sorted().flatMap { groups[$0] ?? [] }
     }
 
     /// Splits words into rounds of 3-5 without a remainder. Words that collide with each other go to different rounds.
     private static func rounds(_ words: [PracticeWord], pool: PracticePool, limit: Int = .max) -> [[PracticeWord]] {
+        let twins = Set(words.filter(pool.hasTwin).map(\.id))
         var count = min(words.count, limit)
         while count >= roundSizes.lowerBound {
-            let number = (count + roundSizes.upperBound - 1) / roundSizes.upperBound
-            let sizes = (0..<number).map { count / number + ($0 < count % number ? 1 : 0) }
-            var rounds = [[PracticeWord]](repeating: [], count: number)
-            var placed = 0
-            var firstFree = 0
             // Words with a twin first, while every round still has room. The words after `count` stand in for
             // those that find no place.
             let wanted = words.prefix(count)
-            let order = wanted.filter(pool.hasTwin) + wanted.filter { !pool.hasTwin($0) } + words.dropFirst(count)
-            for word in order where placed < count {
-                while rounds[firstFree].count == sizes[firstFree] { firstFree += 1 }
-                guard let index = rounds.indices[firstFree...].first(where: { index in
-                    rounds[index].count < sizes[index] && !rounds[index].contains { pool.collide($0, word) }
-                }) else { continue }
-                rounds[index].append(word)
-                placed += 1
+            var orders = [wanted.filter { twins.contains($0.id) } + wanted.filter { !twins.contains($0.id) } + words.dropFirst(count)]
+            if !twins.isEmpty { orders.append(byRelatives(words, pool: pool)) }
+            // As few rounds as possible; more of them only to keep words apart.
+            let fewest = (count + roundSizes.upperBound - 1) / roundSizes.upperBound
+            let numbers = twins.isEmpty ? [fewest] : Array(Set([fewest, count / roundSizes.lowerBound])).sorted()
+            var most = 0
+            for number in numbers {
+                for order in orders {
+                    let rounds = place(order, count: count, rounds: number, pool: pool)
+                    let placed = rounds.reduce(0) { $0 + $1.count }
+                    if placed == count { return rounds }
+                    most = max(most, placed)
+                }
             }
-            if placed == count { return rounds }
-            count = min(count - 1, placed)
+            count = min(count - 1, most)
         }
         return []
+    }
+
+    private static func place(_ words: [PracticeWord], count: Int, rounds number: Int, pool: PracticePool) -> [[PracticeWord]] {
+        let sizes = (0..<number).map { count / number + ($0 < count % number ? 1 : 0) }
+        var rounds = [[PracticeWord]](repeating: [], count: number)
+        var placed = 0
+        var firstFree = 0
+        for word in words {
+            if placed == count { break }
+            while rounds[firstFree].count == sizes[firstFree] { firstFree += 1 }
+            guard let index = rounds.indices[firstFree...].first(where: { index in
+                rounds[index].count < sizes[index] && !rounds[index].contains { pool.collide($0, word) }
+            }) else { continue }
+            rounds[index].append(word)
+            placed += 1
+        }
+        return rounds
     }
 
     // MARK: The other modes
@@ -159,16 +198,18 @@ enum PracticePlan {
             (mode, Set(words.filter { pool.fits($0, mode) }.map(\.id)))
         })
         // A mode gets the words it suits best, but never at the price of another mode going empty.
-        func preferred(_ words: [PracticeWord], for mode: PracticeMode) -> [PracticeWord] {
-            words.filter { fits[mode]?.contains($0.id) == true }
-                .enumerated()
-                .sorted { (suitability($0.element, mode), $0.offset) < (suitability($1.element, mode), $1.offset) }
-                .map(\.element)
+        var preferred = Dictionary(uniqueKeysWithValues: modes.map { mode in
+            let fitting = words.filter { fits[mode]?.contains($0.id) == true }
+            return (mode, (0...2).flatMap { value in fitting.filter { suitability($0, mode) == value } }[...])
+        })
+        var first = firstCircle(modes: modes) { Array(preferred[$0] ?? []) }
+        var taken = Set(first.values.map(\.id))
+        func next(for mode: PracticeMode) -> PracticeWord? {
+            while let word = preferred[mode]?.popFirst() {
+                if taken.insert(word.id).inserted { return word }
+            }
+            return nil
         }
-        var left = words
-        var first = firstCircle(modes: modes) { preferred(left, for: $0) }
-        let reserved = Set(first.values.map(\.id))
-        left.removeAll { reserved.contains($0.id) }
 
         var result: [PracticeQuestion] = []
         var typed = 0
@@ -185,8 +226,7 @@ enum PracticePlan {
             for mode in modes {
                 if let word = first.removeValue(forKey: mode) {
                     ask(word, mode)
-                } else if let word = preferred(left, for: mode).first {
-                    left.removeAll { $0.id == word.id }
+                } else if let word = next(for: mode) {
                     ask(word, mode)
                 }
             }

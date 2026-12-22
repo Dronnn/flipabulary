@@ -38,10 +38,8 @@ struct PracticePool: Sendable {
         func of(_ side: PracticeSide) -> Set<String> { side == .word ? word : translation }
 
         private static func keys(of text: String, language: String?) -> Set<String> {
-            let articles = AnswerText.articles(of: language)
-            return Set(AnswerText.variants(of: text).map {
-                AnswerText.splitArticle(AnswerText.key($0, language: language), articles: articles).rest
-            })
+            // With their articles: "der See" and "die See" are two words.
+            Set(AnswerText.variants(of: text).map { AnswerText.key($0, language: language) })
         }
     }
 
@@ -51,6 +49,12 @@ struct PracticePool: Sendable {
     private let keys: [UUID: Keys]
     /// Words of the practice first, then the rest of the stack.
     private let stacks: [UUID: [PracticeWord]]
+    /// The same words, texts with the fewest variants first: these leave the most room for other options.
+    private let simplest: [Side: [PracticeWord]]
+    private struct Side: Hashable {
+        let stackID: UUID
+        let side: PracticeSide
+    }
     private let chosenIDs: Set<UUID>
     /// Words of a stack by their forms, so that words with the same meaning are found without comparing all of them.
     private struct Form: Hashable {
@@ -70,7 +74,16 @@ struct PracticePool: Sendable {
         byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let keys = Dictionary(all.map { ($0.id, Keys($0)) }, uniquingKeysWith: { first, _ in first })
         self.keys = keys
-        stacks = Dictionary(grouping: all, by: \.stackID)
+        let stacks = Dictionary(grouping: all, by: \.stackID)
+        self.stacks = stacks
+        var simplest: [Side: [PracticeWord]] = [:]
+        for (stackID, words) in stacks {
+            for side in [PracticeSide.word, .translation] {
+                let bySize = Dictionary(grouping: words) { keys[$0.id]?.of(side).count ?? 0 }
+                simplest[Side(stackID: stackID, side: side)] = bySize.keys.sorted().flatMap { bySize[$0] ?? [] }
+            }
+        }
+        self.simplest = simplest
         chosenIDs = chosen
         var index: [Form: [UUID]] = [:]
         for word in all {
@@ -91,7 +104,13 @@ struct PracticePool: Sendable {
         }
     }
 
-    func hasTwin(_ word: PracticeWord) -> Bool { twins.contains(word.id) }
+    /// The word may collide with another one in Pairs.
+    func hasTwin(_ word: PracticeWord) -> Bool { twins.contains(word.id) || relatives(of: word) > 0 }
+
+    /// How many words of the stack share a text with this one.
+    func relatives(of word: PracticeWord) -> Int {
+        sharing(.word, with: word).union(sharing(.translation, with: word)).count - 1
+    }
 
     func word(_ id: UUID) -> PracticeWord? { byID[id] }
 
@@ -110,7 +129,7 @@ struct PracticePool: Sendable {
         case .missingLetters: return (Self.letters(of: word)?.count ?? 0) >= 4
         case .mixedLetters:
             guard let letters = Self.letters(of: word) else { return false }
-            return (4...10).contains(letters.count) && Set(letters.map { AnswerText.key(String($0), language: nil) }).count > 1
+            return (4...10).contains(letters.count) && Set(letters.map { AnswerText.key(String($0), language: word.wordLanguage) }).count > 1
         case .gap: return Self.gap(in: word) != nil && hasWrongOptions(for: word, side: .word, count: 3)
         case .sentence: return Self.sentence(of: word) != nil
         case .listening: return word.canBeHeard && hasWrongOptions(for: word, side: .translation, count: 3)
@@ -137,7 +156,7 @@ struct PracticePool: Sendable {
             while let range = line.range(of: text, range: start..<line.endIndex) {
                 let before = range.lowerBound > line.startIndex ? line[line.index(before: range.lowerBound)] : " "
                 let after = range.upperBound < line.endIndex ? line[range.upperBound] : " "
-                if hasNoSpaces(line) || !(before.isLetter || before.isNumber || after.isLetter || after.isNumber) {
+                if isBoundary(before, text.first ?? " "), isBoundary(after, text.last ?? " ") {
                     ranges.append(range)
                     start = range.upperBound
                 } else {
@@ -162,7 +181,7 @@ struct PracticePool: Sendable {
         let source = lines(word.sourceExample)
         let translated = lines(word.translatedExample)
         guard source.count == translated.count else { return nil }
-        for (line, translation) in zip(source, translated) where !hasNoSpaces(line) {
+        for (line, translation) in zip(source, translated) where !isWrittenWithoutSpaces(line) {
             let tiles = line.split(whereSeparator: \.isWhitespace).map(String.init)
             // The same word everywhere has no order to find.
             if (3...12).contains(tiles.count), Set(tiles).count > 1 { return (tiles, translation) }
@@ -171,8 +190,18 @@ struct PracticePool: Sendable {
     }
 
     /// Chinese, Japanese, Thai, Lao, Khmer and Burmese are written without spaces between words.
-    private static func hasNoSpaces(_ text: String) -> Bool {
-        text.unicodeScalars.contains { scalar in
+    private static func isWrittenWithoutSpaces(_ text: String) -> Bool {
+        let letters = text.filter(\.isLetter)
+        return letters.filter(needsNoSpaces).count * 2 > letters.count
+    }
+
+    /// Whether a word can end between these two characters.
+    private static func isBoundary(_ outside: Character, _ inside: Character) -> Bool {
+        !(outside.isLetter || outside.isNumber) || needsNoSpaces(outside) || needsNoSpaces(inside)
+    }
+
+    private static func needsNoSpaces(_ character: Character) -> Bool {
+        character.unicodeScalars.contains { scalar in
             switch scalar.value {
             case 0x0E00...0x0EFF, 0x1000...0x109F, 0x1780...0x17FF, 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF,
                  0x20000...0x3FFFF: true
@@ -221,11 +250,19 @@ struct PracticePool: Sendable {
             .enumerated()
             .sorted { ($0.element.score, $1.offset) > ($1.element.score, $0.offset) }
             .map(\.element.word)
-        return distinctWrongOptions(for: word, side: side, from: ranked, count: count)
+        let best = distinctWrongOptions(for: word, side: side, from: ranked, count: count)
+        if best.count == count { return best }
+        // "cat, cow" may have taken the place of both "cat" and "cow".
+        let simple = distinctWrongOptions(for: word, side: side, from: simplest(word, side), count: count)
+        return simple.count > best.count ? simple : best
+    }
+
+    private func simplest(_ word: PracticeWord, _ side: PracticeSide) -> [PracticeWord] {
+        simplest[Side(stackID: word.stackID, side: side)] ?? []
     }
 
     private func hasWrongOptions(for word: PracticeWord, side: PracticeSide, count: Int) -> Bool {
-        distinctWrongOptions(for: word, side: side, from: stacks[word.stackID] ?? [], count: count).count == count
+        distinctWrongOptions(for: word, side: side, from: simplest(word, side), count: count).count == count
     }
 
     private func distinctWrongOptions(
@@ -237,7 +274,8 @@ struct PracticePool: Sendable {
         let same = sharing(side.other, with: word)
         var taken = same.reduce(into: Set<String>()) { $0.formUnion(keys[$1]?.of(side) ?? []) }
         var result: [PracticeWord] = []
-        for candidate in candidates where result.count < count {
+        for candidate in candidates {
+            if result.count == count { break }
             let answer = keys(candidate, side)
             guard !same.contains(candidate.id), !answer.isEmpty, answer.isDisjoint(with: taken) else { continue }
             taken.formUnion(answer)
@@ -247,9 +285,15 @@ struct PracticePool: Sendable {
     }
 
     /// Two words that must not meet in one round of Pairs: one of them would fit both places.
+    /// Also when a third word says so: "dog" is saved with "собака" and, as another word, with "гончая".
     func collide(_ first: PracticeWord, _ second: PracticeWord) -> Bool {
         !keys(first, .word).isDisjoint(with: keys(second, .word))
-            || !keys(first, .translation).isDisjoint(with: keys(second, .translation))
+            || !translations(of: first).isDisjoint(with: keys(second, .translation))
+            || !translations(of: second).isDisjoint(with: keys(first, .translation))
+    }
+
+    private func translations(of word: PracticeWord) -> Set<String> {
+        sharing(.word, with: word).reduce(into: Set<String>()) { $0.formUnion(keys[$1]?.translation ?? []) }
     }
 
     private func keys(_ word: PracticeWord, _ side: PracticeSide) -> Set<String> {
