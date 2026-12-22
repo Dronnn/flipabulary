@@ -13,6 +13,7 @@ final class AppServices {
     let maintenance: MaintenanceService
     let library: LibraryService
     let review: ReviewService
+    let practice: PracticeService
     let reminders: ReminderService
     let purchasing: SupportPurchasing
 
@@ -67,6 +68,7 @@ final class AppServices {
             library: library,
             maintenance: maintenance
         )
+        practice = PracticeService(modelContext: modelContext)
         reminders = ReminderService(preferences: preferences, maintenance: maintenance)
         #if DEBUG
         purchasing = ProcessInfo.processInfo.arguments.contains("-DebugSupportPreview")
@@ -103,6 +105,7 @@ final class AppServices {
         let stackIDs = Set(maintenance.stacks().map(\.id))
         preferences.reconcile(validStackIDs: stackIDs)
         await review.repairIfNeeded()
+        practice.endInterrupted()
         // Reminders wait on iOS notification settings, which can answer late; launch work must not wait for them.
         Task { await reminders.refreshAndReconcile() }
         return true

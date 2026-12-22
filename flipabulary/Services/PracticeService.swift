@@ -1,0 +1,99 @@
+import Foundation
+import SwiftData
+
+/// Starts practices and closes interrupted ones. Practice never touches the schedule of a word:
+/// neither `CardLearningState` nor `ReviewEvent` is written here.
+@MainActor
+final class PracticeService {
+    let modelContext: ModelContext
+    let clock: DateProviding
+    private let seedProvider: () -> UInt64
+    /// Test hook. When set, replaces the SwiftData save step.
+    var saveOverride: (() throws -> Void)?
+
+    init(
+        modelContext: ModelContext,
+        clock: DateProviding = SystemClock(),
+        seedProvider: @escaping () -> UInt64 = { UInt64.random(in: 1...UInt64.max) }
+    ) {
+        self.modelContext = modelContext
+        self.clock = clock
+        self.seedProvider = seedProvider
+    }
+
+    /// The chosen words with the rest of their stacks, which lend wrong options. Deleted words are left out.
+    func pool(wordIDs: [UUID]) -> PracticePool {
+        let wanted = Set(wordIDs)
+        let descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { wanted.contains($0.id) })
+        let cards = Dictionary(((try? modelContext.fetch(descriptor)) ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let words = wordIDs.compactMap { cards[$0] }
+        var stacks: [UUID: VocabularyStack] = [:]
+        for case let stack? in words.map(\.stack) { stacks[stack.id] = stack }
+        let others = stacks.values.sorted { $0.id.uuidString < $1.id.uuidString }.flatMap(\.cards)
+        return PracticePool(words: words.compactMap(PracticeWord.init), others: others.compactMap(PracticeWord.init))
+    }
+
+    /// Nil when none of the words fits any of the modes. Nothing is saved before the first answer.
+    func start(
+        wordIDs: [UUID],
+        modes: Set<PracticeMode>,
+        count: Int,
+        lastModes: [UUID: PracticeMode] = [:]
+    ) -> PracticeRun? {
+        let pool = pool(wordIDs: wordIDs)
+        var generator = SeededGenerator(seed: seedProvider())
+        let questions = PracticePlan.questions(pool: pool, modes: modes, count: count, lastModes: lastModes, using: &generator)
+        guard !questions.isEmpty else { return nil }
+        return PracticeRun(service: self, pool: pool, modes: modes, questions: questions, generator: generator)
+    }
+
+    /// An unfinished practice is not resumed; its answers stay. Runs once, when the app starts,
+    /// so that a second window does not end the practice of the first.
+    func endInterrupted() {
+        let descriptor = FetchDescriptor<PracticeSession>(predicate: #Predicate { $0.endedAt == nil })
+        guard let sessions = try? modelContext.fetch(descriptor), !sessions.isEmpty else { return }
+        for session in sessions {
+            let id = session.id
+            var last = FetchDescriptor<PracticeAnswer>(
+                predicate: #Predicate { $0.sessionID == id },
+                sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+            )
+            last.fetchLimit = 1
+            session.endedAt = (try? modelContext.fetch(last))?.first?.timestamp ?? session.startedAt
+        }
+        try? save()
+    }
+
+    func card(_ id: UUID) -> VocabularyCard? {
+        try? modelContext.fetch(FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    /// Everything or nothing: after a failure the library is as before.
+    func save() throws {
+        do {
+            if let saveOverride { try saveOverride() } else { try modelContext.save() }
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+}
+
+extension PracticeWord {
+    /// Nil for a word that is just being moved or deleted.
+    init?(_ card: VocabularyCard) {
+        guard let stack = card.stack else { return nil }
+        self.init(
+            id: card.id,
+            stackID: stack.id,
+            word: card.word,
+            translation: card.translation,
+            sourceExample: card.sourceExample,
+            translatedExample: card.translatedExample,
+            partOfSpeech: card.partOfSpeech,
+            lifecycle: card.snapshot.lifecycle,
+            wordLanguage: stack.wordLanguageCode,
+            translationLanguage: stack.translationLanguageCode
+        )
+    }
+}

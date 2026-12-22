@@ -26,11 +26,14 @@ enum PracticePlan {
         return split.fitting.count + round.filter { !own.contains($0.id) }.count
     }
 
-    /// - Parameter count: how many words are wanted; fewer are asked when fewer fit.
+    /// - Parameters:
+    ///   - count: how many words are wanted; fewer are asked when fewer fit.
+    ///   - lastModes: how the words were asked last time. They get another mode where possible.
     static func questions(
         pool: PracticePool,
         modes: Set<PracticeMode>,
         count: Int,
+        lastModes: [UUID: PracticeMode] = [:],
         using generator: inout some RandomNumberGenerator
     ) -> [PracticeQuestion] {
         guard count > 0 else { return [] }
@@ -62,9 +65,9 @@ enum PracticePlan {
             let unpairable = Set(split.onlyPairs.map(\.id)).subtracting(onlyPairs)
             let rest = words.filter { !neededIDs.contains($0.id) && !unpairable.contains($0.id) && pool.fits($0, .pairs) }
             let chosen = Set(rest.prefix(count - neededIDs.count).map(\.id)).union(neededIDs)
-            round = firstRound(split, among: chosen, last: neededIDs, pool: pool, limit: limit)
+            round = firstRound(split, among: chosen, last: neededIDs, pool: pool, limit: limit, lastModes: lastModes)
                 // The chosen words collide: any others will do.
-                ?? firstRound(split, among: nil, last: neededIDs, pool: pool, limit: limit)
+                ?? firstRound(split, among: nil, last: neededIDs, pool: pool, limit: limit, lastModes: lastModes)
                 ?? []
         }
 
@@ -74,7 +77,7 @@ enum PracticePlan {
         let more = left.filter { !neededIDs.contains($0.id) }
         let asked = Array((first + more).prefix(count - round.count))
         return (round.isEmpty ? [] : [question(.pairs, round, using: &generator)])
-            + turns(words: asked.shuffled(using: &generator), modes: others, pool: pool, using: &generator)
+            + turns(words: asked.shuffled(using: &generator), modes: others, pool: pool, lastModes: lastModes, using: &generator)
     }
 
     // MARK: Pairs
@@ -102,15 +105,16 @@ enum PracticePlan {
         among chosen: Set<UUID>?,
         last: Set<UUID>,
         pool: PracticePool,
-        limit: Int
+        limit: Int,
+        lastModes: [UUID: PracticeMode] = [:]
     ) -> [PracticeWord]? {
         let words = (split.onlyPairs + split.fitting).filter { chosen?.contains($0.id) ?? true }
         let onlyPairs = Set(split.onlyPairs.map(\.id))
         func rank(_ word: PracticeWord) -> Int {
             if onlyPairs.contains(word.id) { return 0 }
-            return word.lifecycle == .new ? 1 : 2
+            return (word.lifecycle == .new ? 1 : 2) + (lastModes[word.id] == .pairs ? 2 : 0)
         }
-        let order = (0...2).flatMap { value in words.filter { rank($0) == value } }
+        let order = (0...4).flatMap { value in words.filter { rank($0) == value } }
         // A smaller round is better than one that takes the only word of another mode.
         for candidates in [order.filter { !last.contains($0.id) }, order.filter { !last.contains($0.id) } + order.filter { last.contains($0.id) }] {
             let round = distinct(candidates, pool: pool, limit: limit)
@@ -191,6 +195,7 @@ enum PracticePlan {
         words: [PracticeWord],
         modes: [PracticeMode],
         pool: PracticePool,
+        lastModes: [UUID: PracticeMode],
         using generator: inout some RandomNumberGenerator
     ) -> [PracticeQuestion] {
         guard !words.isEmpty, !modes.isEmpty else { return [] }
@@ -200,7 +205,9 @@ enum PracticePlan {
         // A mode gets the words it suits best, but never at the price of another mode going empty.
         var preferred = Dictionary(uniqueKeysWithValues: modes.map { mode in
             let fitting = words.filter { fits[mode]?.contains($0.id) == true }
-            return (mode, (0...2).flatMap { value in fitting.filter { suitability($0, mode) == value } }[...])
+            return (mode, (0...5).flatMap { value in
+                fitting.filter { suitability($0, mode) + (lastModes[$0.id] == mode ? 3 : 0) == value }
+            }[...])
         })
         var first = firstCircle(modes: modes) { Array(preferred[$0] ?? []) }
         var taken = Set(first.values.map(\.id))
@@ -309,6 +316,18 @@ struct PracticeQueue: Equatable, Sendable {
                 side: current.side,
                 repeatNumber: current.repeatNumber + 1
             ))
+        }
+    }
+
+    /// Asks the current word in another mode, or not at all.
+    mutating func replaceMode(with mode: PracticeMode?) {
+        guard let current else { return }
+        if let mode {
+            questions[position] = PracticeQuestion(
+                id: current.id, mode: mode, wordIDs: current.wordIDs, side: .word, repeatNumber: current.repeatNumber
+            )
+        } else {
+            questions.remove(at: position)
         }
     }
 
