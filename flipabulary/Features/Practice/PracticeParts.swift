@@ -134,21 +134,19 @@ struct PracticeCheckButton: View {
     }
 }
 
-/// Under an answer that is put together. In one line on an iPhone held sideways, where the height is scarce.
+/// Under an answer that is put together.
 struct PracticeBoardButtons: View {
     let isFull: Bool
     let dontKnow: () -> Void
     let hint: () -> Void
     let check: () -> Void
-    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
-        let layout = height == .compact ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
-        layout {
+        VStack(spacing: 12) {
             PracticeHelpButtons(dontKnow: dontKnow, hint: hint)
             PracticeCheckButton(isEnabled: isFull, action: check)
         }
-        .practiceBottomBar(vertical: height == .compact ? 6 : 12)
+        .practiceBottomBar()
     }
 }
 

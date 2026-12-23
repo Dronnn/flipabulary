@@ -5,7 +5,6 @@ struct ReviewView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.verticalSizeClass) private var height
 
     let sessionID: UUID
     let onClose: () -> Void
@@ -35,7 +34,7 @@ struct ReviewView: View {
                         if mode == .compact || dynamicTypeSize.isAccessibilitySize {
                             compactReview(session, card: card, config: config)
                         } else {
-                            expandedReview(session, card: card, config: config, mode: mode)
+                            expandedReview(session, card: card, config: config, mode: mode, height: proxy.size.height)
                         }
                     }
                 } else {
@@ -170,27 +169,22 @@ struct ReviewView: View {
         _ session: ReviewSession,
         card: VocabularyCard,
         config: SessionConfig,
-        mode: AppMetrics.LayoutMode
+        mode: AppMetrics.LayoutMode,
+        height: CGFloat
     ) -> some View {
-        // An iPhone held sideways: the buttons stand beside the card, always in sight.
-        let isLow = height == .compact
+        // The buttons under the card stay in sight on a low screen: an open iPhone Duo or an iPad mini on its side.
+        let size: ReviewCardView.Face.Size = height >= 780 ? .wide : height >= 650 ? .regular : .compact
         return VStack(spacing: 0) {
             topBar(session)
             HStack(alignment: .top, spacing: mode.gap) {
-                if isLow {
-                    actionArea(session)
-                        .frame(width: 280)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                } else {
-                    queueSidebar(session, config: config, width: mode == .duo ? 220 : 272)
-                }
+                queueSidebar(session, config: config, width: mode == .duo ? 220 : 272)
                 ScrollView {
                     VStack(spacing: 14) {
                         elapsedHeader(session)
-                        reviewCard(session, card: card, config: config, size: isLow ? .compact : .wide)
+                        reviewCard(session, card: card, config: config, size: size)
                         SessionProgressDots(total: session.distinctCount, current: session.distinctPosition)
                         earlyRepeatHint(session, card: card)
-                        if !isLow { actionArea(session) }
+                        actionArea(session)
                     }
                     .frame(maxWidth: mode == .pad ? 452 : 346)
                     .frame(maxWidth: .infinity)

@@ -1072,6 +1072,7 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["ephemeral"].exists)
     }
 
+    /// An iPhone stays upright, an iPad turns. What was typed is kept.
     @MainActor
     func testRotationPreservesEditorDraft() throws {
         let app = launch()
@@ -1087,6 +1088,16 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         XCTAssertEqual((app.textFields["card.word"].value as? String), "rotate")
         XCTAssertTrue(app.buttons["card.save"].exists)
+        let turns = UIDevice.current.userInterfaceIdiom == .pad
+        let window = app.windows.firstMatch
+        let isTurned = NSPredicate { _, _ in MainActor.assumeIsolated { window.frame.width > window.frame.height } }
+        if turns {
+            expectation(for: isTurned, evaluatedWith: nil)
+            waitForExpectations(timeout: 5)
+        } else {
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertLessThan(window.frame.width, window.frame.height)
+        }
 
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))

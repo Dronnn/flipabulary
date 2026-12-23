@@ -74,12 +74,18 @@ final class FlipabularyVisualTests: XCTestCase {
         }
     }
 
-    /// An iPhone held sideways: what answers the question is in sight without scrolling.
+    /// iPad and an open iPhone Duo, upright and on the side: what answers the question is in sight without scrolling.
     @MainActor
-    func testCaptureSideways() throws {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        defer { XCUIDevice.shared.orientation = .portrait }
+    func testCaptureWideScreens() throws {
+        let device = XCUIDevice.shared
+        try XCTSkipIf(device.hinge == nil && UIDevice.current.userInterfaceIdiom == .phone, "needs an iPad or an iPhone Duo")
+        device.hinge?.angle = .pi
+        defer {
+            device.orientation = .portrait
+            device.hinge?.angle = 0
+        }
         let screens = [
+            ("words", "words.review", []),
             ("question", "review.reveal", ["-DebugRoute", "review"]),
             ("answer", "review.good", ["-DebugRoute", "review", "-DebugReveal"]),
             ("quiz", "practice.dontKnow", ["-DebugRoute", "practice", "-DebugPracticeModes", "quiz"]),
@@ -92,10 +98,17 @@ final class FlipabularyVisualTests: XCTestCase {
                 "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
             ] + arguments
             app.launch()
-            let element = app.buttons[button]
-            XCTAssertTrue(element.waitForExistence(timeout: 8), name)
-            XCTAssertTrue(app.frame.contains(element.frame) && element.isHittable, name)
-            attach("sideways-\(name)", app)
+            for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                device.orientation = orientation
+                Thread.sleep(forTimeInterval: 2)
+                let title = "wide-\(name)-\(orientation.isLandscape ? "side" : "upright")"
+                let element = app.buttons[button]
+                XCTAssertTrue(element.waitForExistence(timeout: 8), title)
+                let window = app.windows.firstMatch.frame
+                XCTAssertLessThanOrEqual(element.frame.maxY, window.maxY, title)
+                XCTAssertTrue(element.isHittable, title)
+                attach(title, app)
+            }
         }
     }
 
