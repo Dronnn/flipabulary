@@ -749,7 +749,7 @@ struct StackSettingsView: View {
             Spacer(minLength: 0)
             ZStack {
                 ProgressRing(
-                    progress: LibraryQuery.relativeRatio(count: learned, total: total),
+                    progress: .ratio(learned, of: total),
                     lineWidth: mode == .compact ? 8 : 10,
                     size: mode == .compact ? 72 : 140,
                     label: "\(learned) of \(total) learned"

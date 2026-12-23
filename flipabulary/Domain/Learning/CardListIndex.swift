@@ -16,24 +16,14 @@ struct LibraryAggregate: Equatable, Sendable {
     var learned = 0
     var difficult = 0
 
-    init() {}
-
-    init(cards: [CardDisplayModel]) {
-        for card in cards {
-            add(card)
-        }
-    }
-
-    mutating func add(_ card: CardDisplayModel, difficult isDifficult: Bool? = nil) {
+    mutating func add(_ card: CardDisplayModel) {
         saved += 1
         switch card.lifecycle {
         case .new: new += 1
         case .learning: learning += 1
         case .learned: learned += 1
         }
-        if isDifficult ?? card.isDifficult {
-            difficult += 1
-        }
+        if card.isDifficult { difficult += 1 }
     }
 
     func summary(due: Int) -> LibrarySummary {
@@ -79,20 +69,21 @@ struct CardListIndex: Sendable {
             if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
             return lhs.id.uuidString < rhs.id.uuidString
         }
-
-        var all = LibraryAggregate()
-        var byStack: [UUID: LibraryAggregate] = [:]
-        entries = sorted.map { card in
-            let isDifficult = card.isDifficult
-            all.add(card, difficult: isDifficult)
-            byStack[card.stackID, default: LibraryAggregate()].add(card, difficult: isDifficult)
+        self.init(entries: sorted.map { card in
             let searchKey = ([card.word, card.translation] + card.tagNames)
                 .map(SearchNormalizer.normalize)
                 .joined(separator: "\u{1f}")
-            return Entry(
-                card: card,
-                searchKey: Data(searchKey.utf8)
-            )
+            return Entry(card: card, searchKey: Data(searchKey.utf8))
+        })
+    }
+
+    private init(entries: [Entry]) {
+        self.entries = entries
+        var all = LibraryAggregate()
+        var byStack: [UUID: LibraryAggregate] = [:]
+        for entry in entries {
+            all.add(entry.card)
+            byStack[entry.card.stackID, default: LibraryAggregate()].add(entry.card)
         }
         self.all = all
         self.byStack = byStack
@@ -104,22 +95,7 @@ struct CardListIndex: Sendable {
     }
 
     func removing(cardID: UUID) -> CardListIndex {
-        guard entries.contains(where: { $0.card.id == cardID }) else { return self }
-        let remaining = entries.filter { $0.card.id != cardID }
-        var all = LibraryAggregate()
-        var byStack: [UUID: LibraryAggregate] = [:]
-        for entry in remaining {
-            let isDifficult = entry.card.isDifficult
-            all.add(entry.card, difficult: isDifficult)
-            byStack[entry.card.stackID, default: LibraryAggregate()].add(entry.card, difficult: isDifficult)
-        }
-        return CardListIndex(entries: remaining, all: all, byStack: byStack)
-    }
-
-    private init(entries: [Entry], all: LibraryAggregate, byStack: [UUID: LibraryAggregate]) {
-        self.entries = entries
-        self.all = all
-        self.byStack = byStack
+        CardListIndex(entries: entries.filter { $0.card.id != cardID })
     }
 
     /// The words of a set in the order of the set.
@@ -152,54 +128,6 @@ struct CardListIndex: Sendable {
     }
 }
 
-enum LibraryQuery {
-    static func scoped(_ cards: [CardDisplayModel], stackID: UUID?) -> [CardDisplayModel] {
-        guard let stackID else { return cards }
-        return cards.filter { $0.stackID == stackID }
-    }
-
-    static func filter(
-        _ cards: [CardDisplayModel],
-        stackID: UUID?,
-        filter: CardFilter,
-        search: String
-    ) -> [CardDisplayModel] {
-        let scope = scoped(cards, stackID: stackID)
-        let query = SearchNormalizer.normalize(search)
-        let filtered = scope.filter { card in
-            guard filter.matches(lifecycle: card.lifecycle, isDifficult: card.isDifficult) else { return false }
-            guard !query.isEmpty else { return true }
-            if SearchNormalizer.normalize(card.word).contains(query) { return true }
-            if SearchNormalizer.normalize(card.translation).contains(query) { return true }
-            return card.tagNames.contains { SearchNormalizer.normalize($0).contains(query) }
-        }
-        return filtered.sorted { lhs, rhs in
-            if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
-            return lhs.id.uuidString < rhs.id.uuidString
-        }
-    }
-
-    static func summary(
-        allCards: [CardDisplayModel],
-        stackID: UUID?,
-        dueCount: Int
-    ) -> LibrarySummary {
-        LibraryAggregate(cards: scoped(allCards, stackID: stackID)).summary(due: dueCount)
-    }
-
-    static func categoryCounts(allCards: [CardDisplayModel], stackID: UUID?) -> [CategorySummary] {
-        LibraryAggregate(cards: scoped(allCards, stackID: stackID)).categories
-    }
-
-    static func relativeRatio(count: Int, total: Int) -> Double {
-        guard total > 0 else { return 0 }
-        return Double(count) / Double(total)
-    }
-
-    static func recentGrades(from events: [ReviewEvent], limit: Int = 5) -> [CardHistoryItem] {
-        events
-            .sorted { $0.timestamp > $1.timestamp }
-            .prefix(limit)
-            .map { CardHistoryItem(grade: $0.grade, timestamp: $0.timestamp) }
-    }
+extension Double {
+    static func ratio(_ count: Int, of total: Int) -> Double { total > 0 ? Double(count) / Double(total) : 0 }
 }

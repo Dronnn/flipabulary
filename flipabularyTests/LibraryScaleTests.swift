@@ -114,7 +114,7 @@ final class LibraryScaleTests: XCTestCase {
     }
 
     @MainActor
-    func testSwiftDataProjectionAndIndexForLargeLibrary() throws {
+    func testSwiftDataProjectionAndIndexForLargeLibrary() async throws {
         let harness = try TestHarness()
         defer { harness.finish() }
         let stack = harness.makeStack()
@@ -128,13 +128,8 @@ final class LibraryScaleTests: XCTestCase {
         }
         try harness.save()
 
-        measure(metrics: [XCTClockMetric()]) {
-            let displays = harness.library.displayModels(stacks: harness.library.stacks())
-            let index = CardListIndex(cards: displays)
-            XCTAssertEqual(
-                index.filter(stackID: nil, filter: .all, search: "word 799", limit: 150).count,
-                1
-            )
-        }
+        let index = await harness.library.buildListIndex(rules: .default)
+        XCTAssertEqual(index?.filter(stackID: nil, filter: .all, search: "word 799", limit: 150).count, 1)
+        XCTAssertEqual(index?.filter(stackID: nil, filter: .all, search: "word", limit: 150).count, 150)
     }
 }

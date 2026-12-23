@@ -110,8 +110,8 @@ struct WordSetEditing: Identifiable {
 }
 
 extension View {
-    func wordSetEditor(_ editing: Binding<WordSetEditing?>, app: AppEnvironment, onClose: @escaping () -> Void = {}) -> some View {
-        sheet(item: editing, onDismiss: onClose) { item in
+    func wordSetEditor(_ editing: Binding<WordSetEditing?>, app: AppEnvironment) -> some View {
+        sheet(item: editing) { item in
             NavigationStack {
                 WidgetWordSetEditorView(setID: item.set.id)
             }
@@ -120,7 +120,6 @@ extension View {
                 if item.isNew, app.preferences.preferences.widgetWordSet(id: item.id)?.cardIDs.isEmpty == true {
                     app.deleteWordSet(item.id)
                 }
-                onClose()
             }
         }
     }

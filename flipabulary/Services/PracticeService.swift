@@ -24,10 +24,20 @@ final class PracticeService {
     }
 
     /// The chosen words with the rest of their stacks, which lend wrong options. Deleted words are left out.
-    func pool(wordIDs: [UUID]) throws -> PracticePool {
+    func pool(wordIDs: [UUID]) throws -> PracticePool { try Self.pool(wordIDs: wordIDs, in: modelContext) }
+
+    /// The same beside the main thread, for the choice of the words: it takes long in a big library.
+    func loadPool(wordIDs: [UUID]) async -> PracticePool? {
+        let container = modelContext.container
+        return await Task.detached(priority: .userInitiated) {
+            try? Self.pool(wordIDs: wordIDs, in: ModelContext(container))
+        }.value
+    }
+
+    private nonisolated static func pool(wordIDs: [UUID], in context: ModelContext) throws -> PracticePool {
         let wanted = Set(wordIDs)
         let descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { wanted.contains($0.id) })
-        let cards = Dictionary(try modelContext.fetch(descriptor).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let cards = Dictionary(try context.fetch(descriptor).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let words = wordIDs.compactMap { cards[$0] }
         var stacks: [UUID: VocabularyStack] = [:]
         for case let stack? in words.map(\.stack) { stacks[stack.id] = stack }
@@ -36,12 +46,14 @@ final class PracticeService {
     }
 
     /// Nil when none of the words fits any of the modes. Nothing is saved before the first answer.
+    /// - Parameter known: the pool of these words when there is one already.
     func start(
         wordIDs: [UUID],
         modes: Set<PracticeMode>,
-        count: Int
+        count: Int,
+        pool known: PracticePool? = nil
     ) -> PracticeRun? {
-        guard let pool = try? pool(wordIDs: wordIDs) else { return nil }
+        guard let pool = try? known ?? pool(wordIDs: wordIDs) else { return nil }
         var generator = SeededGenerator(seed: seedProvider())
         let questions = PracticePlan.questions(pool: pool, modes: modes, count: count, using: &generator)
         guard !questions.isEmpty else { return nil }

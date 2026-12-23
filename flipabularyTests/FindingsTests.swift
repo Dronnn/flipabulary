@@ -63,11 +63,12 @@ final class FindingsTests: XCTestCase {
         XCTAssertEqual(AppDestination.parse(file), .importFile(file))
     }
 
-    func testAWordSetIsShownInItsOwnOrder() throws {
+    func testAWordSetIsShownInItsOwnOrder() async throws {
         let stack = harness.makeStack()
         let cards = ["one", "two", "three"].map { harness.makeCard(word: $0, stack: stack) }
         try harness.save()
-        let index = CardListIndex(cards: harness.library.displayModels())
+        let built = await harness.library.buildListIndex(rules: .default)
+        let index = try XCTUnwrap(built)
         let ids = [cards[2].id, UUID(), cards[0].id]
         XCTAssertEqual(index.cards(ids: ids, search: "").map(\.word), ["three", "one"])
         XCTAssertEqual(index.cards(ids: ids, search: "ONE").map(\.word), ["one"])

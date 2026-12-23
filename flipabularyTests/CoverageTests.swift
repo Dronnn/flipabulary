@@ -252,56 +252,25 @@ final class CoverageTests: XCTestCase {
         XCTAssertEqual(displays?.count, 0)
     }
 
-    func testRecentGradesByCardAreNewestFirstAndCappedPerWord() throws {
+    func testTheListKnowsTheFiveNewestGradesOfEveryWord() async throws {
         let stack = harness.makeStack()
         let first = harness.makeCard(word: "first", stack: stack)
         let second = harness.makeCard(word: "second", stack: stack)
-        try harness.save()
-        let now = harness.clock.now
-        let firstDates = [-400.0, -300, -200, -100].map { now.addingTimeInterval($0) }
-        let secondDates = [-350.0, -50].map { now.addingTimeInterval($0) }
-        harness.addEvent(to: first, grade: .good, at: firstDates[0])
-        harness.addEvent(to: first, grade: .again, at: firstDates[1])
-        harness.addEvent(to: first, grade: .good, at: firstDates[2])
-        harness.addEvent(to: first, grade: .again, at: firstDates[3])
-        harness.addEvent(to: second, grade: .again, at: secondDates[0])
-        harness.addEvent(to: second, grade: .good, at: secondDates[1])
-        try harness.save()
-
-        let grades = harness.library.recentGradesByCard(limit: 2)
-        XCTAssertEqual(grades, [
-            first.id: [
-                CardHistoryItem(grade: .again, timestamp: firstDates[3]),
-                CardHistoryItem(grade: .good, timestamp: firstDates[2])
-            ],
-            second.id: [
-                CardHistoryItem(grade: .good, timestamp: secondDates[1]),
-                CardHistoryItem(grade: .again, timestamp: secondDates[0])
-            ]
-        ])
-        XCTAssertTrue(harness.library.recentGradesByCard(limit: 0).isEmpty)
-    }
-
-    func testRecentGradesByCardDefaultsToFiveNewestPerWord() throws {
-        let stack = harness.makeStack()
-        let card = harness.makeCard(word: "word", stack: stack)
-        try harness.save()
         let now = harness.clock.now
         for offset in 0..<7 {
-            harness.addEvent(
-                to: card,
-                grade: offset.isMultiple(of: 2) ? .good : .again,
-                at: now.addingTimeInterval(TimeInterval(offset))
-            )
+            harness.addEvent(to: first, grade: offset.isMultiple(of: 2) ? .good : .again, at: now.addingTimeInterval(Double(offset)))
         }
+        harness.addEvent(to: second, grade: .again, at: now)
         try harness.save()
 
-        let grades = harness.library.recentGradesByCard()[card.id] ?? []
-        XCTAssertEqual(grades.map(\.timestamp), [6, 5, 4, 3, 2].map { now.addingTimeInterval(TimeInterval($0)) })
-        XCTAssertEqual(grades.map(\.grade), [.good, .again, .good, .again, .good])
+        let index = await harness.library.buildListIndex(rules: .default)
+        let grades = Dictionary(uniqueKeysWithValues: try XCTUnwrap(index).entries.map { ($0.card.id, $0.card.recentGrades) })
+        XCTAssertEqual(grades[first.id]?.map(\.timestamp), [6, 5, 4, 3, 2].map(now.addingTimeInterval))
+        XCTAssertEqual(grades[first.id]?.map(\.grade), [.good, .again, .good, .again, .good])
+        XCTAssertEqual(grades[second.id], [CardHistoryItem(grade: .again, timestamp: now)])
     }
 
-    // MARK: LibraryQuery
+    // MARK: CardListIndex
 
     func testCardListIndexRemovingUpdatesAllAndItsStackCounts() {
         let stackA = UUID()
@@ -346,46 +315,6 @@ final class CoverageTests: XCTestCase {
             unchanged.filter(stackID: nil, filter: .all, search: "").map(\.id),
             [first.id, second.id, third.id]
         )
-    }
-
-    func testLibraryQueryRecentGradesSortsNewestFirstAndAppliesLimit() {
-        let now = testDate("2026-11-07T10:00:00Z")
-        func event(_ grade: ReviewGrade, offset: TimeInterval) -> ReviewEvent {
-            ReviewEvent(
-                presentationID: UUID(),
-                sessionID: UUID(),
-                cardID: UUID(),
-                grade: grade,
-                timestamp: now.addingTimeInterval(offset),
-                beforeRepeatCount: 0,
-                afterRepeatCount: 1,
-                beforeLifecycle: .new,
-                afterLifecycle: .learning,
-                rulesVersion: 1,
-                card: nil
-            )
-        }
-
-        let events = [
-            event(.good, offset: -300),
-            event(.again, offset: -100),
-            event(.good, offset: -200),
-            event(.again, offset: -400)
-        ]
-        let limited = LibraryQuery.recentGrades(from: events, limit: 3)
-        XCTAssertEqual(limited, [
-            CardHistoryItem(grade: .again, timestamp: now.addingTimeInterval(-100)),
-            CardHistoryItem(grade: .good, timestamp: now.addingTimeInterval(-200)),
-            CardHistoryItem(grade: .good, timestamp: now.addingTimeInterval(-300))
-        ])
-
-        let seven = (1...7).map { offset in
-            event(offset.isMultiple(of: 2) ? .good : .again, offset: TimeInterval(-offset * 100))
-        }
-        let byDefault = LibraryQuery.recentGrades(from: seven)
-        XCTAssertEqual(byDefault.map(\.timestamp), [-100, -200, -300, -400, -500].map { now.addingTimeInterval(TimeInterval($0)) })
-        XCTAssertEqual(byDefault.map(\.grade), [.again, .good, .again, .good, .again])
-        XCTAssertTrue(LibraryQuery.recentGrades(from: events, limit: 0).isEmpty)
     }
 
     private func assertAggregate(

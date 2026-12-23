@@ -39,7 +39,8 @@ final class RepeatLadderTests: XCTestCase {
             let ladder = try XCTUnwrap(loaded).ladder
             XCTAssertEqual(ladder.steps, card.stack?.steps, line: line)
             XCTAssertEqual([ladder.reached, ladder.count], [reached, count], line: line)
-            let row = try XCTUnwrap(harness.library.displayModels().first { $0.id == card.id })
+            let list = await harness.library.buildListIndex(rules: harness.preferences.preferences.rules)
+            let row = try XCTUnwrap(list?.entries.first { $0.card.id == card.id }?.card)
             XCTAssertEqual([row.repeatCount, row.threshold], [reached, count], "list", line: line)
             harness.maintenance.publishSnapshot()
             let published = await harness.publishedSnapshot()

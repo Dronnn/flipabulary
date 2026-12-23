@@ -74,7 +74,6 @@ struct PracticeScopeView: View {
     let scope: PracticeScope
     /// Where the setup was opened from: the words of a review stay in the list.
     let reviewed: PracticeScope
-    let reload: () -> Void
     let choose: (PracticeScope) -> Void
     @State private var newSet: WordSetEditing?
 
@@ -112,7 +111,7 @@ struct PracticeScopeView: View {
         .pageBackground()
         .navigationTitle("Which words")
         .navigationBarTitleDisplayMode(.inline)
-        .wordSetEditor($newSet, app: app, onClose: reload)
+        .wordSetEditor($newSet, app: app)
     }
 
     private var stacks: [PracticeScope] {
@@ -291,7 +290,7 @@ struct PracticeWordPickerView: View {
     private func findUnfit() async {
         guard unfit == nil else { return }
         // Without a mode every word can still be picked.
-        guard !modes.isEmpty, let pool = try? app.practice.pool(wordIDs: cards.map(\.id)) else { return unfit = [:] }
+        guard !modes.isEmpty, let pool = await app.practice.loadPool(wordIDs: cards.map(\.id)) else { return unfit = [:] }
         let modes = modes
         let fitting = await Task.detached(priority: .userInitiated) {
             Set(PracticePlan.fitting(in: pool, modes: modes).map(\.id))

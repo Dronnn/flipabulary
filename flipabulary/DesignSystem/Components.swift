@@ -737,7 +737,7 @@ struct CategoryTile: View {
                         Capsule().fill(AppColor.divider)
                         Capsule()
                             .fill(AppColor.accent)
-                            .frame(width: proxy.size.width * LibraryQuery.relativeRatio(count: summary.count, total: total))
+                            .frame(width: proxy.size.width * .ratio(summary.count, of: total))
                     }
                 }
                 .frame(height: 4)
@@ -767,7 +767,7 @@ struct DueHero: View {
         HStack(spacing: 18) {
             ZStack {
                 ProgressRing(
-                    progress: LibraryQuery.relativeRatio(count: total - due, total: total),
+                    progress: .ratio(total - due, of: total),
                     lineWidth: max(8, ringSize * 0.08),
                     size: ringSize,
                     label: "\(total - due) of \(total) learned"

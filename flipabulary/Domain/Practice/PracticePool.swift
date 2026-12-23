@@ -121,7 +121,8 @@ struct PracticePool: Sendable {
         case .letters, .typing: return true
         case .missingLetters: return Self.letters(of: word).filter { !$0.isWhitespace }.count > 1
         case .mixedLetters:
-            return Set(Self.letters(of: word).map { AnswerText.key(String($0), language: word.wordLanguage) }).count > 1
+            let letters = Self.letters(of: word).lazy.map { AnswerText.key(String($0), language: word.wordLanguage) }
+            return letters.first.map { first in letters.contains { $0 != first } } ?? false
         case .gap: return Self.gap(in: word) != nil && hasWrongOption(for: word, side: .word)
         case .sentence: return Self.sentence(of: word) != nil
         case .listening: return word.canBeHeard && hasWrongOption(for: word, side: .translation)

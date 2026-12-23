@@ -74,7 +74,7 @@ enum PracticePlan {
         // Taken at random, but every mode has a word it can ask.
         let needed = Set(cover(modes: turns.filter { $0 != .pairs }, words: words, pool: pool).map(\.id))
         let asked = (words.filter { needed.contains($0.id) } + words.filter { !needed.contains($0.id) })
-            .prefix(max(count, minimumCount(in: pool, modes: modes)))
+            .prefix(max(count, needed.count, turns.contains(.pairs) ? roundSizes.lowerBound : 1))
 
         var result: [PracticeQuestion] = []
         for mode in turns {

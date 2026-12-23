@@ -9,7 +9,9 @@ struct PracticeSetupView: View {
     private let openedFor: PracticeScope
     let onStart: (PracticeRun) -> Void
 
-    @State private var library: PracticeLibrary?
+    /// Nil until the library is read.
+    @State private var cards: [CardDisplayModel]?
+    @State private var mistakes: Set<UUID> = []
     @State private var scope: PracticeScope
     @State private var picked: [UUID]?
     @State private var wantedCount = 10
@@ -60,7 +62,10 @@ struct PracticeSetupView: View {
 
     // MARK: Words
 
-    private var scopeCards: [CardDisplayModel] { library?.cards(in: scope) ?? [] }
+    private var library: PracticeLibrary {
+        PracticeLibrary(cards: cards ?? [], sets: app.preferences.preferences.widgetWordSets, mistakes: mistakes)
+    }
+    private var scopeCards: [CardDisplayModel] { library.cards(in: scope) }
     private var hasOnlyLearned: Bool { !scopeCards.isEmpty && scopeCards.allSatisfy { $0.lifecycle == .learned } }
 
     /// Words picked by hand, and those just reviewed, are taken as they are.
@@ -101,7 +106,7 @@ struct PracticeSetupView: View {
                 .navigationDestination(for: Screen.self) { screen in
                     switch screen {
                     case .scopes:
-                        PracticeScopeView(library: library ?? PracticeLibrary(), scope: scope, reviewed: openedFor, reload: reload) { choice in
+                        PracticeScopeView(library: library, scope: scope, reviewed: openedFor) { choice in
                             choose(choice)
                             path = []
                         }
@@ -115,20 +120,16 @@ struct PracticeSetupView: View {
         }
         .tint(AppColor.accentStrong)
         .task {
-            guard library == nil else { return }
+            guard cards == nil else { return }
             modes = Set(app.preferences.preferences.practiceModes).intersection(PracticeMode.available)
-            reload()
+            reload(after: .zero)
         }
         .task(id: fittingKey) { await measure() }
         // Words and sets can change in another window.
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
-            reloadTask?.cancel()
-            reloadTask = Task {
-                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-                reload()
-            }
+            reload(after: .milliseconds(300))
         }
-        .onChange(of: app.preferences.preferences.widgetWordSets) { reload() }
+        .onChange(of: app.preferences.preferences.widgetWordSets) { keepKnownWords() }
         .onDisappear { reloadTask?.cancel() }
         .fullScreenCover(isPresented: $showsPurchase, onDismiss: {
             guard startsAfterPurchase else { return }
@@ -149,17 +150,21 @@ struct PracticeSetupView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
-                scopeRow
-                if picked == nil, available > 10 { slider }
-                wordsRow
-                ForEach([fittingNote, skippedNote].compactMap(\.self), id: \.self) { note in
-                    Text(verbatim: note)
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    scopeRow
+                    if picked == nil, available > 10 { slider }
+                    wordsRow
+                    ForEach([fittingNote, skippedNote].compactMap(\.self), id: \.self) { note in
+                        Text(verbatim: note)
+                            .font(AppFont.caption())
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    modeGrid
+                    if asksToSkipLearned { skipLearned }
                 }
-                modeGrid
-                if asksToSkipLearned { skipLearned }
+                // No "0 words" while a big library is counted.
+                .opacity(fitting == nil ? 0 : 1)
             }
             .padding(.horizontal, 20)
             .padding(.top, 6)
@@ -219,7 +224,7 @@ struct PracticeSetupView: View {
     private var scopeRow: some View {
         GroupedSurface {
             Button { path = [.scopes] } label: {
-                PracticeScopeRow(scope: scope, library: library ?? PracticeLibrary(), accessory: .chevron)
+                PracticeScopeRow(scope: scope, library: library, accessory: .chevron)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("practice.scope")
@@ -281,7 +286,7 @@ struct PracticeSetupView: View {
                         }
                         Button("Pick by hand", systemImage: "checklist") { path = [.words] }
                         Button("Save as a word set", systemImage: "bookmark") {
-                            setName = String(PracticeScopeRow.title(of: scope, in: library ?? PracticeLibrary()).prefix(40)) + " \(picked?.count ?? count)"
+                            setName = String(PracticeScopeRow.title(of: scope, in: library).prefix(40)) + " \(picked?.count ?? count)"
                             isNaming = true
                         }
                         .disabled(count == 0)
@@ -450,7 +455,7 @@ struct PracticeSetupView: View {
     }
 
     private var startReason: String? {
-        guard library != nil, let fitting else { return nil }
+        guard let fitting else { return nil }
         if scopeCards.isEmpty { return "There are no words here yet." }
         if fitting.modes.isEmpty { return "No mode fits these words. Choose more words." }
         if chosenModes.isEmpty { return "Choose at least one mode." }
@@ -459,20 +464,26 @@ struct PracticeSetupView: View {
 
     // MARK: Actions
 
-    private func reload() {
-        defer {
+    private func reload(after delay: Duration) {
+        reloadTask?.cancel()
+        reloadTask = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            let index = await app.library.buildListIndex(rules: app.preferences.preferences.rules)
+            guard !Task.isCancelled else { return }
+            // A library that cannot be read right now is not an empty one.
+            cards = index?.entries.map(\.card) ?? cards ?? []
+            mistakes = app.practice.recentMistakes()
+            keepKnownWords()
             revision += 1
             pool = nil
         }
-        library = PracticeLibrary(
-            cards: app.library.displayModels(),
-            sets: app.preferences.preferences.widgetWordSets,
-            mistakes: app.practice.recentMistakes()
-        )
-        if let picked {
-            let known = Set(scopeCards.map(\.id))
-            self.picked = picked.filter(known.contains)
-        }
+    }
+
+    private func keepKnownWords() {
+        guard let picked else { return }
+        let known = Set(scopeCards.map(\.id))
+        self.picked = picked.filter(known.contains)
     }
 
     private func choose(_ choice: PracticeScope) {
@@ -483,9 +494,15 @@ struct PracticeSetupView: View {
     }
 
     private func measure() async {
-        guard library != nil else { return }
+        guard cards != nil else { return }
         let key = fittingKey
-        if pool?.words.map(\.id) != key.ids { pool = key.ids.isEmpty ? nil : try? app.practice.pool(wordIDs: key.ids) }
+        if pool?.words.map(\.id) != key.ids {
+            let loaded = key.ids.isEmpty ? nil : await app.practice.loadPool(wordIDs: key.ids)
+            // Ticking a mode meanwhile does not make these words wrong.
+            guard key.revision == revision, key.ids == candidates else { return }
+            pool = loaded
+            guard !Task.isCancelled else { return }
+        }
         guard let pool else {
             fitting = Fitting(key: key, modes: [], count: 0)
             startsWhenMeasured = false
@@ -518,10 +535,9 @@ struct PracticeSetupView: View {
     private func saveSet() {
         let name = setName.trimmingCharacters(in: .whitespacesAndNewlines)
         // The words that would be asked; from now on they are the set and stay chosen.
-        let ids = picked ?? app.practice.start(wordIDs: candidates, modes: chosenModes, count: count)?.wordIDs ?? []
+        let ids = picked ?? app.practice.start(wordIDs: candidates, modes: chosenModes, count: count, pool: pool)?.wordIDs ?? []
         guard !name.isEmpty, !ids.isEmpty else { return }
         let set = app.createWordSet(name: name, cardIDs: ids)
-        reload()
         choose(.wordSet(set.id))
         picked = ids
         app.haptics.success()
@@ -541,7 +557,8 @@ struct PracticeSetupView: View {
     }
 
     private func startAllowed() {
-        guard let run = app.practice.start(wordIDs: candidates, modes: chosenModes, count: count) else {
+        let known = fitting?.key == fittingKey ? pool : nil
+        guard let run = app.practice.start(wordIDs: candidates, modes: chosenModes, count: count, pool: known) else {
             return app.router.showToast("These words cannot be asked now. Choose other words or modes.")
         }
         // A substitute is for these words only.

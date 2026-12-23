@@ -86,12 +86,6 @@ final class MaintenanceService {
         (try? modelContext.fetch(FetchDescriptor<VocabularyCard>())) ?? []
     }
 
-    func cardsForList() -> [VocabularyCard] {
-        var descriptor = FetchDescriptor<VocabularyCard>()
-        descriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState, \.tags]
-        return (try? modelContext.fetch(descriptor)) ?? []
-    }
-
     func refresh() {
         reconcileDecay()
         publishSnapshot()

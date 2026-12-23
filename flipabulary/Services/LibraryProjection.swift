@@ -6,7 +6,7 @@ enum LibraryProjection {
         cards: [VocabularyCard],
         stacks: [VocabularyStack],
         globalRules: LearningRules,
-        recentGradesByCard: [UUID: [CardHistoryItem]]? = nil
+        recentGradesByCard: [UUID: [CardHistoryItem]]
     ) -> [CardDisplayModel] {
         var rulesByStack: [UUID: LearningRules] = [:]
         rulesByStack.reserveCapacity(stacks.count)
@@ -18,8 +18,7 @@ enum LibraryProjection {
         for card in cards {
             guard let stack = card.stack else { continue }
             let rules = rulesByStack[stack.id] ?? stack.effectiveRules(global: globalRules)
-            let recent = recentGradesByCard.map { $0[card.id] ?? [] }
-            result.append(displayModel(card: card, stack: stack, rules: rules, recentGrades: recent))
+            result.append(displayModel(card: card, stack: stack, rules: rules, recentGrades: recentGradesByCard[card.id] ?? []))
         }
         return result
     }
@@ -28,7 +27,7 @@ enum LibraryProjection {
         card: VocabularyCard,
         stack: VocabularyStack,
         rules: LearningRules,
-        recentGrades: [CardHistoryItem]? = nil
+        recentGrades: [CardHistoryItem]
     ) -> CardDisplayModel {
         let state = card.learningState
         let ladder = RepeatLadder(
@@ -51,7 +50,7 @@ enum LibraryProjection {
             threshold: ladder.count,
             nextDueAt: state?.nextDueAt,
             createdAt: card.createdAt,
-            recentGrades: recentGrades ?? LibraryQuery.recentGrades(from: card.reviewEvents),
+            recentGrades: recentGrades,
             difficultOverride: card.difficultOverride
         )
     }

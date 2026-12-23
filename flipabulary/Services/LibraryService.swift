@@ -209,19 +209,6 @@ final class LibraryService {
         (try? modelContext.fetch(FetchDescriptor<VocabularyTag>(sortBy: [SortDescriptor(\.name)]))) ?? []
     }
 
-    func displayModels() -> [CardDisplayModel] {
-        displayModels(stacks: stacks())
-    }
-
-    func displayModels(stacks: [VocabularyStack]) -> [CardDisplayModel] {
-        LibraryProjection.displayModels(
-            cards: maintenance.cardsForList(),
-            stacks: stacks,
-            globalRules: preferences.preferences.rules,
-            recentGradesByCard: recentGradesByCard()
-        )
-    }
-
     func buildListIndex(rules: LearningRules) async -> CardListIndex? {
         let container = modelContext.container
         return await Task.detached(priority: .userInitiated) {
@@ -255,22 +242,6 @@ final class LibraryService {
             )
             return CardListIndex(cards: displays)
         }.value
-    }
-
-    func recentGradesByCard(limit: Int = 5) -> [UUID: [CardHistoryItem]] {
-        let descriptor = FetchDescriptor<ReviewEvent>(
-            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
-        )
-        guard let events = try? modelContext.fetch(descriptor), !events.isEmpty else { return [:] }
-        var result: [UUID: [CardHistoryItem]] = [:]
-        result.reserveCapacity(events.count)
-        for event in events {
-            var items = result[event.cardID, default: []]
-            guard items.count < limit else { continue }
-            items.append(CardHistoryItem(grade: event.grade, timestamp: event.timestamp))
-            result[event.cardID] = items
-        }
-        return result
     }
 
     func defaultStack() -> VocabularyStack? {
