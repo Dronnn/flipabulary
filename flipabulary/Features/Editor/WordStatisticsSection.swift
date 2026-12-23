@@ -157,7 +157,7 @@ struct WordStatisticsSection: View {
             }
             .font(AppFont.font(12, .semibold))
             .foregroundStyle(AppColor.accentStrong)
-            .frame(minHeight: 44)
+            .buttonStyle(TapAreaStyle())
             .accessibilityIdentifier("card.difficultToggle")
         }
         .padding(.horizontal, 16)

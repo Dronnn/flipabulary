@@ -37,7 +37,7 @@ enum AppColor {
     static let textPrimary = Color(light: "#4A4843", dark: "#F3EDE2")
     // Light-mode secondary/muted are darkened from the source tokens to meet 4.5:1 contrast.
     static let textSecondary = Color(light: "#75715F", dark: "#BDB6A7")
-    static let textMuted = Color(light: "#7A7565", dark: "#948D80")
+    static let textMuted = Color(light: "#767161", dark: "#948D80")
     static let accent = Color(light: "#B58F55", dark: "#D3A96D")
     /// Accessible accent for filled controls and accent-coloured text.
     static let accentStrong = Color(light: "#8A6A3A", dark: "#D3A96D")

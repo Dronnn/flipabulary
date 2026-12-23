@@ -32,6 +32,7 @@ struct CardFace<Sound: View>: View {
     let size: Size
     /// Under the example of the word being learned, on both sides of the card.
     @ViewBuilder let sound: Sound
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,10 +77,11 @@ struct CardFace<Sound: View>: View {
         .background(AppColor.accentSoft)
     }
 
+    /// With Reduce Motion the sides fade into each other.
     private func turned(_ content: some View, away degrees: Double) -> some View {
         content
             .opacity(degrees == 0 ? 1 : 0)
-            .rotation3DEffect(.degrees(degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.55)
+            .rotation3DEffect(.degrees(reduceMotion ? 0 : degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.55)
     }
 
     private var frontContent: some View {

@@ -110,6 +110,7 @@ struct StacksView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(AppColor.textSecondary)
                                     .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Settings for \(stack.displayName)")
@@ -125,6 +126,7 @@ struct StacksView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(AppColor.textMuted)
                                     .frame(width: 36, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .disabled(isEditing)
                         }
@@ -290,7 +292,7 @@ struct StacksView: View {
             }
             .font(AppFont.font(14, .semibold))
             .foregroundStyle(AppColor.textSecondary)
-            .frame(minHeight: 44)
+            .buttonStyle(TapAreaStyle())
             .accessibilityIdentifier("stacks.merge.cancel")
 
             Spacer(minLength: 8)

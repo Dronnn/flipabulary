@@ -78,14 +78,10 @@ struct PracticeSentenceView<Panel: View>: View {
             if isAnswered {
                 panel
             } else {
-                VStack(spacing: 12) {
-                    PracticeHelpButtons(dontKnow: { submit(.wrong, nil, nil) }) {
-                        usedHint = true
-                        change { $0.hint() }
-                    }
-                    PracticeCheckButton(isEnabled: board.isFull, action: check)
-                }
-                .practiceBottomBar()
+                PracticeBoardButtons(isFull: board.isFull, dontKnow: { submit(.wrong, nil, nil) }, hint: {
+                    usedHint = true
+                    change { $0.hint() }
+                }, check: check)
             }
         }
     }

@@ -180,10 +180,7 @@ struct StackSettingsView: View {
                     Button("Cram") { app.startPractice(.stack(stack.id)) }
                         .font(AppFont.font(13, .semibold))
                         .foregroundStyle(AppColor.accentInk)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 40)
-                        .background(Capsule().fill(AppColor.accentSoft))
-                        .buttonStyle(.plain)
+                        .buttonStyle(TapAreaStyle(pill: (AppColor.accentSoft, 14)))
                         .accessibilityIdentifier("stack.practice")
                 }
             }

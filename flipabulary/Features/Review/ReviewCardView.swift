@@ -47,7 +47,7 @@ struct ReviewCardView: View {
     let isRetry: Bool
     let translationFirst: Bool
     let showsBack: Bool
-    let isExpanded: Bool
+    let size: Face.Size
     /// An answer is on its way: the card flies off. When the answer could not be saved, it comes back.
     let isThrown: Bool
     let flip: () -> Void
@@ -59,9 +59,9 @@ struct ReviewCardView: View {
 
     private let threshold: CGFloat = 120
 
-    private typealias Side = CardFace<CardSoundButton?>.Side
-    private var wordSide: Side { Side(text: card.word, example: card.sourceExample, phonetic: card.phonetic) }
-    private var translationSide: Side { Side(text: card.translation, example: card.translatedExample) }
+    typealias Face = CardFace<CardSoundButton?>
+    private var wordSide: Face.Side { Face.Side(text: card.word, example: card.sourceExample, phonetic: card.phonetic) }
+    private var translationSide: Face.Side { Face.Side(text: card.translation, example: card.translatedExample) }
 
     var body: some View {
         let front = translationFirst ? translationSide : wordSide
@@ -74,7 +74,7 @@ struct ReviewCardView: View {
             ladder: ladder,
             showsBack: showsBack,
             partOfSpeech: card.partOfSpeech,
-            size: isExpanded ? .wide : .regular
+            size: size
         ) {
             card.recording.map { CardSoundButton(recording: $0, owner: card.id) }
         }

@@ -74,6 +74,31 @@ final class FlipabularyVisualTests: XCTestCase {
         }
     }
 
+    /// An iPhone held sideways: what answers the question is in sight without scrolling.
+    @MainActor
+    func testCaptureSideways() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let screens = [
+            ("question", "review.reveal", ["-DebugRoute", "review"]),
+            ("answer", "review.good", ["-DebugRoute", "review", "-DebugReveal"]),
+            ("quiz", "practice.dontKnow", ["-DebugRoute", "practice", "-DebugPracticeModes", "quiz"]),
+            ("letters", "practice.check", ["-DebugRoute", "practice", "-DebugPracticeModes", "letters"])
+        ]
+        for (name, button, arguments) in screens {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences",
+                "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+            ] + arguments
+            app.launch()
+            let element = app.buttons[button]
+            XCTAssertTrue(element.waitForExistence(timeout: 8), name)
+            XCTAssertTrue(app.frame.contains(element.frame) && element.isHittable, name)
+            attach("sideways-\(name)", app)
+        }
+    }
+
     @MainActor
     func testCaptureDarkAppearance() throws {
         let app = launch()

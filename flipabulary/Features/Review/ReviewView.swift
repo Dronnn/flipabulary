@@ -5,6 +5,7 @@ struct ReviewView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var height
 
     let sessionID: UUID
     let onClose: () -> Void
@@ -147,8 +148,10 @@ struct ReviewView: View {
                 progressHeader(session)
                 ScrollView {
                     VStack(spacing: 12) {
-                        reviewCard(session, card: card, config: config, expanded: false)
+                        reviewCard(session, card: card, config: config, size: .regular)
                         SessionProgressDots(total: session.distinctCount, current: session.distinctPosition)
+                            // The line at the top already says it.
+                            .accessibilityHidden(true)
                         earlyRepeatHint(session, card: card)
                     }
                     .padding(.horizontal, 20)
@@ -169,17 +172,25 @@ struct ReviewView: View {
         config: SessionConfig,
         mode: AppMetrics.LayoutMode
     ) -> some View {
-        VStack(spacing: 0) {
+        // An iPhone held sideways: the buttons stand beside the card, always in sight.
+        let isLow = height == .compact
+        return VStack(spacing: 0) {
             topBar(session)
             HStack(alignment: .top, spacing: mode.gap) {
-                queueSidebar(session, config: config, width: mode == .duo ? 220 : 272)
+                if isLow {
+                    actionArea(session)
+                        .frame(width: 280)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                } else {
+                    queueSidebar(session, config: config, width: mode == .duo ? 220 : 272)
+                }
                 ScrollView {
                     VStack(spacing: 14) {
                         elapsedHeader(session)
-                        reviewCard(session, card: card, config: config, expanded: true)
+                        reviewCard(session, card: card, config: config, size: isLow ? .compact : .wide)
                         SessionProgressDots(total: session.distinctCount, current: session.distinctPosition)
                         earlyRepeatHint(session, card: card)
-                        actionArea(session)
+                        if !isLow { actionArea(session) }
                     }
                     .frame(maxWidth: mode == .pad ? 452 : 346)
                     .frame(maxWidth: .infinity)
@@ -201,6 +212,7 @@ struct ReviewView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                     .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close review")
@@ -214,6 +226,7 @@ struct ReviewView: View {
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(AppColor.textSecondary)
                         .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(thrown != nil)
@@ -230,6 +243,7 @@ struct ReviewView: View {
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(AppColor.textSecondary)
                     .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Session settings")
@@ -355,6 +369,7 @@ struct ReviewView: View {
                     .font(AppFont.font(13, .medium))
                     .foregroundStyle(AppColor.textSecondary)
                     .frame(minHeight: 40)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("review.end")
@@ -372,7 +387,7 @@ struct ReviewView: View {
 
     // MARK: Review card
 
-    private func reviewCard(_ session: ReviewSession, card: VocabularyCard, config: SessionConfig, expanded: Bool) -> some View {
+    private func reviewCard(_ session: ReviewSession, card: VocabularyCard, config: SessionConfig, size: ReviewCardView.Face.Size) -> some View {
         let presentation = session.currentPresentation()
         return ReviewCardView(
             card: card,
@@ -380,7 +395,7 @@ struct ReviewView: View {
             isRetry: presentation?.isRetry ?? false,
             translationFirst: presentation?.translationFirst ?? config.translationFirst,
             showsBack: session.showingBack,
-            isExpanded: expanded,
+            size: size,
             isThrown: thrown != nil,
             flip: flip,
             answer: { grade in

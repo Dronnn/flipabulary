@@ -277,16 +277,14 @@ struct WordsView: View {
         .foregroundStyle(AppColor.onAccent)
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, 12)
-        .frame(height: 36)
-        .background(Capsule().fill(AppColor.accentStrong))
+        .buttonStyle(TapAreaStyle(pill: (AppColor.accentStrong, 12)))
         .accessibilityIdentifier("words.review.resume")
         Button("End") { pendingEndSession = session }
             .font(AppFont.font(13, .semibold))
             .foregroundStyle(AppColor.textSecondary)
             .lineLimit(1)
             .fixedSize()
-            .frame(height: 36)
+            .buttonStyle(TapAreaStyle())
     }
 
     // MARK: Compact
@@ -368,7 +366,7 @@ struct WordsView: View {
                     }
                         .font(AppFont.font(12, .semibold))
                         .foregroundStyle(AppColor.accentStrong)
-                        .frame(minHeight: 44)
+                        .buttonStyle(TapAreaStyle())
                 }
                 .foregroundStyle(AppColor.accentInk)
                 .padding(.horizontal, 12)

@@ -91,7 +91,7 @@ struct PracticeScopeView: View {
                     }
                     .font(AppFont.font(12.5, .semibold))
                     .foregroundStyle(AppColor.accentStrong)
-                    .frame(minHeight: 44)
+                    .buttonStyle(TapAreaStyle())
                     .accessibilityIdentifier("practice.newSet")
                 }
                 .padding(.top, 4)

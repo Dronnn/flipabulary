@@ -135,6 +135,22 @@ private struct ActionButtonStyle: ButtonStyle {
     }
 }
 
+/// A text or an icon as a button. All of its height answers to the finger, not only the letters.
+struct TapAreaStyle: ButtonStyle {
+    /// A coloured capsule with this space at the sides of the text.
+    var pill: (color: Color, padding: CGFloat)?
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, pill?.padding ?? 0)
+            .frame(minHeight: pill == nil ? 44 : 40)
+            .background(pill?.color ?? .clear, in: Capsule())
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : isEnabled ? 1 : 0.5)
+    }
+}
+
 struct SecondaryActionButton: View {
     let title: String
     var systemImage: String?
@@ -210,6 +226,7 @@ struct SearchField: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(AppColor.textMuted)
                         .frame(width: 28, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")

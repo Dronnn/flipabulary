@@ -15,7 +15,7 @@ struct ToastView: View {
                     }
                     .font(AppFont.font(14, .bold))
                     .underline()
-                    .buttonStyle(.plain)
+                    .buttonStyle(TapAreaStyle())
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("toast.action")
                 }

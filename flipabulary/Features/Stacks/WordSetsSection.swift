@@ -28,6 +28,7 @@ struct WordSetsSection: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(AppColor.textMuted)
                             .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel(Text("Settings for \(set.name)"))
                     .accessibilityIdentifier("stacks.set.menu")
@@ -45,7 +46,7 @@ struct WordSetsSection: View {
                     Button("New set", systemImage: "plus") { editor = app.newWordSet() }
                         .font(AppFont.font(12.5, .semibold))
                         .foregroundStyle(AppColor.accentStrong)
-                        .frame(minHeight: 44)
+                        .buttonStyle(TapAreaStyle())
                         .disabled(isEditing)
                         .accessibilityIdentifier("stacks.newSet")
                 }

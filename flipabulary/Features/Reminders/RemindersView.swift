@@ -107,7 +107,7 @@ struct RemindersView: View {
                 Button("Open Settings", action: app.openSystemSettings)
                     .font(AppFont.font(13, .semibold))
                     .foregroundStyle(AppColor.accentStrong)
-                    .frame(minHeight: 44)
+                    .buttonStyle(TapAreaStyle())
             }
         }
         .padding(.horizontal, 16)
@@ -129,6 +129,7 @@ struct RemindersView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(AppColor.danger)
                         .frame(width: 40, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete reminder time")

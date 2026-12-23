@@ -29,6 +29,7 @@ struct ReviewSummaryView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close")

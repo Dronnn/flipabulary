@@ -78,6 +78,7 @@ struct StepsEditorView: View {
                                     Image(systemName: "trash")
                                         .foregroundStyle(AppColor.danger)
                                         .frame(width: 40, height: 44)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Remove step \(index + 1)")

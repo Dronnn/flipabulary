@@ -24,6 +24,7 @@ struct CardPreview: View {
                             Text(verbatim: draft.trimmedWord.nonBlank ?? L10n.text("Your word"))
                                 .font(AppFont.font(22, .semibold))
                                 .foregroundStyle(AppColor.textPrimary)
+                                .keepingWhole(draft.trimmedWord)
                             if let phonetic = draft.phonetic.nonBlank {
                                 Text(verbatim: phonetic)
                                     .font(AppFont.font(12, .regular))
@@ -44,6 +45,7 @@ struct CardPreview: View {
                     Text(verbatim: draft.trimmedTranslation.nonBlank ?? L10n.text("Translation"))
                         .font(AppFont.font(24, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
+                        .keepingWhole(draft.trimmedTranslation)
                     if let example = draft.trimmedSourceExample.nonBlank {
                         Text(verbatim: example)
                             .font(AppFont.body())

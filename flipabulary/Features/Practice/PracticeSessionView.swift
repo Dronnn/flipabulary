@@ -4,6 +4,7 @@ import SwiftUI
 struct PracticeSessionView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var height
 
     /// A single question inside the onboarding: no header, no end screen.
     let isDemo: Bool
@@ -35,6 +36,7 @@ struct PracticeSessionView: View {
                         .id(question.id)
                 }
                 .frame(maxWidth: 560)
+                .transformEnvironment(\.isPracticeCompact) { $0 = $0 || height == .compact }
             } else if !isDemo {
                 PracticeSummaryView(run: run, onAgain: again, onClose: onClose)
             }
