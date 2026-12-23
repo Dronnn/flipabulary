@@ -133,7 +133,7 @@ final class WidgetPublicationIntegrationTests: XCTestCase {
         let snapshot = WidgetSnapshot.galleryPlaceholder
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("widget-roundtrip-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = WidgetSnapshotStore(fileURL: directory.appendingPathComponent("snapshot.json"), defaultsSuiteName: nil)
+        let store = WidgetSnapshotStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         try store.save(snapshot)
         XCTAssertEqual(store.load()?.stacks.count, snapshot.stacks.count)
         XCTAssertEqual(store.load()?.schemaVersion, snapshot.schemaVersion)

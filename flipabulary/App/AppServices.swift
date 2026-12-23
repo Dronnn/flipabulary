@@ -65,6 +65,7 @@ final class AppServices {
         haptics = HapticsService(preferences: preferences)
         sound = WordSoundService(device: Self.soundDevice())
         maintenance = MaintenanceService(modelContext: modelContext, preferences: preferences)
+        WidgetSnapshotStore.removeOldCopy()
         library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance)
         review = ReviewService(
             modelContext: modelContext,

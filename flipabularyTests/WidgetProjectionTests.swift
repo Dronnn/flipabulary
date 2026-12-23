@@ -227,10 +227,10 @@ final class WidgetProjectionTests: XCTestCase {
         snapshot.defaultWordSetID = set.id
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("widget-set-store-\(UUID())")
-        let store = WidgetSnapshotStore(fileURL: directory.appendingPathComponent("snapshot.json"), defaultsSuiteName: nil)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WidgetSnapshotStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         try store.save(snapshot)
         XCTAssertEqual(store.load(), snapshot)
-        store.clear()
     }
 
     func testAllStacksAggregateAndSummary() {
@@ -265,20 +265,20 @@ final class WidgetProjectionTests: XCTestCase {
 
     func testStoreRoundTripAndAtomicSnapshotRead() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("widget-store-\(UUID())")
-        let store = WidgetSnapshotStore(fileURL: directory.appendingPathComponent("snapshot.json"), defaultsSuiteName: nil)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WidgetSnapshotStore(fileURL: directory.appendingPathComponent("snapshot.json"))
         let snapshot = snapshot()
         try store.save(snapshot)
         let loaded = store.load()
         XCTAssertEqual(loaded, snapshot)
-        store.clear()
-        XCTAssertNil(store.load())
     }
 
     func testStoreRejectsCorruptAndFutureSnapshots() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("widget-store-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("snapshot.json")
-        let store = WidgetSnapshotStore(fileURL: url, defaultsSuiteName: nil)
+        let store = WidgetSnapshotStore(fileURL: url)
         try Data("not json".utf8).write(to: url)
         XCTAssertNil(store.load())
 
@@ -295,7 +295,7 @@ final class WidgetProjectionTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("snapshot.json")
-        let store = WidgetSnapshotStore(fileURL: url, defaultsSuiteName: nil)
+        let store = WidgetSnapshotStore(fileURL: url)
         // Historical schema predates wordSets, defaultWordSetID, and languageCode.
         let historicalJSON = """
         {"schemaVersion":1,"generatedAt":"2026-11-07T10:00:00Z","stacks":[],"defaultSort":"dueFirst","defaultShowTranslations":false}

@@ -155,8 +155,7 @@ final class TestHarness {
         tempDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("flipabulary-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
         snapshotStore = WidgetSnapshotStore(
-            fileURL: tempDirectory.appendingPathComponent("widget-snapshot.json"),
-            defaultsSuiteName: suiteName
+            fileURL: tempDirectory.appendingPathComponent("widget-snapshot.json")
         )
 
         preferences = PreferencesStore(defaults: defaults, reset: true)
