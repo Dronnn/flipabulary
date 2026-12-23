@@ -108,164 +108,141 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Appearance")
-                    GroupedSurface {
-                        VStack(alignment: .leading, spacing: 12) {
-                            AppearanceSelector(
-                                selection: Binding(
-                                    get: { app.preferences.preferences.appearance },
-                                    set: { newValue in
-                                        if app.preferences.preferences.appearance != newValue {
-                                            app.haptics.selection()
-                                        }
-                                        app.preferences.preferences.appearance = newValue
-                                    }
-                                )
-                            )
-                            Text("Choose Light, Dark, or follow the system setting.")
-                                .font(AppFont.caption())
-                                .foregroundStyle(AppColor.textSecondary)
+                TitledGroup(title: "Appearance") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ChoiceBar(
+                            choices: AppearancePreference.allCases,
+                            selection: app.preferences.preferences.appearance,
+                            title: \.title,
+                            accessibilityIdentifier: { "settings.appearance.\($0.rawValue)" }
+                        ) { appearance in
+                            app.haptics.selection()
+                            app.preferences.preferences.appearance = appearance
                         }
-                        .padding(16)
-                        SettingsDivider(inset: 16)
-                        languageMenu
+                        Text("Choose Light, Dark, or follow the system setting.")
+                            .font(AppFont.caption())
+                            .foregroundStyle(AppColor.textSecondary)
                     }
+                    .padding(16)
+                    SettingsDivider(inset: 16)
+                    languageMenu
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Feedback")
-                    GroupedSurface {
-                        SettingsToggleRow(
-                            title: "Haptics",
-                            detail: "Vibrate for swipes, ratings, and important actions.",
-                            isOn: Binding(
-                                get: { app.preferences.preferences.hapticsEnabled },
-                                set: { newValue in
-                                    let wasEnabled = app.preferences.preferences.hapticsEnabled
-                                    app.preferences.preferences.hapticsEnabled = newValue
-                                    if newValue && !wasEnabled {
-                                        app.haptics.selection()
-                                    }
-                                }
-                            ),
-                            accessibilityIdentifier: "settings.haptics"
-                        )
-                        SettingsDivider(inset: 16)
-                        SettingsToggleRow(
-                            title: "Play words automatically",
-                            detail: "Your recording plays by itself every time the word appears on a card.",
-                            isOn: Binding(
-                                get: { app.preferences.preferences.playsRecordings },
-                                set: { newValue in
-                                    app.preferences.preferences.playsRecordings = newValue
+                TitledGroup(title: "Feedback") {
+                    SettingsToggleRow(
+                        title: "Haptics",
+                        detail: "Vibrate for swipes, ratings, and important actions.",
+                        isOn: Binding(
+                            get: { app.preferences.preferences.hapticsEnabled },
+                            set: { newValue in
+                                let wasEnabled = app.preferences.preferences.hapticsEnabled
+                                app.preferences.preferences.hapticsEnabled = newValue
+                                if newValue && !wasEnabled {
                                     app.haptics.selection()
                                 }
-                            ),
-                            accessibilityIdentifier: "settings.playsRecordings"
-                        )
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Learning section")
-                    GroupedSurface {
-                        SettingsRow(title: "Learning rules", value: selectedStackName, detail: "Learning intervals and long-term reviews.") {
-                            guard let stack = app.selectedStack() else { return }
-                            app.router.push(.stackRules(stack.id))
-                        }
-                        .accessibilityIdentifier("settings.rules")
-                        SettingsDivider(inset: 16)
-                        SettingsRow(title: "Stack settings", value: selectedStackName) {
-                            if let stack = app.selectedStack() {
-                                app.router.push(.stackSettings(stack.id))
-                            } else if let stack = app.library.defaultStack() {
-                                app.router.push(.stackSettings(stack.id))
                             }
-                        }
-                        .accessibilityIdentifier("settings.stack")
-                        SettingsDivider(inset: 16)
-                        SettingsRow(title: "Statistics", detail: "Time, reviews, accuracy, and progress by day and stack.") {
-                            app.router.push(.statistics(nil))
-                        }
-                        .accessibilityIdentifier("settings.statistics")
-                        SettingsDivider(inset: 16)
-                        SettingsRow(title: "Widgets", detail: "Create sets and show a different one in each widget.") {
-                            app.router.push(.widgets)
-                        }
-                        .accessibilityIdentifier("settings.widgets")
-                        SettingsDivider(inset: 16)
-                        SettingsRow(title: "Import & Export", detail: "Bring in decks or export your words.") {
-                            app.router.push(.importExport)
-                        }
-                        .accessibilityIdentifier("settings.importExport")
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Reminders")
-                    GroupedSurface {
-                        SettingsRow(
-                            title: "Reminders",
-                            value: app.localized(app.reminders.isEnabled ? "On" : "Off"),
-                            detail: "Local notifications that respect your review workload."
-                        ) {
-                            app.router.push(.reminders)
-                        }
-                        .accessibilityIdentifier("settings.reminders")
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Help")
-                    GroupedSurface {
-                        SettingsRow(
-                            title: "Show onboarding again",
-                            detail: "Replay the welcome, word sets, learning, and widget setup."
-                        ) {
-                            app.onboarding.presentAgain()
-                        }
-                        .accessibilityIdentifier("settings.onboarding")
-                        SettingsDivider(inset: 16)
-                        SettingsRow(title: "What’s New", detail: "What the latest version brought.") {
-                            app.router.whatsNewVisible = true
-                        }
-                        .accessibilityIdentifier("settings.whatsNew")
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Cram")
-                    GroupedSurface {
-                        SettingsRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail, showsChevron: access.owned != [.forever]) {
-                            if access.hasSubscription {
-                                managesSubscription = true
-                            } else if !access.isUnlocked {
-                                purchase = .tariffs
+                        ),
+                        accessibilityIdentifier: "settings.haptics"
+                    )
+                    SettingsDivider(inset: 16)
+                    SettingsToggleRow(
+                        title: "Play words automatically",
+                        detail: "Your recording plays by itself every time the word appears on a card.",
+                        isOn: Binding(
+                            get: { app.preferences.preferences.playsRecordings },
+                            set: { newValue in
+                                app.preferences.preferences.playsRecordings = newValue
+                                app.haptics.selection()
                             }
+                        ),
+                        accessibilityIdentifier: "settings.playsRecordings"
+                    )
+                }
+
+                TitledGroup(title: "Learning section") {
+                    SettingsRow(title: "Learning rules", value: selectedStackName, detail: "Learning intervals and long-term reviews.") {
+                        guard let stack = app.selectedStack() else { return }
+                        app.router.push(.stackRules(stack.id))
+                    }
+                    .accessibilityIdentifier("settings.rules")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "Stack settings", value: selectedStackName) {
+                        if let stack = app.selectedStack() {
+                            app.router.push(.stackSettings(stack.id))
+                        } else if let stack = app.library.defaultStack() {
+                            app.router.push(.stackSettings(stack.id))
                         }
-                        .accessibilityIdentifier("settings.practice")
-                        if access.isUnlocked, !access.isForever {
-                            SettingsDivider(inset: 16)
-                            SettingsRow(title: "Buy forever", detail: "One payment, no subscription.") {
-                                purchase = .forever
-                            }
-                            .accessibilityIdentifier("settings.practice.forever")
+                    }
+                    .accessibilityIdentifier("settings.stack")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "Statistics", detail: "Time, reviews, accuracy, and progress by day and stack.") {
+                        app.router.push(.statistics(nil))
+                    }
+                    .accessibilityIdentifier("settings.statistics")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "Widgets", detail: "Create sets and show a different one in each widget.") {
+                        app.router.push(.widgets)
+                    }
+                    .accessibilityIdentifier("settings.widgets")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "Import & Export", detail: "Bring in decks or export your words.") {
+                        app.router.push(.importExport)
+                    }
+                    .accessibilityIdentifier("settings.importExport")
+                }
+
+                TitledGroup(title: "Reminders") {
+                    SettingsRow(
+                        title: "Reminders",
+                        value: L10n.text(app.reminders.isEnabled ? "On" : "Off"),
+                        detail: "Local notifications that respect your review workload."
+                    ) {
+                        app.router.push(.reminders)
+                    }
+                    .accessibilityIdentifier("settings.reminders")
+                }
+
+                TitledGroup(title: "Help") {
+                    SettingsRow(
+                        title: "Show onboarding again",
+                        detail: "Replay the welcome, word sets, learning, and widget setup."
+                    ) {
+                        app.onboarding.presentAgain()
+                    }
+                    .accessibilityIdentifier("settings.onboarding")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "What’s New", detail: "What the latest version brought.") {
+                        app.router.whatsNewVisible = true
+                    }
+                    .accessibilityIdentifier("settings.whatsNew")
+                }
+
+                TitledGroup(title: "Cram") {
+                    SettingsRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail, showsChevron: access.owned != [.forever]) {
+                        if access.hasSubscription {
+                            managesSubscription = true
+                        } else if !access.isUnlocked {
+                            purchase = .tariffs
                         }
+                    }
+                    .accessibilityIdentifier("settings.practice")
+                    if access.isUnlocked, !access.isForever {
+                        SettingsDivider(inset: 16)
+                        SettingsRow(title: "Buy forever", detail: "One payment, no subscription.") {
+                            purchase = .forever
+                        }
+                        .accessibilityIdentifier("settings.practice.forever")
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Support")
-                    GroupedSurface {
-                        SettingsRow(
-                            title: "Support Flipabulary",
-                            detail: "A voluntary thank-you. No features are unlocked."
-                        ) {
-                            app.router.supportVisible = true
-                        }
-                        .accessibilityIdentifier("settings.support")
+                TitledGroup(title: "Support") {
+                    SettingsRow(
+                        title: "Support Flipabulary",
+                        detail: "A voluntary thank-you. No features are unlocked."
+                    ) {
+                        app.router.supportVisible = true
                     }
+                    .accessibilityIdentifier("settings.support")
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -292,7 +269,7 @@ struct SettingsView: View {
                 .environment(app)
         }
         .task { await access.refresh() }
-        .navigationTitle(app.localized("Settings"))
+        .navigationTitle(L10n.text("Settings"))
         .navigationBarTitleDisplayMode(.large)
     }
 }

@@ -127,17 +127,13 @@ struct DayStatistics: Identifiable, Sendable {
 struct StackStatistics: Identifiable, Sendable {
     var id: UUID
     var name: String
-    var saved: Int
-    var learned: Int
-    var mastered: Int
-    var reviews: Int
-    var good: Int
-    var again: Int
-    var reviewSeconds: Double
-    var frontSeconds: Double
-    var backSeconds: Double
-    var activeSessionSeconds: Double
-    var lastReviewedAt: Date?
+    var saved = 0
+    var learned = 0
+    var mastered = 0
+    var reviews = 0
+    var good = 0
+    var reviewSeconds = 0.0
+    var activeSessionSeconds = 0.0
 
     var accuracy: Double {
         reviews > 0 ? Double(good) / Double(reviews) : 0

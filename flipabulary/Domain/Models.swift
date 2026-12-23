@@ -412,11 +412,8 @@ final class ReviewSession {
     }
 
     func queue() -> ReviewQueueEnvelope {
-        guard let data = queueData,
-              let decoded = try? JSONDecoder().decode(ReviewQueueEnvelope.self, from: data) else {
-            return ReviewQueueEnvelope(presentations: [], admittedCardIDs: [], retryCounts: [:], nextRetryAt: nil)
-        }
-        return decoded
+        queueData.flatMap { try? JSONDecoder().decode(ReviewQueueEnvelope.self, from: $0) }
+            ?? ReviewQueueEnvelope(presentations: [], admittedCardIDs: [], retryCounts: [:], nextRetryAt: nil)
     }
 
     func store(queue: ReviewQueueEnvelope) {
@@ -436,14 +433,12 @@ final class ReviewSession {
     }
 
     func currentPresentation() -> ReviewPresentation? {
-        guard let id = currentPresentationID, let queue = try? decodedQueue() else { return nil }
-        return queue.presentations.first(where: { $0.id == id })
+        guard let id = currentPresentationID else { return nil }
+        return queue().presentations.first { $0.id == id }
     }
 
-    private func decodedQueue() throws -> ReviewQueueEnvelope {
-        guard let data = queueData else { return ReviewQueueEnvelope(presentations: [], admittedCardIDs: [], retryCounts: [:], nextRetryAt: nil) }
-        return try JSONDecoder().decode(ReviewQueueEnvelope.self, from: data)
-    }
+    /// Words of the session, repeats not counted.
+    var distinctCount: Int { queue().admittedCardIDs.count }
 
     /// The place in the session. While a word is repeated it stays at the last new presentation.
     var distinctPosition: Int {

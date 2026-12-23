@@ -1,7 +1,6 @@
 import SwiftUI
 import SwiftData
 import UIKit
-import Combine
 
 struct WordsView: View {
     @Environment(AppEnvironment.self) private var app
@@ -10,7 +9,6 @@ struct WordsView: View {
         SortDescriptor(\VocabularyStack.sortOrder),
         SortDescriptor(\VocabularyStack.createdAt)
     ]) private var stacks: [VocabularyStack]
-    @Query private var records: [DailyAdmissionRecord]
 
     /// Told until the learner has held a word once.
     @AppStorage("flipabulary.hint.holdWord.done") private var knowsHolding = false
@@ -18,27 +16,32 @@ struct WordsView: View {
     @State private var pendingDeletion: CardDisplayModel?
     @State private var listIndex = CardListIndex()
     @State private var dueCount = 0
-    @State private var indexNeedsRefresh = true
-    @State private var isVisible = false
-    @State private var visibleLimit = 150
-    @State private var refreshTask: Task<Void, Never>?
-    @State private var isBuildingSnapshot = false
+    /// Counts the saves; the list is read again when it runs ahead of the one the list was read at.
+    @State private var dataVersion = 0
+    @State private var shownInput: ListInput?
+    @State private var visibleLimit = Self.pageSize
 
-    private var preferences: AppPreferences { app.preferences.preferences }
+    private static let pageSize = 150
+
+    private struct ListInput: Equatable {
+        var version: Int
+        var rules: LearningRules
+    }
+
+    private var listInput: ListInput { ListInput(version: dataVersion, rules: app.preferences.preferences.rules) }
+
+    /// After the first time nothing is read for a list that is out of sight.
+    private var isOutOfSight: Bool {
+        shownInput != nil && (app.router.reviewLaunch != nil || app.router.editorTarget != nil
+            || app.router.supportVisible || !app.router.path.isEmpty)
+    }
 
     private var selectedStack: VocabularyStack? {
         guard let id = app.selectedStackID else { return nil }
         return stacks.first(where: { $0.id == id })
     }
 
-
-    private var summary: LibrarySummary {
-        listIndex.aggregate(stackID: app.selectedStackID).summary(due: dueCount)
-    }
-
-    private var categories: [CategorySummary] {
-        listIndex.aggregate(stackID: app.selectedStackID).categories
-    }
+    private var summary: LibraryAggregate { listIndex.aggregate(stackID: app.selectedStackID) }
 
     private var scopeName: String {
         selectedStack?.displayName ?? L10n.text("All stacks")
@@ -93,48 +96,26 @@ struct WordsView: View {
         } message: { card in
             Text(verbatim: card.word + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
         }
+        .task(id: isOutOfSight ? shownInput : listInput) { await reload() }
         .task {
-            isVisible = true
-            refreshListCacheIfNeeded(force: true)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
                 refreshDueCount()
             }
         }
-        .onAppear {
-            isVisible = true
-            refreshListCacheIfNeeded()
-        }
-        .onDisappear {
-            isVisible = false
-        }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
-            indexNeedsRefresh = true
-            scheduleRefresh()
-        }
-        .onChange(of: app.router.reviewLaunch) { _, launch in
-            if launch == nil { refreshListCacheIfNeeded() }
-        }
-        .onChange(of: app.router.editorTarget) { _, target in
-            if target == nil { refreshListCacheIfNeeded() }
-        }
-        .onChange(of: app.router.path) { _, path in
-            if path.isEmpty { refreshListCacheIfNeeded() }
-        }
-        .onChange(of: app.preferences.preferences.rules) { _, _ in
-            indexNeedsRefresh = true
-            refreshListCacheIfNeeded()
+            dataVersion += 1
         }
         .onChange(of: stacks.map(\.id)) { _, _ in app.dropMissingStack() }
         .onChange(of: app.selectedStackID) { _, _ in
-            visibleLimit = 150
+            visibleLimit = Self.pageSize
             refreshDueCount()
         }
         .onChange(of: app.filter) { _, _ in
-            visibleLimit = 150
+            visibleLimit = Self.pageSize
         }
         .onChange(of: app.searchText) { _, _ in
-            visibleLimit = 150
+            visibleLimit = Self.pageSize
         }
     }
 
@@ -146,48 +127,19 @@ struct WordsView: View {
 
     // MARK: Cached library data
 
-    private func scheduleRefresh() {
-        refreshTask?.cancel()
-        refreshTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
-            guard !Task.isCancelled else { return }
-            refreshListCacheIfNeeded()
+    private func reload() async {
+        let input = listInput
+        guard !isOutOfSight, input != shownInput else { return }
+        if shownInput != nil {
+            // Several saves in a row are read once.
+            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
         }
-    }
-
-    private func refreshListCacheIfNeeded(force: Bool = false) {
-        guard force || (isVisible && indexNeedsRefresh) else { return }
-        guard force || (app.router.reviewLaunch == nil
-            && app.router.editorTarget == nil
-            && !app.router.supportVisible
-            && app.router.path.isEmpty) else { return }
-        guard !isBuildingSnapshot else {
-            if !force { indexNeedsRefresh = true }
-            return
-        }
-        refreshListCache()
-    }
-
-    private func refreshListCache() {
-        guard !isBuildingSnapshot else {
-            indexNeedsRefresh = true
-            return
-        }
-        isBuildingSnapshot = true
-        indexNeedsRefresh = false
-        Task { @MainActor in
-            let index = await app.library.buildListIndex(rules: preferences.rules)
-            isBuildingSnapshot = false
-            // Something changed meanwhile: a new pass follows, and this one could bring back a deleted word.
-            let isOutdated = indexNeedsRefresh && !listIndex.entries.isEmpty
-            if let index, !isOutdated {
-                listIndex = index
-                refreshDueCount()
-            }
-            if indexNeedsRefresh {
-                refreshListCacheIfNeeded()
-            }
-        }
+        guard let index = await app.library.buildListIndex(rules: input.rules) else { return }
+        // Something changed meanwhile: the next pass follows, and this one could bring back a deleted word.
+        guard input == listInput || shownInput == nil else { return }
+        listIndex = index
+        shownInput = input
+        refreshDueCount()
     }
 
     private func refreshDueCount() {
@@ -204,30 +156,12 @@ struct WordsView: View {
                     .foregroundStyle(AppColor.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Menu {
-                    Button {
-                        selectScope(nil)
-                    } label: {
-                        if app.selectedStackID == nil {
-                            Label("All stacks", systemImage: "checkmark")
-                        } else {
-                            Text("All stacks")
-                        }
-                    }
-                    .accessibilityIdentifier("words.scope.all")
-
+                    scopeButton(L10n.text("All stacks"), id: nil)
+                        .accessibilityIdentifier("words.scope.all")
                     Divider()
-
                     ForEach(stacks, id: \.id) { stack in
-                        Button {
-                            selectScope(stack.id)
-                        } label: {
-                            if app.selectedStackID == stack.id {
-                                Label(stack.displayName, systemImage: "checkmark")
-                            } else {
-                                Text(stack.displayName)
-                            }
-                        }
-                        .accessibilityIdentifier("words.scope.\(stack.id.uuidString)")
+                        scopeButton(stack.displayName, id: stack.id)
+                            .accessibilityIdentifier("words.scope.\(stack.id.uuidString)")
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
@@ -283,9 +217,22 @@ struct WordsView: View {
             .accessibilityIdentifier("words.more")
 
             CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {
-                app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
+                addWord()
             }
             .accessibilityIdentifier("words.add")
+        }
+    }
+
+    private func scopeButton(_ name: String, id: UUID?) -> some View {
+        Button {
+            app.haptics.selection()
+            app.selectedStackID = id
+        } label: {
+            if app.selectedStackID == id {
+                Label(name, systemImage: "checkmark")
+            } else {
+                Text(verbatim: name)
+            }
         }
     }
 
@@ -320,7 +267,7 @@ struct WordsView: View {
                 Text("Unfinished review")
                     .font(AppFont.font(14, .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("\(app.review.totalReviewed(session)) answered · \(app.review.distinctCount(session)) in session")
+                Text("\(app.review.totalReviewed(session)) answered · \(session.distinctCount) in session")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -392,20 +339,11 @@ struct WordsView: View {
     }
 
     private var statCards: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    StatCard(count: summary.new, label: "New", accessibilityIdentifier: "words.stat.new")
-                    StatCard(count: summary.learning, label: "Learning", accessibilityIdentifier: "words.stat.learning")
-                    StatCard(count: summary.learned, label: "Learned", accessibilityIdentifier: "words.stat.learned")
-                }
-            } else {
-                HStack(spacing: 11) {
-                    StatCard(count: summary.new, label: "New", accessibilityIdentifier: "words.stat.new")
-                    StatCard(count: summary.learning, label: "Learning", accessibilityIdentifier: "words.stat.learning")
-                    StatCard(count: summary.learned, label: "Learned", accessibilityIdentifier: "words.stat.learned")
-                }
-            }
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 11))
+        return layout {
+            StatCard(count: summary.new, label: "New", accessibilityIdentifier: "words.stat.new")
+            StatCard(count: summary.learning, label: "Learning", accessibilityIdentifier: "words.stat.learning")
+            StatCard(count: summary.learned, label: "Learned", accessibilityIdentifier: "words.stat.learned")
         }
     }
 
@@ -416,7 +354,7 @@ struct WordsView: View {
                 ForEach(filters) { filter in
                     FilterChip(
                         title: filter.title,
-                        count: filter == .all ? summary.saved : categories.first(where: { $0.filter == filter })?.count,
+                        count: summary.count(of: filter),
                         isSelected: app.shownWordSet == nil && app.filter == filter,
                         action: { select(filter) }
                     )
@@ -447,7 +385,7 @@ struct WordsView: View {
     @ViewBuilder
     private func wordSection(cards: [CardDisplayModel], showsChevron: Bool = true) -> some View {
         Section {
-            if isBuildingSnapshot && listIndex.entries.isEmpty {
+            if shownInput == nil {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 180)
                     .listRowBackground(AppColor.surface)
@@ -456,7 +394,7 @@ struct WordsView: View {
                 emptyState
                     .listRowBackground(AppColor.surface)
             } else {
-                ForEach(Array(cards.enumerated()), id: \.element.id) { _, card in
+                ForEach(cards) { card in
                     WordRow(
                         card: card,
                         showsChevron: showsChevron,
@@ -509,7 +447,7 @@ struct WordsView: View {
                 message: "Save a word and its translation to start practicing.",
                 actionTitle: "Add your first word",
                 action: {
-                    app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
+                    addWord()
                 }
             )
             .accessibilityIdentifier("words.empty")
@@ -538,7 +476,7 @@ struct WordsView: View {
 
     private func loadMore(after id: UUID, in cards: [CardDisplayModel]) {
         guard id == cards.last?.id, cards.count >= visibleLimit else { return }
-        visibleLimit += 150
+        visibleLimit += Self.pageSize
     }
 
     private func delete(_ card: CardDisplayModel) {
@@ -585,21 +523,18 @@ struct WordsView: View {
                             ringSize: mode == .pad ? 150 : 130
                         )
                         startTiles
-                        HStack(spacing: 11) {
-                            StatCard(count: summary.new, label: "New")
-                            StatCard(count: summary.learning, label: "Learning")
-                            StatCard(count: summary.learned, label: "Learned")
-                        }
+                        statCards
                         SectionHeader(title: "Categories")
                         let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
                         LazyVGrid(columns: columns, spacing: 10) {
-                            ForEach(categories) { category in
+                            ForEach([CardFilter.new, .learning, .learned, .difficult]) { filter in
                                 CategoryTile(
-                                    summary: category,
+                                    filter: filter,
+                                    count: summary.count(of: filter),
                                     total: summary.saved,
-                                    isSelected: app.filter == category.filter
+                                    isSelected: app.filter == filter
                                 ) {
-                                    select(category.filter)
+                                    select(filter)
                                 }
                             }
                         }
@@ -616,9 +551,8 @@ struct WordsView: View {
 
     // MARK: Actions
 
-    private func selectScope(_ id: UUID?) {
-        app.haptics.selection()
-        app.selectedStackID = id
+    private func addWord() {
+        app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
     }
 
     private func select(_ filter: CardFilter) {
@@ -630,7 +564,7 @@ struct WordsView: View {
 
     private func resetFilters() {
         app.searchText = ""
-        visibleLimit = 150
+        visibleLimit = Self.pageSize
         app.filter = .all
         app.closeWordSet()
     }

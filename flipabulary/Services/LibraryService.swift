@@ -95,6 +95,24 @@ struct CardDraft: Codable, Equatable, Sendable {
 }
 
 extension CardDraft {
+    /// Compared as the learner reads them: case, accents and width do not count.
+    struct Pair: Equatable, Sendable {
+        let word: String
+        let translation: String
+
+        init(_ word: String, _ translation: String) {
+            self.word = SearchNormalizer.normalize(word)
+            self.translation = SearchNormalizer.normalize(translation)
+        }
+
+        init(_ card: VocabularyCard) { self.init(card.word, card.translation) }
+
+        var isComplete: Bool { !word.isEmpty && !translation.isEmpty }
+        var reversed: Pair { Pair(translation, word) }
+    }
+
+    var pair: Pair { Pair(word, translation) }
+
     func validateBasic(stackExists: Bool) -> CardValidation {
         var result = CardValidation.valid
         if trimmedWord.isEmpty {
@@ -131,19 +149,9 @@ struct CardValidation: Equatable, Sendable {
     var stackError: String?
     var tagError: String?
 
-    static let valid = CardValidation(
-        wordError: nil,
-        translationError: nil,
-        sourceExampleError: nil,
-        translatedExampleError: nil,
-        stackError: nil,
-        tagError: nil
-    )
+    static let valid = CardValidation()
 
-    var isValid: Bool {
-        wordError == nil && translationError == nil && sourceExampleError == nil
-            && translatedExampleError == nil && stackError == nil && tagError == nil
-    }
+    var isValid: Bool { self == .valid }
 }
 
 enum LibraryWriteError: Error, LocalizedError {
@@ -155,16 +163,10 @@ enum LibraryWriteError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalid:
-            return "Check the highlighted fields."
-        case .duplicate:
-            return "This word and translation already exist in the selected stack."
-        case .missingStack:
-            return "Choose a stack before saving."
-        case .invalidName(let message):
-            return message
-        case .storage(let message):
-            return message
+        case .invalid: "Check the highlighted fields."
+        case .duplicate: "This word and translation already exist in the selected stack."
+        case .missingStack: "Choose a stack before saving."
+        case .invalidName(let message), .storage(let message): message
         }
     }
 }
@@ -245,18 +247,13 @@ final class LibraryService {
     }
 
     func defaultStack() -> VocabularyStack? {
-        let descriptor = FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.isDefault })
-        if let stack = try? modelContext.fetch(descriptor).first {
-            return stack
-        }
-        return stacks().first
+        let stacks = stacks()
+        return stacks.first(where: \.isDefault) ?? stacks.first
     }
 
     func stack(id: UUID?) -> VocabularyStack? {
         guard let id else { return nil }
-        let targetID = id
-        let descriptor = FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.id == targetID })
-        return try? modelContext.fetch(descriptor).first
+        return try? modelContext.fetch(FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.id == id })).first
     }
 
     /// A stack whose only waiting words are new ones that its daily limit of 0 never lets in.
@@ -274,62 +271,45 @@ final class LibraryService {
 
     /// Nil only when the word is gone. A library that cannot be read is an error, not a missing word.
     func findCard(id: UUID) throws -> VocabularyCard? {
-        let targetID = id
-        var descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == targetID })
+        var descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == id })
         descriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState, \.tags]
         return try modelContext.fetch(descriptor).first
     }
 
     // MARK: Validation
 
-    func validate(_ draft: CardDraft, excluding: UUID? = nil) -> CardValidation {
-        let exists = draft.stackID != nil && stack(id: draft.stackID) != nil
-        return draft.validateBasic(stackExists: exists)
+    func validate(_ draft: CardDraft) -> CardValidation {
+        draft.validateBasic(stackExists: stack(id: draft.stackID) != nil)
     }
 
     func duplicate(of draft: CardDraft, excluding cardID: UUID? = nil) -> VocabularyCard? {
-        guard let stackID = draft.stackID, let stack = stack(id: stackID) else { return nil }
-        let word = SearchNormalizer.normalize(draft.trimmedWord)
-        let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
-        return stack.cards.first { card in
-            card.id != cardID
-                && SearchNormalizer.normalize(card.word) == word
-                && SearchNormalizer.normalize(card.translation) == translation
-        }
+        guard let stack = stack(id: draft.stackID) else { return nil }
+        let pair = draft.pair
+        return stack.cards.first { $0.id != cardID && CardDraft.Pair($0) == pair }
     }
 
     func duplicateInLibrary(of draft: CardDraft, excluding cardID: UUID? = nil) -> VocabularyCard? {
-        let word = SearchNormalizer.normalize(draft.trimmedWord)
-        let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
-        guard !word.isEmpty, !translation.isEmpty else { return nil }
-        return maintenance.cards().first { card in
-            card.id != cardID
-                && SearchNormalizer.normalize(card.word) == word
-                && SearchNormalizer.normalize(card.translation) == translation
-        }
+        let pair = draft.pair
+        guard pair.isComplete else { return nil }
+        return cards().first { $0.id != cardID && CardDraft.Pair($0) == pair }
     }
 
     /// A word anywhere in the library with the same pair the other way round. The learner may want both
     /// directions on purpose, so this only feeds a quiet hint and never blocks saving.
     func reversedPair(of draft: CardDraft, excluding cardID: UUID? = nil) async -> SavedWord? {
-        let word = SearchNormalizer.normalize(draft.trimmedWord)
-        let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
-        guard !word.isEmpty, !translation.isEmpty, word != translation else { return nil }
-        return await firstSavedWord(excluding: cardID) { card in
-            SearchNormalizer.normalize(card.word) == translation
-                && SearchNormalizer.normalize(card.translation) == word
-        }
+        let pair = draft.pair, reversed = pair.reversed
+        guard pair.isComplete, pair != reversed else { return nil }
+        return await firstSavedWord(excluding: cardID) { CardDraft.Pair($0) == reversed }
     }
 
     /// A word anywhere in the library that is the same (ignoring case, accents and width, as merge does) but has
     /// another translation, so the learner sees the meaning they saved before. Feeds a quiet hint only.
     func sameWordWithAnotherTranslation(of draft: CardDraft, excluding cardID: UUID? = nil) async -> SavedWord? {
-        let word = SearchNormalizer.normalize(draft.trimmedWord)
-        let translation = SearchNormalizer.normalize(draft.trimmedTranslation)
-        guard !word.isEmpty else { return nil }
+        let pair = draft.pair
+        guard !pair.word.isEmpty else { return nil }
         return await firstSavedWord(excluding: cardID) { card in
-            SearchNormalizer.normalize(card.word) == word
-                && SearchNormalizer.normalize(card.translation) != translation
+            SearchNormalizer.normalize(card.word) == pair.word
+                && SearchNormalizer.normalize(card.translation) != pair.translation
         }
     }
 
@@ -346,9 +326,7 @@ final class LibraryService {
     }
 
     func pairChanged(draft: CardDraft, from existing: VocabularyCard?) -> Bool {
-        guard let existing else { return true }
-        return SearchNormalizer.normalize(draft.trimmedWord) != SearchNormalizer.normalize(existing.word)
-            || SearchNormalizer.normalize(draft.trimmedTranslation) != SearchNormalizer.normalize(existing.translation)
+        existing.map { CardDraft.Pair($0) != draft.pair } ?? true
     }
 
     func duplicateWarning(for draft: CardDraft, existing: VocabularyCard?) -> VocabularyCard? {
@@ -358,12 +336,23 @@ final class LibraryService {
 
     // MARK: Card writes
 
+    /// Nil when everything is saved. Otherwise everything is as before; `message` has a place for the reason.
+    func saveError(_ message: String) -> LibraryWriteError? {
+        do {
+            try modelContext.save()
+            return nil
+        } catch {
+            modelContext.rollback()
+            return .storage(L10n.format(message, error.localizedDescription))
+        }
+    }
+
     func saveCard(
         draft: CardDraft,
         existing: VocabularyCard?,
         addAnyway: Bool = false
     ) -> Result<VocabularyCard, LibraryWriteError> {
-        let validation = validate(draft, excluding: existing?.id)
+        let validation = validate(draft)
         guard validation.isValid else { return .failure(.invalid(validation)) }
         guard let stackID = draft.stackID, let stack = stack(id: stackID) else {
             return .failure(.missingStack)
@@ -372,25 +361,15 @@ final class LibraryService {
             return .failure(.duplicate(duplicate.id))
         }
 
-        let card: VocabularyCard
-        if let existing {
-            card = existing
-        } else {
-            card = VocabularyCard(
-                word: draft.trimmedWord,
-                translation: draft.trimmedTranslation,
-                stack: stack,
-                createdAt: clock.now
-            )
-            modelContext.insert(card)
-        }
+        let card = existing ?? VocabularyCard(word: draft.trimmedWord, translation: draft.trimmedTranslation, stack: stack, createdAt: clock.now)
+        if existing == nil { modelContext.insert(card) }
 
         card.word = draft.trimmedWord
         card.translation = draft.trimmedTranslation
-        card.sourceExample = draft.trimmedSourceExample.isEmpty ? nil : draft.trimmedSourceExample
-        card.translatedExample = draft.trimmedTranslatedExample.isEmpty ? nil : draft.trimmedTranslatedExample
-        card.phonetic = draft.phonetic.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
-        card.partOfSpeech = draft.partOfSpeech.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        card.sourceExample = draft.sourceExample.nonBlank
+        card.translatedExample = draft.translatedExample.nonBlank
+        card.phonetic = draft.phonetic.nonBlank
+        card.partOfSpeech = draft.partOfSpeech.nonBlank
         if card.recording != draft.recording { card.recording = draft.recording }
         if let old = card.stack, old.id != stack.id { keepIntervals(of: [card], from: old.steps, to: stack.steps) }
         card.stack = stack
@@ -403,12 +382,7 @@ final class LibraryService {
             card.learningState = state
         }
 
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The card could not be saved. Your draft is still here. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The card could not be saved. Your draft is still here. %@") { return .failure(error) }
         removeUnusedTags()
 
         maintenance.publishSnapshot()
@@ -417,12 +391,7 @@ final class LibraryService {
 
     func deleteCard(_ card: VocabularyCard) -> Result<Void, LibraryWriteError> {
         modelContext.delete(card)
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The card could not be deleted. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The card could not be deleted. %@") { return .failure(error) }
         removeUnusedTags()
         maintenance.publishSnapshot()
         return .success(())
@@ -485,43 +454,40 @@ final class LibraryService {
         return unused
     }
 
-    func createStack(named rawName: String) -> Result<VocabularyStack, LibraryWriteError> {
+    /// Nil when a stack may have this name next to the others.
+    func nameError(_ rawName: String, among others: [VocabularyStack]) -> LibraryWriteError? {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return .failure(.invalidName("Enter a stack name.")) }
-        guard name.count <= 60 else { return .failure(.invalidName("Stack names are limited to 60 characters.")) }
-        let normalized = SearchNormalizer.normalize(name)
-        if stacks().contains(where: { $0.nameKeys.contains(normalized) }) {
-            return .failure(.invalidName("A stack with this name already exists."))
-        }
-        let sortOrder = (stacks().map(\.sortOrder).min() ?? 0) - 1
-        let stack = VocabularyStack(name: name, createdAt: clock.now, sortOrder: sortOrder)
+        guard !name.isEmpty else { return .invalidName("Enter a stack name.") }
+        guard name.count <= 60 else { return .invalidName("Stack names are limited to 60 characters.") }
+        let key = SearchNormalizer.normalize(name)
+        return others.contains { $0.nameKeys.contains(key) } ? .invalidName("A stack with this name already exists.") : nil
+    }
+
+    /// Not saved yet. It comes first in the list.
+    func newStack(named rawName: String, above others: [VocabularyStack]) -> VocabularyStack {
+        let stack = VocabularyStack(
+            name: rawName.trimmingCharacters(in: .whitespacesAndNewlines),
+            createdAt: clock.now,
+            sortOrder: (others.map(\.sortOrder).min() ?? 0) - 1
+        )
         modelContext.insert(stack)
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The stack could not be created. %@", error.localizedDescription)))
-        }
+        return stack
+    }
+
+    func createStack(named rawName: String) -> Result<VocabularyStack, LibraryWriteError> {
+        let stacks = stacks()
+        if let error = nameError(rawName, among: stacks) { return .failure(error) }
+        let stack = newStack(named: rawName, above: stacks)
+        if let error = saveError("The stack could not be created. %@") { return .failure(error) }
         maintenance.publishSnapshot()
         return .success(stack)
     }
 
     func renameStack(_ stack: VocabularyStack, to rawName: String) -> Result<Void, LibraryWriteError> {
-        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return .failure(.invalidName("Enter a stack name.")) }
-        guard name.count <= 60 else { return .failure(.invalidName("Stack names are limited to 60 characters.")) }
-        let normalized = SearchNormalizer.normalize(name)
-        if stacks().contains(where: { $0.id != stack.id && $0.nameKeys.contains(normalized) }) {
-            return .failure(.invalidName("A stack with this name already exists."))
-        }
-        stack.name = name
+        if let error = nameError(rawName, among: stacks().filter { $0.id != stack.id }) { return .failure(error) }
+        stack.name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         stack.updatedAt = clock.now
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The stack could not be renamed. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The stack could not be renamed. %@") { return .failure(error) }
         maintenance.publishSnapshot()
         return .success(())
     }
@@ -536,12 +502,7 @@ final class LibraryService {
         for (index, id) in orderedIDs.enumerated() {
             stacksByID[id]?.sortOrder = index
         }
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The stack order could not be saved. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The stack order could not be saved. %@") { return .failure(error) }
         maintenance.publishSnapshot()
         return .success(())
     }
@@ -587,12 +548,7 @@ final class LibraryService {
         }
         let stackID = stack.id
         modelContext.delete(stack)
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The stack could not be deleted. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The stack could not be deleted. %@") { return .failure(error) }
         if preferences.preferences.selectedStackID == stackID {
             preferences.preferences.selectedStackID = defaultStack()?.id
         }
@@ -640,20 +596,9 @@ final class LibraryService {
         stack.newCardsPerDay = min(max(stack.newCardsPerDay, 0), 100)
         stack.steps = LearningRules.validatedSteps(stack.steps)
         stack.updatedAt = clock.now
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("Settings could not be saved. %@", error.localizedDescription)))
-        }
+        if let error = saveError("Settings could not be saved. %@") { return .failure(error) }
         maintenance.publishSnapshot()
         return .success(())
-    }
-}
-
-private extension String {
-    var nilIfEmpty: String? {
-        isEmpty ? nil : self
     }
 }
 
@@ -672,10 +617,14 @@ struct SavedWord: Equatable, Sendable {
     }
 }
 
-extension Optional where Wrapped == String {
+extension String {
     /// The trimmed text, or nil when there is nothing to show.
     var nonBlank: String? {
-        guard let text = self?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
-        return text
+        let text = trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
     }
+}
+
+extension String? {
+    var nonBlank: String? { self?.nonBlank }
 }

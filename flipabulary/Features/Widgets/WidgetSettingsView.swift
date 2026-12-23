@@ -199,27 +199,24 @@ struct WidgetSettingsView: View {
 
     private var multipleWidgetsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "Multiple widgets")
-                GroupedSurface {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("You can add more than one Word list widget to the Home Screen. Each widget can show a different word set, stack, sort, and translation setting, even on different Home Screen pages.")
-                            .font(AppFont.body())
-                            .foregroundStyle(AppColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+            TitledGroup(title: "Multiple widgets") {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("You can add more than one Word list widget to the Home Screen. Each widget can show a different word set, stack, sort, and translation setting, even on different Home Screen pages.")
+                        .font(AppFont.body())
+                        .foregroundStyle(AppColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                        HStack(spacing: 12) {
-                            exampleWidget(number: 1, tint: AppColor.peach, rows: 3)
-                            exampleWidget(number: 2, tint: AppColor.blue, rows: 3)
-                        }
-                        .accessibilityHidden(true)
-
-                        Text("Each widget keeps its own settings.")
-                            .font(AppFont.caption())
-                            .foregroundStyle(AppColor.textMuted)
+                    HStack(spacing: 12) {
+                        exampleWidget(number: 1, tint: AppColor.peach, rows: 3)
+                        exampleWidget(number: 2, tint: AppColor.blue, rows: 3)
                     }
-                    .padding(16)
+                    .accessibilityHidden(true)
+
+                    Text("Each widget keeps its own settings.")
+                        .font(AppFont.caption())
+                        .foregroundStyle(AppColor.textMuted)
                 }
+                .padding(16)
             }
 
             VStack(alignment: .leading, spacing: 8) {

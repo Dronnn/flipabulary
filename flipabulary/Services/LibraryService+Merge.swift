@@ -24,32 +24,14 @@ extension LibraryService {
             return .failure(.storage("The selected stacks are no longer available."))
         }
 
-        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else {
-            return .failure(.invalidName("Enter a stack name."))
-        }
-        guard name.count <= 60 else {
-            return .failure(.invalidName("Stack names are limited to 60 characters."))
-        }
-
+        let allStacks = stacks()
         let selectedIDs = Set(ids)
-        let survivingStacks: [VocabularyStack]
-        if deleteOriginals {
-            survivingStacks = stacks().filter { !selectedIDs.contains($0.id) || $0.isDefault }
-        } else {
-            survivingStacks = stacks()
-        }
-        let normalizedName = SearchNormalizer.normalize(name)
-        if survivingStacks.contains(where: { $0.nameKeys.contains(normalizedName) }) {
-            return .failure(.invalidName("A stack with this name already exists."))
-        }
-
-        let topSortOrder = (stacks().map(\.sortOrder).min() ?? 0) - 1
-        let merged = VocabularyStack(name: name, createdAt: clock.now, sortOrder: topSortOrder)
+        let remaining = deleteOriginals ? allStacks.filter { !selectedIDs.contains($0.id) || $0.isDefault } : allStacks
+        if let error = nameError(rawName, among: remaining) { return .failure(error) }
+        let merged = newStack(named: rawName, above: allStacks)
         // Known only when every stack says the same.
         merged.wordLanguageCode = Self.shared(selected.map(\.wordLanguageCode))
         merged.translationLanguageCode = Self.shared(selected.map(\.translationLanguageCode))
-        modelContext.insert(merged)
 
         let protectedStackIDs = Set(selected.filter(\.isDefault).map(\.id))
         let groups = groupedCards(in: selected)
@@ -98,12 +80,7 @@ extension LibraryService {
         }
         merged.cards = joining
 
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The merged stack could not be saved. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The merged stack could not be saved. %@") { return .failure(error) }
         removeUnusedTags()
 
         var updatedPreferences = preferences.preferences
@@ -180,46 +157,23 @@ private extension LibraryService {
         return pair.joined(separator: "\u{1f}")
     }
 
+    /// The one that is farthest on its ladder, then the one answered most and last, then the older one.
     func bestCard(in group: [VocabularyCard]) -> VocabularyCard? {
-        group.sorted { lhs, rhs in
-            let lhsRank = progressRank(lhs)
-            let rhsRank = progressRank(rhs)
-            if lhsRank.lifecycle != rhsRank.lifecycle {
-                return lhsRank.lifecycle > rhsRank.lifecycle
+        func progress(_ card: VocabularyCard) -> (Int, Int, Int, Int, Date) {
+            guard let state = card.learningState else { return (0, 0, 0, 0, .distantPast) }
+            let part = switch state.lifecycle {
+            case .new: 0
+            case .learning: 1
+            case .learned: 2
             }
-            if lhsRank.stage != rhsRank.stage {
-                return lhsRank.stage > rhsRank.stage
-            }
-            if lhsRank.totalGrades != rhsRank.totalGrades {
-                return lhsRank.totalGrades > rhsRank.totalGrades
-            }
-            if lhsRank.repeatCount != rhsRank.repeatCount {
-                return lhsRank.repeatCount > rhsRank.repeatCount
-            }
-            if lhsRank.lastGradedAt != rhsRank.lastGradedAt {
-                return lhsRank.lastGradedAt > rhsRank.lastGradedAt
-            }
-            if lhs.createdAt != rhs.createdAt {
-                return lhs.createdAt < rhs.createdAt
-            }
-            return lhs.id.uuidString < rhs.id.uuidString
-        }.first
-    }
-
-    func progressRank(_ card: VocabularyCard) -> (lifecycle: Int, stage: Int, totalGrades: Int, repeatCount: Int, lastGradedAt: Date) {
-        let state = card.learningState
-        let lifecycle: Int = switch state?.lifecycle {
-        case .learned: 3
-        case .learning: 2
-        case .new, nil: 1
+            let stage = state.lifecycle == .learned ? state.reviewStageIndex : state.stepIndex
+            return (part, stage, state.totalGrades, state.repeatCount, state.lastGradedAt ?? .distantPast)
         }
-        return (
-            lifecycle: lifecycle,
-            stage: state?.lifecycle == .learned ? (state?.reviewStageIndex ?? 0) : (state?.stepIndex ?? 0),
-            totalGrades: state?.totalGrades ?? 0,
-            repeatCount: state?.repeatCount ?? 0,
-            lastGradedAt: state?.lastGradedAt ?? .distantPast
-        )
+        return group.min { lhs, rhs in
+            let left = progress(lhs), right = progress(rhs)
+            if left != right { return left > right }
+            return (lhs.createdAt, lhs.id.uuidString) < (rhs.createdAt, rhs.id.uuidString)
+        }
     }
 
     func isProtected(_ card: VocabularyCard, protectedStackIDs: Set<UUID>) -> Bool {

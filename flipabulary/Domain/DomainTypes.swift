@@ -271,24 +271,3 @@ struct StackDisplayModel: Identifiable, Hashable, Sendable {
     var dueCount: Int
     var learnedCount: Int
 }
-
-struct CategorySummary: Identifiable, Hashable, Sendable {
-    var filter: CardFilter
-    var count: Int
-
-    var id: String { filter.rawValue }
-}
-
-struct LibrarySummary: Sendable {
-    var saved: Int
-    var due: Int
-    var new: Int
-    var learning: Int
-    var learned: Int
-    var difficult: Int
-
-    var learnedProgress: Double {
-        guard saved > 0 else { return 0 }
-        return Double(learned) / Double(saved)
-    }
-}

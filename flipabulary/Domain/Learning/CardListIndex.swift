@@ -26,24 +26,14 @@ struct LibraryAggregate: Equatable, Sendable {
         if card.isDifficult { difficult += 1 }
     }
 
-    func summary(due: Int) -> LibrarySummary {
-        LibrarySummary(
-            saved: saved,
-            due: due,
-            new: new,
-            learning: learning,
-            learned: learned,
-            difficult: difficult
-        )
-    }
-
-    var categories: [CategorySummary] {
-        [
-            CategorySummary(filter: .new, count: new),
-            CategorySummary(filter: .learning, count: learning),
-            CategorySummary(filter: .learned, count: learned),
-            CategorySummary(filter: .difficult, count: difficult)
-        ]
+    func count(of filter: CardFilter) -> Int {
+        switch filter {
+        case .all: saved
+        case .new: new
+        case .learning: learning
+        case .learned: learned
+        case .difficult: difficult
+        }
     }
 }
 

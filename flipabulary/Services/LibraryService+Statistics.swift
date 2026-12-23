@@ -140,7 +140,6 @@ extension LibraryService {
             let allStacks = (try? context.fetch(FetchDescriptor<VocabularyStack>())) ?? []
             let allStackIDs = Set(allStacks.map(\.id))
             let stacks = allStacks.filter { stackID == nil || $0.id == stackID }
-            let stackIDs = Set(stacks.map(\.id))
             var cardDescriptor = FetchDescriptor<VocabularyCard>()
             cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
             let cards = ((try? context.fetch(cardDescriptor)) ?? [])
@@ -164,75 +163,31 @@ extension LibraryService {
                 let key = CalendarTools.dayKey(for: date, calendar: calendar)
                 dayPoints[key] = DayStatistics(date: date, dayKey: key)
             }
-            let rangeDayKeys = Set(dayPoints.keys)
 
             var totalAppSeconds = 0.0
             if stackID == nil {
-                for record in usageRecords where rangeDayKeys.contains(record.dayKey) {
-                    let seconds = max(0, record.seconds)
-                    totalAppSeconds += seconds
-                    if var point = dayPoints[record.dayKey] {
-                        point.appSeconds += seconds
-                        dayPoints[record.dayKey] = point
-                    }
+                var used = usageRecords.map { (dayKey: $0.dayKey, seconds: max(0, $0.seconds)) }
+                if let liveAppUsage, min(liveAppUsage.end, now) > liveAppUsage.start {
+                    used += AppUsageDaySplitter.split(from: liveAppUsage.start, to: min(liveAppUsage.end, now), calendar: calendar)
+                        .map { ($0.dayKey, $0.seconds) }
                 }
-                if let liveAppUsage {
-                    let liveEnd = min(liveAppUsage.end, now)
-                    if liveEnd > liveAppUsage.start {
-                        let segments = AppUsageDaySplitter.split(
-                            from: liveAppUsage.start,
-                            to: liveEnd,
-                            calendar: calendar
-                        )
-                        for segment in segments where rangeDayKeys.contains(segment.dayKey) {
-                            totalAppSeconds += segment.seconds
-                            if var point = dayPoints[segment.dayKey] {
-                                point.appSeconds += segment.seconds
-                                dayPoints[segment.dayKey] = point
-                            }
-                        }
-                    }
+                for (dayKey, seconds) in used where dayPoints[dayKey] != nil {
+                    totalAppSeconds += seconds
+                    dayPoints[dayKey]?.appSeconds += seconds
                 }
             }
 
             var cardStackByID: [UUID: UUID] = [:]
-            cardStackByID.reserveCapacity(cards.count)
+            var stackStats = Dictionary(
+                stacks.map { ($0.id, StackStatistics(id: $0.id, name: $0.displayName)) }, uniquingKeysWith: { first, _ in first }
+            )
             for card in cards {
-                if let stackID = card.stack?.id {
-                    cardStackByID[card.id] = stackID
-                }
-            }
-
-            var stackStats: [UUID: StackStatistics] = [:]
-            for stack in stacks {
-                stackStats[stack.id] = StackStatistics(
-                    id: stack.id,
-                    name: stack.displayName,
-                    saved: 0,
-                    learned: 0,
-                    mastered: 0,
-                    reviews: 0,
-                    good: 0,
-                    again: 0,
-                    reviewSeconds: 0,
-                    frontSeconds: 0,
-                    backSeconds: 0,
-                    activeSessionSeconds: 0,
-                    lastReviewedAt: nil
-                )
-            }
-
-            for card in cards {
-                guard let id = card.stack?.id, var stats = stackStats[id] else { continue }
-                stats.saved += 1
-                let state = card.learningState
-                if state?.lifecycle == .learned {
-                    stats.learned += 1
-                    if state?.snapshot.isFullyMastered == true {
-                        stats.mastered += 1
-                    }
-                }
-                stackStats[id] = stats
+                guard let id = card.stack?.id else { continue }
+                cardStackByID[card.id] = id
+                stackStats[id]?.saved += 1
+                guard let state = card.learningState, state.lifecycle == .learned else { continue }
+                stackStats[id]?.learned += 1
+                if state.snapshot.isFullyMastered { stackStats[id]?.mastered += 1 }
             }
 
             var totalGood = 0
@@ -247,33 +202,20 @@ extension LibraryService {
                 stackBySession[event.sessionID] = eventStackID
                 if let stackID, eventStackID != stackID { continue }
 
-                let front = event.frontSeconds ?? 0
-                let back = event.backSeconds ?? 0
-                switch event.grade {
-                case .good: totalGood += 1
-                case .again: totalAgain += 1
-                }
-                totalReviewSeconds += front + back
+                let isGood = event.grade == .good
+                let seconds = (event.frontSeconds ?? 0) + (event.backSeconds ?? 0)
+                if isGood { totalGood += 1 } else { totalAgain += 1 }
+                totalReviewSeconds += seconds
 
-                if let eventStackID, stackIDs.contains(eventStackID),
-                   var stats = stackStats[eventStackID] {
-                    stats.reviews += 1
-                    if event.grade == .good { stats.good += 1 } else { stats.again += 1 }
-                    stats.reviewSeconds += front + back
-                    stats.frontSeconds += front
-                    stats.backSeconds += back
-                    if stats.lastReviewedAt.map({ $0 < event.timestamp }) ?? true {
-                        stats.lastReviewedAt = event.timestamp
-                    }
-                    stackStats[eventStackID] = stats
+                if let eventStackID {
+                    stackStats[eventStackID]?.reviews += 1
+                    if isGood { stackStats[eventStackID]?.good += 1 }
+                    stackStats[eventStackID]?.reviewSeconds += seconds
                 }
 
-                let key = CalendarTools.dayKey(for: event.timestamp, calendar: calendar)
-                if var point = dayPoints[key] {
-                    if event.grade == .good { point.good += 1 } else { point.again += 1 }
-                    point.reviewSeconds += front + back
-                    dayPoints[key] = point
-                }
+                let day = CalendarTools.dayKey(for: event.timestamp, calendar: calendar)
+                if isGood { dayPoints[day]?.good += 1 } else { dayPoints[day]?.again += 1 }
+                dayPoints[day]?.reviewSeconds += seconds
             }
 
             // Practice belongs to the stack its word is in now.
@@ -289,20 +231,10 @@ extension LibraryService {
             for session in sessions where session.startedAt >= rangeStart && session.startedAt <= now {
                 // The time goes to the same stack as the answers given in it.
                 let sessionStackID = allStackIDs.contains(session.stackID) ? session.stackID : stackBySession[session.id]
-                guard let sessionStackID, var stats = stackStats[sessionStackID] else { continue }
-                stats.activeSessionSeconds += session.activeSeconds
-                stackStats[sessionStackID] = stats
+                guard let sessionStackID else { continue }
+                stackStats[sessionStackID]?.activeSessionSeconds += session.activeSeconds
             }
 
-            let saved = cards.count
-            let learned = cards.reduce(0) { total, card in
-                total + (card.learningState?.lifecycle == .learned ? 1 : 0)
-            }
-            let mastered = cards.reduce(0) { total, card in
-                guard let state = card.learningState,
-                      state.snapshot.isFullyMastered else { return total }
-                return total + 1
-            }
             let isLearned = CardLifecycle.learned.rawValue
             let changes = Dictionary(grouping: events) { $0.cardID }.mapValues { events in
                 events.sorted { $0.timestamp < $1.timestamp }.map {
@@ -333,9 +265,9 @@ extension LibraryService {
                 totalReviews: totalGood + totalAgain,
                 totalGood: totalGood,
                 totalAgain: totalAgain,
-                saved: saved,
-                learned: learned,
-                mastered: mastered,
+                saved: stacksOut.reduce(0) { $0 + $1.saved },
+                learned: stacksOut.reduce(0) { $0 + $1.learned },
+                mastered: stacksOut.reduce(0) { $0 + $1.mastered },
                 practice: practice
             )
         }.value
@@ -360,12 +292,7 @@ extension LibraryService {
             )
         }
         card.updatedAt = clock.now
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The learning state could not be saved. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The learning state could not be saved. %@") { return .failure(error) }
         saved.marked = state.snapshot
         progressBeforeMark[cardID] = saved
         maintenance.publishSnapshot()
@@ -386,12 +313,7 @@ extension LibraryService {
         }
         card.difficultOverride = isDifficult
         card.updatedAt = clock.now
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The word could not be updated. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The word could not be updated. %@") { return .failure(error) }
         maintenance.publishSnapshot()
         return .success(())
     }
@@ -430,12 +352,7 @@ extension LibraryService {
             state.apply(reset, rulesVersion: rules.version)
         }
         card.updatedAt = clock.now
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The learning state could not be saved. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The learning state could not be saved. %@") { return .failure(error) }
         progressBeforeMark[cardID] = mastered
             ? ProgressBeforeMark(progress: before, rulesVersion: beforeRulesVersion, steps: rules.steps, marked: state.snapshot)
             : nil

@@ -499,8 +499,4 @@ final class AppEnvironment {
         // Scheduled reminders carry their text; reschedule them in the new language.
         Task { await reminders.reconcile() }
     }
-
-    func localized(_ key: String) -> String {
-        L10n.string(key, language: preferences.preferences.language)
-    }
 }

@@ -1,7 +1,6 @@
 import SwiftUI
 import SwiftData
 import Charts
-import Combine
 
 struct StatisticsView: View {
     @Environment(AppEnvironment.self) private var app
@@ -10,7 +9,6 @@ struct StatisticsView: View {
 
     @State private var rangeDays: Int
     @State private var statistics: LibraryStatistics?
-    @State private var isLoading = true
     @State private var refreshTask: Task<Void, Never>?
 
     init(stackID: UUID?, rangeDays: Int = 30) {
@@ -36,14 +34,9 @@ struct StatisticsView: View {
                         stackBreakdown(statistics)
                     }
                     if statistics.practice.seconds > 0 { practice(statistics.practice) }
-                } else if isLoading {
+                } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 240)
-                } else {
-                    EmptyStateView(
-                        title: "No statistics yet",
-                        message: "Complete a review to see your progress."
-                    )
                 }
             }
             .frame(maxWidth: 820)
@@ -85,7 +78,6 @@ struct StatisticsView: View {
         )
         guard !Task.isCancelled else { return }
         statistics = result
-        isLoading = false
     }
 
     private var rangePicker: some View {
@@ -147,11 +139,11 @@ struct StatisticsView: View {
             }
             GroupedSurface {
                 HStack(spacing: 12) {
-                    Text(String(format: app.localized("%lld saved"), stats.saved))
+                    Text(L10n.format("%lld saved", stats.saved))
                     Text(verbatim: "·")
-                    Text(String(format: app.localized("%lld learned"), stats.learned))
+                    Text(L10n.format("%lld learned", stats.learned))
                     Text(verbatim: "·")
-                    Text(String(format: app.localized("%lld fully learned"), stats.mastered))
+                    Text(L10n.format("%lld fully learned", stats.mastered))
                 }
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
@@ -186,13 +178,10 @@ struct StatisticsView: View {
     @ViewBuilder
     private func learnedChart(_ stats: LibraryStatistics) -> some View {
         if stats.days.contains(where: { $0.learned > 0 }) {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "Learned words")
-                GroupedSurface {
-                    LearnedWordsChart(days: stats.days)
-                        .frame(height: 190)
-                        .padding(16)
-                }
+            TitledGroup(title: "Learned words") {
+                LearnedWordsChart(days: stats.days)
+                    .frame(height: 190)
+                    .padding(16)
             }
             .accessibilityIdentifier("statistics.learned")
         }
@@ -275,134 +264,125 @@ struct StatisticsView: View {
     }
 
     private func timeChart(_ stats: LibraryStatistics) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Time per day")
-            GroupedSurface {
-                if stats.days.allSatisfy({ $0.reviewSeconds == 0 && $0.appSeconds == 0 && $0.practiceSeconds == 0 }) {
-                    Text("No statistics yet")
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 160)
-                } else {
-                    let appLabel = app.localized("App time")
-                    let reviewLabel = app.localized("Review time")
-                    let practiceLabel = app.localized("Cram")
-                    let hasPractice = stats.practice.seconds > 0
-                    Chart(stats.days) { day in
-                        if stackID == nil {
-                            BarMark(
-                                x: .value("Day", day.date),
-                                y: .value("Minutes", day.appSeconds / 60)
-                            )
-                            .foregroundStyle(by: .value("Kind", appLabel))
-                            LineMark(
-                                x: .value("Day", day.date),
-                                y: .value("Minutes", day.reviewSeconds / 60),
-                                series: .value("Kind", reviewLabel)
-                            )
-                            .foregroundStyle(by: .value("Kind", reviewLabel))
-                        } else {
-                            BarMark(
-                                x: .value("Day", day.date),
-                                y: .value("Minutes", day.reviewSeconds / 60)
-                            )
-                            .foregroundStyle(by: .value("Kind", reviewLabel))
-                        }
-                        if hasPractice {
-                            LineMark(
-                                x: .value("Day", day.date),
-                                y: .value("Minutes", day.practiceSeconds / 60),
-                                series: .value("Kind", practiceLabel)
-                            )
-                            .foregroundStyle(by: .value("Kind", practiceLabel))
-                            .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
-                        }
+        TitledGroup(title: "Time per day") {
+            if stats.days.allSatisfy({ $0.reviewSeconds == 0 && $0.appSeconds == 0 && $0.practiceSeconds == 0 }) {
+                Text("No statistics yet")
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, minHeight: 160)
+            } else {
+                let appLabel = L10n.text("App time")
+                let reviewLabel = L10n.text("Review time")
+                let practiceLabel = L10n.text("Cram")
+                let hasPractice = stats.practice.seconds > 0
+                Chart(stats.days) { day in
+                    if stackID == nil {
+                        BarMark(
+                            x: .value("Day", day.date),
+                            y: .value("Minutes", day.appSeconds / 60)
+                        )
+                        .foregroundStyle(by: .value("Kind", appLabel))
+                        LineMark(
+                            x: .value("Day", day.date),
+                            y: .value("Minutes", day.reviewSeconds / 60),
+                            series: .value("Kind", reviewLabel)
+                        )
+                        .foregroundStyle(by: .value("Kind", reviewLabel))
+                    } else {
+                        BarMark(
+                            x: .value("Day", day.date),
+                            y: .value("Minutes", day.reviewSeconds / 60)
+                        )
+                        .foregroundStyle(by: .value("Kind", reviewLabel))
                     }
-                    .chartForegroundStyleScale(
-                        domain: (stackID == nil ? [appLabel] : []) + [reviewLabel] + (hasPractice ? [practiceLabel] : []),
-                        range: (stackID == nil ? [AppColor.accentSoft] : []) + [AppColor.accentStrong] + (hasPractice ? [AppColor.success] : [])
-                    )
-                    .chartYAxisLabel("Minutes")
-                    .frame(height: 190)
-                    .padding(16)
+                    if hasPractice {
+                        LineMark(
+                            x: .value("Day", day.date),
+                            y: .value("Minutes", day.practiceSeconds / 60),
+                            series: .value("Kind", practiceLabel)
+                        )
+                        .foregroundStyle(by: .value("Kind", practiceLabel))
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                    }
                 }
+                .chartForegroundStyleScale(
+                    domain: (stackID == nil ? [appLabel] : []) + [reviewLabel] + (hasPractice ? [practiceLabel] : []),
+                    range: (stackID == nil ? [AppColor.accentSoft] : []) + [AppColor.accentStrong] + (hasPractice ? [AppColor.success] : [])
+                )
+                .chartYAxisLabel("Minutes")
+                .frame(height: 190)
+                .padding(16)
             }
         }
     }
 
     private func answersChart(_ stats: LibraryStatistics) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Answers per day")
-            GroupedSurface {
-                if stats.days.allSatisfy({ $0.reviews == 0 }) {
-                    Text("No statistics yet")
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 160)
-                } else {
-                    let goodLabel = app.localized("Good")
-                    let againLabel = app.localized("Again")
-                    Chart(stats.days) { day in
-                        BarMark(
-                            x: .value("Day", day.date),
-                            y: .value("Count", day.good)
-                        )
-                        .foregroundStyle(by: .value("Answer", goodLabel))
-                        BarMark(
-                            x: .value("Day", day.date),
-                            y: .value("Count", day.again)
-                        )
-                        .foregroundStyle(by: .value("Answer", againLabel))
-                    }
-                    .chartForegroundStyleScale([
-                        goodLabel: AppColor.success,
-                        againLabel: AppColor.danger
-                    ])
-                    .frame(height: 190)
-                    .padding(16)
+        TitledGroup(title: "Answers per day") {
+            if stats.days.allSatisfy({ $0.reviews == 0 }) {
+                Text("No statistics yet")
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .frame(maxWidth: .infinity, minHeight: 160)
+            } else {
+                let goodLabel = L10n.text("Good")
+                let againLabel = L10n.text("Again")
+                Chart(stats.days) { day in
+                    BarMark(
+                        x: .value("Day", day.date),
+                        y: .value("Count", day.good)
+                    )
+                    .foregroundStyle(by: .value("Answer", goodLabel))
+                    BarMark(
+                        x: .value("Day", day.date),
+                        y: .value("Count", day.again)
+                    )
+                    .foregroundStyle(by: .value("Answer", againLabel))
                 }
+                .chartForegroundStyleScale([
+                    goodLabel: AppColor.success,
+                    againLabel: AppColor.danger
+                ])
+                .frame(height: 190)
+                .padding(16)
             }
         }
     }
 
     private func stackBreakdown(_ stats: LibraryStatistics) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "By stack")
-            GroupedSurface {
-                ForEach(Array(stats.stacks.enumerated()), id: \.element.id) { index, stack in
-                    NavigationLink(value: AppRoute.statistics(stack.id, rangeDays: rangeDays)) {
-                        HStack(spacing: 12) {
-                            InitialTile(word: stack.name, id: stack.id, size: 38)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(stack.name)
-                                    .font(AppFont.fieldValue())
-                                    .foregroundStyle(AppColor.textPrimary)
-                                    .lineLimit(1)
-                                HStack(spacing: 4) {
-                                    Text(String(format: app.localized("%lld reviews"), stack.reviews))
-                                    Text(verbatim: "·")
-                                    Text(DurationFormatting.short(stack.reviewSeconds))
-                                }
-                                .font(AppFont.caption())
-                                .foregroundStyle(AppColor.textSecondary)
+        TitledGroup(title: "By stack") {
+            ForEach(Array(stats.stacks.enumerated()), id: \.element.id) { index, stack in
+                NavigationLink(value: AppRoute.statistics(stack.id, rangeDays: rangeDays)) {
+                    HStack(spacing: 12) {
+                        InitialTile(word: stack.name, id: stack.id, size: 38)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(stack.name)
+                                .font(AppFont.fieldValue())
+                                .foregroundStyle(AppColor.textPrimary)
+                                .lineLimit(1)
+                            HStack(spacing: 4) {
+                                Text(L10n.format("%lld reviews", stack.reviews))
+                                Text(verbatim: "·")
+                                Text(DurationFormatting.short(stack.reviewSeconds))
                             }
-                            Spacer(minLength: 8)
-                            Text(verbatim: L10n.percent(stack.accuracy))
-                                .font(AppFont.font(13, .semibold))
-                                .foregroundStyle(AppColor.textSecondary)
-                                .monospacedDigit()
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(AppColor.textMuted)
+                            .font(AppFont.caption())
+                            .foregroundStyle(AppColor.textSecondary)
                         }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 58)
-                        .contentShape(Rectangle())
+                        Spacer(minLength: 8)
+                        Text(verbatim: L10n.percent(stack.accuracy))
+                            .font(AppFont.font(13, .semibold))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .monospacedDigit()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(AppColor.textMuted)
                     }
-                    .buttonStyle(.plain)
-                    if index < stats.stacks.count - 1 {
-                        SettingsDivider(inset: 66)
-                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 58)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if index < stats.stacks.count - 1 {
+                    SettingsDivider(inset: 66)
                 }
             }
         }

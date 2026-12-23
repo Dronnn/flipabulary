@@ -92,11 +92,10 @@ final class CardListIndexTests: XCTestCase {
             card(word: "learning", lifecycle: .learning, count: 2),
             card(word: "learned", lifecycle: .learned, count: 5)
         ]
-        let summary = CardListIndex(cards: cards).aggregate(stackID: nil).summary(due: 4)
+        let summary = CardListIndex(cards: cards).aggregate(stackID: nil)
         XCTAssertEqual(summary.saved, 3)
         XCTAssertEqual(summary.new + summary.learning + summary.learned, summary.saved)
-        XCTAssertEqual(summary.due, 4)
-        XCTAssertEqual(summary.learnedProgress, 1.0 / 3.0, accuracy: 0.0001)
+        XCTAssertEqual(CardFilter.allCases.map(summary.count), [3, 1, 1, 1, 0])
         XCTAssertEqual(Double.ratio(0, of: 0), 0)
         XCTAssertEqual(Double.ratio(1, of: 4), 0.25)
     }
@@ -111,12 +110,8 @@ final class CardListIndexTests: XCTestCase {
         XCTAssertEqual(filtered.map(\.id), again.map(\.id))
     }
 
-    func testEmptyScopeAndZeroTotalCategoryRatios() {
-        let summary = CardListIndex().aggregate(stackID: nil).summary(due: 0)
-        XCTAssertEqual(summary.saved, 0)
-        XCTAssertEqual(summary.learnedProgress, 0)
-        let categories = CardListIndex().aggregate(stackID: nil).categories
-        XCTAssertEqual(categories.count, 4)
-        XCTAssertTrue(categories.allSatisfy { $0.count == 0 })
+    func testAnEmptyLibraryCountsNothing() {
+        let summary = CardListIndex().aggregate(stackID: nil)
+        XCTAssertTrue(CardFilter.allCases.allSatisfy { summary.count(of: $0) == 0 })
     }
 }

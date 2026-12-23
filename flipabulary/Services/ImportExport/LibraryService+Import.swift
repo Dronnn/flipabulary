@@ -137,12 +137,7 @@ extension LibraryService {
             modelContext.delete(stack)
         }
 
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            return .failure(.storage(L10n.format("The imported words could not be saved. %@", error.localizedDescription)))
-        }
+        if let error = saveError("The imported words could not be saved. %@") { return .failure(error) }
 
         maintenance.refresh()
         return .success(

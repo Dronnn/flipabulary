@@ -320,39 +320,40 @@ struct StepperCapsule: View {
     }
 }
 
-struct AppearanceSelector: View {
-    @Binding var selection: AppearancePreference
+/// One of a few choices, all of them in sight.
+struct ChoiceBar<Choice: Hashable>: View {
+    let choices: [Choice]
+    let selection: Choice
+    let title: (Choice) -> String
+    let accessibilityIdentifier: (Choice) -> String
+    let select: (Choice) -> Void
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(AppearancePreference.allCases) { preference in
-                Button {
-                    selection = preference
-                } label: {
-                    Text(LocalizedStringKey(preference.title))
+            ForEach(choices, id: \.self) { choice in
+                let isSelected = choice == selection
+                Button { select(choice) } label: {
+                    Text(LocalizedStringKey(title(choice)))
                         .font(AppFont.font(13, .semibold))
-                        .foregroundStyle(selection == preference ? AppColor.onAccent : AppColor.textSecondary)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 6)
+                        .foregroundStyle(isSelected ? AppColor.onAccent : AppColor.textSecondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(selection == preference ? AppColor.accentStrong : .clear)
-                        )
+                        .background(isSelected ? AppColor.accentStrong : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(selection == preference ? .isSelected : [])
-                .accessibilityIdentifier("settings.appearance.\(preference.rawValue)")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier(accessibilityIdentifier(choice))
             }
         }
         .padding(4)
-        .background(
+        .background {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(AppColor.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(AppColor.divider, lineWidth: 1)
-        )
+        }
     }
 }
 
@@ -374,6 +375,19 @@ struct GroupedSurface<Content: View>: View {
                 .stroke(AppColor.divider, lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: AppMetrics.cardRadius, style: .continuous))
+    }
+}
+
+/// A group of rows under its title.
+struct TitledGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: title)
+            GroupedSurface { content }
+        }
     }
 }
 
@@ -619,74 +633,15 @@ struct WordRow: View {
     }
 }
 
-struct CardPreview: View {
-    let card: CardDisplayModel?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Preview")
-            GroupedSurface {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 10) {
-                        if let card {
-                            InitialTile(word: card.word, id: card.id, size: 40)
-                        } else {
-                            RoundedRectangle(cornerRadius: 12).fill(AppColor.accentSoft).frame(width: 40, height: 40)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(card?.word.isEmpty == false ? card!.word : L10n.text("Your word"))
-                                .font(AppFont.font(22, .semibold))
-                                .foregroundStyle(AppColor.textPrimary)
-                            if let phonetic = card?.phonetic, !phonetic.isEmpty {
-                                Text(phonetic)
-                                    .font(AppFont.font(12, .regular))
-                                    .foregroundStyle(AppColor.textSecondary)
-                            }
-                        }
-                        Spacer()
-                        if let card, let pos = card.partOfSpeech {
-                            Text(pos)
-                                .font(AppFont.font(10, .semibold))
-                                .foregroundStyle(AppColor.accentInk)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(AppColor.accentSoft, in: Capsule())
-                        }
-                    }
-                    Divider().overlay(AppColor.divider)
-                    Text(card?.translation.isEmpty == false ? card!.translation : L10n.text("Translation"))
-                        .font(AppFont.font(24, .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                    if let example = card?.sourceExample, !example.isEmpty {
-                        Text(example)
-                            .font(AppFont.body())
-                            .foregroundStyle(AppColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let card {
-                        HStack {
-                            Text(card.stackName)
-                                .font(AppFont.caption())
-                                .foregroundStyle(AppColor.textSecondary)
-                            Spacer()
-                            RepeatBars(count: card.repeatCount, threshold: card.threshold)
-                        }
-                    }
-                }
-                .padding(18)
-            }
-        }
-    }
-}
-
 struct CategoryTile: View {
-    let summary: CategorySummary
+    let filter: CardFilter
+    let count: Int
     let total: Int
     let isSelected: Bool
     let action: () -> Void
 
     private var tint: Color {
-        switch summary.filter {
+        switch filter {
         case .new: AppColor.blue
         case .learning: AppColor.sand
         case .learned: AppColor.mint
@@ -699,17 +654,17 @@ struct CategoryTile: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(LocalizedStringKey(summary.filter.title))
+                    Text(LocalizedStringKey(filter.title))
                         .font(AppFont.font(13, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 6)
-                    Text("\(summary.count)")
+                    Text("\(count)")
                         .font(AppFont.statCount())
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: true, vertical: true)
                 }
-                Text("\(summary.count) / \(total)")
+                Text("\(count) / \(total)")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -718,7 +673,7 @@ struct CategoryTile: View {
                         Capsule().fill(AppColor.divider)
                         Capsule()
                             .fill(AppColor.accent)
-                            .frame(width: proxy.size.width * .ratio(summary.count, of: total))
+                            .frame(width: proxy.size.width * .ratio(count, of: total))
                     }
                 }
                 .frame(height: 4)
@@ -733,7 +688,7 @@ struct CategoryTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(L10n.text(summary.filter.title)), \(L10n.format("%lld of %lld", summary.count, total))"))
+        .accessibilityLabel(Text(verbatim: "\(L10n.text(filter.title)), \(L10n.format("%lld of %lld", count, total))"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -751,7 +706,7 @@ struct DueHero: View {
                     progress: .ratio(total - due, of: total),
                     lineWidth: max(8, ringSize * 0.08),
                     size: ringSize,
-                    label: "\(total - due) of \(total) learned"
+                    label: "\(due) due"
                 )
                 VStack(spacing: 0) {
                     Text("\(due)")

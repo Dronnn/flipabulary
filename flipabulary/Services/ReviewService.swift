@@ -187,28 +187,6 @@ final class ReviewService {
         return library.card(id: presentation.cardID)
     }
 
-    func currentPresentation(for session: ReviewSession) -> ReviewPresentation? {
-        session.currentPresentation()
-    }
-
-    func reveal(_ session: ReviewSession) -> Bool {
-        guard session.currentPresentationID != nil else { return false }
-        if !session.showingBack {
-            accumulateFace(in: session, now: clock.now)
-            session.showingBack = true
-            session.currentFaceStartedAt = clock.now
-        }
-        session.revealed = true
-        session.lastActiveAt = clock.now
-        do {
-            try persist()
-            return true
-        } catch {
-            modelContext.rollback()
-            return false
-        }
-    }
-
     /// Changes the visible face without creating an answer event.
     func setShowingBack(_ session: ReviewSession, showing: Bool) -> Bool {
         guard session.status == .active, session.currentPresentationID != nil else { return false }
@@ -221,13 +199,7 @@ final class ReviewService {
             session.revealed = true
         }
         session.lastActiveAt = clock.now
-        do {
-            try persist()
-            return true
-        } catch {
-            modelContext.rollback()
-            return false
-        }
+        return saveSilently()
     }
 
     // MARK: Grading
@@ -363,15 +335,18 @@ final class ReviewService {
 
         undoableAnswers[session.id] = undoable
         hasUnpublishedAnswers = true
+        return result(in: session, queue: queue) ?? .advanced
+    }
+
+    /// Nil when there is a next word.
+    private func result(in session: ReviewSession, queue: ReviewQueueEnvelope) -> ReviewGradeResult? {
         if session.status == .completed {
             publishAnswers()
             onSessionCompleted?()
             return .completed
         }
-        if let next = queue.nextRetryAt, session.currentPresentationID == nil {
-            return .waiting(nextRetryAt: next)
-        }
-        return .advanced
+        guard session.currentPresentationID == nil else { return nil }
+        return queue.nextRetryAt.map { .waiting(nextRetryAt: $0) }
     }
 
     func repair(_ session: ReviewSession) {
@@ -470,15 +445,7 @@ final class ReviewService {
         guard saveSilently() else {
             return .failure("The session could not be updated.")
         }
-        if session.status == .completed {
-            publishAnswers()
-            onSessionCompleted?()
-            return .completed
-        }
-        if let next = queue.nextRetryAt, session.currentPresentationID == nil {
-            return .waiting(nextRetryAt: next)
-        }
-        return .skipped(reason)
+        return result(in: session, queue: queue) ?? .skipped(reason)
     }
 
     private func selectNext(in session: ReviewSession, queue: inout ReviewQueueEnvelope, now: Date) {
@@ -534,12 +501,7 @@ final class ReviewService {
     @discardableResult
     func endSession(_ session: ReviewSession, preserveSummary: Bool = true) -> Bool {
         markEnded(session, now: clock.now)
-        do {
-            try persist()
-        } catch {
-            modelContext.rollback()
-            return false
-        }
+        guard saveSilently() else { return false }
         hasUnpublishedAnswers = false
         maintenance.publishSnapshot()
         onSessionCompleted?()
@@ -638,10 +600,6 @@ final class ReviewService {
         ))) ?? []
         var seen: Set<UUID> = []
         return events.map(\.cardID).filter { seen.insert($0).inserted }
-    }
-
-    func distinctCount(_ session: ReviewSession) -> Int {
-        session.queue().admittedCardIDs.count
     }
 
     func elapsedSeconds(_ session: ReviewSession, at now: Date) -> Double {

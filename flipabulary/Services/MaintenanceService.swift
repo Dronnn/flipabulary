@@ -184,6 +184,12 @@ final class MaintenanceService {
         )
     }
 
+    /// Words of a set that are still in the library.
+    func wordCount(of set: WidgetWordSet) -> Int {
+        let ids = set.cardIDs
+        return (try? modelContext.fetchCount(FetchDescriptor<VocabularyCard>(predicate: #Predicate { ids.contains($0.id) }))) ?? 0
+    }
+
     private func savedCount(of stack: VocabularyStack) throws -> Int {
         let id = stack.id
         return try modelContext.fetchCount(FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.stack?.id == id }))

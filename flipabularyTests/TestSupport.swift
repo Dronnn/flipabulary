@@ -331,3 +331,8 @@ extension AppUsageTracker {
     var isTracking: Bool { startedAt != nil }
     func liveSeconds() -> Double { liveInterval()?.seconds ?? 0 }
 }
+
+@MainActor
+extension ReviewService {
+    func reveal(_ session: ReviewSession) -> Bool { setShowingBack(session, showing: true) }
+}

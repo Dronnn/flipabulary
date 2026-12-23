@@ -530,29 +530,6 @@ final class StatisticsFeatureTests: XCTestCase {
         XCTAssertEqual(stats.days.first { $0.dayKey == key }?.good, 1)
     }
 
-    func testLibraryStatisticsLastReviewedAtUsesNewestEventInRange() async throws {
-        let now = harness.clock.now
-        let stack = harness.makeStack()
-        let card = harness.makeCard(word: "last", stack: stack)
-        let reviewSession = session(stack: stack, at: now)
-        let newest = now.addingTimeInterval(-86_400)
-        event(card: card, session: reviewSession, grade: .good, at: now.addingTimeInterval(-2 * 86_400), front: 1, back: 1)
-        event(card: card, session: reviewSession, grade: .again, at: newest, front: 1, back: 1)
-        event(card: card, session: reviewSession, grade: .good, at: now.addingTimeInterval(-10 * 86_400), front: 1, back: 1)
-        try harness.save()
-
-        let stats = await harness.library.libraryStatistics(
-            stackID: nil,
-            rangeDays: 7,
-            now: now,
-            calendar: harness.calendar,
-            liveAppUsage: nil
-        )
-
-        let stackStats = try XCTUnwrap(stats.stacks.first)
-        XCTAssertEqual(stackStats.lastReviewedAt?.timeIntervalSince1970 ?? 0, newest.timeIntervalSince1970, accuracy: 0.001)
-    }
-
     func testLibraryStatisticsDayKeysUseProvidedCalendarTimeZone() async throws {
         let calendar = testCalendar(timeZone: "America/New_York")
         let now = testDate("2026-11-07T10:00:00Z")
@@ -745,8 +722,6 @@ final class StatisticsFeatureTests: XCTestCase {
 
         XCTAssertEqual(stats.totalReviewSeconds, 14, accuracy: 0.01)
         XCTAssertEqual(stats.stacks.first?.reviewSeconds ?? 0, 14, accuracy: 0.01)
-        XCTAssertEqual(stats.stacks.first?.frontSeconds ?? 0, 6, accuracy: 0.01)
-        XCTAssertEqual(stats.stacks.first?.backSeconds ?? 0, 8, accuracy: 0.01)
         XCTAssertEqual(stats.accuracy, 0.5, accuracy: 0.001)
         XCTAssertEqual(stats.stacks.first?.accuracy ?? 0, 0.5, accuracy: 0.001)
     }

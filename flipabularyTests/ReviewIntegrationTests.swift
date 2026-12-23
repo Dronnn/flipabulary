@@ -465,7 +465,7 @@ final class ReviewIntegrationTests: XCTestCase {
         harness.review.repair(session)
         XCTAssertEqual(session.status, .active)
         XCTAssertEqual(harness.review.currentCard(for: session)?.id, remaining.id)
-        XCTAssertNotNil(harness.review.currentPresentation(for: session))
+        XCTAssertNotNil(session.currentPresentation())
     }
 
     func testDeletedStackEndsSessionWithoutCrash() throws {
@@ -567,7 +567,7 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
         harness.review.repair(old)
         XCTAssertEqual(old.queue().presentations.count, 1)
-        XCTAssertEqual(harness.review.distinctCount(old), 1, "the counter does not promise a word that will not come")
+        XCTAssertEqual(old.distinctCount, 1, "the counter does not promise a word that will not come")
         // Not later either, when the word is due by its own date again.
         harness.clock.advance(by: 86_400)
         harness.review.repair(old)
