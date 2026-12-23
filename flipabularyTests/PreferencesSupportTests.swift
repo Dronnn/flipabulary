@@ -88,14 +88,6 @@ final class PreferencesAndRoutingTests: XCTestCase {
         XCTAssertTrue(decoded.hapticsEnabled)
     }
 
-    func testReminderWeekdayAndTimeText() {
-        var prefs = ReminderPreferences.default
-        prefs.weekdays = [2, 3, 4, 5, 6]
-        XCTAssertEqual(prefs.weekdayText, "Mon, Tue, Wed, Thu, Fri")
-        prefs.weekdays = Set(1...7)
-        XCTAssertEqual(prefs.weekdayText, "Every day")
-    }
-
     func testDeepLinkParsing() {
         let stack = UUID()
         let card = UUID()

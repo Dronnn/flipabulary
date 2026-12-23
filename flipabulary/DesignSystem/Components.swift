@@ -13,25 +13,6 @@ extension View {
     func pageBackground() -> some View { modifier(PageBackground()) }
 }
 
-struct ScreenTitle: View {
-    let title: String
-    var subtitle: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(LocalizedStringKey(title))
-                .font(AppFont.largeTitle())
-                .foregroundStyle(AppColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            if let subtitle {
-                Text(LocalizedStringKey(subtitle))
-                    .font(AppFont.font(13, .regular))
-                    .foregroundStyle(AppColor.textSecondary)
-            }
-        }
-    }
-}
-
 struct SectionHeader: View {
     let title: String
     /// At the end of the line, shown as it is.

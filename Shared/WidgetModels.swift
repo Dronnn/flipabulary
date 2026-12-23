@@ -155,25 +155,9 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
         return stacks.first(where: { !$0.cards.isEmpty })?.id ?? stacks.first?.id
     }
 
-    func missingRequestedStack(_ requested: UUID?) -> Bool {
-        guard let requested else { return false }
-        return stack(id: requested) == nil
-    }
-
     func wordSet(id: UUID?) -> WidgetWordSetSnapshot? {
         guard let id else { return nil }
         return wordSets.first(where: { $0.id == id })
-    }
-
-    func resolvedWordSetID(_ requested: UUID?) -> UUID? {
-        if let requested, wordSet(id: requested) != nil { return requested }
-        if let defaultWordSetID, wordSet(id: defaultWordSetID) != nil { return defaultWordSetID }
-        return wordSets.first(where: { !$0.cards.isEmpty })?.id ?? wordSets.first?.id
-    }
-
-    func missingRequestedWordSet(_ requested: UUID?) -> Bool {
-        guard let requested else { return false }
-        return wordSet(id: requested) == nil
     }
 
     func projectedCards(stackID: UUID?, wordSetID: UUID? = nil, sort: WidgetSort) -> [WidgetCardSnapshot] {

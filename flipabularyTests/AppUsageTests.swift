@@ -46,52 +46,28 @@ final class AppUsageTests: XCTestCase {
         XCTAssertFalse(tracker.isTracking)
     }
 
-    func testSetActiveStartsAndStopsTracking() {
-        XCTAssertNil(tracker.setActive(true))
-        XCTAssertTrue(tracker.isActive)
-        XCTAssertTrue(tracker.isTracking)
-        clock.advance(by: 5)
-        let interval = tracker.setActive(false)
-        XCTAssertEqual(interval?.seconds ?? 0, 5, accuracy: 0.001)
-        XCTAssertFalse(tracker.isActive)
-        XCTAssertFalse(tracker.isTracking)
-    }
-
-    func testSetActiveIsIdempotent() {
-        tracker.setActive(true)
-        clock.advance(by: 5)
-        XCTAssertNil(tracker.setActive(true))
-        XCTAssertEqual(tracker.liveSeconds(), 5, accuracy: 0.001)
-
-        let interval = tracker.setActive(false)
-        XCTAssertEqual(interval?.seconds ?? 0, 5, accuracy: 0.001)
-        clock.advance(by: 10)
-        XCTAssertNil(tracker.setActive(false))
-        XCTAssertEqual(tracker.liveSeconds(), 0, accuracy: 0.001)
-    }
-
     func testInactiveTrackerDoesNotCountOvernightTime() {
-        tracker.setActive(true)
+        tracker.start()
         clock.advance(by: 300)
-        _ = tracker.setActive(false)
+        _ = tracker.stop()
 
         clock.advance(by: 10 * 3_600)
 
-        XCTAssertFalse(tracker.isActive)
+        XCTAssertFalse(tracker.isTracking)
         XCTAssertNil(tracker.liveInterval())
         XCTAssertEqual(tracker.liveSeconds(), 0, accuracy: 0.001)
     }
 
-    func testSetActiveResumesOnlyAfterExplicitActivation() {
-        tracker.setActive(true)
+    func testTimeRunsOnAfterTheNextStart() {
+        tracker.start()
         clock.advance(by: 300)
-        _ = tracker.setActive(false)
+        _ = tracker.stop()
         clock.advance(by: 10 * 3_600)
 
-        tracker.setActive(true)
+        tracker.start()
         clock.advance(by: 120)
 
-        XCTAssertTrue(tracker.isActive)
+        XCTAssertTrue(tracker.isTracking)
         XCTAssertEqual(tracker.liveSeconds(), 120, accuracy: 0.001)
     }
 

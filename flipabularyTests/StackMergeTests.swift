@@ -454,7 +454,7 @@ final class StackMergeTests: XCTestCase {
         let thirdCard = harness.makeCard(word: "cat", translation: "кошка", stack: third)
         thirdCard.translatedExample = "Кошка сидела."
         thirdCard.partOfSpeech = "noun"
-        thirdCard.tags = [try XCTUnwrap(harness.library.findOrCreateTag(named: "animals"))]
+        thirdCard.tags = harness.library.resolveTags(["animals"])
         try harness.save()
 
         let result = try requireMerge([first.id, second.id, third.id], name: "Merged", deleteOriginals: false)

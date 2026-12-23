@@ -57,8 +57,6 @@ struct ReminderRequest: Equatable, Sendable {
 
     static let identifierPrefix = "flipabulary.reminder."
     static let testIdentifier = "flipabulary.reminder.test"
-
-    var isFeatureOwned: Bool { identifier.hasPrefix(Self.identifierPrefix) }
 }
 
 enum ReminderScheduler {

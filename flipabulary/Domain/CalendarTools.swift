@@ -8,18 +8,6 @@ struct SystemClock: DateProviding {
     var now: Date { Date() }
 }
 
-final class MutableClock: DateProviding, @unchecked Sendable {
-    var now: Date
-
-    init(now: Date) {
-        self.now = now
-    }
-
-    func advance(by interval: TimeInterval) {
-        now = now.addingTimeInterval(interval)
-    }
-}
-
 enum CalendarTools {
     static func dayKey(for date: Date, calendar: Calendar) -> String {
         let components = calendar.dateComponents([.year, .month, .day], from: date)

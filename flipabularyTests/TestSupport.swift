@@ -293,3 +293,42 @@ final class TestHarness {
         try? FileManager.default.removeItem(at: tempDirectory)
     }
 }
+
+// MARK: Only for tests
+
+final class MutableClock: DateProviding, @unchecked Sendable {
+    var now: Date
+
+    init(now: Date) {
+        self.now = now
+    }
+
+    func advance(by interval: TimeInterval) {
+        now = now.addingTimeInterval(interval)
+    }
+}
+
+struct NoopWidgetReloader: WidgetReloading {
+    func reloadAll() {}
+}
+
+@MainActor
+extension MaintenanceService {
+    func addAppUsage(seconds: Double, at date: Date = Date()) {
+        guard seconds > 0 else { return }
+        addAppUsage(from: date.addingTimeInterval(-seconds), to: date)
+    }
+
+    func appUsageByDay() -> [String: Double] {
+        let records = (try? modelContext.fetch(FetchDescriptor<AppUsageRecord>())) ?? []
+        return records.reduce(into: [:]) { result, record in
+            result[record.dayKey] = record.seconds
+        }
+    }
+}
+
+@MainActor
+extension AppUsageTracker {
+    var isTracking: Bool { startedAt != nil }
+    func liveSeconds() -> Double { liveInterval()?.seconds ?? 0 }
+}

@@ -440,18 +440,6 @@ final class LibraryService {
         }
     }
 
-    func findOrCreateTag(named name: String) -> VocabularyTag? {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.count <= 60 else { return nil }
-        let normalized = SearchNormalizer.normalize(trimmed)
-        if let existing = tags().first(where: { SearchNormalizer.normalize($0.name) == normalized }) {
-            return existing
-        }
-        let tag = VocabularyTag(name: trimmed, createdAt: clock.now)
-        modelContext.insert(tag)
-        return tag
-    }
-
     func resolveTags(_ names: [String]) -> [VocabularyTag] {
         guard !names.isEmpty else { return [] }
         var cache: [String: VocabularyTag] = [:]

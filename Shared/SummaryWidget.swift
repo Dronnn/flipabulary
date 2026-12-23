@@ -58,7 +58,6 @@ struct FlipabularySummaryWidget: Widget {
 
 struct SummaryWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: FlipWidgetEntry
     var familyOverride: WidgetFamily?
 

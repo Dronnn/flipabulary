@@ -134,9 +134,6 @@ struct LearningRules: Codable, Equatable, Sendable {
         guard !steps.isEmpty else { return 60 }
         return steps[min(max(index, 0), steps.count - 1)]
     }
-
-    var decaySummary: String { "1d · 3d · 7d · 2w · 1mo" }
-
 }
 
 // MARK: - Session configuration

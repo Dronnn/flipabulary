@@ -55,7 +55,6 @@ final class WidgetIntegrityTests: XCTestCase {
         let snapshot = try XCTUnwrap(snapshotData)
         XCTAssertEqual(snapshot.stacks.map(\.id), [home.id])
         XCTAssertEqual(snapshot.wordSet(id: set.id)?.cards.map(\.word), ["kept"])
-        XCTAssertTrue(snapshot.missingRequestedStack(doomed.id))
         XCTAssertEqual(snapshot.resolvedStackID(doomed.id), home.id, "a widget configured for the removed stack falls back to the default")
     }
 
@@ -75,34 +74,34 @@ final class WidgetIntegrityTests: XCTestCase {
         XCTAssertEqual(snapshot.stack(id: home.id)?.savedCount, 1)
     }
 
-    func testRemovedWordSetFallsBackToDefaultThenFirstNonEmptySet() async throws {
+    func testAWidgetOfSomethingRemovedShowsTheDefaultAndSaysSo() async throws {
         let stack = harness.makeStack()
-        let card = harness.makeCard(word: "word", stack: stack)
-        let empty = WidgetWordSet(name: "Empty", cardIDs: [])
-        let filled = WidgetWordSet(name: "Filled", cardIDs: [card.id])
-        harness.preferences.preferences.widgetWordSets = [empty, filled]
+        let set = WidgetWordSet(name: "Set", cardIDs: [harness.makeCard(word: "word", stack: stack).id])
+        harness.preferences.preferences.widgetWordSets = [set]
+        harness.preferences.preferences.widgetDefaults.stackID = stack.id
         try harness.save()
-        harness.maintenance.publishSnapshot()
 
-        let published1 = await harness.publishedSnapshot()
-        var snapshot = try XCTUnwrap(published1)
+        func entry(_ kind: WidgetSourceEntity.Kind, _ id: UUID, defaultSet: UUID?) async throws -> FlipWidgetEntry {
+            harness.preferences.preferences.widgetDefaults.wordSetID = defaultSet
+            harness.maintenance.publishSnapshot()
+            let snapshot = await harness.publishedSnapshot()
+            return WidgetData.makeEntry(date: harness.clock.now, snapshot: try XCTUnwrap(snapshot), source: WidgetSourceEntity(id: id.uuidString, name: "", kind: kind))
+        }
         let removed = UUID()
-        XCTAssertTrue(snapshot.missingRequestedWordSet(removed))
-        XCTAssertFalse(snapshot.missingRequestedWordSet(nil))
-        XCTAssertEqual(snapshot.resolvedWordSetID(removed), filled.id)
-        XCTAssertEqual(snapshot.resolvedWordSetID(empty.id), empty.id, "an existing empty set is still honored")
-
-        harness.preferences.preferences.widgetDefaults.wordSetID = empty.id
-        harness.maintenance.publishSnapshot()
-        let published2 = await harness.publishedSnapshot()
-        snapshot = try XCTUnwrap(published2)
-        XCTAssertEqual(snapshot.resolvedWordSetID(removed), empty.id, "the app default wins over the first non-empty set")
-
-        harness.preferences.preferences.widgetDefaults.wordSetID = removed
-        harness.maintenance.publishSnapshot()
-        let published3 = await harness.publishedSnapshot()
-        snapshot = try XCTUnwrap(published3)
-        XCTAssertNil(snapshot.defaultWordSetID, "a default pointing at a removed set is dropped")
+        var shown = try await entry(.wordSet, set.id, defaultSet: nil)
+        XCTAssertEqual(shown.wordSetID, set.id)
+        XCTAssertFalse(shown.missingConfiguredWordSet)
+        shown = try await entry(.wordSet, removed, defaultSet: set.id)
+        XCTAssertEqual(shown.wordSetID, set.id)
+        XCTAssertTrue(shown.missingConfiguredWordSet)
+        shown = try await entry(.wordSet, removed, defaultSet: removed)
+        XCTAssertNil(shown.wordSetID, "a default pointing at a removed set is dropped")
+        XCTAssertNil(shown.stackID)
+        XCTAssertTrue(shown.missingConfiguredWordSet)
+        shown = try await entry(.stack, removed, defaultSet: set.id)
+        XCTAssertEqual(shown.stackID, stack.id)
+        XCTAssertNil(shown.wordSetID)
+        XCTAssertTrue(shown.missingConfiguredStack)
     }
 
     func testDeepLinksRoundTripAndRejectForeignOrMalformedURLs() throws {

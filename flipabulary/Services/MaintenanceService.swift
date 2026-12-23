@@ -13,10 +13,6 @@ struct SystemWidgetReloader: WidgetReloading {
     }
 }
 
-struct NoopWidgetReloader: WidgetReloading {
-    func reloadAll() {}
-}
-
 extension Task where Success == Void, Failure == Never {
     /// Starts work that iOS lets finish when the learner leaves the app meanwhile.
     @MainActor
@@ -131,18 +127,6 @@ final class MaintenanceService {
             appUsageRecord(dayKey: segment.dayKey).seconds += segment.seconds
         }
         _ = save()
-    }
-
-    func addAppUsage(seconds: Double, at date: Date = Date()) {
-        guard seconds > 0 else { return }
-        addAppUsage(from: date.addingTimeInterval(-seconds), to: date)
-    }
-
-    func appUsageByDay() -> [String: Double] {
-        let records = (try? modelContext.fetch(FetchDescriptor<AppUsageRecord>())) ?? []
-        return records.reduce(into: [:]) { result, record in
-            result[record.dayKey] = record.seconds
-        }
     }
 
     func dailyRecord(stackID: UUID, now: Date? = nil) -> DailyAdmissionRecord {

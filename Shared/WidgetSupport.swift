@@ -91,51 +91,28 @@ enum WidgetData {
         translationsOverride: Bool? = nil,
         isPlaceholder: Bool = false
     ) -> FlipWidgetEntry {
-        let stackID: UUID?
-        let wordSetID: UUID?
-        var missingStack = false
-        var missingSet = false
+        var stackID: UUID?, wordSetID: UUID?
+        var missingStack = false, missingSet = false
+        let defaultStackID = snapshot.stack(id: snapshot.defaultStackID)?.id
+        let defaultSetID = snapshot.wordSet(id: snapshot.defaultWordSetID)?.id
 
-        if let source {
-            switch source.kind {
-            case .all:
-                stackID = nil
-                wordSetID = nil
-            case .stack:
-                if let id = source.stackID, snapshot.stack(id: id) != nil {
-                    stackID = id
-                    wordSetID = nil
-                } else {
-                    missingStack = true
-                    stackID = snapshot.defaultStackID
-                    wordSetID = nil
-                }
-            case .wordSet:
-                if let id = source.wordSetID, snapshot.wordSet(id: id) != nil {
-                    wordSetID = id
-                    stackID = nil
-                } else {
-                    missingSet = true
-                    if let id = snapshot.defaultWordSetID, snapshot.wordSet(id: id) != nil {
-                        wordSetID = id
-                    } else {
-                        wordSetID = nil
-                    }
-                    stackID = nil
-                }
+        switch source?.kind {
+        case .all: break
+        case .stack:
+            stackID = snapshot.stack(id: source?.stackID)?.id
+            missingStack = stackID == nil
+            stackID = stackID ?? defaultStackID
+        case .wordSet:
+            wordSetID = snapshot.wordSet(id: source?.wordSetID)?.id
+            missingSet = wordSetID == nil
+            wordSetID = wordSetID ?? defaultSetID
+        case nil:
+            if let requestedStack {
+                stackID = requestedStack.isAllStacks ? nil : snapshot.resolvedStackID(requestedStack.stackID)
+            } else {
+                wordSetID = defaultSetID
+                stackID = wordSetID == nil ? defaultStackID : nil
             }
-        } else if let requestedStack {
-            stackID = requestedStack.isAllStacks ? nil : snapshot.resolvedStackID(requestedStack.stackID)
-            wordSetID = nil
-        } else if let defaultSetID = snapshot.defaultWordSetID, snapshot.wordSet(id: defaultSetID) != nil {
-            wordSetID = defaultSetID
-            stackID = nil
-        } else if let defaultStackID = snapshot.defaultStackID, snapshot.stack(id: defaultStackID) != nil {
-            wordSetID = nil
-            stackID = defaultStackID
-        } else {
-            wordSetID = nil
-            stackID = nil
         }
 
         return FlipWidgetEntry(
@@ -167,34 +144,6 @@ enum WidgetData {
         // When the day has more changes than fit, the widget asks for new entries after the last one here.
         let entries = ([now] + changes.prefix(maxChanges)).map(makeEntry)
         return Timeline(entries: entries, policy: .atEnd)
-    }
-}
-
-struct WidgetHeader: View {
-    let title: String
-    let detail: String
-    var trailing: String?
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(LocalizedStringKey(title))
-                    .font(AppFont.font(15, .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(1)
-                Text(detail)
-                    .font(AppFont.font(9, .regular))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if let trailing {
-                Text(trailing)
-                    .font(AppFont.font(10, .medium))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .monospacedDigit()
-            }
-        }
     }
 }
 

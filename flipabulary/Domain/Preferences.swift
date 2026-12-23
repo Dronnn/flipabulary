@@ -203,12 +203,6 @@ struct ReminderPreferences: Codable, Equatable, Sendable {
         soundEnabled = container.lenient(Bool.self, .soundEnabled, default: fallback.soundEnabled)
         times = container.lossyArray(ReminderTime.self, .times)
     }
-
-    var weekdayText: String {
-        if weekdays.count == 7 { return "Every day" }
-        let labels = ["", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-        return weekdays.sorted().map { labels[$0] }.joined(separator: ", ")
-    }
 }
 
 struct RatingRequestRecord: Codable, Equatable, Sendable {

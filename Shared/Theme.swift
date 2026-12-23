@@ -133,7 +133,6 @@ enum AppFont {
     // Frequently used reference roles.
     static func largeTitle() -> Font { font(34, .semibold, relativeTo: .largeTitle) }
     static func screenTitle() -> Font { font(32, .semibold, relativeTo: .largeTitle) }
-    static func widgetTitle() -> Font { font(30, .semibold, relativeTo: .title) }
     static func frontWord() -> Font { font(46, .semibold, relativeTo: .largeTitle) }
     static func backTranslation() -> Font { font(36, .semibold, relativeTo: .largeTitle) }
     static func rowWord() -> Font { font(17, .bold, relativeTo: .body) }
@@ -161,7 +160,6 @@ enum AppMetrics {
     static let fieldRadius: CGFloat = 12
     static let actionHeight: CGFloat = 52
     static let primaryRadius: CGFloat = 16
-    static let compactButton: CGFloat = 44
 
     enum LayoutMode {
         case compact

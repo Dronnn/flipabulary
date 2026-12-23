@@ -503,8 +503,4 @@ final class AppEnvironment {
     func localized(_ key: String) -> String {
         L10n.string(key, language: preferences.preferences.language)
     }
-
-    func createOrEditReviewCard() {
-        router.presentEditor(.new(stackID: selectedScopeID() ?? library.defaultStack()?.id))
-    }
 }
