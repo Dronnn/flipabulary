@@ -142,6 +142,19 @@ final class PracticeAccessTests: XCTestCase {
         XCTAssertEqual(outcome, .bought, "once is enough")
     }
 
+    func testForeverWaitsForApprovalBesideASubscription() async throws {
+        store.tariffs = [.month]
+        store.outcome = .pending
+        let access = access()
+        let outcome = try await access.purchase(.forever, besideSubscription: true)
+        XCTAssertEqual(outcome, .pending)
+        await access.refresh()
+        XCTAssertTrue(access.isPending, "the subscription is not what is waited for")
+        store.tariffs = [.month, .forever]
+        await access.refresh()
+        XCTAssertFalse(access.isPending)
+    }
+
     func testBuyingWaitingAndRestoring() async throws {
         let access = access()
         store.outcome = .pending

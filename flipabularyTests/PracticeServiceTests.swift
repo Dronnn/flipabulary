@@ -131,6 +131,22 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(run.summary.mistakes, [cards[0].id])
     }
 
+    /// Shortened in another window: letters cannot be missing any more, and no mode asks it a second time instead.
+    func testAChangedWordLeavesOnlyTheModeThatCannotAskIt() throws {
+        let run = try start([.quiz, .missingLetters, .typing], 3)
+        for _ in 0..<3 { try answer(run, .right) }
+        let changed = try XCTUnwrap(run.queue.questions[4].wordIDs.first)
+        try XCTUnwrap(try service.card(changed)).word = "x"
+        try harness.save()
+        var asked: [PracticeMode] = []
+        while let question = run.current, asked.count < 20 {
+            if question.wordIDs == [changed] { asked.append(question.mode) }
+            try answer(run, .right)
+        }
+        XCTAssertEqual(asked, [.typing])
+        XCTAssertEqual([run.answered, run.total], [8, 8])
+    }
+
     func testAModeCanBeSkipped() throws {
         let run = try start([.quiz, .letters, .typing], 3)
         try answer(run, .wrong)
@@ -426,14 +442,16 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(run.summary.words, 6)
     }
 
-    func testARoundOfPairsWithDeletedWordsStaysAnswerable() throws {
-        let run = try start([.pairs], 3)
+    /// One word makes no pair, and it is asked in the other modes anyway.
+    func testARoundOfPairsEndsWhenOnlyOneWordIsLeft() throws {
+        let run = try start([.pairs, .typing], 3)
         let question = try XCTUnwrap(run.current)
         harness.library.deleteCards(try question.wordIDs.prefix(2).map { try XCTUnwrap(try service.card($0)) })
         try harness.save()
         for id in question.wordIDs.prefix(2) { XCTAssertEqual(run.record(.right, for: id, in: question.id), .ignored) }
         XCTAssertEqual(run.current?.wordIDs, [question.wordIDs[2]])
-        XCTAssertEqual(run.current?.mode, .quiz)
+        XCTAssertEqual(run.current?.mode, .typing)
+        XCTAssertEqual([run.position, run.total], [1, 1])
         try answer(run, .right)
         XCTAssertTrue(run.isFinished)
     }

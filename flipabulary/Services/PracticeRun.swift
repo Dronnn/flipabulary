@@ -262,7 +262,7 @@ final class PracticeRun: Identifiable {
             } catch {
                 // The library cannot be read right now. The known text is good enough; saving will tell.
                 if prepareFromMemory(question) { return }
-                queue.replaceMode(with: nil)
+                queue.drop()
             }
         }
         finish()
@@ -287,16 +287,16 @@ final class PracticeRun: Identifiable {
         pool.word(word.id) == word
     }
 
-    /// False when the question was replaced: it has to be looked at again.
+    /// False when the question was dropped: the next one has to be looked at again.
     private func prepare(_ question: PracticeQuestion) throws -> Bool {
         if question.wordIDs.count > 1 { return true }
         guard let word = question.wordIDs.first.flatMap(pool.word) else {
-            queue.replaceMode(with: nil)
+            queue.drop()
             return false
         }
         // The changed word cannot be asked this way any more, or only one word of a round is left.
         guard question.mode != .pairs, pool.fits(word, question.mode), prepareFromMemory(question) else {
-            queue.replaceMode(with: fallback(for: word))
+            queue.drop()
             return false
         }
         for choice in choices where !choice.isRight {
@@ -354,10 +354,6 @@ final class PracticeRun: Identifiable {
         choices = (wrong.map { PracticeChoice(id: $0.id, text: $0.text(side), isRight: false) }
             + [PracticeChoice(id: word.id, text: word.text(side), isRight: true)]).shuffled(using: &generator)
         return true
-    }
-
-    private func fallback(for word: PracticeWord) -> PracticeMode? {
-        Self.fallbacks.first { pool.fits(word, $0) }
     }
 
     /// The word on the screen was deleted in another window.

@@ -62,7 +62,7 @@ struct PracticeSessionView: View {
             if isFinished, isDemo || run.summary.words == 0 { onClose() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { run.resume() } else { run.pause() }
+            if phase == .active, !asksToStop { run.resume() } else { run.pause() }
         }
         .fullScreenCover(item: $lockedRun, onDismiss: {
             guard let next = unlockedRun else { return }

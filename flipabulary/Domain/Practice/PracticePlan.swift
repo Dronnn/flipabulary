@@ -54,13 +54,11 @@ enum PracticePlan {
         return found[all, default: []].compactMap { samples[$0] }
     }
 
-    /// How many tasks a practice with all of the fitting words has: every word once in every mode it can be asked in.
-    static func taskCount(in pool: PracticePool, modes: Set<PracticeMode>) -> Int {
+    /// In how many of the modes each of the fitting words is asked, the largest number first.
+    static func tasksPerWord(in pool: PracticePool, modes: Set<PracticeMode>) -> [Int] {
         let words = fitting(in: pool, modes: modes)
-        return modes.reduce(0) { sum, mode in
-            let number = words.count { pool.fits($0, mode) }
-            return sum + (mode == .pairs && number < roundSizes.lowerBound ? 0 : number)
-        }
+        let modes = words.count < roundSizes.lowerBound ? modes.subtracting([.pairs]) : modes
+        return words.map { word in modes.count { pool.fits(word, $0) } }.sorted(by: >)
     }
 
     /// - Parameter count: how many words are wanted; fewer are asked when fewer fit, more when the modes need them.
@@ -80,14 +78,12 @@ enum PracticePlan {
 
         var result: [PracticeQuestion] = []
         for mode in turns {
-            var turn = asked.filter { pool.fits($0, mode) }.shuffled(using: &generator)
+            let turn = asked.filter { pool.fits($0, mode) }.shuffled(using: &generator)
             if mode == .pairs {
                 guard turn.count >= roundSizes.lowerBound else { continue }
                 for round in rounds(turn, pool: pool) { result.append(question(mode, round, using: &generator)) }
                 continue
             }
-            // Not the same word twice in a row where the modes change.
-            if turn.count > 1, result.last?.wordIDs == [turn[0].id] { turn.swapAt(0, turn.count - 1) }
             for (index, word) in turn.enumerated() {
                 var next = question(mode, [word], using: &generator)
                 if mode == .typing, !index.isMultiple(of: 2) { next.side = .translation }
@@ -173,6 +169,11 @@ struct PracticeQueue: Equatable, Sendable {
             ), at: endOfMode)
         }
         position += 1
+        // Not the same word twice in a row where the modes change.
+        if questions.indices.contains(position + 1), questions[position].wordIDs == current.wordIDs,
+           questions[position + 1].mode == self.current?.mode {
+            questions.swapAt(position, position + 1)
+        }
     }
 
     /// The learner has enough of this mode: what is left of it is not asked.
@@ -189,16 +190,9 @@ struct PracticeQueue: Equatable, Sendable {
         )
     }
 
-    /// Asks the current word in another mode, or not at all.
-    mutating func replaceMode(with mode: PracticeMode?) {
-        guard let current else { return }
-        if let mode {
-            questions[position] = PracticeQuestion(
-                id: current.id, mode: mode, wordIDs: current.wordIDs, side: .word, repeatNumber: current.repeatNumber
-            )
-        } else {
-            questions.remove(at: position)
-        }
+    /// The current question cannot be asked any more.
+    mutating func drop() {
+        questions.remove(at: position)
     }
 
     /// A word deleted in another window: its questions are skipped, a round of Pairs goes on without it.

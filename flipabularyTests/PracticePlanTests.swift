@@ -220,8 +220,6 @@ final class PracticePlanTests: XCTestCase {
             XCTAssertEqual(Set(turns.map(Set.init)).count, 1)
             XCTAssertEqual(Set(turns[0]).count, 10)
             XCTAssertNotEqual(turns[0], turns[1], "in another order")
-            XCTAssertNotEqual(turns[0].last, turns[1].first)
-            XCTAssertNotEqual(turns[1].last, turns[2].first)
             XCTAssertEqual(questions.suffix(3).map(\.side), [.translation, .word, .translation])
         }
         XCTAssertEqual(plan(pool, [.quiz], 10), plan(pool, [.quiz], 10), "the same seed gives the same practice")
@@ -239,7 +237,7 @@ final class PracticePlanTests: XCTestCase {
         let asked = plan(pool, modes, 3).flatMap { question in question.wordIDs.map { "\($0) \(question.mode)" } }
         XCTAssertEqual(asked.count, 24)
         XCTAssertEqual(Set(asked).count, 24)
-        XCTAssertEqual(PracticePlan.taskCount(in: pool, modes: modes), 24)
+        XCTAssertEqual(PracticePlan.tasksPerWord(in: pool, modes: modes), [8, 8, 8])
     }
 
     func testWordsAreTakenAtRandom() {
@@ -350,7 +348,7 @@ final class PracticePlanTests: XCTestCase {
                     if words.count == 1 { expected = expected.filter { !$0.hasSuffix(" pairs") } }
                     guard asked.count == expected.count, Set(asked) == expected else { return XCTFail("every word in every mode: " + place) }
                     if count == fitting {
-                        guard PracticePlan.taskCount(in: pool, modes: chosen) == asked.count else { return XCTFail("number of tasks: " + place) }
+                        guard PracticePlan.tasksPerWord(in: pool, modes: chosen).reduce(0, +) == asked.count else { return XCTFail("number of tasks: " + place) }
                     }
                     // The modes come one after the other.
                     let turns = questions.map(\.mode).reduce(into: [PracticeMode]()) { if $0.last != $1 { $0.append($1) } }
@@ -382,7 +380,7 @@ final class PracticePlanTests: XCTestCase {
             for seed in 1...20 {
                 let asked = plan(pool, modes, 100, seed: UInt64(seed)).flatMap(\.wordIDs)
                 XCTAssertEqual(Set(asked).count, count, "\(modes)")
-                XCTAssertEqual(asked.count, PracticePlan.taskCount(in: pool, modes: modes), "\(modes)")
+                XCTAssertEqual(asked.count, PracticePlan.tasksPerWord(in: pool, modes: modes).reduce(0, +), "\(modes)")
             }
         }
     }
@@ -393,7 +391,7 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(PracticePlan.fitting(in: pool, modes: [.quiz, .pairs, .typing]).count, 10_000)
         XCTAssertEqual(PracticePlan.fitting(in: pool, modes: [.pairs]).count, 10_000)
         XCTAssertEqual(plan(pool, [.quiz, .pairs, .typing], 10_000).flatMap(\.wordIDs).count, 30_000)
-        XCTAssertEqual(PracticePlan.taskCount(in: pool, modes: [.quiz, .pairs, .typing]), 30_000)
+        XCTAssertEqual(PracticePlan.tasksPerWord(in: pool, modes: [.quiz, .pairs, .typing]).reduce(0, +), 30_000)
         XCTAssertLessThan(Date().timeIntervalSince(start), 15, "a debug build; far more than any real set")
     }
 
@@ -417,6 +415,26 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(Set(queue.questions.map(\.id)).count, 106)
         XCTAssertEqual(queue.openAnswers, 3, "the next mode begins with all words")
         XCTAssertFalse(queue.hasNextMode)
+    }
+
+    func testTheSameWordIsNotAskedTwiceInARowWhereTheModesChange() {
+        let pool = PracticePool(words: words(3))
+        for seed in 1...60 {
+            var generator = SeededGenerator(seed: UInt64(seed))
+            var queue = PracticeQueue(plan(pool, [.letters, .mixedLetters, .typing], 3, seed: UInt64(seed)))
+            // The first word is missed once in every mode and comes back at its end.
+            var last: PracticeQuestion?
+            var asked = Set<String>()
+            while let question = queue.current {
+                if let last, last.mode != question.mode { XCTAssertNotEqual(last.wordIDs, question.wordIDs, "seed \(seed)") }
+                let isFirst = !asked.contains { $0.hasSuffix(question.mode.rawValue) }
+                if question.repeatNumber == 0 { asked.insert("\(question.wordIDs[0]) \(question.mode.rawValue)") }
+                last = question
+                queue.advance(wrong: isFirst ? Set(question.wordIDs) : [], using: &generator)
+            }
+            XCTAssertEqual(asked.count, 9)
+            XCTAssertEqual(queue.questions.count, 12)
+        }
     }
 
     func testARoundOfPairsDoesNotComeBack() {

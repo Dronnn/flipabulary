@@ -11,7 +11,8 @@ final class PracticeAccess {
     /// Shared by all windows: two of them must not buy at the same time.
     private(set) var isPurchasing = false
     /// Waits for the approval of a parent.
-    private(set) var isPending = false
+    private var pending: PracticeTariff?
+    var isPending: Bool { pending != nil }
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var bought: (tariff: PracticeTariff, date: Date)?
 
@@ -57,7 +58,7 @@ final class PracticeAccess {
             // The App Store can need a moment to list what was just paid for.
             if let bought, 0..<60 ~= clock.now.timeIntervalSince(bought.date) { now.insert(bought.tariff) }
             if now != owned { owned = now }
-            if isUnlocked { isPending = false }
+            if let pending, owned.contains(pending) { self.pending = nil }
         }
         reading = next
         await next.value
@@ -83,7 +84,7 @@ final class PracticeAccess {
             bought = (tariff, clock.now)
             owned.insert(tariff)
         }
-        isPending = outcome == .pending
+        pending = outcome == .pending ? tariff : nil
         return outcome
     }
 

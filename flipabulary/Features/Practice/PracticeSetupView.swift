@@ -40,8 +40,8 @@ struct PracticeSetupView: View {
         var count: Int
         /// The fewest words that let every chosen mode come.
         var minimum = 1
-        /// With all of these words.
-        var tasks = 0
+        /// How often each of the words is asked, the largest number first.
+        var tasks: [Int] = []
     }
 
     private struct FittingKey: Equatable {
@@ -444,12 +444,9 @@ struct PracticeSetupView: View {
 
     /// Every word once in every mode. Where some words do not fit all modes, chance decides which are taken.
     private var tasksText: String? {
-        guard let fitting, count > 0 else { return nil }
-        if count == available { return L10n.format("Tasks: %lld", fitting.tasks) }
-        let most = count * chosenModes.count
-        return fitting.tasks == available * chosenModes.count
-            ? L10n.format("Tasks: %lld", most)
-            : L10n.format("Tasks: up to %lld", most)
+        guard let tasks = fitting?.tasks, count > 0 else { return nil }
+        let most = tasks.prefix(count).reduce(0, +)
+        return L10n.format(tasks.suffix(count).reduce(0, +) == most ? "Tasks: %lld" : "Tasks: up to %lld", most)
     }
 
     private var startReason: String? {
@@ -501,7 +498,7 @@ struct PracticeSetupView: View {
             return Fitting(
                 key: key, modes: fitting, count: PracticePlan.fitting(in: pool, modes: chosen).count,
                 minimum: PracticePlan.minimumCount(in: pool, modes: chosen),
-                tasks: PracticePlan.taskCount(in: pool, modes: chosen)
+                tasks: PracticePlan.tasksPerWord(in: pool, modes: chosen)
             )
         }.value
         guard !Task.isCancelled else { return }
