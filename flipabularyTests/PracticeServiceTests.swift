@@ -67,12 +67,11 @@ final class PracticeServiceTests: XCTestCase {
             let name = "\(chosen.map(\.rawValue).sorted())"
             let run = try XCTUnwrap(service.start(wordIDs: ids, modes: chosen, count: 3), name)
             XCTAssertEqual(Set(run.wordIDs), Set(ids), name)
-            var asked: Set<PracticeMode> = [], seen: Set<UUID> = [], number = 0, missed = 0
+            var asked: Set<String> = [], number = 0, missed = 0
             while let question = run.current, number < 100 {
                 number += 1
                 if question.repeatNumber == 0 {
-                    asked.insert(question.mode)
-                    seen.formUnion(question.wordIDs)
+                    for id in question.wordIDs { asked.insert("\(id) \(question.mode)") }
                 }
                 switch question.mode {
                 case .quiz, .reverseQuiz, .gap: XCTAssertEqual(run.choices.count, 4, name)
@@ -87,9 +86,8 @@ final class PracticeServiceTests: XCTestCase {
                 try answer(run, number == 1 ? .wrong : .right)
             }
             XCTAssertTrue(run.isFinished, name)
-            XCTAssertEqual(asked, chosen, name)
-            XCTAssertEqual(seen, Set(ids), name)
-            XCTAssertEqual(run.answered, run.total, name)
+            XCTAssertEqual(asked.count, 3 * chosen.count, name)
+            XCTAssertEqual([run.answered, run.total], [3 * chosen.count, 3 * chosen.count], name)
             XCTAssertEqual(run.summary.words, 3, name)
             XCTAssertEqual(run.summary.mistakes.count, missed, name)
         }
@@ -106,23 +104,50 @@ final class PracticeServiceTests: XCTestCase {
             XCTAssertEqual(run.position, number)
             run.next()
         }
+        XCTAssertFalse(run.isFinished, "the last one comes back")
+        try answer(run, .right)
+        XCTAssertTrue(run.isFinished)
         XCTAssertEqual(run.summary.words, 1)
         XCTAssertEqual(run.summary.right, 0)
         XCTAssertEqual(run.summary.mistakes, [cards[0].id])
+        XCTAssertEqual(run.missedMode(of: cards[0].id), .typing)
     }
 
-    /// However many modes a word is missed in, it comes back twice at most.
-    func testAWordMissedInEveryModeComesBackTwice() throws {
-        let run = try XCTUnwrap(service.start(wordIDs: [cards[0].id], modes: [.letters, .mixedLetters, .typing], count: 1))
-        var repeats = 0
-        for _ in 0..<20 where !run.isFinished {
-            let question = try XCTUnwrap(run.current)
-            if question.repeatNumber > 0 { repeats += 1 }
-            XCTAssertEqual(run.position, min(run.answered + 1, 3))
+    /// The counter waits while a word comes back.
+    func testAWordComesBackUntilItIsRight() throws {
+        let run = try XCTUnwrap(service.start(wordIDs: [cards[0].id], modes: [.letters, .typing], count: 1))
+        for number in 0..<30 {
+            XCTAssertEqual(run.current?.mode, .letters)
+            XCTAssertEqual(run.current?.repeatNumber, number)
+            XCTAssertEqual([run.position, run.total], [number == 0 ? 1 : 2, 2])
             try answer(run, .wrong)
         }
+        try answer(run, .right)
+        XCTAssertEqual(run.current?.mode, .typing)
+        XCTAssertEqual(run.current?.repeatNumber, 0)
+        try answer(run, .right)
         XCTAssertTrue(run.isFinished)
-        XCTAssertEqual(repeats, 2)
+        XCTAssertEqual(try answers().count, 32)
+        XCTAssertEqual(run.summary.mistakes, [cards[0].id])
+    }
+
+    func testAModeCanBeSkipped() throws {
+        let run = try start([.quiz, .letters, .typing], 3)
+        try answer(run, .wrong)
+        XCTAssertEqual([run.position, run.total], [2, 9])
+        // An answer is on the screen: it counts.
+        let second = try XCTUnwrap(run.current)
+        XCTAssertEqual(run.record(.right, for: second.wordIDs[0], in: second.id), .saved)
+        run.skipMode()
+        XCTAssertEqual(run.current?.mode, .letters)
+        XCTAssertEqual([run.position, run.total, run.answered], [3, 8, 2])
+        run.skipMode()
+        XCTAssertEqual(run.current?.mode, .typing)
+        XCTAssertFalse(run.queue.hasNextMode)
+        for _ in 0..<3 { try answer(run, .right) }
+        XCTAssertTrue(run.isFinished)
+        XCTAssertEqual(run.summary.words, 3)
+        XCTAssertEqual(run.summary.mistakes.count, 1)
         XCTAssertEqual(try answers().count, 5)
     }
 
@@ -173,7 +198,7 @@ final class PracticeServiceTests: XCTestCase {
         let before = cards.map(\.snapshot)
         let run = try start([.quiz, .typing], 4)
         XCTAssertTrue(try sessions().isEmpty, "opening a practice saves nothing")
-        for _ in 0..<4 { try answer(run, .right) }
+        for _ in 0..<8 { try answer(run, .right) }
         XCTAssertTrue(run.isFinished)
         XCTAssertEqual(cards.map(\.snapshot), before)
         XCTAssertEqual(cards.map { $0.learningState?.totalGrades }, [0, 0, 0, 0, 0, 0])
@@ -184,8 +209,8 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(session.modes, [.quiz, .typing])
         XCTAssertEqual(session.plannedWords, 4)
         XCTAssertEqual(session.endedAt, harness.clock.now)
-        XCTAssertEqual(session.startedAt, harness.clock.now.addingTimeInterval(-8))
-        XCTAssertEqual(run.summary, .init(words: 4, mistakes: [], seconds: 8))
+        XCTAssertEqual(session.startedAt, harness.clock.now.addingTimeInterval(-16))
+        XCTAssertEqual(run.summary, .init(words: 4, mistakes: [], seconds: 16))
     }
 
     func testOneAnswerPerQuestion() throws {
@@ -261,8 +286,7 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(run.record(.right, for: question.wordIDs[1], in: question.id), .saved)
         XCTAssertEqual(run.record(.right, for: question.wordIDs[2], in: question.id), .saved)
         run.next()
-        XCTAssertEqual(run.current?.mode, .quiz)
-        XCTAssertEqual(run.current?.wordIDs, [question.wordIDs[0]])
+        XCTAssertTrue(run.isFinished, "the pair of the missed word was found in the round")
         XCTAssertEqual(try answers().map(\.seconds).sorted(), [0, 1, 3])
         XCTAssertEqual(Set(try answers().map(\.id)).count, 3)
     }
@@ -340,14 +364,13 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(run.summary.words, 1)
     }
 
-    func testOnceMoreChangesTheModes() throws {
+    func testOnceMoreAsksTheSameWordsAndModes() throws {
         let run = try start([.quiz, .typing], 6)
-        let first = Dictionary(uniqueKeysWithValues: run.queue.questions.map { ($0.wordIDs[0], $0.mode) })
         let missed = try XCTUnwrap(run.current?.wordIDs[0])
         try answer(run, .wrong)
         let again = try XCTUnwrap(run.again())
         XCTAssertEqual(Set(again.wordIDs), Set(run.wordIDs))
-        for question in again.queue.questions { XCTAssertNotEqual(question.mode, first[question.wordIDs[0]]) }
+        XCTAssertEqual(again.queue.questions.map(\.mode), Array(repeating: .quiz, count: 6) + Array(repeating: .typing, count: 6))
         XCTAssertEqual(run.onlyMistakes()?.wordIDs, [missed])
         XCTAssertNil(service.start(wordIDs: [], modes: [.quiz], count: 10))
         XCTAssertNil(service.start(wordIDs: cards.map(\.id), modes: [.sentence], count: 10))

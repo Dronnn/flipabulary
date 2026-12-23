@@ -40,6 +40,8 @@ struct PracticeSetupView: View {
         var count: Int
         /// The fewest words that let every chosen mode come.
         var minimum = 1
+        /// With all of these words.
+        var tasks = 0
     }
 
     private struct FittingKey: Equatable {
@@ -168,11 +170,12 @@ struct PracticeSetupView: View {
         .pageBackground()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                if let reason = startReason {
-                    Text(LocalizedStringKey(reason))
+                if let line = startReason.map({ L10n.text($0) }) ?? tasksText {
+                    Text(verbatim: line)
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("practice.tasks")
                 }
                 PrimaryActionButton(title: "Let's go", isEnabled: count > 0, isQuietWhenDisabled: true, action: start)
                     .accessibilityIdentifier("practice.start")
@@ -439,6 +442,16 @@ struct PracticeSetupView: View {
         return L10n.format("Words that fit the chosen modes: %lld of %lld", available, candidates.count)
     }
 
+    /// Every word once in every mode. Where some words do not fit all modes, chance decides which are taken.
+    private var tasksText: String? {
+        guard let fitting, count > 0 else { return nil }
+        if count == available { return L10n.format("Tasks: %lld", fitting.tasks) }
+        let most = count * chosenModes.count
+        return fitting.tasks == available * chosenModes.count
+            ? L10n.format("Tasks: %lld", most)
+            : L10n.format("Tasks: up to %lld", most)
+    }
+
     private var startReason: String? {
         guard library != nil, let fitting else { return nil }
         if scopeCards.isEmpty { return "There are no words here yet." }
@@ -487,7 +500,8 @@ struct PracticeSetupView: View {
             let chosen = wanted.intersection(fitting)
             return Fitting(
                 key: key, modes: fitting, count: PracticePlan.fitting(in: pool, modes: chosen).count,
-                minimum: PracticePlan.minimumCount(in: pool, modes: chosen)
+                minimum: PracticePlan.minimumCount(in: pool, modes: chosen),
+                tasks: PracticePlan.taskCount(in: pool, modes: chosen)
             )
         }.value
         guard !Task.isCancelled else { return }

@@ -39,12 +39,11 @@ final class PracticeService {
     func start(
         wordIDs: [UUID],
         modes: Set<PracticeMode>,
-        count: Int,
-        lastModes: [UUID: PracticeMode] = [:]
+        count: Int
     ) -> PracticeRun? {
         guard let pool = try? pool(wordIDs: wordIDs) else { return nil }
         var generator = SeededGenerator(seed: seedProvider())
-        let questions = PracticePlan.questions(pool: pool, modes: modes, count: count, lastModes: lastModes, using: &generator)
+        let questions = PracticePlan.questions(pool: pool, modes: modes, count: count, using: &generator)
         guard !questions.isEmpty else { return nil }
         return PracticeRun(service: self, pool: pool, modes: modes, questions: questions, generator: generator)
     }
@@ -110,7 +109,6 @@ extension PracticeWord {
             translatedExample: card.translatedExample,
             partOfSpeech: card.partOfSpeech,
             phonetic: card.phonetic.nonBlank,
-            lifecycle: card.snapshot.lifecycle,
             wordLanguage: stack.wordLanguageCode,
             translationLanguage: stack.translationLanguageCode
         )

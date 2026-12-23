@@ -11,7 +11,6 @@ struct PracticeFeedback: Equatable {
     /// The whole sentence, when it was asked.
     var sentence: String?
     var isRepeat = false
-    var comesBack = false
 }
 
 /// The questions of a practice, one after another, and its end.
@@ -28,6 +27,9 @@ struct PracticeSessionView: View {
     /// Waits for the purchase.
     @State private var lockedRun: PracticeRun?
     @State private var isStarting = false
+    @State private var asksToStop = false
+    /// The question behind "Stop here?" is done and moves on when the learner stays.
+    @State private var waitsToGoOn = false
     @State private var unlockedRun: PracticeRun?
 
     init(run: PracticeRun, isDemo: Bool = false, onClose: @escaping () -> Void) {
@@ -53,6 +55,7 @@ struct PracticeSessionView: View {
         .onChange(of: run.current?.id) { _, _ in
             advanceTask?.cancel()
             feedback = nil
+            waitsToGoOn = false
         }
         .onChange(of: run.isFinished, initial: true) { _, isFinished in
             // Nothing was answered: nothing to sum up.
@@ -69,6 +72,20 @@ struct PracticeSessionView: View {
             PracticePurchaseView(startsPractice: true) { unlockedRun = next }
                 .environment(app)
         }
+        .alert("Stop here?", isPresented: $asksToStop) {
+            if run.queue.hasNextMode {
+                Button("Skip this mode") { withAnimation(.easeInOut(duration: 0.2)) { run.skipMode() } }
+            }
+            Button("End Cram", role: .destructive) { run.finish() }
+            Button("Continue", role: .cancel) {}
+        } message: {
+            Text("Your answers are kept.")
+        }
+        .onChange(of: asksToStop) { _, asks in
+            if asks { return run.pause() }
+            run.resume()
+            if waitsToGoOn { run.next() }
+        }
         .onDisappear {
             advanceTask?.cancel()
             run.finish()
@@ -83,7 +100,7 @@ struct PracticeSessionView: View {
             ZStack {
                 HStack {
                     CircleIconButton(systemName: "xmark", accessibilityLabel: "Close") {
-                        run.finish()
+                        asksToStop = true
                     }
                     .accessibilityIdentifier("practice.close")
                     Spacer()
@@ -203,8 +220,7 @@ struct PracticeSessionView: View {
                 feedback = PracticeFeedback(
                     result: result, word: word, given: given, match: match,
                     sentence: run.sentence?.answer.joined(separator: " "),
-                    isRepeat: question.repeatNumber > 0,
-                    comesBack: result == .wrong && run.queue.canRepeat(id)
+                    isRepeat: question.repeatNumber > 0
                 )
             }
             result.countsAsRight ? app.haptics.success() : app.haptics.error()
@@ -221,7 +237,6 @@ struct PracticeSessionView: View {
         case .saved:
             app.haptics.success()
             feedback?.result = .helped
-            feedback?.comesBack = false
             advance()
         case .ignored: break
         case .failure(let message): showError(message)
@@ -235,6 +250,7 @@ struct PracticeSessionView: View {
         advanceTask = Task {
             do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
             guard !UIAccessibility.isVoiceOverRunning, run.current?.id == question else { return }
+            guard !asksToStop else { return waitsToGoOn = true }
             withAnimation(.easeInOut(duration: 0.2)) { run.next() }
         }
     }
@@ -503,7 +519,7 @@ struct PracticeFeedbackPanel: View {
         switch feedback.result {
         case .right: feedback.isRepeat ? nil : "First try"
         case .almost, .helped: "Counted"
-        case .wrong: feedback.comesBack ? "Comes back at the end" : nil
+        case .wrong: "Comes back until it is right"
         }
     }
 

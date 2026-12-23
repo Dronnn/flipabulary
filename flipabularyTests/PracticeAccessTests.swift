@@ -123,6 +123,25 @@ final class PracticeAccessTests: XCTestCase {
         XCTAssertEqual(count, 1)
     }
 
+    /// Who wants to buy it forever may, also while the subscription runs.
+    func testASubscriberBuysForever() async throws {
+        store.tariffs = [.month]
+        store.outcome = .bought
+        let access = access()
+        var outcome = try await access.purchase(.year, besideSubscription: false)
+        XCTAssertEqual(outcome, .bought)
+        XCTAssertEqual(access.owned, [.month], "without knowing it nothing is bought twice")
+        XCTAssertFalse(access.isForever)
+        outcome = try await access.purchase(.forever, besideSubscription: true)
+        XCTAssertEqual(outcome, .bought)
+        XCTAssertEqual(access.owned, [.month, .forever])
+        XCTAssertTrue(access.isForever && access.hasSubscription)
+        store.tariffs = [.month, .forever]
+        store.outcome = .cancelled
+        outcome = try await access.purchase(.forever, besideSubscription: true)
+        XCTAssertEqual(outcome, .bought, "once is enough")
+    }
+
     func testBuyingWaitingAndRestoring() async throws {
         let access = access()
         store.outcome = .pending

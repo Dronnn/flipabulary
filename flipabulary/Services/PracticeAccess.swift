@@ -43,6 +43,8 @@ final class PracticeAccess {
     }
 
     var isUnlocked: Bool { !owned.isEmpty }
+    var isForever: Bool { owned.contains(.forever) }
+    var hasSubscription: Bool { owned.contains { $0.months != nil } }
     var freeDays: PracticeFreeDays.Status { days.status(on: today) }
     private var today: String { CalendarTools.dayKey(for: clock.now, calendar: calendar()) }
 
@@ -68,12 +70,13 @@ final class PracticeAccess {
     }
 
     /// Nil while another window is buying.
-    func purchase(_ tariff: PracticeTariff) async throws -> PracticePurchaseOutcome? {
+    /// - Parameter besideSubscription: the learner has a subscription and knows it; without this nothing is bought twice.
+    func purchase(_ tariff: PracticeTariff, besideSubscription: Bool = false) async throws -> PracticePurchaseOutcome? {
         guard !isPurchasing else { return nil }
         isPurchasing = true
         defer { isPurchasing = false }
         await refresh()
-        guard !isUnlocked else { return .bought }
+        guard besideSubscription ? !isForever : !isUnlocked else { return .bought }
         let outcome = try await store.purchase(tariff)
         // Paid is open at once, whatever the next reading says.
         if outcome == .bought {

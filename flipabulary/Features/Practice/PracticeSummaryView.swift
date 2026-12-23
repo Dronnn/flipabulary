@@ -197,7 +197,7 @@ struct PracticeSummaryView: View {
     }
 
     private func mistakeRow(_ word: PracticeWord) -> some View {
-        let mode = run.mode(of: word.id)
+        let mode = run.missedMode(of: word.id)
         return HStack(spacing: 12) {
             Image(systemName: mode?.systemImage ?? "circle")
                 .font(.system(size: 17, weight: .medium))

@@ -1,15 +1,16 @@
 import Foundation
 
 /// The ways to practise a word. The raw values are stored with every answer and must not change.
+/// They are asked in this order: recognising before recalling.
 enum PracticeMode: String, CaseIterable, Codable, Identifiable, Sendable {
     case quiz
     case reverseQuiz
     case pairs
+    case trueFalse
     case letters
-    case typing
     case missingLetters
     case mixedLetters
-    case trueFalse
+    case typing
     case gap
     case sentence
     case listening
@@ -17,14 +18,6 @@ enum PracticeMode: String, CaseIterable, Codable, Identifiable, Sendable {
     case pronunciation
 
     var id: String { rawValue }
-
-    /// Recognising is easier than recalling, so new words go here first.
-    var isRecognition: Bool {
-        switch self {
-        case .quiz, .reverseQuiz, .pairs, .trueFalse, .listening: true
-        case .letters, .typing, .missingLetters, .mixedLetters, .gap, .sentence, .dictation, .pronunciation: false
-        }
-    }
 }
 
 /// How a question was answered. The raw values are stored and must not change.

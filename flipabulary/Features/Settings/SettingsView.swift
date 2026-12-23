@@ -5,25 +5,30 @@ import SwiftData
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var app
 
-    @State private var showsPurchase = false
+    private enum PurchaseWindow: Identifiable {
+        case tariffs, forever
+        var id: Self { self }
+    }
+
+    @State private var purchase: PurchaseWindow?
     @State private var managesSubscription = false
 
     private var access: PracticeAccess { app.services.practiceAccess }
 
     private var purchaseTitle: String {
-        if access.owned.contains(.forever) { return "Yours forever" }
+        if access.isForever { return "Yours forever" }
         return access.isUnlocked ? "Your subscription is active" : "Unlock Cram"
     }
 
     private var ownedPeriod: String? {
-        guard !access.owned.contains(.forever) else { return nil }
+        guard !access.isForever else { return nil }
         return PracticeTariff.allCases.first(where: access.owned.contains).map { L10n.text($0.title) }
     }
 
     private var purchaseDetail: String? {
         guard access.isUnlocked else { return access.freeDaysText }
-        guard access.owned.contains(where: { $0.months != nil }) else { return nil }
-        return access.owned.contains(.forever) ? "A subscription still runs beside it. You can cancel it." : "Manage subscription"
+        guard access.hasSubscription else { return nil }
+        return access.isForever ? "A subscription still runs beside it. You can cancel it." : "Manage subscription"
     }
 
     private var versionText: String {
@@ -233,13 +238,20 @@ struct SettingsView: View {
                     SectionHeader(title: "Cram")
                     GroupedSurface {
                         SettingsRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail, showsChevron: access.owned != [.forever]) {
-                            if access.owned.contains(where: { $0.months != nil }) {
+                            if access.hasSubscription {
                                 managesSubscription = true
                             } else if !access.isUnlocked {
-                                showsPurchase = true
+                                purchase = .tariffs
                             }
                         }
                         .accessibilityIdentifier("settings.practice")
+                        if access.isUnlocked, !access.isForever {
+                            SettingsDivider(inset: 16)
+                            SettingsRow(title: "Buy forever", detail: "One payment, no subscription.") {
+                                purchase = .forever
+                            }
+                            .accessibilityIdentifier("settings.practice.forever")
+                        }
                     }
                 }
 
@@ -275,8 +287,8 @@ struct SettingsView: View {
         }
         .pageBackground()
         .manageSubscriptionsSheet(isPresented: $managesSubscription)
-        .fullScreenCover(isPresented: $showsPurchase) {
-            PracticePurchaseView {}
+        .fullScreenCover(item: $purchase) { window in
+            PracticePurchaseView(onlyForever: window == .forever) {}
                 .environment(app)
         }
         .task { await access.refresh() }

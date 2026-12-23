@@ -47,7 +47,6 @@ final class PracticeRun: Identifiable {
     private(set) var missingLetters: MissingLetters?
     private(set) var sentence: PracticeSentence?
     private let startedAt: Date
-    @ObservationIgnored private var modeOfWord: [UUID: PracticeMode] = [:]
     /// The modes a word was missed in at the first try.
     @ObservationIgnored private var missed: [UUID: [PracticeMode]] = [:]
     @ObservationIgnored private var asked: Set<UUID> = []
@@ -76,9 +75,6 @@ final class PracticeRun: Identifiable {
         self.generator = generator
         var known: Set<UUID> = []
         wordIDs = questions.flatMap(\.wordIDs).filter { known.insert($0).inserted }
-        for question in questions {
-            for id in question.wordIDs { modeOfWord[id] = question.mode }
-        }
         queue = PracticeQueue(questions)
         startedAt = service.clock.now
         runningSince = startedAt
@@ -97,7 +93,8 @@ final class PracticeRun: Identifiable {
     /// Every word of the question has its answer.
     var isAnswered: Bool { current?.wordIDs.allSatisfy { results[$0] != nil } ?? false }
 
-    func mode(of wordID: UUID) -> PracticeMode? { missed[wordID]?.first ?? modeOfWord[wordID] }
+    /// The first mode the word was missed in.
+    func missedMode(of wordID: UUID) -> PracticeMode? { missed[wordID]?.first }
 
     // MARK: Answers
 
@@ -191,7 +188,14 @@ final class PracticeRun: Identifiable {
     func next() {
         guard !isFinished, isAnswered else { return }
         let wrong = Set(results.filter { $0.value == .wrong }.keys)
-        queue.advance(wrong: wrong, pool: pool, using: &generator)
+        queue.advance(wrong: wrong, using: &generator)
+        prepareQuestion()
+    }
+
+    /// Goes on with the next mode, or to the end. The answers given stay.
+    func skipMode() {
+        guard !isFinished else { return }
+        queue.skipMode()
         prepareQuestion()
     }
 
@@ -229,18 +233,18 @@ final class PracticeRun: Identifiable {
 
     // MARK: Once more
 
-    /// The same words in a new order, each with another mode than this time where possible.
+    /// The same words and modes in a new order.
     func again() -> PracticeRun? {
-        service.start(wordIDs: wordIDs, modes: modes, count: wordIDs.count, lastModes: modeOfWord)
+        service.start(wordIDs: wordIDs, modes: modes, count: wordIDs.count)
     }
 
     /// One word makes no round of Pairs, so the easy modes help out where the chosen ones cannot ask.
     func onlyMistakes() -> PracticeRun? {
         let words = summary.mistakes
-        let run = service.start(wordIDs: words, modes: modes, count: words.count, lastModes: modeOfWord)
+        let run = service.start(wordIDs: words, modes: modes, count: words.count)
         if let run, run.wordIDs.count == words.count { return run }
         return service.start(
-            wordIDs: words, modes: modes.union(Self.fallbacks), count: words.count, lastModes: modeOfWord
+            wordIDs: words, modes: modes.union(Self.fallbacks), count: words.count
         ) ?? run
     }
 
@@ -280,10 +284,7 @@ final class PracticeRun: Identifiable {
     }
 
     private func isKnown(_ word: PracticeWord) -> Bool {
-        guard var known = pool.word(word.id) else { return false }
-        // The stage of a word does not matter any more.
-        known.lifecycle = word.lifecycle
-        return known == word
+        pool.word(word.id) == word
     }
 
     /// False when the question was replaced: it has to be looked at again.

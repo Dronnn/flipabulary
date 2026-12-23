@@ -169,8 +169,9 @@ struct ReminderPreferences: Codable, Equatable, Sendable {
         times[index].hour = hour
         times[index].minute = minute
         self.times = times
-        self.hour = times[0].hour
-        self.minute = times[0].minute
+        let first = allTimes[0]
+        self.hour = first.hour
+        self.minute = first.minute
     }
 
     init(

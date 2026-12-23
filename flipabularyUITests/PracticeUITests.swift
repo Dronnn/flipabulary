@@ -51,6 +51,53 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(position.waitForExistence(timeout: 5), line: line)
     }
 
+    /// The X asks first.
+    @MainActor
+    private func endCram(_ app: XCUIApplication) {
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3))
+        app.buttons["End Cram"].tap()
+    }
+
+    @MainActor
+    private func goOn(_ app: XCUIApplication) {
+        app.alerts.buttons["Continue"].tap()
+        XCTAssertTrue(app.buttons["End Cram"].waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testAnAnsweredQuestionWaitsForTheX() throws {
+        let app = launch("quiz")
+        app.buttons["practice.choice.right"].firstMatch.tap()
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 1.5)
+        assertPosition(app, "1 of 5")
+        goOn(app)
+        assertPosition(app, "2 of 5")
+    }
+
+    @MainActor
+    func testTheXAsksWhatToEnd() throws {
+        let app = launch("quiz,letters")
+        assertPosition(app, "1 of 10")
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.buttons["Skip this mode"].waitForExistence(timeout: 3))
+        shot(app, "stop")
+        app.buttons["Skip this mode"].tap()
+        assertPosition(app, "1 of 5")
+        XCTAssertTrue(app.buttons["practice.hint"].waitForExistence(timeout: 3))
+        app.buttons["practice.dontKnow"].tap()
+        XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3))
+        // The last mode: nothing to skip to.
+        app.buttons["practice.close"].tap()
+        XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Skip this mode"].exists)
+        app.buttons["End Cram"].tap()
+        XCTAssertTrue(app.buttons["practice.again"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("0 of 1"))
+    }
+
     @MainActor
     func testQuizRightAndWrong() throws {
         let app = launch("quiz")
@@ -72,7 +119,7 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("4 of 5"))
         app.buttons["practice.onlyMistakes"].tap()
         XCTAssertTrue(app.buttons["practice.choice.right"].waitForExistence(timeout: 5))
-        app.buttons["practice.close"].tap()
+        endCram(app)
         XCTAssertTrue(app.buttons["review.start"].waitForExistence(timeout: 5) || app.staticTexts["ephemeral"].waitForExistence(timeout: 5))
     }
 
@@ -84,14 +131,18 @@ final class PracticeUITests: XCTestCase {
         app.buttons["practice.pairs.word.\(words[0])"].tap()
         app.buttons["practice.pairs.translation.\(words[1])"].tap()
         shot(app, "pairs-wrong")
-        for word in words {
+        // The missed word last: every word has its answer, but one pair is still open.
+        for word in words.reversed() {
+            if word == words[0] {
+                app.buttons["practice.close"].tap()
+                XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3))
+                goOn(app)
+                Thread.sleep(forTimeInterval: 1.5)
+            }
             app.buttons["practice.pairs.word.\(word)"].tap()
             app.buttons["practice.pairs.translation.\(word)"].tap()
-            if word == words[1] { shot(app, "pairs-two") }
+            if word == words[3] { shot(app, "pairs-two") }
         }
-        // The missed word comes back in Quiz.
-        XCTAssertTrue(app.buttons["practice.choice.right"].waitForExistence(timeout: 5))
-        app.buttons["practice.choice.right"].tap()
         XCTAssertTrue(app.buttons["practice.again"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("4 of 5"))
     }
@@ -223,7 +274,7 @@ final class PracticeUITests: XCTestCase {
         start.tap()
         XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.label.contains("1 of 2"))
-        app.buttons["practice.close"].tap()
+        endCram(app)
         XCTAssertTrue(app.buttons["words.practice"].waitForExistence(timeout: 5))
 
         // The mode is remembered; the note about the schedule was told once.
@@ -272,7 +323,7 @@ final class PracticeUITests: XCTestCase {
         XCTAssertEqual([letter(0), letter(other)], [first, second], "dragged")
     }
 
-    /// Four words and all ten modes: every mode comes to the screen, and the round comes to its end.
+    /// All ten modes: every one comes to the screen with every word. Where typing is needed, one answer and on to the next mode.
     @MainActor
     func testEveryChosenModeIsPlayedToTheEnd() throws {
         let app = launchApp()
@@ -288,7 +339,7 @@ final class PracticeUITests: XCTestCase {
             "Fill the gap", "Build the sentence"
         ]
         var seen: Set<String> = []
-        for _ in 0..<40 where !app.buttons["practice.again"].exists {
+        for _ in 0..<60 where !app.buttons["practice.again"].exists {
             let label = position.label
             // The longest title first: "Quiz" is a part of "Reverse quiz".
             if let title = titles.sorted(by: { $0.count > $1.count }).first(where: { label.localizedCaseInsensitiveContains($0) }) { seen.insert(title) }
@@ -302,7 +353,10 @@ final class PracticeUITests: XCTestCase {
             } else {
                 app.buttons["practice.dontKnow"].tap()
                 XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3), label)
-                app.buttons["practice.continue"].tap()
+                app.buttons["practice.close"].tap()
+                let skip = app.buttons["Skip this mode"]
+                XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3), label)
+                if skip.exists { skip.tap() } else { app.buttons["End Cram"].tap() }
             }
             let moved = NSPredicate { _, _ in MainActor.assumeIsolated { app.buttons["practice.again"].exists || position.label != label } }
             _ = XCTWaiter().wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 3)
@@ -393,7 +447,7 @@ final class PracticeUITests: XCTestCase {
         app.buttons["practice.continue"].tap()
         XCTAssertTrue(app.buttons["practice.dontKnow"].waitForExistence(timeout: 5))
         app.buttons["practice.dontKnow"].tap()
-        app.buttons["practice.close"].tap()
+        endCram(app)
         let mistake = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Quiz' OR label CONTAINS 'Typing'")).firstMatch
         XCTAssertTrue(mistake.waitForExistence(timeout: 5))
         mistake.tap()
@@ -546,7 +600,7 @@ final class PracticeUITests: XCTestCase {
         shot(app, "setup-free")
         app.buttons["practice.start"].tap()
         XCTAssertTrue(app.buttons["practice.close"].waitForExistence(timeout: 5))
-        app.buttons["practice.close"].tap()
+        endCram(app)
         XCTAssertTrue(app.staticTexts["3 days free"].waitForExistence(timeout: 5), "closed without an answer")
         shot(app, "words-free")
     }
@@ -601,6 +655,7 @@ final class PracticeUITests: XCTestCase {
         for _ in 0..<6 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.label.contains("Unlock Cram"), row.label)
         shot(app, "settings-locked")
+        XCTAssertFalse(app.buttons["settings.practice.forever"].exists)
         row.tap()
         XCTAssertTrue(app.buttons["purchase.restore"].waitForExistence(timeout: 5))
         app.buttons["purchase.restore"].tap()
@@ -609,6 +664,40 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertFalse(row.label.contains("Unlock"), row.label)
         shot(app, "settings-owned")
+    }
+
+    /// A subscriber can still buy it for good, and is told to cancel the subscription.
+    @MainActor
+    func testASubscriberBuysForever() throws {
+        let app = launchSetup(["-DebugPracticeStore", "ok", "-DebugPracticeDaysOver"])
+        app.buttons["practice.start"].tap()
+        XCTAssertTrue(app.buttons["purchase.month"].waitForExistence(timeout: 5))
+        app.buttons["purchase.month"].tap()
+        app.buttons["purchase.buy"].tap()
+        XCTAssertTrue(app.buttons["purchase.done"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["purchase.manage"].exists)
+        app.buttons["purchase.done"].tap()
+        XCTAssertTrue(app.buttons["practice.close"].waitForExistence(timeout: 5))
+        endCram(app)
+        XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
+        app.buttons["words.more"].tap()
+        XCTAssertTrue(app.buttons["Settings"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["Settings"].firstMatch.tap()
+        let forever = app.buttons["settings.practice.forever"]
+        XCTAssertTrue(app.buttons["settings.practice"].waitForExistence(timeout: 5))
+        for _ in 0..<6 where !forever.isHittable { app.swipeUp() }
+        shot(app, "settings-subscriber")
+        forever.tap()
+        XCTAssertTrue(app.buttons["purchase.forever"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["purchase.year"].exists)
+        XCTAssertTrue(app.staticTexts["purchase.cancelNote"].exists)
+        shot(app, "purchase-forever")
+        app.buttons["purchase.buy"].tap()
+        XCTAssertTrue(app.buttons["purchase.manage"].waitForExistence(timeout: 5))
+        shot(app, "purchase-forever-done")
+        app.buttons["purchase.done"].tap()
+        XCTAssertTrue(app.buttons["settings.practice"].waitForExistence(timeout: 5))
+        XCTAssertFalse(forever.exists)
     }
 
     /// The real StoreKit code with the local catalogue.

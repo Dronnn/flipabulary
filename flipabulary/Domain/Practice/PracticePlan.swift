@@ -7,12 +7,12 @@ struct PracticeQuestion: Identifiable, Equatable, Sendable {
     let wordIDs: [UUID]
     /// What has to be typed. Only Typing changes sides; the other modes have a fixed one.
     var side: PracticeSide = .word
-    /// 0 for the first time, then 1 and 2.
+    /// 0 for the first time.
     var repeatNumber = 0
 }
 
-/// Chooses the words of a practice and gives every one of them a mode. Every word is asked, and every chosen mode
-/// comes: with few words and many modes a word is asked in several of them. Pure: the same seed gives the same plan.
+/// Chooses the words of a practice. Every one of them is asked once in every chosen mode that can ask it; the modes
+/// come one after the other. Pure: the same seed gives the same plan.
 enum PracticePlan {
     static let roundSizes = 2...5
 
@@ -54,80 +54,50 @@ enum PracticePlan {
         return found[all, default: []].compactMap { samples[$0] }
     }
 
-    /// - Parameters:
-    ///   - count: how many words are wanted; fewer are asked when fewer fit, more when the modes need them.
-    ///   - lastModes: how the words were asked last time. They get another mode where possible.
+    /// How many tasks a practice with all of the fitting words has: every word once in every mode it can be asked in.
+    static func taskCount(in pool: PracticePool, modes: Set<PracticeMode>) -> Int {
+        let words = fitting(in: pool, modes: modes)
+        return modes.reduce(0) { sum, mode in
+            let number = words.count { pool.fits($0, mode) }
+            return sum + (mode == .pairs && number < roundSizes.lowerBound ? 0 : number)
+        }
+    }
+
+    /// - Parameter count: how many words are wanted; fewer are asked when fewer fit, more when the modes need them.
     static func questions(
         pool: PracticePool,
         modes: Set<PracticeMode>,
         count: Int,
-        lastModes: [UUID: PracticeMode] = [:],
         using generator: inout some RandomNumberGenerator
     ) -> [PracticeQuestion] {
         guard count > 0 else { return [] }
         let words = fitting(in: pool, modes: modes).shuffled(using: &generator)
-        let others = PracticeMode.allCases.filter { mode in
-            mode != .pairs && modes.contains(mode) && words.contains { pool.fits($0, mode) }
-        }
-        let count = max(count, minimumCount(in: pool, modes: modes))
-        // Taken at random, but every mode first gets a word it can ask, where possible one of its own.
-        let needed = others.count > count
-            ? cover(modes: others, words: words, pool: pool)
-            : Array(firstCircle(modes: others.shuffled(using: &generator)) { mode in words.filter { pool.fits($0, mode) } }.values)
-        let neededIDs = Set(needed.map(\.id))
-        let asked = Array((words.filter { neededIDs.contains($0.id) } + words.filter { !neededIDs.contains($0.id) }).prefix(count))
+        let turns = PracticeMode.allCases.filter { mode in modes.contains(mode) && words.contains { pool.fits($0, mode) } }
+        // Taken at random, but every mode has a word it can ask.
+        let needed = Set(cover(modes: turns.filter { $0 != .pairs }, words: words, pool: pool).map(\.id))
+        let asked = (words.filter { needed.contains($0.id) } + words.filter { !needed.contains($0.id) })
+            .prefix(max(count, minimumCount(in: pool, modes: modes)))
 
-        var paired: [[PracticeWord]] = []
-        if modes.contains(.pairs), asked.count >= roundSizes.lowerBound {
-            let onlyPairs = asked.filter { word in !others.contains { pool.fits(word, $0) } }
-            paired = onlyPairs.count > roundSizes.upperBound || onlyPairs.count == asked.count
-                ? rounds(onlyPairs, pool: pool)
-                : [round(onlyPairs, of: asked, needed: neededIDs, pool: pool, lastModes: lastModes)]
-        }
-        let pairedIDs = Set(paired.joined().map(\.id))
-        let left = asked.filter { !pairedIDs.contains($0.id) }
-        var result = paired.map { question(.pairs, $0, using: &generator) }
-            + turns(words: left.shuffled(using: &generator), modes: others, pool: pool, lastModes: lastModes, using: &generator)
-        // More modes than words: the rest take the words that were asked least.
-        var times = result.flatMap(\.wordIDs).reduce(into: [UUID: Int]()) { $0[$1, default: 0] += 1 }
-        for mode in others.shuffled(using: &generator) where !result.contains(where: { $0.mode == mode }) {
-            let last = result.last?.wordIDs ?? []
-            func rank(_ word: PracticeWord) -> Int { times[word.id, default: 0] * 2 + (last == [word.id] ? 1 : 0) }
-            guard let word = asked.filter({ pool.fits($0, mode) }).min(by: { rank($0) < rank($1) }) else { continue }
-            times[word.id, default: 0] += 1
-            result.append(question(mode, [word], using: &generator))
+        var result: [PracticeQuestion] = []
+        for mode in turns {
+            var turn = asked.filter { pool.fits($0, mode) }.shuffled(using: &generator)
+            if mode == .pairs {
+                guard turn.count >= roundSizes.lowerBound else { continue }
+                for round in rounds(turn, pool: pool) { result.append(question(mode, round, using: &generator)) }
+                continue
+            }
+            // Not the same word twice in a row where the modes change.
+            if turn.count > 1, result.last?.wordIDs == [turn[0].id] { turn.swapAt(0, turn.count - 1) }
+            for (index, word) in turn.enumerated() {
+                var next = question(mode, [word], using: &generator)
+                if mode == .typing, !index.isMultiple(of: 2) { next.side = .translation }
+                result.append(next)
+            }
         }
         return result
     }
 
     // MARK: Pairs
-
-    /// The one round of a mixed practice: words that fit nothing else, then new words, because recognising comes
-    /// before recalling. Words another mode depends on are taken only when there are no others.
-    private static func round(
-        _ onlyPairs: [PracticeWord],
-        of words: [PracticeWord],
-        needed: Set<UUID>,
-        pool: PracticePool,
-        lastModes: [UUID: PracticeMode]
-    ) -> [PracticeWord] {
-        func rank(_ word: PracticeWord) -> Int {
-            (word.lifecycle == .new ? 0 : 1) + (lastModes[word.id] == .pairs ? 2 : 0)
-        }
-        let order = (0...3).flatMap { value in words.filter { rank($0) == value } }
-        let limit = min(roundSizes.upperBound, max(3, words.count - needed.count))
-        var round = onlyPairs
-        func fill(upTo limit: Int, from words: [PracticeWord], apart: Bool = true) {
-            for word in words where round.count < limit && !round.contains(where: { $0.id == word.id }) {
-                if !apart || !round.contains(where: { pool.collide($0, word) }) { round.append(word) }
-            }
-        }
-        fill(upTo: limit, from: order.filter { !needed.contains($0.id) })
-        // A smaller round is better than one that takes the only word of another mode.
-        fill(upTo: roundSizes.lowerBound, from: order)
-        fill(upTo: roundSizes.lowerBound, from: order, apart: false)
-        return round
-    }
 
     /// Splits words into rounds of 3-5 without a remainder; only two words make a round of 2. Words that collide go
     /// to different rounds where there is a way.
@@ -159,95 +129,6 @@ enum PracticePlan {
         return (rounds, collides)
     }
 
-    // MARK: The other modes
-
-    /// The modes take turns in a circle; a mode that fits none of the words left is passed over.
-    private static func turns(
-        words: [PracticeWord],
-        modes: [PracticeMode],
-        pool: PracticePool,
-        lastModes: [UUID: PracticeMode],
-        using generator: inout some RandomNumberGenerator
-    ) -> [PracticeQuestion] {
-        guard !words.isEmpty, !modes.isEmpty else { return [] }
-        let fits = Dictionary(uniqueKeysWithValues: modes.map { mode in
-            (mode, Set(words.filter { pool.fits($0, mode) }.map(\.id)))
-        })
-        // A mode gets the words it suits best, but never at the price of another mode going empty.
-        var preferred = Dictionary(uniqueKeysWithValues: modes.map { mode in
-            let fitting = words.filter { fits[mode]?.contains($0.id) == true }
-            return (mode, (0...5).flatMap { value in
-                fitting.filter { suitability($0, mode) + (lastModes[$0.id] == mode ? 3 : 0) == value }
-            }[...])
-        })
-        var first = firstCircle(modes: modes) { Array(preferred[$0] ?? []) }
-        var taken = Set(first.values.map(\.id))
-        func next(for mode: PracticeMode) -> PracticeWord? {
-            while let word = preferred[mode]?.popFirst() {
-                if taken.insert(word.id).inserted { return word }
-            }
-            return nil
-        }
-
-        var result: [PracticeQuestion] = []
-        var typed = 0
-        func ask(_ word: PracticeWord, _ mode: PracticeMode) {
-            var next = question(mode, [word], using: &generator)
-            if mode == .typing {
-                next.side = typed.isMultiple(of: 2) ? .word : .translation
-                typed += 1
-            }
-            result.append(next)
-        }
-        while result.count < words.count {
-            let before = result.count
-            for mode in modes {
-                if let word = first.removeValue(forKey: mode) {
-                    ask(word, mode)
-                } else if let word = next(for: mode) {
-                    ask(word, mode)
-                }
-            }
-            if result.count == before { break }
-        }
-        return result
-    }
-
-    /// Lower suits better: new words to recognising, learned ones to recalling.
-    private static func suitability(_ word: PracticeWord, _ mode: PracticeMode) -> Int {
-        let stage = switch word.lifecycle {
-        case .new: 0
-        case .learning: 1
-        case .learned: 2
-        }
-        return mode.isRecognition ? stage : 2 - stage
-    }
-
-    /// A word of its own for as many modes as possible (augmenting paths).
-    private static func firstCircle(
-        modes: [PracticeMode],
-        candidates: (PracticeMode) -> [PracticeWord]
-    ) -> [PracticeMode: PracticeWord] {
-        // More words than modes are never needed to find a place for each mode.
-        let options = Dictionary(uniqueKeysWithValues: modes.map { ($0, Array(candidates($0).prefix(modes.count))) })
-        var owner: [UUID: PracticeMode] = [:]
-        var result: [PracticeMode: PracticeWord] = [:]
-        func place(_ mode: PracticeMode, _ seen: inout Set<UUID>) -> Bool {
-            for word in options[mode] ?? [] where seen.insert(word.id).inserted {
-                if let current = owner[word.id], !place(current, &seen) { continue }
-                owner[word.id] = mode
-                result[mode] = word
-                return true
-            }
-            return false
-        }
-        for mode in modes {
-            var seen: Set<UUID> = []
-            _ = place(mode, &seen)
-        }
-        return result
-    }
-
     private static func question(
         _ mode: PracticeMode,
         _ words: [PracticeWord],
@@ -259,8 +140,6 @@ enum PracticePlan {
 
 /// The questions of a running practice: what is asked now, what comes back.
 struct PracticeQueue: Equatable, Sendable {
-    static let maximumRepeats = 2
-
     private(set) var questions: [PracticeQuestion]
     private(set) var position = 0
 
@@ -273,32 +152,32 @@ struct PracticeQueue: Equatable, Sendable {
         questions.dropFirst(position).reduce(0) { $0 + ($1.repeatNumber == 0 ? $1.wordIDs.count : 0) }
     }
 
-    /// A word comes back at most twice in a practice, however many modes ask it.
-    func canRepeat(_ id: UUID) -> Bool { repeats(of: id) < Self.maximumRepeats }
-
-    private func repeats(of id: UUID) -> Int {
-        questions.count { $0.repeatNumber > 0 && $0.wordIDs.contains(id) }
+    /// Where the next mode begins.
+    private var endOfMode: Int {
+        questions.indices.first { $0 >= position && questions[$0].mode != current?.mode } ?? questions.count
     }
 
-    /// Goes to the next question. Words answered wrong come back at the end, at most twice, in the same mode.
-    /// A word missed in Pairs comes back in Quiz, else in Typing, else not at all.
-    mutating func advance(wrong: Set<UUID>, pool: PracticePool, using generator: inout some RandomNumberGenerator) {
+    var hasNextMode: Bool { endOfMode < questions.count }
+
+    /// Goes to the next question. A word answered wrong comes back at the end of its mode, until it is right.
+    /// In Pairs it already stayed until its pair was found.
+    mutating func advance(wrong: Set<UUID>, using generator: inout some RandomNumberGenerator) {
         guard let current else { return }
-        position += 1
-        for id in current.wordIDs where wrong.contains(id) && canRepeat(id) {
-            guard let word = pool.word(id) else { continue }
-            let mode: PracticeMode? = current.mode == .pairs
-                ? [.quiz, .typing].first { pool.fits(word, $0) }
-                : current.mode
-            guard let mode else { continue }
-            questions.append(PracticeQuestion(
+        if current.mode != .pairs, let id = current.wordIDs.first, wrong.contains(id) {
+            questions.insert(PracticeQuestion(
                 id: UUID.random(using: &generator),
-                mode: mode,
+                mode: current.mode,
                 wordIDs: [id],
                 side: current.side,
-                repeatNumber: repeats(of: id) + 1
-            ))
+                repeatNumber: current.repeatNumber + 1
+            ), at: endOfMode)
         }
+        position += 1
+    }
+
+    /// The learner has enough of this mode: what is left of it is not asked.
+    mutating func skipMode() {
+        questions.removeSubrange(position..<endOfMode)
     }
 
     /// The word was changed while it was on the screen: a new question about it.

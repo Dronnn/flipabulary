@@ -1,9 +1,12 @@
+import StoreKit
 import SwiftUI
 
 /// What is sold, for how much, and how to get it back.
 struct PracticePurchaseView: View {
     /// A practice waits behind the window.
     var startsPractice = false
+    /// For a subscriber: only the purchase that ends the payments.
+    var onlyForever = false
     let onUnlocked: () -> Void
 
     @Environment(AppEnvironment.self) private var app
@@ -19,11 +22,13 @@ struct PracticePurchaseView: View {
     @State private var showsAll = false
     @State private var message: (text: String, kind: InlineMessage.Kind)?
     @State private var highlighted = 1
+    @State private var managesSubscription = false
 
     private static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     private static let privacy = URL(string: "https://mrmaier.com/flipabulary/privacy/")!
 
     private var access: PracticeAccess { app.services.practiceAccess }
+    private var isBought: Bool { onlyForever ? access.isForever : access.isUnlocked }
     private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
     private var isWorking: Bool { access.isPurchasing }
     private var offer: PracticeOffer? { offers.first { $0.tariff == chosen } }
@@ -43,9 +48,10 @@ struct PracticePurchaseView: View {
         }
         .task { await load() }
         // Approved by a parent, or bought on another device, while the window is open.
-        .onChange(of: access.isUnlocked) { _, isUnlocked in
-            if isUnlocked { showBought() }
+        .onChange(of: isBought) { _, isBought in
+            if isBought { showBought() }
         }
+        .manageSubscriptionsSheet(isPresented: $managesSubscription)
     }
 
     // MARK: Window
@@ -331,16 +337,25 @@ struct PracticePurchaseView: View {
             ))
             .font(AppFont.font(11, .regular))
             .foregroundStyle(AppColor.textSecondary)
+            if onlyForever {
+                Text("Your subscription does not end by itself. Cancel it after the purchase.")
+                    .font(AppFont.font(13.5, .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("purchase.cancelNote")
+            }
         }
     }
 
     private var links: some View {
         let layout = isLargeText ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
         return layout {
-            Button("Restore") { Task { await restore() } }
-                .disabled(isWorking)
-                .accessibilityIdentifier("purchase.restore")
-            if !isLargeText { Text(verbatim: "·").accessibilityHidden(true) }
+            if !onlyForever {
+                Button("Restore") { Task { await restore() } }
+                    .disabled(isWorking)
+                    .accessibilityIdentifier("purchase.restore")
+                if !isLargeText { Text(verbatim: "·").accessibilityHidden(true) }
+            }
             Link("Terms", destination: Self.terms)
             if !isLargeText { Text(verbatim: "·").accessibilityHidden(true) }
             Link("Privacy", destination: Self.privacy)
@@ -399,6 +414,16 @@ struct PracticePurchaseView: View {
             }
             Spacer()
             Spacer()
+            if access.isForever, access.hasSubscription {
+                Text("A subscription still runs beside it. You can cancel it.")
+                    .font(AppFont.font(13.5, .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Button("Manage subscription") { managesSubscription = true }
+                    .buttonStyle(LinkRowStyle())
+                    .font(AppFont.font(16, .semibold))
+                    .foregroundStyle(AppColor.accentInk)
+                    .accessibilityIdentifier("purchase.manage")
+            }
             PrimaryActionButton(title: startsPractice ? "Let's go" : "Done", action: close)
                 .accessibilityIdentifier("purchase.done")
         }
@@ -414,9 +439,9 @@ struct PracticePurchaseView: View {
         phase = .loading
         message = nil
         await access.refresh()
-        guard !access.isUnlocked else { return showBought() }
+        guard !isBought else { return showBought() }
         if access.isPending { tell("The purchase waits for approval. Cram opens as soon as it is approved.", .info) }
-        offers = (try? await access.store.offers()) ?? []
+        offers = ((try? await access.store.offers()) ?? []).filter { !onlyForever || $0.tariff == .forever }
         if !offers.contains(where: { $0.tariff == chosen }), let first = offers.first { chosen = first.tariff }
         if phase != .bought { phase = offers.isEmpty ? .unavailable : .offers }
     }
@@ -424,7 +449,7 @@ struct PracticePurchaseView: View {
     private func buy() async {
         message = nil
         do {
-            switch try await access.purchase(chosen) {
+            switch try await access.purchase(chosen, besideSubscription: onlyForever) {
             case .bought: showBought()
             case .pending: tell("The purchase waits for approval. Cram opens as soon as it is approved.", .info)
             case .cancelled, nil: break

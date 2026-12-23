@@ -11,7 +11,6 @@ struct PracticeWord: Identifiable, Equatable, Sendable {
     var translatedExample: String?
     var partOfSpeech: String?
     var phonetic: String?
-    var lifecycle: CardLifecycle = .new
     var wordLanguage: String?
     var translationLanguage: String?
     /// A recording, or a system voice for the language of the word.
