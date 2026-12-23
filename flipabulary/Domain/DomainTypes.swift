@@ -294,13 +294,4 @@ struct LibrarySummary: Sendable {
         guard saved > 0 else { return 0 }
         return Double(learned) / Double(saved)
     }
-
-    var counts: [CategorySummary] {
-        [
-            CategorySummary(filter: .new, count: new),
-            CategorySummary(filter: .learning, count: learning),
-            CategorySummary(filter: .learned, count: learned),
-            CategorySummary(filter: .difficult, count: difficult)
-        ]
-    }
 }

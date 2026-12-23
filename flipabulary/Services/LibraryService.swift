@@ -769,8 +769,8 @@ final class LibraryService {
     func keepIntervals(of cards: [VocabularyCard], from old: [TimeInterval], to new: [TimeInterval]) {
         guard old != new else { return }
         for state in cards.compactMap(\.learningState) where state.lifecycle == .learning {
-            let index = LearningEngine.stepIndex(state.stepIndex, from: old, to: new)
-            if index != state.stepIndex { state.stepIndex = index }
+            let before = state.snapshot, after = LearningEngine.carried(before, from: old, to: new)
+            if after != before { state.apply(after, rulesVersion: state.rulesVersion) }
         }
     }
 

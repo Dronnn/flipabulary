@@ -13,6 +13,7 @@ final class PracticeAccess {
     /// Waits for the approval of a parent.
     private(set) var isPending = false
     @ObservationIgnored private var reading: Task<Void, Never>?
+    @ObservationIgnored private var bought: (tariff: PracticeTariff, date: Date)?
 
     private let defaults: UserDefaults
     private let clock: DateProviding
@@ -50,7 +51,9 @@ final class PracticeAccess {
         let last = reading
         let next = Task {
             await last?.value
-            let now = await store.owned()
+            var now = await store.owned()
+            // The App Store can need a moment to list what was just paid for.
+            if let bought, 0..<60 ~= clock.now.timeIntervalSince(bought.date) { now.insert(bought.tariff) }
             if now != owned { owned = now }
             if isUnlocked { isPending = false }
         }
@@ -73,7 +76,10 @@ final class PracticeAccess {
         guard !isUnlocked else { return .bought }
         let outcome = try await store.purchase(tariff)
         // Paid is open at once, whatever the next reading says.
-        if outcome == .bought { owned.insert(tariff) }
+        if outcome == .bought {
+            bought = (tariff, clock.now)
+            owned.insert(tariff)
+        }
         isPending = outcome == .pending
         return outcome
     }

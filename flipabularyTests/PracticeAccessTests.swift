@@ -151,6 +151,19 @@ final class PracticeAccessTests: XCTestCase {
         XCTAssertFalse(access.isPurchasing)
     }
 
+    /// The App Store can answer "nothing" for a moment after a purchase.
+    func testPaidStaysOpenWhileTheStoreIsLate() async throws {
+        let access = access()
+        let outcome = try await access.purchase(.year)
+        XCTAssertEqual(outcome, .bought)
+        store.tariffs = []
+        await access.refresh()
+        XCTAssertTrue(access.isUnlocked)
+        clock.advance(by: 61)
+        await access.refresh()
+        XCTAssertFalse(access.isUnlocked, "then its word counts")
+    }
+
     func testSaving() {
         XCTAssertEqual(PracticeOffer.saving(price: 13.99, months: 12, monthPrice: 1.99), 0.41)
         XCTAssertEqual(PracticeOffer.saving(price: 4.99, months: 3, monthPrice: 1.99), 0.16)

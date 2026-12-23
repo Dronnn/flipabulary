@@ -11,19 +11,6 @@ enum LibraryProjection {
     }
 
     static func displayModels(
-        stacks: [VocabularyStack],
-        globalRules: LearningRules,
-        recentGradesByCard: [UUID: [CardHistoryItem]]? = nil
-    ) -> [CardDisplayModel] {
-        displayModels(
-            cards: stacks.flatMap(\.cards),
-            stacks: stacks,
-            globalRules: globalRules,
-            recentGradesByCard: recentGradesByCard
-        )
-    }
-
-    static func displayModels(
         cards: [VocabularyCard],
         stacks: [VocabularyStack],
         globalRules: LearningRules,
@@ -213,27 +200,6 @@ enum LibraryProjection {
                 learnedCount: stats.learned
             )
         }
-    }
-
-    static func recordMatchesToday(_ record: DailyAdmissionRecord, now: Date, calendar: Calendar) -> Bool {
-        record.dayKey == CalendarTools.dayKey(for: now, calendar: calendar)
-    }
-
-    static func widgetSnapshot(
-        stacks: [VocabularyStack],
-        records: [DailyAdmissionRecord],
-        preferences: AppPreferences,
-        now: Date,
-        calendar: Calendar
-    ) -> WidgetSnapshot {
-        widgetSnapshot(
-            stacks: stacks,
-            cards: stacks.flatMap(\.cards),
-            records: records,
-            preferences: preferences,
-            now: now,
-            calendar: calendar
-        )
     }
 
     static func widgetSnapshot(

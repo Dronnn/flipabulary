@@ -32,10 +32,7 @@ extension ReviewService {
         guard let answer = undoableAnswers[session.id],
               let card = library.card(id: answer.cardID),
               let stack = card.stack, stack.id == session.stackID else { return nil }
-        var after = answer.after
-        if after.lifecycle == .learning, stack.steps != answer.steps {
-            after.stepIndex = LearningEngine.stepIndex(after.stepIndex, from: answer.steps, to: stack.steps)
-        }
+        let after = LearningEngine.carried(answer.after, from: answer.steps, to: stack.steps)
         return card.learningState?.snapshot == after ? card : nil
     }
 
@@ -50,22 +47,23 @@ extension ReviewService {
         let presentationID = answer.presentationID
         let events = FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.presentationID == presentationID })
         guard let answers = try? modelContext.fetch(events), !answers.isEmpty else { return false }
+        var admission: DailyAdmissionRecord?
+        if let scopeKey = answer.dailyScopeKey {
+            let records = FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
+            guard let found = try? modelContext.fetch(records) else { return false }
+            admission = found.first
+        }
 
         var before = answer.before
         if let steps = card.stack?.steps, steps != answer.steps {
             // The steps were changed after the answer: the same interval has another number now.
-            if before.lifecycle == .learning {
-                before.stepIndex = LearningEngine.stepIndex(before.stepIndex, from: answer.steps, to: steps)
-            }
+            before = LearningEngine.carried(before, from: answer.steps, to: steps)
             session.setSteps(steps)
         }
         state.apply(before, rulesVersion: answer.beforeRulesVersion)
         state.totalGrades = max(0, state.totalGrades - 1)
         card.updatedAt = now
-        if let scopeKey = answer.dailyScopeKey {
-            let records = FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
-            (try? modelContext.fetch(records))?.first?.cardIDs.remove(card.id)
-        }
+        admission?.cardIDs.remove(card.id)
         answers.forEach(modelContext.delete)
 
         session.status = .active

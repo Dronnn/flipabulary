@@ -455,10 +455,6 @@ struct ProgressBeforeMark {
 
     /// The steps of the stack may have changed meanwhile: go on from the same interval.
     func restored(for rules: LearningRules) -> LearningSnapshot {
-        var restored = progress
-        if restored.lifecycle == .learning {
-            restored.stepIndex = LearningEngine.stepIndex(restored.stepIndex, from: steps, to: rules.steps)
-        }
-        return restored
+        LearningEngine.carried(progress, from: steps, to: rules.steps)
     }
 }

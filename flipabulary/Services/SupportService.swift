@@ -238,10 +238,6 @@ final class SupportViewModel {
         catalogState == .available && selectedProduct != nil && !isPurchasing
     }
 
-    func displayPrice(for slot: SupportSlot) -> String {
-        product(for: slot)?.displayPrice ?? L10n.text("Unavailable")
-    }
-
     func load() async {
         catalogState = .loading
         do {

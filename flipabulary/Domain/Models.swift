@@ -189,10 +189,6 @@ final class VocabularyCard {
     var snapshot: LearningSnapshot {
         learningState?.snapshot ?? .fresh
     }
-
-    var sortedEvents: [ReviewEvent] {
-        reviewEvents.sorted { $0.timestamp < $1.timestamp }
-    }
 }
 
 // MARK: - Learning state
@@ -343,14 +339,6 @@ final class ReviewEvent {
     var grade: ReviewGrade {
         ReviewGrade(rawValue: gradeRaw) ?? .good
     }
-
-    var beforeLifecycle: CardLifecycle {
-        CardLifecycle(rawValue: beforeLifecycleRaw) ?? .new
-    }
-
-    var afterLifecycle: CardLifecycle {
-        CardLifecycle(rawValue: afterLifecycleRaw) ?? .new
-    }
 }
 
 // MARK: - Session
@@ -479,10 +467,6 @@ final class ReviewSession {
         // Repeats answered before the last new word belong to the first part of the session.
         let round = queue.presentations.filter { $0.isRetry && ($0.gradedAt ?? .distantFuture) > lastShown }
         return ((round.firstIndex { $0.id == current.id } ?? 0) + 1, round.count)
-    }
-
-    var isSummary: Bool {
-        status != .active || currentPresentationID == nil
     }
 }
 

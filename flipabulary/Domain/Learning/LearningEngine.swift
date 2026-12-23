@@ -77,6 +77,18 @@ enum LearningEngine {
         return new.lastIndex { $0 <= old[index] } ?? 0
     }
 
+    /// The same word under other steps. When all of them are longer than the interval it waits for,
+    /// the first one runs instead, from the same moment: otherwise it would be skipped.
+    static func carried(_ snapshot: LearningSnapshot, from old: [TimeInterval], to new: [TimeInterval]) -> LearningSnapshot {
+        guard snapshot.lifecycle == .learning, old != new, old.indices.contains(snapshot.stepIndex) else { return snapshot }
+        var after = snapshot
+        after.stepIndex = stepIndex(snapshot.stepIndex, from: old, to: new)
+        if let first = new.first, first > old[snapshot.stepIndex] {
+            after.nextDueAt = snapshot.nextDueAt?.addingTimeInterval(first - old[snapshot.stepIndex])
+        }
+        return after
+    }
+
     /// The learner puts the word on another place of its ladder: so many intervals are done, the next one runs from now.
     static func moved(
         _ snapshot: LearningSnapshot,

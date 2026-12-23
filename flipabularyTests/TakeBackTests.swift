@@ -188,6 +188,27 @@ final class TakeBackTests: XCTestCase {
         XCTAssertEqual(merged.learningState?.stepIndex, 0)
     }
 
+    /// A word that waits one minute comes to steps that begin with a day: that day is not skipped.
+    func testAShorterIntervalThanAllNewOnesBecomesTheFirst() throws {
+        let short = harness.makeStack(), long = harness.makeStack(name: "long", isDefault: false)
+        short.steps = [60, 600]
+        long.steps = [86_400, 604_800]
+        let card = harness.makeCard(word: "moved", stack: short, lifecycle: .learning, repeatCount: 1)
+        let now = harness.clock.now
+        card.learningState?.nextDueAt = now.addingTimeInterval(60)
+        try harness.save()
+        var draft = CardDraft(card: card)
+        draft.stackID = long.id
+        _ = try harness.library.saveCard(draft: draft, existing: card).get()
+        XCTAssertEqual(card.learningState?.stepIndex, 0)
+        XCTAssertEqual(card.learningState?.nextDueAt, now.addingTimeInterval(86_400))
+
+        // An interval that is there keeps its date.
+        _ = try harness.library.saveSteps([60, 86_400], for: long).get()
+        XCTAssertEqual(card.learningState?.stepIndex, 1)
+        XCTAssertEqual(card.learningState?.nextDueAt, now.addingTimeInterval(86_400))
+    }
+
     func testANewWordCanBeMovedAndBroughtBack() throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "new", stack: stack)

@@ -418,10 +418,18 @@ final class ReviewService {
         do {
             guard let card = try library.findCard(id: presentation.cardID), belongs(card, to: session) else { return false }
             return !wasAnsweredElsewhere(card, session: session, queue: queue)
+                && !wasPutOff(card, session: session, queue: queue)
         } catch {
             // A word that cannot be read right now stays in the review.
             return true
         }
+    }
+
+    /// Moved up its ladder or marked as learned by hand while it waited in this review.
+    private func wasPutOff(_ card: VocabularyCard, session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
+        let snapshot = card.snapshot
+        return session.singleCardID == nil && snapshot.lifecycle != .new && !LearningEngine.isDue(snapshot, at: clock.now)
+            && !queue.presentations.contains { $0.cardID == card.id && $0.gradedAt != nil }
     }
 
     /// Answered since the start of this review in another one: the word has a new date from there.

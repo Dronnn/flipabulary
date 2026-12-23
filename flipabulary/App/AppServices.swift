@@ -194,10 +194,6 @@ final class AppServices {
         }
     }
 
-    func currentAppUsageSeconds(now: Date = Date()) -> Double {
-        usageTracker.liveSeconds(now: now)
-    }
-
     func currentAppUsageInterval(now: Date = Date()) -> AppUsageInterval? {
         usageTracker.liveInterval(now: now)
     }

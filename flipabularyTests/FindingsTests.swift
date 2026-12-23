@@ -73,6 +73,26 @@ final class FindingsTests: XCTestCase {
         XCTAssertEqual(index.cards(ids: ids, search: "ONE").map(\.word), ["one"])
     }
 
+    /// The review is open in one window; in the other the learner moves its second word up the ladder.
+    func testAWordMovedUpItsLadderLeavesTheOpenReview() throws {
+        let stack = harness.makeStack()
+        let due = harness.clock.now.addingTimeInterval(-10)
+        let cards = ["first", "second"].map {
+            harness.makeCard(word: $0, stack: stack, lifecycle: .learning, repeatCount: 1, nextDueAt: due)
+        }
+        try harness.save()
+        guard case .started(let id) = harness.review.requestReview(scopeID: stack.id) else { return XCTFail("no review") }
+        let session = try XCTUnwrap(harness.review.session(id: id))
+        let waiting = try XCTUnwrap(cards.first { $0.id != session.currentPresentation()?.cardID })
+        let moved = RepeatLadder(rules: stack.effectiveRules(global: .default), snapshot: waiting.snapshot).count
+        _ = try harness.library.setLadder(cardID: waiting.id, done: moved).get()
+        let after = waiting.snapshot
+        XCTAssertEqual(after.lifecycle, .learned)
+        XCTAssertTrue(harness.review.reveal(session))
+        XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
+        XCTAssertEqual(waiting.snapshot, after)
+    }
+
     func testAWordAnsweredInAnotherWindowIsNotAnsweredHereAgain() throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "a", stack: stack)

@@ -26,10 +26,6 @@ enum CalendarTools {
         return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     }
 
-    static func startOfDay(for date: Date, calendar: Calendar) -> Date {
-        calendar.startOfDay(for: date)
-    }
-
     static func nextMidnight(after date: Date, calendar: Calendar) -> Date {
         // Not "start of today plus a day": where clocks skip midnight, that day starts at 01:00.
         calendar.dateInterval(of: .day, for: date)?.end ?? date.addingTimeInterval(86_400)
