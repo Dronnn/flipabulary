@@ -24,8 +24,8 @@ struct PracticePurchaseView: View {
     @State private var highlighted = 1
     @State private var managesSubscription = false
 
-    private static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    private static let privacy = URL(string: "https://mrmaier.com/flipabulary/privacy/")!
+    static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static let privacy = URL(string: "https://mrmaier.com/flipabulary/privacy/")!
 
     private var access: PracticeAccess { app.services.practiceAccess }
     private var isBought: Bool { onlyForever ? access.isForever : access.isUnlocked }

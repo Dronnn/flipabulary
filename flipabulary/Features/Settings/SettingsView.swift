@@ -3,6 +3,7 @@ import StoreKit
 
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.openURL) private var openURL
 
     private enum PurchaseWindow: Identifiable {
         case tariffs, forever
@@ -185,7 +186,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.practice")
                     if access.isUnlocked, !access.isForever {
                         SettingsDivider(inset: 16)
-                        SettingsRow(title: "Buy forever", detail: "One payment, no subscription.") {
+                        SettingsRow(title: "Buy forever", detail: "Your subscription does not end by itself. Cancel it after the purchase.") {
                             purchase = .forever
                         }
                         .accessibilityIdentifier("settings.practice.forever")
@@ -208,6 +209,12 @@ struct SettingsView: View {
                         SettingsRow(title: "Flipabulary", value: versionText, showsChevron: false)
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Made for learning offline", detail: "Your words stay on this device.", showsChevron: false)
+                        SettingsDivider(inset: 16)
+                        SettingsRow(title: "Privacy Policy") { openURL(PracticePurchaseView.privacy) }
+                            .accessibilityIdentifier("settings.privacy")
+                        SettingsDivider(inset: 16)
+                        SettingsRow(title: "Terms of Use") { openURL(PracticePurchaseView.terms) }
+                            .accessibilityIdentifier("settings.terms")
                     }
                     Text("Flipabulary works offline. Widgets and reminders use the data already on this device.")
                         .font(AppFont.caption())

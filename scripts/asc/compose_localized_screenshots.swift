@@ -13,7 +13,7 @@ struct Screen {
 let arguments = CommandLine.arguments
 guard arguments.count > 4 else { fatalError("usage: <raw dir> <captions dir> <output dir> <language>...") }
 let rawDirectory = arguments[1], captionsDirectory = arguments[2], outputDirectory = arguments[3]
-let order = ["words", "review", "widgets", "editor", "statistics", "stackSettings"]
+let order = ["words", "practice", "pairs", "review", "widgets", "editor", "statistics", "stackSettings"]
 
 struct Texts: Decodable {
     let captions: [String: [String]]

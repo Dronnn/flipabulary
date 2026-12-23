@@ -70,6 +70,7 @@ enum StoreDemo {
                     tags: [tag],
                     createdAt: now.addingTimeInterval(-Double(300 - offset * 100 - index) * 3_600)
                 )
+                if item.word == "ephemeral" { card.recording = Data("voice".utf8) }
                 context.insert(card)
                 let state = CardLearningState(card: card)
                 context.insert(state)

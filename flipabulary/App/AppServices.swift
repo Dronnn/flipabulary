@@ -99,12 +99,13 @@ final class AppServices {
 
     private static func practiceStore() -> PracticePurchasing {
         #if DEBUG
-        // -DebugPracticeStore ok|offline|pending|restorable
+        // -DebugPracticeStore ok|offline|pending|restorable|owned
         if let state = DebugLaunch.value(of: "-DebugPracticeStore") {
             let store = PreviewPracticeStore()
             store.isReachable = state != "offline"
             if state == "pending" { store.outcome = .pending }
             if state == "restorable" { store.restorable = [.forever] }
+            if state == "owned" { store.tariffs = [.forever] }
             return store
         }
         #endif

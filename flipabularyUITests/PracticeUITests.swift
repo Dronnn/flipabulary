@@ -673,6 +673,12 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertFalse(row.label.contains("Unlock"), row.label)
         shot(app, "settings-owned")
+        // The purchase window does not open any more; the policy and the terms stay within reach.
+        for id in ["settings.privacy", "settings.terms"] {
+            for _ in 0..<6 where !app.buttons[id].isHittable { app.swipeUp() }
+            XCTAssertTrue(app.buttons[id].isHittable, id)
+        }
+        shot(app, "settings-about")
     }
 
     /// A subscriber can still buy it for good, and is told to cancel the subscription.
