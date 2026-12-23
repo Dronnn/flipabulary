@@ -86,7 +86,7 @@ struct StatisticsView: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Summary")
             LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: isLargeText ? 1 : 2),
                 spacing: 10
             ) {
                 if stackID == nil {
@@ -130,16 +130,15 @@ struct StatisticsView: View {
                 )
             }
             GroupedSurface {
-                HStack(spacing: 12) {
-                    Text(L10n.format("%lld saved", stats.saved))
-                    Text(verbatim: "·")
-                    Text(L10n.format("%lld learned", stats.learned))
-                    Text(verbatim: "·")
-                    Text(L10n.format("%lld fully learned", stats.mastered))
-                }
+                Text(verbatim: [
+                    L10n.format("%lld saved", stats.saved),
+                    L10n.format("%lld learned", stats.learned),
+                    L10n.format("%lld fully learned", stats.mastered)
+                ].joined(separator: "  ·  "))
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

@@ -360,7 +360,7 @@ struct PracticeSetupView: View {
             ForEach(PracticeModeGroup.allCases) { group in
                 if !group.modes.isEmpty {
                     Text(LocalizedStringKey(group.title)).sectionLabelStyle()
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 280 : 140), spacing: 12)], spacing: 12) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize > .xLarge ? 280 : 140), spacing: 12)], spacing: 12) {
                         ForEach(group.modes, content: modeTile)
                     }
                 }

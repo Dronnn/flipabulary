@@ -148,7 +148,11 @@ final class FlipabularyUITests: XCTestCase {
         app.staticTexts["ubiquitous"].tap()
         let mark = app.buttons["card.difficultToggle"]
         XCTAssertTrue(mark.waitForExistence(timeout: 3))
-        for _ in 0..<6 where !mark.isHittable { app.swipeUp() }
+        // Out from under the bar at the bottom, which would take the tap.
+        for _ in 0..<6 where mark.frame.maxY > app.buttons["card.review"].frame.minY {
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -200)))
+        }
         mark.tap()
         app.buttons["card.close"].tap()
         let difficult = app.buttons["words.filter.difficult"]

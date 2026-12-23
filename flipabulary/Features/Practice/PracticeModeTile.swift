@@ -26,7 +26,7 @@ struct PracticeModeTile: View {
                         .font(AppFont.font(14, isChosen ? .bold : .semibold))
                         .foregroundStyle(isFitting ? AppColor.textPrimary : AppColor.textSecondary)
                         .lineLimit(title.split(whereSeparator: \.isWhitespace).count)
-                        .minimumScaleFactor(0.5)
+                        .minimumScaleFactor(0.4)
                     if !isFitting {
                         Text(LocalizedStringKey(mode.needs))
                             .font(AppFont.font(11, .regular))

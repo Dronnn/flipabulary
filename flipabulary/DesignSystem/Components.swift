@@ -31,7 +31,8 @@ struct AdaptiveRow<Content: View>: View {
 extension View {
     /// One word gets smaller before it is broken in the middle. Several words, and very long ones, take more lines.
     func keepingWhole(_ text: String) -> some View {
-        let isOneWord = text.count <= 20 && !text.contains(where: \.isWhitespace)
+        // Chinese and Japanese (three bytes a sign) may break anywhere.
+        let isOneWord = text.count <= 20 && text.utf8.count <= 40 && !text.contains(where: \.isWhitespace)
         return lineLimit(isOneWord ? 1 : nil).minimumScaleFactor(isOneWord ? 0.35 : 0.6)
     }
 }
