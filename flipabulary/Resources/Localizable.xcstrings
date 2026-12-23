@@ -13545,96 +13545,96 @@
         }
       }
     },
-    "No earlier purchase of Cram was found." : {
+    "No active purchase of Cram was found." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein früherer Kauf von Büffeln gefunden."
+            "value" : "Kein aktiver Kauf von Büffeln gefunden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se encontró ninguna compra anterior de Entrenamiento."
+            "value" : "No se encontró ninguna compra activa de Entrenamiento."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun achat antérieur du Bachotage n’a été trouvé."
+            "value" : "Aucun achat actif du Bachotage n’a été trouvé."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pembelian Kebut Semalam sebelumnya tidak ditemukan."
+            "value" : "Pembelian Kebut Semalam yang aktif tidak ditemukan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non risulta alcun acquisto precedente di Sgobbata."
+            "value" : "Non risulta alcun acquisto attivo di Sgobbata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "詰め込みの過去の購入は見つかりませんでした。"
+            "value" : "詰め込みの有効な購入は見つかりませんでした。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이전 벼락치기 구매 내역을 찾을 수 없습니다."
+            "value" : "유효한 벼락치기 구매 내역을 찾을 수 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geen eerdere aankoop van Stampen gevonden."
+            "value" : "Geen actieve aankoop van Stampen gevonden."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie znaleziono wcześniejszego zakupu Wkuwania."
+            "value" : "Nie znaleziono aktywnego zakupu Wkuwania."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhuma compra anterior da Decoreba foi encontrada."
+            "value" : "Nenhuma compra ativa da Decoreba foi encontrada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прошлых покупок Зубрёжки не нашлось."
+            "value" : "Действующей покупки Зубрёжки не нашлось."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ezber için önceki bir satın alma bulunamadı."
+            "value" : "Ezber için etkin bir satın alma bulunamadı."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попередніх покупок Зубрячки не знайдено."
+            "value" : "Чинної покупки Зубрячки не знайдено."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không tìm thấy giao dịch mua Học gạo nào trước đây."
+            "value" : "Không tìm thấy giao dịch mua Học gạo nào còn hiệu lực."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未找到此前的啃单词购买记录。"
+            "value" : "未找到有效的啃单词购买记录。"
           }
         }
       }

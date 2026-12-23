@@ -440,7 +440,7 @@ struct PracticePurchaseView: View {
         do {
             switch try await access.restore() {
             case true?: showBought()
-            case false?: tell("No earlier purchase of Cram was found.", .info)
+            case false?: tell("No active purchase of Cram was found.", .info)
             case nil: break
             }
         } catch {
