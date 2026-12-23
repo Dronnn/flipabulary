@@ -395,7 +395,7 @@ struct OnboardingCardsStep: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            RepeatLadderView(title: ladderTitle, ladder: RepeatLadder(rules: .default, snapshot: demo.snapshot))
+            RepeatLadderView(title: { _ in ladderTitle }, ladder: demo.ladder)
                 .padding(16)
                 .raisedSurface()
                 .accessibilityIdentifier("onboarding.ladder")
@@ -419,7 +419,7 @@ struct OnboardingCardsStep: View {
     }
 
     private var ladderTitle: String {
-        let ladder = RepeatLadder(rules: .default, snapshot: demo.snapshot)
+        let ladder = demo.ladder
         if let interval = ladder.currentText { return L10n.format("Next repeat in %@", interval) }
         if demo.isLearned { return L10n.text("Learning complete. No more scheduled reviews.") }
         return L10n.format("From %@ to 1 month", ladder.text(0))
@@ -452,8 +452,8 @@ struct OnboardingCardsStep: View {
             phonetic: sample.phonetic,
             partOfSpeech: nil,
             stateTitle: stateTitle,
-            repeatCount: demo.repeatCount,
-            threshold: demo.threshold,
+            repeatCount: demo.ladder.reached,
+            threshold: demo.ladder.count,
             showingBack: showsBack,
             translationFirst: false,
             expanded: false,

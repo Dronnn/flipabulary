@@ -990,7 +990,7 @@ final class StatisticsFeatureTests: XCTestCase {
         )
         let stats = try XCTUnwrap(loaded)
 
-        XCTAssertEqual(stats.threshold, 4)
+        XCTAssertEqual(stats.ladder.count, 8, "three steps of the stack and five long-term reviews")
     }
 
     func testWordStatisticsTreatsMissingTimingAsZero() async throws {

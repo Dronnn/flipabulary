@@ -10,7 +10,7 @@ struct RepeatLadder: Equatable, Sendable {
     }
 
     let steps: [TimeInterval]
-    let position: Position
+    private(set) var position: Position
 
     init(rules: LearningRules = .default, position: Position = .start) {
         steps = rules.normalized.steps
@@ -19,12 +19,16 @@ struct RepeatLadder: Equatable, Sendable {
 
     /// The place comes from the learning stage, not from the repeat counter: that one can be edited by hand.
     init(rules: LearningRules, snapshot: LearningSnapshot) {
-        let steps = rules.normalized.steps
-        let position: Position = switch snapshot.lifecycle {
+        self.init(rules: rules, lifecycle: snapshot.lifecycle, stepIndex: snapshot.stepIndex, stage: snapshot.reviewStageIndex)
+    }
+
+    init(rules: LearningRules, lifecycle: CardLifecycle, stepIndex: Int, stage: Int) {
+        let count = rules.normalized.steps.count
+        let position: Position = switch lifecycle {
         case .new: .start
-        case .learning: .interval(min(max(snapshot.stepIndex, 0), steps.count - 1))
-        case .learned where snapshot.reviewStageIndex >= LearningEngine.decayMilestones.count: .finished
-        case .learned: .interval(steps.count + max(snapshot.reviewStageIndex, 0))
+        case .learning: .interval(min(max(stepIndex, 0), count - 1))
+        case .learned where stage >= LearningEngine.decayMilestones.count: .finished
+        case .learned: .interval(count + max(stage, 0))
         }
         self.init(rules: rules, position: position)
     }
@@ -43,6 +47,16 @@ struct RepeatLadder: Equatable, Sendable {
         case .interval(let index): index
         case .finished: count
         }
+    }
+
+    /// Coloured bars, the running one included: the "3" of "3 of 13" in the lists, on the card and in the widgets.
+    var reached: Int { current.map { $0 + 1 } ?? done }
+
+    /// The same ladder with this number of intervals done.
+    func moved(to done: Int) -> RepeatLadder {
+        var ladder = self
+        if done != self.done { ladder.position = done == count ? .finished : .interval(done) }
+        return ladder
     }
 
     /// The running interval in words, like "1 h".

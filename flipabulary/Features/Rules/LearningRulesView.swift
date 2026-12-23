@@ -34,7 +34,7 @@ struct LearningRulesView: View {
                 }
                 SectionHeader(title: "Ladder of repeats")
                 RepeatLadderView(
-                    title: L10n.format("From %@ to 1 month", RepeatLadder(rules: rules).text(0)),
+                    title: { L10n.format("From %@ to 1 month", $0.text(0)) },
                     ladder: RepeatLadder(rules: rules), isOverview: true
                 )
                 .padding(16)
@@ -58,7 +58,7 @@ struct LearningRulesView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("1d · 3d · 7d · 14d · 1 month")
                             .font(AppFont.fieldValue())
-                        Text("Each interval starts after the previous correct answer. When a long-term review becomes due, the repeat count decreases by one, once.")
+                        Text("Each interval starts after the previous correct answer.")
                         Text("Good advances to the next interval. Again at any stage restarts learning from the first interval.")
                         Text("Overdue words stay due until answered. Early practice does not skip an interval. A correct final monthly review completes learning.")
                         Text("You can also move a word by hand: open it and tap a bar of its ladder.")

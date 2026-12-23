@@ -287,11 +287,14 @@ struct RepeatBars: View {
     var height: CGFloat = 13
 
     var body: some View {
-        HStack(spacing: 2.5) {
-            ForEach(0..<max(threshold, 1), id: \.self) { index in
+        let total = max(threshold, 1)
+        // More steps make thinner bars, not a wider row.
+        let scale = min(1, 11 / CGFloat(total))
+        HStack(spacing: 2.5 * scale) {
+            ForEach(0..<total, id: \.self) { index in
                 Capsule()
                     .fill(index < count ? AppColor.accent : AppColor.divider)
-                    .frame(width: barWidth, height: height)
+                    .frame(width: barWidth * scale, height: height)
             }
         }
         .accessibilityHidden(true)

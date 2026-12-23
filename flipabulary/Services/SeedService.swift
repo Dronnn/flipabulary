@@ -185,7 +185,7 @@ enum SeedService {
             let state = card.learningState ?? CardLearningState(card: card)
             state.repeatCount = fixture.count
             state.lifecycle = fixture.lifecycle
-            state.stepIndex = fixture.count
+            state.stepIndex = max(0, fixture.count - 1)
             state.nextDueAt = fixture.dueOffset.map { now.addingTimeInterval($0) }
             state.lastGradedAt = now.addingTimeInterval(-600)
             state.learnedAnchor = fixture.lifecycle == .learned ? now : nil

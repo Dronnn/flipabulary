@@ -466,9 +466,9 @@ struct CardEditorView: View {
                         )
                         SettingsDivider(inset: 16)
                         VStack(alignment: .leading, spacing: 10) {
-                            RepeatLadderView(title: ladderTitle(stats.ladder), ladder: stats.ladder, onMove: moveOnLadder)
+                            RepeatLadderView(title: ladderTitle, ladder: stats.ladder, onMove: moveOnLadder)
                                 .accessibilityIdentifier("card.stats.ladder")
-                            Text("Tap a bar to mark everything up to it as done. Tap the last done bar to step back.")
+                            Text("Tap a bar or slide along the bars: everything up to there counts as done. Tap the last done bar to step back.")
                                 .font(AppFont.caption())
                                 .foregroundStyle(AppColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1202,7 +1202,7 @@ struct CardEditorView: View {
             tagNames: draft.tagNames,
             lifecycle: .new,
             repeatCount: 0,
-            threshold: app.preferences.preferences.rules.correctThreshold,
+            threshold: RepeatLadder(rules: app.preferences.preferences.rules).count,
             nextDueAt: nil,
             createdAt: Date(),
             recentGrades: []

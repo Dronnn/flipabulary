@@ -275,8 +275,7 @@ struct OnboardingLearningDemo: Equatable, Sendable {
         }
     }
 
-    var threshold: Int { LearningRules.default.correctThreshold }
-    var repeatCount: Int { snapshot.repeatCount }
+    var ladder: RepeatLadder { RepeatLadder(rules: .default, snapshot: snapshot) }
     var isRevealed: Bool { phase != .prompt }
     var canRate: Bool { phase == .revealed }
     var isLearned: Bool { snapshot.isFullyMastered }

@@ -39,6 +39,10 @@ enum LibraryProjection {
         recentGrades: [CardHistoryItem]? = nil
     ) -> CardDisplayModel {
         let state = card.learningState
+        let ladder = RepeatLadder(
+            rules: rules, lifecycle: state?.lifecycle ?? .new,
+            stepIndex: state?.stepIndex ?? 0, stage: state?.reviewStageIndex ?? 0
+        )
         return CardDisplayModel(
             id: card.id,
             word: card.word,
@@ -51,8 +55,8 @@ enum LibraryProjection {
             stackName: stack.displayName,
             tagNames: card.tags.map(\.name).sorted(),
             lifecycle: state?.lifecycle ?? .new,
-            repeatCount: state?.repeatCount ?? 0,
-            threshold: rules.correctThreshold,
+            repeatCount: ladder.reached,
+            threshold: ladder.count,
             nextDueAt: state?.nextDueAt,
             createdAt: card.createdAt,
             recentGrades: recentGrades ?? LibraryQuery.recentGrades(from: card.reviewEvents),
@@ -248,17 +252,17 @@ enum LibraryProjection {
                         createdAt: card.createdAt
                     )
                 )
+                let ladder = RepeatLadder(rules: rules, snapshot: reconciled)
                 cards.append(
                     WidgetCardSnapshot(
                         id: card.id,
                         word: card.word,
                         translation: card.translation,
                         lifecycle: reconciled.lifecycle.rawValue,
-                        repeatCount: reconciled.repeatCount,
-                        threshold: rules.correctThreshold,
+                        repeatCount: ladder.reached,
+                        threshold: ladder.count,
                         dueAt: reconciled.nextDueAt,
-                        createdAt: card.createdAt,
-                        decayPending: reconciled.lifecycle == .learned && reconciled.nextDueAt != nil && !reconciled.appliedMilestones.contains(reconciled.reviewStageIndex)
+                        createdAt: card.createdAt
                     )
                 )
             }

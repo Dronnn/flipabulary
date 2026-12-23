@@ -282,14 +282,9 @@ struct WordsView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(AppColor.accentSoft, in: Capsule())
-                        Text("\(summary.saved) saved · \(dueCount) due today")
+                        Text("\(summary.saved) saved")
                             .font(AppFont.font(13, .regular))
                             .foregroundStyle(AppColor.textSecondary)
-                        if let selectedStack, dueCount > selectedStack.cardsPerSession {
-                            Text("\(selectedStack.cardsPerSession) per session")
-                                .font(AppFont.font(13, .regular))
-                                .foregroundStyle(AppColor.textSecondary)
-                        }
                     }
                     .frame(minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
@@ -326,15 +321,6 @@ struct WordsView: View {
                 app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
             }
             .accessibilityIdentifier("words.add")
-
-            CircleIconButton(
-                systemName: "play.fill",
-                accessibilityLabel: "Review due cards",
-                filled: true
-            ) {
-                app.startReview(scopeID: app.selectedStackID)
-            }
-            .accessibilityIdentifier("words.review")
         }
     }
 
@@ -408,13 +394,11 @@ struct WordsView: View {
                         activeSessionBanner(session)
                     }
                     if width >= 440 {
-                        DueHero(due: dueCount, total: summary.saved, label: scopeName) {
-                            app.startReview(scopeID: app.selectedStackID)
-                        }
+                        DueHero(due: dueCount, total: summary.saved, label: scopeName)
                     } else {
                         statCards
                     }
-                    if hasWords { PracticeEntryRow { app.startPractice() } }
+                    startTiles
                     searchAndFilters
                 }
                 .padding(.top, 8)
@@ -434,6 +418,13 @@ struct WordsView: View {
     }
 
     private var hasWords: Bool { !listIndex.entries.isEmpty }
+
+    @ViewBuilder
+    private var startTiles: some View {
+        if hasWords {
+            StartTiles(due: dueCount, perSession: selectedStack.map(\.cardsPerSession).flatMap { dueCount > $0 ? $0 : nil })
+        }
+    }
 
     private var statCards: some View {
         Group {
@@ -627,10 +618,8 @@ struct WordsView: View {
                             total: summary.saved,
                             label: scopeName,
                             ringSize: mode == .pad ? 150 : 130
-                        ) {
-                            app.startReview(scopeID: app.selectedStackID)
-                        }
-                        if hasWords { PracticeEntryRow { app.startPractice() } }
+                        )
+                        startTiles
                         HStack(spacing: 11) {
                             StatCard(count: summary.new, label: "New")
                             StatCard(count: summary.learning, label: "Learning")

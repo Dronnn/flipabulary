@@ -309,9 +309,9 @@ final class WidgetProjectionTests: XCTestCase {
         XCTAssertNil(loaded.languageCode)
         XCTAssertTrue(loaded.stacks.isEmpty)
     }
-    func testTimelineProjectsDueLearnedDecayOnceAndRestoresNextDayNewQuota() throws {
+    func testTimelineProjectsDueWordsAndRestoresNextDayNewQuota() throws {
         let due = now.addingTimeInterval(3600)
-        let learned = WidgetCardSnapshot(id: UUID(), word: "learned", translation: "translation", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: due, createdAt: now, decayPending: true)
+        let learned = WidgetCardSnapshot(id: UUID(), word: "learned", translation: "translation", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: due, createdAt: now)
         let mastered = WidgetCardSnapshot(id: UUID(), word: "mastered", translation: "translation", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: nil, createdAt: now)
         let fresh = WidgetCardSnapshot(id: UUID(), word: "new", translation: "translation", lifecycle: "new", repeatCount: 0, threshold: 9, dueAt: nil, createdAt: now)
         var data = WidgetSnapshot.empty
@@ -323,8 +323,7 @@ final class WidgetProjectionTests: XCTestCase {
         let atDue = data.projected(at: due, calendar: testCalendar())
         XCTAssertEqual(atDue.stacks[0].dueCount, 1)
         XCTAssertEqual(atDue.wordSets[0].dueCount, 1)
-        XCTAssertEqual(atDue.stacks[0].cards[0].repeatCount, 8)
-        XCTAssertEqual(atDue.projected(at: due, calendar: testCalendar()).stacks[0].cards[0].repeatCount, 8)
+        XCTAssertEqual(atDue.stacks[0].cards[0].repeatCount, 9, "the place on the ladder waits for an answer")
         XCTAssertEqual(atDue.summary(stackID: stack.id).nextCard?.id, learned.id)
         let tomorrow = data.projected(at: now.addingTimeInterval(86400), calendar: testCalendar())
         XCTAssertEqual(tomorrow.stacks[0].dueCount, 2)
@@ -336,7 +335,7 @@ final class WidgetProjectionTests: XCTestCase {
     func testTimelineOfALargeLibraryStaysSmallAndFast() throws {
         let start = Calendar.current.startOfDay(for: now)
         let cards = (0..<10_000).map { index in
-            WidgetCardSnapshot(id: UUID(), word: "word \(index)", translation: "translation \(index)", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: start.addingTimeInterval(Double(index % 60 + 1) * 60), createdAt: now, decayPending: true)
+            WidgetCardSnapshot(id: UUID(), word: "word \(index)", translation: "translation \(index)", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: start.addingTimeInterval(Double(index % 60 + 1) * 60), createdAt: now)
         }
         var data = WidgetSnapshot.empty
         data.generatedAt = start
@@ -355,7 +354,7 @@ final class WidgetProjectionTests: XCTestCase {
         let firstDue = now.addingTimeInterval(3600)
         let secondDue = now.addingTimeInterval(7200)
         let cards = [firstDue, secondDue].enumerated().map { index, due in
-            WidgetCardSnapshot(id: UUID(), word: "word\(index)", translation: "translation", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: due, createdAt: now, decayPending: true)
+            WidgetCardSnapshot(id: UUID(), word: "word\(index)", translation: "translation", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: due, createdAt: now)
         }
         var data = WidgetSnapshot.empty
         data.generatedAt = now

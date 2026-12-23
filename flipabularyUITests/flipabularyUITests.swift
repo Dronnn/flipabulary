@@ -782,6 +782,22 @@ final class FlipabularyUITests: XCTestCase {
         // The last done bar goes one step back.
         tapBar(8)
         wait("9 of 13")
+        // A finger that slides along: saved where it is lifted, and the page does not move.
+        func bar(_ index: Int) -> XCUICoordinate {
+            let slot = (ladder.frame.width - 18) / 13
+            return ladder.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: slot * (CGFloat(index) + 0.5) + (index < 8 ? 0 : 18), dy: ladder.frame.height - 50))
+        }
+        let top = ladder.frame.minY
+        bar(2).press(forDuration: 0.05, thenDragTo: bar(11))
+        wait("13 of 13")
+        bar(11).press(forDuration: 0.05, thenDragTo: bar(4))
+        wait("6 of 13")
+        XCTAssertEqual(ladder.frame.minY, top, accuracy: 1)
+        // Up and down still scrolls.
+        bar(5).press(forDuration: 0.05, thenDragTo: bar(5).withOffset(CGVector(dx: 0, dy: -60)))
+        XCTAssertLessThan(ladder.frame.minY, top - 20)
+        XCTAssertEqual(ladder.value as? String, "6 of 13")
         // Back where it was, with the old date.
         let old = try XCTUnwrap(position.flatMap { Int($0.prefix { $0.isNumber }) })
         tapBar(old - 2)

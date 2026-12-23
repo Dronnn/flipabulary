@@ -25,6 +25,58 @@ final class RepeatLadderTests: XCTestCase {
         XCTAssertNil(finished.currentText)
     }
 
+    /// The ladder in the word, the bars in the list and in the widget: one place, over the steps of the word's own stack.
+    @MainActor
+    func testTheListAndTheWidgetShowTheLadderOfTheStack() async throws {
+        let harness = try TestHarness(now: start)
+        let usual = harness.makeStack(name: "usual"), own = harness.makeStack(name: "own")
+        own.steps = [120, 7_200, 172_800]
+        let words = [usual, own].map { harness.makeCard(word: $0.name, stack: $0, lifecycle: .new) }
+        try harness.save()
+
+        func check(_ card: VocabularyCard, count: Int, reached: Int, line: UInt = #line) async throws {
+            let loaded = await harness.library.wordStatistics(cardID: card.id, now: harness.clock.now, calendar: testCalendar())
+            let ladder = try XCTUnwrap(loaded).ladder
+            XCTAssertEqual(ladder.steps, card.stack?.steps, line: line)
+            XCTAssertEqual([ladder.reached, ladder.count], [reached, count], line: line)
+            let row = try XCTUnwrap(harness.library.displayModels().first { $0.id == card.id })
+            XCTAssertEqual([row.repeatCount, row.threshold], [reached, count], "list", line: line)
+            harness.maintenance.publishSnapshot()
+            let published = await harness.publishedSnapshot()
+            let widget = try XCTUnwrap(published?.stacks.flatMap(\.cards).first { $0.id == card.id })
+            XCTAssertEqual([widget.repeatCount, widget.threshold], [reached, count], "widget", line: line)
+        }
+
+        for (card, count) in zip(words, [13, 8]) {
+            try await check(card, count: count, reached: 0)
+            for done in 0...count {
+                _ = try harness.library.setLadder(cardID: card.id, done: done).get()
+                // Earlier versions let the learner type any number.
+                card.learningState?.repeatCount = 99
+                try harness.save()
+                try await check(card, count: count, reached: done == 0 && card.learningState?.lifecycle == .new ? 0 : min(done + 1, count))
+            }
+        }
+
+        // The steps of the stack change while the word is in the middle of them.
+        _ = try harness.library.setLadder(cardID: words[1].id, done: 2).get()
+        _ = try harness.library.saveSteps([120, 172_800], for: own).get()
+        try await check(words[1], count: 7, reached: 2)
+        _ = try harness.library.saveSteps([120, 300, 7_200, 172_800, 200_000], for: own).get()
+        try await check(words[1], count: 10, reached: 4)
+
+        let mistake = LearningEngine.grade(.fresh, grade: .again, rules: .default, at: start).after
+        XCTAssertEqual(RepeatLadder(rules: .default, snapshot: mistake).reached, 1, "back at the first bar")
+    }
+
+    func testItIsShownWhereTheFingerIs() {
+        let fresh = RepeatLadder()
+        XCTAssertEqual(fresh.moved(to: 0), fresh, "a word that was never repeated stays so")
+        for done in 1..<13 { XCTAssertEqual(fresh.moved(to: done).position, .interval(done)) }
+        XCTAssertEqual(fresh.moved(to: 13).position, .finished)
+        XCTAssertEqual(fresh.moved(to: 5).moved(to: 0).position, .interval(0))
+    }
+
     func testItTakesTheStepsOfTheStack() {
         let rules = LearningRules(steps: [120, 7_200, 172_800], version: 2)
         let ladder = RepeatLadder(rules: rules, position: .interval(3))

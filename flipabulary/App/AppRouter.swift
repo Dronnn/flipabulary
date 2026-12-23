@@ -74,12 +74,10 @@ final class AppRouter {
     var supportVisible = false
     var whatsNewVisible = false
     var donationOffer: DonationOffer?
-    /// What a closing sheet asked to open next.
-    var afterSheet: (@MainActor () -> Void)?
+    /// What a closing sheet or review asked to open next: two covers cannot change places at once.
+    var afterClosing: (@MainActor () -> Void)?
     var reviewLaunch: ReviewLaunch?
     var practice: PracticeLaunch?
-    /// Opens as soon as the review has gone: two covers cannot change places at once.
-    var practiceAfterReview: PracticeScope?
     var scopePicker: ScopePickerState?
     var toast: ToastMessage?
     /// A file from another app, waiting for the import screen to read it.
@@ -116,12 +114,11 @@ final class AppRouter {
         editorTarget = nil
         reviewLaunch = nil
         practice = nil
-        practiceAfterReview = nil
         scopePicker = nil
         supportVisible = false
         whatsNewVisible = false
         donationOffer = nil
-        afterSheet = nil
+        afterClosing = nil
         return wasCovered
     }
 
@@ -134,8 +131,8 @@ final class AppRouter {
     var keepsLinksWaiting: Bool { hasUnsavedText || isCovered }
 
     func openNext() {
-        let next = afterSheet
-        afterSheet = nil
+        let next = afterClosing
+        afterClosing = nil
         next?()
     }
 

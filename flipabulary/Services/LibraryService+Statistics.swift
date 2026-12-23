@@ -64,8 +64,6 @@ extension LibraryService {
                 word: card.word,
                 translation: card.translation,
                 lifecycle: state?.lifecycle ?? .new,
-                repeatCount: state?.repeatCount ?? 0,
-                threshold: rules.correctThreshold,
                 totalGrades: events.count,
                 timedGrades: timedGrades,
                 goodCount: good,

@@ -870,9 +870,8 @@ struct StackSettingsView: View {
 
     private func rulesSummary(_ stack: VocabularyStack) -> String {
         let rules = stack.effectiveRules(global: app.preferences.preferences.rules)
-        let first = durationText(rules.stepInterval(at: 0))
-        let last = durationText(rules.stepInterval(at: max(0, rules.steps.count - 1)))
-        return "\(rules.correctThreshold) · \(first) → \(last)"
+        let ladder = RepeatLadder(rules: rules)
+        return "\(ladder.count) · \(ladder.text(0)) → \(ladder.text(ladder.count - 1))"
     }
 
     private func persist(_ stack: VocabularyStack?) {

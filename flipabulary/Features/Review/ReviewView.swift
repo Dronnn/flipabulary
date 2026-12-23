@@ -525,6 +525,7 @@ struct ReviewView: View {
     ) -> some View {
         let currentPresentation = session.currentPresentation()
         let state = card.learningState?.snapshot ?? .fresh
+        let ladder = RepeatLadder(rules: config.rules, snapshot: state)
         let isRetry = currentPresentation?.isRetry ?? false
         let translationFirst = currentPresentation?.translationFirst ?? config.translationFirst
         let showingBack = session.showingBack
@@ -536,7 +537,7 @@ struct ReviewView: View {
                     .tracking(1.1)
                     .foregroundStyle(AppColor.accentInk)
                 Spacer()
-                Text("\(state.repeatCount) / \(config.rules.correctThreshold) repeats")
+                Text("\(ladder.reached) / \(ladder.count) repeats")
                     .font(AppFont.font(10.5, .medium))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
@@ -879,7 +880,8 @@ struct ReviewView: View {
             undoButton(session)
             if session.singleCardID == nil, app.review.totalReviewed(session) > 0 {
                 Button {
-                    app.router.practiceAfterReview = .words(session.queue().presentations.filter { $0.gradedAt != nil }.map(\.cardID))
+                    let words = PracticeScope.words(session.queue().presentations.filter { $0.gradedAt != nil }.map(\.cardID))
+                    app.router.afterClosing = { [app] in app.startPractice(words) }
                     onClose()
                 } label: {
                     Text("Cram these words")
@@ -891,6 +893,15 @@ struct ReviewView: View {
                 .buttonStyle(.plain)
                 .padding(.horizontal, 20)
                 .accessibilityIdentifier("review.practice")
+            }
+            if let leftToday, leftToday > 0 {
+                SecondaryActionButton(title: "Continue review") {
+                    app.router.afterClosing = { [app] in app.startReview(scopeID: session.stackID) }
+                    onClose()
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("review.continue")
             }
             PrimaryActionButton(title: "Done", systemImage: "checkmark") {
                 closeSummary(session)

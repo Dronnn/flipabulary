@@ -42,6 +42,30 @@ final class FindingsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["review.undo"].exists, "one step back only")
     }
 
+    /// Words are left for today: the next review is one tap away.
+    @MainActor
+    func testAReviewGoesOnFromItsSummary() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["words.review"].waitForExistence(timeout: 5))
+        app.buttons["words.review"].tap()
+        XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
+        app.buttons["review.reveal"].tap()
+        app.buttons["review.good"].tap()
+        XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
+        app.buttons["review.end"].tap()
+        XCTAssertTrue(app.buttons["End session"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["End session"].firstMatch.tap()
+        let next = app.buttons["review.continue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "review-continue"
+        shot.lifetime = .keepAlways
+        add(shot)
+        next.tap()
+        XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["review.undo"].exists, "a review of its own")
+    }
+
     @MainActor
     func testAWordHeldInTheListLeavesTheUnfinishedReviewAlone() throws {
         let app = launch()

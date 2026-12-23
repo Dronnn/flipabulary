@@ -215,7 +215,7 @@ struct OnboardingWidgetsStep: View {
             }
             .lineLimit(1)
             Spacer(minLength: 4)
-            Text(verbatim: "\(Self.repeats[english] ?? 1)/9")
+            Text(verbatim: "\(Self.repeats[english] ?? 1)/\(RepeatLadder().count)")
                 .font(AppFont.font(10.5, .medium, upTo: 16))
                 .foregroundStyle(AppColor.textSecondary)
         }
@@ -228,7 +228,7 @@ struct OnboardingWidgetsStep: View {
             let sample = sample(english)
             return WidgetCardSnapshot(
                 id: Self.cardID(english), word: sample.word, translation: sample.translation, lifecycle: "learning",
-                repeatCount: Self.repeats[english] ?? 1, threshold: 9, dueAt: now,
+                repeatCount: Self.repeats[english] ?? 1, threshold: RepeatLadder().count, dueAt: now,
                 createdAt: now.addingTimeInterval(TimeInterval(index))
             )
         }
@@ -626,7 +626,7 @@ struct OnboardingReadyStep: View {
                     .foregroundStyle(AppColor.textSecondary)
             }
             Spacer(minLength: 8)
-            Text(verbatim: "\(repeats) / 9")
+            Text(verbatim: "\(repeats) / \(RepeatLadder().count)")
                 .font(AppFont.font(10.5, .semibold, upTo: 16))
                 .foregroundStyle(AppColor.textSecondary)
         }

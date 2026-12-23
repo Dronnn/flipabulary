@@ -762,48 +762,40 @@ struct DueHero: View {
     let total: Int
     let label: String
     var ringSize: CGFloat = 110
-    let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 18) {
-                ZStack {
-                    ProgressRing(
-                        progress: LibraryQuery.relativeRatio(count: total - due, total: total),
-                        lineWidth: max(8, ringSize * 0.08),
-                        size: ringSize,
-                        label: "\(total - due) of \(total) learned"
-                    )
-                    VStack(spacing: 0) {
-                        Text("\(due)")
-                            .font(AppFont.font(ringSize * 0.27, .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .monospacedDigit()
-                        Text("due")
-                            .font(AppFont.caption())
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(label)
-                        .font(AppFont.font(20, .semibold))
+        HStack(spacing: 18) {
+            ZStack {
+                ProgressRing(
+                    progress: LibraryQuery.relativeRatio(count: total - due, total: total),
+                    lineWidth: max(8, ringSize * 0.08),
+                    size: ringSize,
+                    label: "\(total - due) of \(total) learned"
+                )
+                VStack(spacing: 0) {
+                    Text("\(due)")
+                        .font(AppFont.font(ringSize * 0.27, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
-                    Text("\(total) saved words")
-                        .font(AppFont.body())
+                        .monospacedDigit()
+                    Text("due")
+                        .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
-                    Text("Review")
-                        .font(AppFont.font(13, .semibold))
-                        .foregroundStyle(AppColor.accentStrong)
                 }
-                Spacer(minLength: 0)
             }
-            .padding(18)
-            .raisedSurface()
+            VStack(alignment: .leading, spacing: 6) {
+                Text(label)
+                    .font(AppFont.font(20, .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("\(total) saved words")
+                    .font(AppFont.body())
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
+        .padding(18)
+        .raisedSurface()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Review \(due) due cards")
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("\(label), \(due) due, \(total) saved")
     }
 }
 

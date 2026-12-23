@@ -29,7 +29,6 @@ struct WidgetCardSnapshot: Codable, Hashable, Identifiable, Sendable {
     var threshold: Int
     var dueAt: Date?
     var createdAt: Date
-    var decayPending: Bool? = nil
 }
 
 struct WidgetStackSnapshot: Codable, Hashable, Identifiable, Sendable {
@@ -84,11 +83,11 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
         let stackID = UUID()
         let now = Date()
         let cards = [
-            WidgetCardSnapshot(id: UUID(), word: "ephemeral", translation: "мимолетный", lifecycle: "learning", repeatCount: 3, threshold: 5, dueAt: now, createdAt: now),
-            WidgetCardSnapshot(id: UUID(), word: "ubiquitous", translation: "вездесущий", lifecycle: "learning", repeatCount: 1, threshold: 5, dueAt: now, createdAt: now),
-            WidgetCardSnapshot(id: UUID(), word: "mitigate", translation: "смягчать", lifecycle: "new", repeatCount: 0, threshold: 5, dueAt: nil, createdAt: now),
-            WidgetCardSnapshot(id: UUID(), word: "resilient", translation: "устойчивый", lifecycle: "learning", repeatCount: 2, threshold: 5, dueAt: now, createdAt: now),
-            WidgetCardSnapshot(id: UUID(), word: "ambiguous", translation: "двусмысленный", lifecycle: "learning", repeatCount: 4, threshold: 5, dueAt: now, createdAt: now)
+            WidgetCardSnapshot(id: UUID(), word: "ephemeral", translation: "мимолетный", lifecycle: "learning", repeatCount: 3, threshold: 13, dueAt: now, createdAt: now),
+            WidgetCardSnapshot(id: UUID(), word: "ubiquitous", translation: "вездесущий", lifecycle: "learning", repeatCount: 1, threshold: 13, dueAt: now, createdAt: now),
+            WidgetCardSnapshot(id: UUID(), word: "mitigate", translation: "смягчать", lifecycle: "new", repeatCount: 0, threshold: 13, dueAt: nil, createdAt: now),
+            WidgetCardSnapshot(id: UUID(), word: "resilient", translation: "устойчивый", lifecycle: "learning", repeatCount: 2, threshold: 13, dueAt: now, createdAt: now),
+            WidgetCardSnapshot(id: UUID(), word: "ambiguous", translation: "двусмысленный", lifecycle: "learning", repeatCount: 4, threshold: 13, dueAt: now, createdAt: now)
         ]
         return WidgetSnapshot(
             schemaVersion: currentSchemaVersion,
@@ -118,14 +117,6 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
         let sameDay = calendar.isDate(generatedAt, inSameDayAs: date)
         copy.stacks = stacks.map { original in
             var stack = original
-            stack.cards = original.cards.map { card in
-                var card = card
-                if card.decayPending == true, let due = card.dueAt, due <= date {
-                    card.repeatCount = max(0, card.repeatCount - 1)
-                    card.decayPending = false
-                }
-                return card
-            }
             let allowance = sameDay ? stack.remainingNewCards : stack.newCardsPerDay
             let newCount = stack.cards.filter { $0.lifecycle == "new" }.count
             let scheduled = stack.cards.filter { $0.lifecycle != "new" && ($0.dueAt.map { $0 <= date } ?? false) }.count

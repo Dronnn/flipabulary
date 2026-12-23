@@ -189,6 +189,100 @@
         }
       }
     },
+    "%lld due today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld heute fällig"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld para hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld à revoir aujourd’hui"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld jatuh tempo hari ini"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld in scadenza oggi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日%lld件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 %lld개 복습"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld vandaag te herhalen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld na dziś"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld para hoje"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld на сегодня"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bugün tekrar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld на сьогодні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld đến hạn hôm nay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个今日到期"
+          }
+        }
+      }
+    },
     "%lld letters" : {
       "localizations" : {
         "de" : {
@@ -6209,6 +6303,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续，每 6 个月 %@"
+          }
+        }
+      }
+    },
+    "Continue review" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen fortsetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar repasando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer la révision"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjut tinjau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua il ripasso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復習を続ける"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복습 계속하기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doorgaan met herhalen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontynuuj powtórkę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar a revisar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить повторение"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrara devam et"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продовжити повторення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục ôn tập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续复习"
           }
         }
       }
@@ -21541,96 +21729,96 @@
         }
       }
     },
-    "Tap a bar to mark everything up to it as done. Tap the last done bar to step back." : {
+    "Tap a bar or slide along the bars: everything up to there counts as done. Tap the last done bar to step back." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf einen Balken, um alles bis dorthin als erledigt zu markieren. Tippe auf den letzten erledigten Balken, um einen Schritt zurückzugehen."
+            "value" : "Tippe auf einen Balken oder wische über die Balken: Alles bis dahin gilt als erledigt. Tippe auf den letzten erledigten Balken, um einen Schritt zurückzugehen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca una barra para marcar todo hasta ella como hecho. Toca la última barra hecha para retroceder un paso."
+            "value" : "Toca una barra o desliza por las barras: todo hasta ese punto cuenta como hecho. Toca la última barra hecha para retroceder un paso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez une barre pour marquer comme fait tout jusqu’à celle-ci. Touchez la dernière barre faite pour revenir d’un pas."
+            "value" : "Touchez une barre ou glissez le doigt sur les barres : tout jusque-là compte comme fait. Touchez la dernière barre faite pour revenir d’un pas."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ketuk batang untuk menandai semua hingga batang itu sebagai selesai. Ketuk batang selesai terakhir untuk mundur satu langkah."
+            "value" : "Ketuk batang atau geser sepanjang batang: semua sampai titik itu dianggap selesai. Ketuk batang terakhir yang sudah selesai untuk mundur satu langkah."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca una barra per segnare come completato tutto fino a lì. Tocca l'ultima barra completata per tornare indietro."
+            "value" : "Tocca una barra o scorri il dito lungo le barre: tutto fino a quel punto conta come fatto. Tocca l'ultima barra fatta per tornare indietro."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バーをタップすると、そのバーまでのすべてを完了にできます。完了済みの最後のバーをタップすると、1つ前に戻ります。"
+            "value" : "バーをタップするか、バーに沿ってスライドすると、そこまでがすべて完了になります。完了した最後のバーをタップすると、1つ戻ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "막대를 탭하면 그 막대까지 모두 완료로 표시됩니다. 마지막으로 완료된 막대를 탭하면 한 단계 뒤로 돌아갑니다."
+            "value" : "막대를 탭하거나 막대를 따라 밀면 그 지점까지 모두 완료로 처리됩니다. 마지막으로 완료된 막대를 탭하면 한 단계 뒤로 돌아갑니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tik op een balk om alles tot en met die balk als gedaan te markeren. Tik op de laatste gedane balk om een stap terug te gaan."
+            "value" : "Tik op een balk of veeg langs de balken: alles tot daar geldt als gedaan. Tik op de laatst gedane balk om een stap terug te gaan."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dotknij słupka, aby oznaczyć wszystko aż do niego jako ukończone. Dotknij ostatniego ukończonego słupka, aby cofnąć się o krok."
+            "value" : "Dotknij słupka lub przesuń palcem wzdłuż słupków: wszystko do tego miejsca liczy się jako ukończone. Dotknij ostatniego ukończonego słupka, aby cofnąć się o krok."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em uma barra para marcar tudo até ela como concluído. Toque na última barra concluída para voltar um passo."
+            "value" : "Toque em uma barra ou deslize pelas barras: tudo até ali conta como concluído. Toque na última barra concluída para voltar um passo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите на полоску, чтобы отметить пройденным всё до неё включительно. Нажмите на последнюю пройденную, чтобы вернуться на шаг."
+            "value" : "Нажмите на полоску или проведите по полоскам: всё до этого места считается пройденным. Нажмите на последнюю пройденную, чтобы вернуться на шаг."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir çubuğa dokunarak ona kadar olan her şeyi tamamlandı olarak işaretleyin. Bir adım geri gitmek için son tamamlanan çubuğa dokunun."
+            "value" : "Bir çubuğa dokunun veya çubuklar boyunca kaydırın: oraya kadarki her şey tamamlanmış sayılır. Bir adım geri gitmek için son tamamlanmış çubuğa dokunun."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть на смужку, щоб позначити все до неї пройденим. Натисніть на останню пройдену смужку, щоб повернутися на крок назад."
+            "value" : "Натисніть на смужку або проведіть по смужках: усе до цього місця вважається пройденим. Натисніть на останню пройдену смужку, щоб повернутися на крок назад."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chạm vào một cột để đánh dấu mọi thứ đến hết cột đó là đã xong. Chạm vào cột đã xong cuối cùng để lùi lại một bước."
+            "value" : "Chạm vào một cột hoặc vuốt dọc theo các cột: mọi thứ đến đó được tính là đã xong. Chạm vào cột đã xong cuối cùng để lùi lại một bước."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻点一根柱子，即可将直到它为止的全部标为已完成。轻点最后一根已完成的柱子可退回一步。"
+            "value" : "轻点一根柱子或沿柱子滑动：到此为止都算已完成。轻点最后一根已完成的柱子可退回一步。"
           }
         }
       }
@@ -53730,102 +53918,102 @@
         }
       }
     },
-    "Each interval starts after the previous correct answer. When a long-term review becomes due, the repeat count decreases by one, once." : {
+    "Each interval starts after the previous correct answer." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jedes Intervall beginnt nach der vorherigen richtigen Antwort. Sobald eine langfristige Wiederholung fällig wird, sinkt der Wiederholungszähler einmalig um eins."
+            "value" : "Jedes Intervall beginnt nach der vorherigen richtigen Antwort."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each interval starts after the previous correct answer. When a long-term review becomes due, the repeat count decreases by one, once."
+            "value" : "Each interval starts after the previous correct answer."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada intervalo empieza después de la respuesta correcta anterior. Cuando vence un repaso a largo plazo, el contador de repeticiones disminuye en uno, una sola vez."
+            "value" : "Cada intervalo empieza después de la respuesta correcta anterior."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque intervalle commence après la réponse correcte précédente. Lorsqu’une révision à long terme arrive à échéance, le compteur de répétitions diminue d’une unité, une seule fois."
+            "value" : "Chaque intervalle commence après la réponse correcte précédente."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Setiap interval dimulai setelah jawaban benar sebelumnya. Saat ulasan jangka panjang jatuh tempo, jumlah pengulangan berkurang satu, hanya sekali."
+            "value" : "Setiap interval dimulai setelah jawaban benar sebelumnya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ogni intervallo inizia dopo la risposta corretta precedente. Quando un ripasso a lungo termine diventa dovuto, il contatore delle ripetizioni diminuisce di uno, una sola volta."
+            "value" : "Ogni intervallo inizia dopo la risposta corretta precedente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "各間隔は直前の正解から始まります。長期復習の期限になると、反復回数が一度だけ1減ります。"
+            "value" : "各間隔は直前の正解から始まります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "각 간격은 이전 정답 이후부터 시작됩니다. 장기 복습 시점이 되면 반복 횟수가 한 번만 1 줄어듭니다."
+            "value" : "각 간격은 이전 정답 이후부터 시작됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elk interval begint na het vorige juiste antwoord. Zodra een herhaling op lange termijn aan de beurt is, daalt de herhalingsteller eenmalig met één."
+            "value" : "Elk interval begint na het vorige juiste antwoord."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Każdy interwał zaczyna się po poprzedniej poprawnej odpowiedzi. Gdy nadchodzi termin powtórki długoterminowej, licznik powtórzeń zmniejsza się o jeden, tylko raz."
+            "value" : "Każdy interwał zaczyna się po poprzedniej poprawnej odpowiedzi."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada intervalo começa após a resposta correta anterior. Quando chega a hora de uma revisão de longo prazo, o contador de repetições diminui em um, uma única vez."
+            "value" : "Cada intervalo começa após a resposta correta anterior."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каждый интервал отсчитывается от предыдущего правильного ответа. Когда наступает срок долгосрочного повторения, счётчик повторений уменьшается на единицу, только один раз."
+            "value" : "Каждый интервал отсчитывается от предыдущего правильного ответа."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her aralık önceki doğru yanıttan sonra başlar. Uzun vadeli bir tekrarın zamanı geldiğinde tekrar sayısı yalnızca bir kez bir azalır."
+            "value" : "Her aralık önceki doğru yanıttan sonra başlar."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кожен інтервал відраховується від попередньої правильної відповіді. Коли настає час довгострокового повторення, лічильник повторень зменшується на одиницю, лише один раз."
+            "value" : "Кожен інтервал відраховується від попередньої правильної відповіді."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mỗi khoảng bắt đầu sau câu trả lời đúng trước đó. Khi một lần ôn tập dài hạn đến hạn, số lần lặp giảm một, chỉ một lần duy nhất."
+            "value" : "Mỗi khoảng bắt đầu sau câu trả lời đúng trước đó."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个间隔都从上一次正确回答后开始计算。长期复习到期时，重复次数减一，且只减一次。"
+            "value" : "每个间隔都从上一次正确回答后开始计算。"
           }
         }
       }

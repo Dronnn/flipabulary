@@ -86,8 +86,6 @@ struct WordStatistics: Sendable {
     var word: String
     var translation: String
     var lifecycle: CardLifecycle
-    var repeatCount: Int
-    var threshold: Int
     var totalGrades: Int
     var timedGrades: Int
     var goodCount: Int

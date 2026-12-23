@@ -231,10 +231,10 @@ final class OnboardingTests: XCTestCase {
         var demo = OnboardingLearningDemo()
         XCTAssertFalse(demo.isRevealed)
         XCTAssertNil(demo.lastGrade)
-        XCTAssertEqual(demo.repeatCount, 3)
+        XCTAssertEqual(demo.ladder.reached, 3)
         demo.reveal()
         demo.rate(.good)
-        XCTAssertEqual(demo.repeatCount, 4)
+        XCTAssertEqual(demo.ladder.reached, 4)
     }
 
     func testTheRecordingGoesWithTheWord() throws {
@@ -260,10 +260,10 @@ final class OnboardingTests: XCTestCase {
         var demo = OnboardingLearningDemo(repeats: 0)
         XCTAssertFalse(demo.isRevealed)
         XCTAssertFalse(demo.canRate)
-        XCTAssertEqual(demo.repeatCount, 0)
+        XCTAssertEqual(demo.ladder.reached, 0)
 
         demo.rate(.good)
-        XCTAssertEqual(demo.repeatCount, 0)
+        XCTAssertEqual(demo.ladder.reached, 0)
     }
 
     func testLearningDemoSimulatesAllIntervalsUsingTheRealEngine() throws {
@@ -287,10 +287,10 @@ final class OnboardingTests: XCTestCase {
         demo.reveal()
         demo.rate(.good)
         demo.rate(.good)
-        XCTAssertEqual(demo.repeatCount, 2)
+        XCTAssertEqual(demo.ladder.reached, 2)
 
         demo.rate(.again)
-        XCTAssertEqual(demo.repeatCount, 0)
+        XCTAssertEqual(demo.ladder.reached, 1, "back at the first bar of the ladder")
         XCTAssertEqual(demo.lastGrade, .again)
         XCTAssertFalse(demo.isLearned)
         XCTAssertTrue(demo.canRate)
