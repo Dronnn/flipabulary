@@ -233,11 +233,7 @@ final class CoverageTests: XCTestCase {
         )
         try harness.save()
 
-        let displays = await harness.library.computeStackDisplays(
-            rules: .default,
-            now: harness.clock.now,
-            calendar: harness.calendar
-        )
+        let displays = harness.maintenance.stackDisplays()
         XCTAssertEqual(displays?.count, 2)
         let byID = Dictionary(uniqueKeysWithValues: (displays ?? []).map { ($0.id, $0) })
         XCTAssertEqual(
@@ -251,11 +247,7 @@ final class CoverageTests: XCTestCase {
     }
 
     func testComputeStackDisplaysIsEmptyWithoutStacks() async throws {
-        let displays = await harness.library.computeStackDisplays(
-            rules: .default,
-            now: harness.clock.now,
-            calendar: harness.calendar
-        )
+        let displays = harness.maintenance.stackDisplays()
         XCTAssertNotNil(displays)
         XCTAssertEqual(displays?.count, 0)
     }

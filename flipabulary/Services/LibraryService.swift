@@ -123,17 +123,6 @@ extension CardDraft {
     }
 }
 
-struct LibraryListSnapshot: Sendable {
-    var index: CardListIndex
-    var dueCount: Int
-}
-
-struct StackCardStats: Sendable {
-    var total: Int
-    var learned: Int
-    var due: Int
-}
-
 struct CardValidation: Equatable, Sendable {
     var wordError: String?
     var translationError: String?
@@ -233,12 +222,7 @@ final class LibraryService {
         )
     }
 
-    func buildListSnapshot(
-        scopeID: UUID?,
-        rules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) async -> LibraryListSnapshot? {
+    func buildListIndex(rules: LearningRules) async -> CardListIndex? {
         let container = modelContext.container
         return await Task.detached(priority: .userInitiated) {
             let context = ModelContext(container)
@@ -250,7 +234,6 @@ final class LibraryService {
                     sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
                 )
             ), let cards = try? context.fetch(cardDescriptor) else { return nil }
-            let records = (try? context.fetch(FetchDescriptor<DailyAdmissionRecord>())) ?? []
             let events = (try? context.fetch(
                 FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
             )) ?? []
@@ -270,106 +253,7 @@ final class LibraryService {
                 globalRules: rules,
                 recentGradesByCard: recentByCard
             )
-            let index = CardListIndex(cards: displays)
-            let dueCount = LibraryProjection.dueCount(
-                scopeID: scopeID,
-                stacks: stacks,
-                cards: cards,
-                records: records,
-                globalRules: rules,
-                now: now,
-                calendar: calendar
-            )
-            return LibraryListSnapshot(index: index, dueCount: dueCount)
-        }.value
-    }
-
-    /// Nil when the library could not be read, so that the caller keeps what it shows.
-    func computeStackDisplays(
-        rules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) async -> [StackDisplayModel]? {
-        let container = modelContext.container
-        return await Task.detached(priority: .userInitiated) {
-            let context = ModelContext(container)
-            var cardDescriptor = FetchDescriptor<VocabularyCard>()
-            cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
-            guard let stacks = try? context.fetch(FetchDescriptor<VocabularyStack>()),
-                  let cards = try? context.fetch(cardDescriptor),
-                  let records = try? context.fetch(FetchDescriptor<DailyAdmissionRecord>()) else { return nil }
-            return LibraryProjection.stackDisplays(
-                stacks: stacks,
-                cards: cards,
-                records: records,
-                globalRules: rules,
-                now: now,
-                calendar: calendar
-            )
-        }.value
-    }
-
-    func computeStackStats(
-        stackID: UUID,
-        rules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) async -> StackCardStats? {
-        let container = modelContext.container
-        return await Task.detached(priority: .userInitiated) {
-            let context = ModelContext(container)
-            let targetID = stackID
-            guard let stack = try? context.fetch(
-                FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.id == targetID })
-            ).first else { return nil }
-
-            var cardDescriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.stack?.id == targetID })
-            cardDescriptor.relationshipKeyPathsForPrefetching = [\.learningState]
-            guard let cards = try? context.fetch(cardDescriptor) else { return nil }
-            let learned = cards.reduce(0) { total, card in
-                total + (card.learningState?.lifecycle == .learned ? 1 : 0)
-            }
-
-            let dayKey = CalendarTools.dayKey(for: now, calendar: calendar)
-            let scopeKey = "\(stackID.uuidString)|\(dayKey)"
-            let record = try? context.fetch(
-                FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
-            ).first
-            let due = LibraryProjection.dueCount(
-                cards: cards,
-                rules: stack.effectiveRules(global: rules),
-                newCardsPerDay: stack.newCardsPerDay,
-                consumed: record?.cardIDs ?? [],
-                now: now,
-                calendar: calendar
-            )
-            return StackCardStats(total: cards.count, learned: learned, due: due)
-        }.value
-    }
-
-    func computeDueCount(
-        scopeID: UUID?,
-        rules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) async -> Int {
-        let container = modelContext.container
-        return await Task.detached(priority: .utility) {
-            let context = ModelContext(container)
-            let stacks = (try? context.fetch(FetchDescriptor<VocabularyStack>())) ?? []
-            var cardDescriptor = FetchDescriptor<VocabularyCard>()
-            cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
-            let cards = (try? context.fetch(cardDescriptor)) ?? []
-            let records = (try? context.fetch(FetchDescriptor<DailyAdmissionRecord>())) ?? []
-            return LibraryProjection.dueCount(
-                scopeID: scopeID,
-                stacks: stacks,
-                cards: cards,
-                records: records,
-                globalRules: rules,
-                now: now,
-                calendar: calendar
-            )
+            return CardListIndex(cards: displays)
         }.value
     }
 

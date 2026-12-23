@@ -14,16 +14,14 @@ struct WordsView: View {
 
     /// Told until the learner has held a word once.
     @AppStorage("flipabulary.hint.holdWord.done") private var knowsHolding = false
-    @State private var now = Date()
     @State private var pendingEndSession: ReviewSession?
     @State private var pendingDeletion: CardDisplayModel?
     @State private var listIndex = CardListIndex()
-    @State private var dueCountCache = 0
+    @State private var dueCount = 0
     @State private var indexNeedsRefresh = true
     @State private var isVisible = false
     @State private var visibleLimit = 150
     @State private var refreshTask: Task<Void, Never>?
-    @State private var dueTask: Task<Void, Never>?
     @State private var isBuildingSnapshot = false
 
     private var preferences: AppPreferences { app.preferences.preferences }
@@ -33,10 +31,9 @@ struct WordsView: View {
         return stacks.first(where: { $0.id == id })
     }
 
-    private var dueCount: Int { dueCountCache }
 
     private var summary: LibrarySummary {
-        listIndex.aggregate(stackID: app.selectedStackID).summary(due: dueCountCache)
+        listIndex.aggregate(stackID: app.selectedStackID).summary(due: dueCount)
     }
 
     private var categories: [CategorySummary] {
@@ -98,11 +95,9 @@ struct WordsView: View {
         }
         .task {
             isVisible = true
-            now = Date()
             refreshListCacheIfNeeded(force: true)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                now = Date()
                 refreshDueCount()
             }
         }
@@ -180,29 +175,14 @@ struct WordsView: View {
         }
         isBuildingSnapshot = true
         indexNeedsRefresh = false
-        // The snapshot brings a newer number.
-        dueTask?.cancel()
-        let scopeID = app.selectedStackID
-        let rules = preferences.rules
-        let now = Date()
-        let calendar = app.maintenance.calendar
         Task { @MainActor in
-            let snapshot = await app.library.buildListSnapshot(
-                scopeID: scopeID,
-                rules: rules,
-                now: now,
-                calendar: calendar
-            )
+            let index = await app.library.buildListIndex(rules: preferences.rules)
             isBuildingSnapshot = false
             // Something changed meanwhile: a new pass follows, and this one could bring back a deleted word.
             let isOutdated = indexNeedsRefresh && !listIndex.entries.isEmpty
-            if let snapshot, !isOutdated {
-                listIndex = snapshot.index
-                if app.selectedStackID == scopeID {
-                    dueCountCache = snapshot.dueCount
-                } else {
-                    refreshDueCount()
-                }
+            if let index, !isOutdated {
+                listIndex = index
+                refreshDueCount()
             }
             if indexNeedsRefresh {
                 refreshListCacheIfNeeded()
@@ -211,22 +191,7 @@ struct WordsView: View {
     }
 
     private func refreshDueCount() {
-        guard !indexNeedsRefresh else { return }
-        dueTask?.cancel()
-        let scopeID = app.selectedStackID
-        let rules = preferences.rules
-        let now = Date()
-        let calendar = app.maintenance.calendar
-        dueTask = Task { @MainActor in
-            let due = await app.library.computeDueCount(
-                scopeID: scopeID,
-                rules: rules,
-                now: now,
-                calendar: calendar
-            )
-            guard !Task.isCancelled, app.selectedStackID == scopeID else { return }
-            dueCountCache = due
-        }
+        dueCount = app.maintenance.dueCount(scopeID: app.selectedStackID) ?? dueCount
     }
 
     // MARK: Header

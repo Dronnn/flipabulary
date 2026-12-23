@@ -102,14 +102,7 @@ final class ReviewService {
             return startSession(stack: stack, keeping: openElsewhere)
         }
 
-        let displays = LibraryProjection.stackDisplays(
-            stacks: maintenance.stacks(),
-            records: maintenance.records(),
-            globalRules: preferences.preferences.rules,
-            now: clock.now,
-            calendar: calendar
-        )
-        let eligible = displays.filter { $0.dueCount > 0 }
+        let eligible = (maintenance.stackDisplays() ?? []).filter { $0.dueCount > 0 }
         if eligible.isEmpty {
             return .empty(nextDueAt: maintenance.nextDueDate(scopeID: nil))
         }
@@ -129,14 +122,8 @@ final class ReviewService {
             admittedIDs = [singleCard.id]
         } else {
             let consumed = maintenance.consumedNewCardIDs(stackID: stack.id, now: now)
-            let candidates = LibraryProjection.candidates(
-                stack: stack,
-                globalRules: preferences.preferences.rules,
-                now: now,
-                calendar: calendar
-            )
             let queue = LearningEngine.buildQueue(
-                candidates: candidates,
+                candidates: LibraryProjection.candidates(stack.cards),
                 cardsPerSession: config.cardsPerSession,
                 newCardsPerDay: config.newCardsPerDay,
                 consumedNewCardIDs: consumed,

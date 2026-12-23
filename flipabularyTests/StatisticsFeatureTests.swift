@@ -239,25 +239,13 @@ final class StatisticsFeatureTests: XCTestCase {
         try harness.save()
 
         XCTAssertEqual(
-            LibraryProjection.dueCount(
-                stack: stack,
-                consumed: [],
-                globalRules: .default,
-                now: harness.clock.now,
-                calendar: harness.calendar
-            ),
+            harness.maintenance.dueCount(scopeID: stack.id),
             0
         )
 
         harness.clock.advance(by: 86_400)
         XCTAssertEqual(
-            LibraryProjection.dueCount(
-                stack: stack,
-                consumed: [],
-                globalRules: .default,
-                now: harness.clock.now,
-                calendar: harness.calendar
-            ),
+            harness.maintenance.dueCount(scopeID: stack.id),
             1
         )
     }

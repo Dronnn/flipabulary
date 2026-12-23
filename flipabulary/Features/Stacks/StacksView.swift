@@ -40,13 +40,8 @@ struct StacksView: View {
         stacks.first(where: \.isDefault)?.displayName ?? L10n.text(VocabularyStack.defaultName)
     }
 
-    private func reloadDisplays() async {
-        let displays = await app.library.computeStackDisplays(
-            rules: app.preferences.preferences.rules,
-            now: app.maintenance.clock.now,
-            calendar: app.maintenance.calendar
-        )
-        guard !Task.isCancelled, let displays else { return }
+    private func reloadDisplays() {
+        guard let displays = app.maintenance.stackDisplays() else { return }
         displaysByID = Dictionary(displays.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -245,7 +240,7 @@ struct StacksView: View {
         } message: { set in
             Text(verbatim: set.name)
         }
-        .task(id: dataVersion) { await reloadDisplays() }
+        .task(id: dataVersion) { reloadDisplays() }
         .task(id: SetCountInput(version: dataVersion, sets: app.preferences.preferences.widgetWordSets)) {
             let sets = app.preferences.preferences.widgetWordSets
             guard !sets.isEmpty else { return }
@@ -610,22 +605,13 @@ struct StackSettingsView: View {
     private func reloadCardStats() {
         guard let stack else { return }
         statsTask?.cancel()
-        let rules = app.preferences.preferences.rules
-        let now = app.maintenance.clock.now
-        let calendar = app.maintenance.calendar
         statsTask = Task { @MainActor in
             // A held stepper changes the value many times a second.
             try? await Task.sleep(for: .milliseconds(200))
-            guard !Task.isCancelled else { return }
-            guard let stats = await app.library.computeStackStats(
-                stackID: stack.id,
-                rules: rules,
-                now: now,
-                calendar: calendar
-            ), !Task.isCancelled else { return }
-            totalCountCache = stats.total
-            learnedCountCache = stats.learned
-            dueCountCache = stats.due
+            guard !Task.isCancelled, let counts = try? app.maintenance.display(of: stack) else { return }
+            totalCountCache = counts.savedCount
+            learnedCountCache = counts.learnedCount
+            dueCountCache = counts.dueCount
         }
     }
 

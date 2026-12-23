@@ -88,22 +88,10 @@ final class LibraryScaleTests: XCTestCase {
         }
         try harness.save()
 
-        let stats = await harness.library.computeStackStats(
-            stackID: stack.id,
-            rules: .default,
-            now: harness.clock.now,
-            calendar: harness.calendar
-        )
-        XCTAssertEqual(stats?.total, 800)
-        XCTAssertEqual(stats?.learned, 0)
-        let expectedDue = LibraryProjection.dueCount(
-            stack: stack,
-            consumed: [],
-            globalRules: .default,
-            now: harness.clock.now,
-            calendar: harness.calendar
-        )
-        XCTAssertEqual(stats?.due, expectedDue)
+        let counts = try harness.maintenance.display(of: stack)
+        XCTAssertEqual(counts.savedCount, 800)
+        XCTAssertEqual(counts.learnedCount, 0)
+        XCTAssertEqual(counts.dueCount, stack.newCardsPerDay)
     }
 
     @MainActor

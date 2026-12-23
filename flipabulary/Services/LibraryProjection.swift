@@ -2,14 +2,6 @@ import Foundation
 import SwiftData
 
 enum LibraryProjection {
-    private struct StackStats {
-        var candidates: [LearningEngine.QueueCandidate] = []
-        var saved = 0
-        var learned = 0
-        var learning = 0
-        var new = 0
-    }
-
     static func displayModels(
         cards: [VocabularyCard],
         stacks: [VocabularyStack],
@@ -64,144 +56,13 @@ enum LibraryProjection {
         )
     }
 
-    static func candidates(
-        stack: VocabularyStack,
-        globalRules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> [LearningEngine.QueueCandidate] {
-        stats(stack: stack, globalRules: globalRules, now: now, calendar: calendar).candidates
-    }
-
-    static func dueCount(
-        cards: [VocabularyCard],
-        rules: LearningRules,
-        newCardsPerDay: Int,
-        consumed: Set<UUID>,
-        now: Date,
-        calendar: Calendar
-    ) -> Int {
-        let stats = stats(cards: cards, rules: rules, now: now, calendar: calendar)
-        return LearningEngine.actionableDueCount(
-            candidates: stats.candidates,
-            newCardsPerDay: newCardsPerDay,
-            consumedNewCardIDs: consumed,
-            now: now
-        )
-    }
-
-    static func dueCount(
-        stack: VocabularyStack,
-        consumed: Set<UUID>,
-        globalRules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> Int {
-        let stats = stats(stack: stack, globalRules: globalRules, now: now, calendar: calendar)
-        return LearningEngine.actionableDueCount(
-            candidates: stats.candidates,
-            newCardsPerDay: stack.newCardsPerDay,
-            consumedNewCardIDs: consumed,
-            now: now
-        )
-    }
-
-    static func dueCount(
-        scopeID: UUID?,
-        stacks: [VocabularyStack],
-        records: [DailyAdmissionRecord],
-        globalRules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> Int {
-        dueCount(
-            scopeID: scopeID,
-            stacks: stacks,
-            cards: stacks.flatMap(\.cards),
-            records: records,
-            globalRules: globalRules,
-            now: now,
-            calendar: calendar
-        )
-    }
-
-    static func dueCount(
-        scopeID: UUID?,
-        stacks: [VocabularyStack],
-        cards: [VocabularyCard],
-        records: [DailyAdmissionRecord],
-        globalRules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> Int {
-        let recordsByStack = recordsByStackForToday(records, now: now, calendar: calendar)
-        let cardsByStack = cardsByStack(cards)
-        var total = 0
-        for stack in stacks where scopeID == nil || stack.id == scopeID {
-            let rules = stack.effectiveRules(global: globalRules)
-            let stats = stats(
-                cards: cardsByStack[stack.id] ?? [],
-                rules: rules,
-                now: now,
-                calendar: calendar
-            )
-            total += LearningEngine.actionableDueCount(
-                candidates: stats.candidates,
-                newCardsPerDay: stack.newCardsPerDay,
-                consumedNewCardIDs: recordsByStack[stack.id]?.cardIDs ?? [],
-                now: now
-            )
-        }
-        return total
-    }
-
-    static func stackDisplays(
-        stacks: [VocabularyStack],
-        records: [DailyAdmissionRecord],
-        globalRules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> [StackDisplayModel] {
-        stackDisplays(
-            stacks: stacks,
-            cards: stacks.flatMap(\.cards),
-            records: records,
-            globalRules: globalRules,
-            now: now,
-            calendar: calendar
-        )
-    }
-
-    static func stackDisplays(
-        stacks: [VocabularyStack],
-        cards: [VocabularyCard],
-        records: [DailyAdmissionRecord],
-        globalRules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> [StackDisplayModel] {
-        let recordsByStack = recordsByStackForToday(records, now: now, calendar: calendar)
-        let cardsByStack = cardsByStack(cards)
-        return stacks.map { stack in
-            let rules = stack.effectiveRules(global: globalRules)
-            let stats = stats(
-                cards: cardsByStack[stack.id] ?? [],
-                rules: rules,
-                now: now,
-                calendar: calendar
-            )
-            let due = LearningEngine.actionableDueCount(
-                candidates: stats.candidates,
-                newCardsPerDay: stack.newCardsPerDay,
-                consumedNewCardIDs: recordsByStack[stack.id]?.cardIDs ?? [],
-                now: now
-            )
-            return StackDisplayModel(
-                id: stack.id,
-                name: stack.displayName,
-                savedCount: stats.saved,
-                dueCount: due,
-                learnedCount: stats.learned
+    static func candidates(_ cards: [VocabularyCard]) -> [LearningEngine.QueueCandidate] {
+        cards.map { card in
+            LearningEngine.QueueCandidate(
+                id: card.id,
+                lifecycle: card.learningState?.lifecycle ?? .new,
+                nextDueAt: card.learningState?.nextDueAt,
+                createdAt: card.createdAt
             )
         }
     }
@@ -223,17 +84,17 @@ enum LibraryProjection {
         }
         let stackSnapshots = stacks.map { stack -> WidgetStackSnapshot in
             let rules = stack.effectiveRules(global: preferences.rules)
-            let sortedCards = (cardsByStack[stack.id] ?? []).sorted { $0.createdAt < $1.createdAt }
+            let stackCards = cardsByStack[stack.id] ?? []
             var candidates: [LearningEngine.QueueCandidate] = []
-            candidates.reserveCapacity(sortedCards.count)
+            candidates.reserveCapacity(stackCards.count)
             var cards: [WidgetCardSnapshot] = []
-            cards.reserveCapacity(sortedCards.count)
+            cards.reserveCapacity(stackCards.count)
             var learned = 0
             var learning = 0
             var new = 0
             var nextDue: Date?
 
-            for card in sortedCards {
+            for card in stackCards {
                 let state = card.learningState?.snapshot ?? .fresh
                 let reconciled = LearningEngine.reconcileDecay(state, rules: rules, at: now, calendar: calendar).after
                 switch reconciled.lifecycle {
@@ -267,6 +128,8 @@ enum LibraryProjection {
                 )
             }
 
+            // The finished values: every comparison of two models would read the store again.
+            cards.sort { $0.createdAt < $1.createdAt }
             let due = LearningEngine.actionableDueCount(
                 candidates: candidates,
                 newCardsPerDay: stack.newCardsPerDay,
@@ -276,7 +139,7 @@ enum LibraryProjection {
             return WidgetStackSnapshot(
                 id: stack.id,
                 name: stack.displayName,
-                savedCount: sortedCards.count,
+                savedCount: stackCards.count,
                 dueCount: due,
                 learnedCount: learned,
                 learningCount: learning,
@@ -327,58 +190,6 @@ enum LibraryProjection {
             wordSets: wordSetSnapshots,
             defaultWordSetID: validDefaultSet
         ).projected(at: now, calendar: calendar)
-    }
-
-    private static func stats(
-        stack: VocabularyStack,
-        globalRules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> StackStats {
-        stats(
-            cards: stack.cards,
-            rules: stack.effectiveRules(global: globalRules),
-            now: now,
-            calendar: calendar
-        )
-    }
-
-    private static func stats(
-        cards: [VocabularyCard],
-        rules: LearningRules,
-        now: Date,
-        calendar: Calendar
-    ) -> StackStats {
-        var result = StackStats()
-        result.candidates.reserveCapacity(cards.count)
-        result.saved = cards.count
-        for card in cards {
-            let state = card.learningState?.snapshot ?? .fresh
-            let reconciled = LearningEngine.reconcileDecay(state, rules: rules, at: now, calendar: calendar).after
-            switch reconciled.lifecycle {
-            case .learned: result.learned += 1
-            case .learning: result.learning += 1
-            case .new: result.new += 1
-            }
-            result.candidates.append(
-                LearningEngine.QueueCandidate(
-                    id: card.id,
-                    lifecycle: reconciled.lifecycle,
-                    nextDueAt: reconciled.nextDueAt,
-                    createdAt: card.createdAt
-                )
-            )
-        }
-        return result
-    }
-
-    private static func cardsByStack(_ cards: [VocabularyCard]) -> [UUID: [VocabularyCard]] {
-        var result: [UUID: [VocabularyCard]] = [:]
-        for card in cards {
-            guard let stackID = card.stack?.id else { continue }
-            result[stackID, default: []].append(card)
-        }
-        return result
     }
 
     private static func recordsByStackForToday(

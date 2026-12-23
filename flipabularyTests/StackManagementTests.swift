@@ -84,25 +84,13 @@ final class StackManagementTests: XCTestCase {
         harness.maintenance.dailyRecord(stackID: first.id).record(consumed.id)
         try harness.save()
 
-        let rules = harness.preferences.preferences.rules
-        let now = harness.clock.now
-        let calendar = harness.calendar
         // A: 1 due learning card + min(3 new, 2 - 1 consumed) = 2. B: 1 new + 1 due learned = 2.
-        let firstDue = await harness.library.computeDueCount(scopeID: first.id, rules: rules, now: now, calendar: calendar)
-        let secondDue = await harness.library.computeDueCount(scopeID: second.id, rules: rules, now: now, calendar: calendar)
-        let allDue = await harness.library.computeDueCount(scopeID: nil, rules: rules, now: now, calendar: calendar)
-        XCTAssertEqual(firstDue, 2)
-        XCTAssertEqual(secondDue, 2)
-        XCTAssertEqual(allDue, 4)
+        XCTAssertEqual(harness.maintenance.dueCount(scopeID: first.id), 2)
+        XCTAssertEqual(harness.maintenance.dueCount(scopeID: second.id), 2)
+        XCTAssertEqual(harness.maintenance.dueCount(scopeID: nil), 4)
         XCTAssertEqual(harness.maintenance.remainingNewAllowance(stack: first), 1)
 
-        let displays = LibraryProjection.stackDisplays(
-            stacks: harness.maintenance.stacks(),
-            records: harness.maintenance.records(),
-            globalRules: rules,
-            now: now,
-            calendar: calendar
-        )
+        let displays = try XCTUnwrap(harness.maintenance.stackDisplays())
         let byID = Dictionary(uniqueKeysWithValues: displays.map { ($0.id, $0) })
         XCTAssertEqual(byID[first.id]?.savedCount, 5)
         XCTAssertEqual(byID[first.id]?.dueCount, 2)
@@ -112,6 +100,33 @@ final class StackManagementTests: XCTestCase {
         XCTAssertEqual(byID[second.id]?.learnedCount, 1)
     }
 
+    /// The counts of the database against the words themselves, one by one.
+    func testCountsAgreeWithTheWords() throws {
+        var random = SeededGenerator(seed: 5)
+        let stacks = [0, 3, 100].map { harness.makeStack(name: "new per day \($0)", newCardsPerDay: $0) }
+        let dates: [Date?] = [nil, harness.clock.now, harness.clock.now.addingTimeInterval(-90), harness.clock.now.addingTimeInterval(90)]
+        for index in 0..<240 {
+            let card = harness.makeCard(
+                word: "\(index)", stack: stacks.randomElement(using: &random)!,
+                lifecycle: [.new, .learning, .learned].randomElement(using: &random)!,
+                nextDueAt: dates.randomElement(using: &random)!
+            )
+            if index % 40 == 0 { harness.maintenance.dailyRecord(stackID: card.stack!.id).record(card.id) }
+        }
+        try harness.save()
+        for stack in stacks {
+            let counts = try harness.maintenance.display(of: stack)
+            XCTAssertEqual(counts.savedCount, stack.cards.count)
+            XCTAssertEqual(counts.learnedCount, stack.cards.filter { $0.snapshot.lifecycle == .learned }.count)
+            XCTAssertEqual(counts.dueCount, LearningEngine.actionableDueCount(
+                candidates: LibraryProjection.candidates(stack.cards),
+                newCardsPerDay: stack.newCardsPerDay,
+                consumedNewCardIDs: harness.maintenance.consumedNewCardIDs(stackID: stack.id),
+                now: harness.clock.now
+            ), stack.name)
+        }
+    }
+
     func testStackStatsMatchTheDueCountForTheSameStack() async throws {
         let stack = harness.makeStack(newCardsPerDay: 1)
         _ = harness.makeCard(word: "a", stack: stack)
@@ -119,14 +134,11 @@ final class StackManagementTests: XCTestCase {
         _ = harness.makeCard(word: "c", stack: stack, lifecycle: .learned, repeatCount: 9, nextDueAt: harness.clock.now.addingTimeInterval(86_400))
         try harness.save()
 
-        let rules = harness.preferences.preferences.rules
-        let stats = await harness.library.computeStackStats(stackID: stack.id, rules: rules, now: harness.clock.now, calendar: harness.calendar)
-        let due = await harness.library.computeDueCount(scopeID: stack.id, rules: rules, now: harness.clock.now, calendar: harness.calendar)
-        XCTAssertEqual(stats?.total, 3)
-        XCTAssertEqual(stats?.learned, 1)
-        XCTAssertEqual(stats?.due, 1)
-        XCTAssertEqual(stats?.due, due)
-        let missing = await harness.library.computeStackStats(stackID: UUID(), rules: rules, now: harness.clock.now, calendar: harness.calendar)
-        XCTAssertNil(missing)
+        let counts = try harness.maintenance.display(of: stack)
+        XCTAssertEqual(counts.savedCount, 3)
+        XCTAssertEqual(counts.learnedCount, 1)
+        XCTAssertEqual(counts.dueCount, 1)
+        XCTAssertEqual(harness.maintenance.dueCount(scopeID: stack.id), 1)
+        XCTAssertEqual(harness.maintenance.dueCount(scopeID: UUID()), 0)
     }
 }

@@ -918,12 +918,7 @@ struct ReviewView: View {
         .task {
             loadMissed(session)
             guard session.singleCardID == nil else { return }
-            leftToday = await app.library.computeDueCount(
-                scopeID: session.stackID,
-                rules: app.preferences.preferences.rules,
-                now: app.maintenance.clock.now,
-                calendar: app.maintenance.calendar
-            )
+            leftToday = app.maintenance.dueCount(scopeID: session.stackID)
         }
     }
 

@@ -70,10 +70,12 @@ final class MaintenanceService {
         self.widgetReloader = widgetReloader
     }
 
-    func stacks() -> [VocabularyStack] {
-        (try? modelContext.fetch(FetchDescriptor<VocabularyStack>(
+    func stacks() -> [VocabularyStack] { (try? fetchStacks()) ?? [] }
+
+    private func fetchStacks() throws -> [VocabularyStack] {
+        try modelContext.fetch(FetchDescriptor<VocabularyStack>(
             sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
-        ))) ?? []
+        ))
     }
 
     func records() -> [DailyAdmissionRecord] {
@@ -178,6 +180,53 @@ final class MaintenanceService {
     func remainingNewAllowance(stack: VocabularyStack, now: Date? = nil) -> Int {
         let consumed = consumedNewCardIDs(stackID: stack.id, now: now).count
         return max(0, stack.newCardsPerDay - consumed)
+    }
+
+    // MARK: Counts. The database counts, the words themselves are not read.
+
+    /// Words that can be reviewed now, with the new ones still allowed today. Nil when the library cannot be read.
+    func dueCount(scopeID: UUID?) -> Int? {
+        try? fetchStacks().filter { scopeID == nil || $0.id == scopeID }.reduce(0) { try $0 + dueCount(of: $1) }
+    }
+
+    func stackDisplays() -> [StackDisplayModel]? {
+        try? fetchStacks().map(display)
+    }
+
+    func display(of stack: VocabularyStack) throws -> StackDisplayModel {
+        let id = stack.id, learned = CardLifecycle.learned.rawValue
+        return StackDisplayModel(
+            id: id,
+            name: stack.displayName,
+            savedCount: try savedCount(of: stack),
+            dueCount: try dueCount(of: stack),
+            learnedCount: try modelContext.fetchCount(FetchDescriptor<CardLearningState>(
+                predicate: #Predicate { $0.card?.stack?.id == id && $0.lifecycleRaw == learned }
+            ))
+        )
+    }
+
+    private func savedCount(of stack: VocabularyStack) throws -> Int {
+        let id = stack.id
+        return try modelContext.fetchCount(FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.stack?.id == id }))
+    }
+
+    private func dueCount(of stack: VocabularyStack) throws -> Int {
+        let id = stack.id, now = clock.now
+        let learning = CardLifecycle.learning.rawValue, learned = CardLifecycle.learned.rawValue
+        let due = try modelContext.fetchCount(FetchDescriptor<CardLearningState>(predicate: #Predicate { state in
+            if state.card?.stack?.id == id, state.lifecycleRaw == learning || state.lifecycleRaw == learned {
+                if let date = state.nextDueAt { date <= now } else { state.lifecycleRaw == learning }
+            } else {
+                false
+            }
+        }))
+        let allowed = remainingNewAllowance(stack: stack)
+        guard allowed > 0 else { return due }
+        let started = try modelContext.fetchCount(FetchDescriptor<CardLearningState>(predicate: #Predicate { state in
+            state.card?.stack?.id == id && (state.lifecycleRaw == learning || state.lifecycleRaw == learned)
+        }))
+        return due + min(try savedCount(of: stack) - started, allowed)
     }
 
     /// Rebuilds the widget data from the saved library in the background. Passes run one at a time and a request
