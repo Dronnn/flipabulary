@@ -222,9 +222,11 @@ struct PracticeLettersView<Panel: View>: View {
         }
     }
 
-    /// The place under the finger, with a little room around it.
+    /// The place under the finger, with a little room around it. Between two lines the nearer one.
     private func target(of location: CGPoint) -> Int? {
-        frames.first { board.places.indices.contains($0.key) && $0.value.insetBy(dx: -2, dy: -18).contains(location) }?.key
+        frames
+            .filter { board.places.indices.contains($0.key) && $0.value.insetBy(dx: -2, dy: -18).contains(location) }
+            .min { abs($0.value.midY - location.y) < abs($1.value.midY - location.y) }?.key
     }
 
     private func change(_ action: (inout LetterBoard) -> Void) {

@@ -88,6 +88,7 @@ final class FlipabularyVisualTests: XCTestCase {
             ("words", "words.review", []),
             ("question", "review.reveal", ["-DebugRoute", "review"]),
             ("answer", "review.good", ["-DebugRoute", "review", "-DebugReveal"]),
+            ("long", "review.good", ["-DebugRoute", "review", "-DebugReveal", "-DebugLongPhrase"]),
             ("quiz", "practice.dontKnow", ["-DebugRoute", "practice", "-DebugPracticeModes", "quiz"]),
             ("letters", "practice.check", ["-DebugRoute", "practice", "-DebugPracticeModes", "letters"])
         ]

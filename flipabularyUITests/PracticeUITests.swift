@@ -321,6 +321,15 @@ final class PracticeUITests: XCTestCase {
         XCTAssertEqual([letter(0), letter(other)], [second, first], "tapped")
         places[0].press(forDuration: 0.5, thenDragTo: places[other])
         XCTAssertEqual([letter(0), letter(other)], [first, second], "dragged")
+
+        // Let go at the upper edge of a place in the second line: the first line is close, but not meant.
+        let line = places.indices.filter { places[$0].frame.minY > places[0].frame.maxY && places[$0].frame.minY < places[0].frame.maxY + 20 }
+        for target in line.prefix(6) where letter(target) != letter(0) {
+            let (moved, replaced) = (letter(0), letter(target))
+            places[0].coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.5, thenDragTo: places[target].coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.12)))
+            XCTAssertEqual([letter(0), letter(target)], [replaced, moved], "place \(target)")
+        }
     }
 
     /// All ten modes: every one comes to the screen with every word. Where typing is needed, one answer and on to the next mode.

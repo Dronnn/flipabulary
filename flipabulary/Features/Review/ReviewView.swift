@@ -12,6 +12,8 @@ struct ReviewView: View {
     @State private var session: ReviewSession?
     @State private var card: VocabularyCard?
     @State private var loadError: String?
+    /// Of the card on a wide screen.
+    @State private var contentHeight = CGFloat.infinity
     @State private var showEndConfirmation = false
     @State private var showSettings = false
     /// The answer of a card that is still flying away.
@@ -178,17 +180,26 @@ struct ReviewView: View {
             topBar(session)
             HStack(alignment: .top, spacing: mode.gap) {
                 queueSidebar(session, config: config, width: mode == .duo ? 220 : 272)
-                ScrollView {
-                    VStack(spacing: 14) {
-                        elapsedHeader(session)
-                        reviewCard(session, card: card, config: config, size: size)
-                        SessionProgressDots(total: session.distinctCount, current: session.distinctPosition)
-                        earlyRepeatHint(session, card: card)
-                        actionArea(session)
+                VStack(spacing: 14) {
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            elapsedHeader(session)
+                            reviewCard(session, card: card, config: config, size: size)
+                            SessionProgressDots(total: session.distinctCount, current: session.distinctPosition)
+                            earlyRepeatHint(session, card: card)
+                        }
+                        .padding(.bottom, 4)
+                        .frame(maxWidth: mode == .pad ? 452 : 346)
+                        .frame(maxWidth: .infinity)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                     }
-                    .frame(maxWidth: mode == .pad ? 452 : 346)
-                    .frame(maxWidth: .infinity)
+                    .scrollBounceBehavior(.basedOnSize)
+                    // No higher than the card: the buttons stand right under it, and never below the screen.
+                    .frame(maxHeight: contentHeight)
+                    actionArea(session)
+                        .frame(maxWidth: mode == .pad ? 452 : 346)
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
             }
             .frame(maxWidth: 820, alignment: .top)
             .frame(maxWidth: .infinity)

@@ -56,6 +56,7 @@ struct ReviewCardView: View {
     @State private var offset: CGSize = .zero
     @State private var axis = SwipeAxisLock()
     @State private var isPastThreshold = false
+    @GestureState private var isDragging = false
 
     private let threshold: CGFloat = 120
 
@@ -84,6 +85,13 @@ struct ReviewCardView: View {
         .onChange(of: isThrown) { _, isThrown in
             if !isThrown { offset = .zero }
         }
+        .onChange(of: isDragging) { _, isDragging in
+            // The system took the finger away (a call, a resized window): the swipe never ends by itself.
+            guard !isDragging, axis.axis != nil else { return }
+            axis.reset()
+            isPastThreshold = false
+            putBack()
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: showsBack ? "\(back.spoken()), \(front.spoken())" : front.spoken(phonetic: true)))
         .accessibilityHint(showsBack ? "Double tap to flip back. Use Again or Good to rate." : "Double tap to flip the card and show the answer.")
@@ -109,6 +117,7 @@ struct ReviewCardView: View {
 
     private var drag: some Gesture {
         DragGesture(minimumDistance: 12)
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
                 guard !isThrown, axis.tracksHorizontal(value.translation) else { return }
                 offset = CGSize(width: value.translation.width, height: value.translation.height * 0.25)
@@ -126,10 +135,14 @@ struct ReviewCardView: View {
                     predictedWidth: value.predictedEndTranslation.width,
                     threshold: threshold
                 ) else {
-                    return withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { offset = .zero }
+                    return putBack()
                 }
                 withAnimation(.easeOut(duration: 0.28)) { offset.width = grade == .good ? 900 : -900 }
                 answer(grade)
             }
+    }
+
+    private func putBack() {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { offset = .zero }
     }
 }

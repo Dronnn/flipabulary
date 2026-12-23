@@ -109,6 +109,9 @@ struct CardFace<Sound: View>: View {
             Text(verbatim: front.text)
                 .font(AppFont.font(17, .semibold))
                 .foregroundStyle(AppColor.textPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 20)
             phonetic(front, size: 12)
             example(front, size: 12.5)
             if !translationFirst { soundRow }
@@ -120,13 +123,16 @@ struct CardFace<Sound: View>: View {
         sound.padding(.top, size == .compact ? 2 : 6)
     }
 
+    /// All of it is shown: a long phrase, or one with a long word in it, in smaller letters.
     private func title(_ side: Side, font: Font) -> some View {
-        Text(verbatim: side.text)
-            .font(font)
+        let words = side.text.split(whereSeparator: \.isWhitespace)
+        let isLong = side.text.count > 50 || words.count > 1 && words.contains { $0.count > 12 }
+        return Text(verbatim: side.text)
+            .font(isLong ? AppFont.font(26, .semibold, relativeTo: .title) : font)
             .foregroundStyle(AppColor.textPrimary)
             .multilineTextAlignment(.center)
-            .minimumScaleFactor(0.55)
-            .lineLimit(4)
+            .keepingWhole(side.text)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 20)
     }
 
