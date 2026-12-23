@@ -22,8 +22,6 @@ final class LocalizationPluralTests: XCTestCase {
         XCTAssertEqual(text("%lld words", .polish, 5), "5 słów")
         XCTAssertEqual(text("%lld words", .japanese, 1), "単語1件")
 
-        XCTAssertEqual(text("Review %lld due cards", .english, 1), "Review 1 due card")
-        XCTAssertEqual(text("Review %lld due cards", .russian, 2), "Повторить 2 карточки")
         XCTAssertEqual(text("Use %lld fewer characters.", .polish, 1), "Usuń 1 znak.")
         XCTAssertEqual(text("%lld rows were skipped.", .english, 1), "1 row was skipped.")
     }
@@ -31,7 +29,6 @@ final class LocalizationPluralTests: XCTestCase {
     func testCountWithTextFollowsTheNumber() {
         XCTAssertEqual(text("Review %lld due cards in %@", .russian, 1, "Испанский"), "Повторить 1 карточку в колоде «Испанский»")
         XCTAssertEqual(text("Review %lld due cards in %@", .english, 4, "Spanish"), "Review 4 due cards in Spanish")
-        XCTAssertEqual(text("%@ · %lld words", .russian, "Испанский", 2), "Испанский · 2 слова")
     }
 
     func testTheNounFollowsTheRightOneOfTwoNumbers() {

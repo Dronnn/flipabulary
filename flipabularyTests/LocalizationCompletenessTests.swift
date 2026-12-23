@@ -102,6 +102,35 @@ final class LocalizationCompletenessTests: XCTestCase {
         XCTAssertTrue(fixed.isEmpty, "Remove fixed strings from knownMissingLiterals: \(fixed.sorted())")
     }
 
+    /// A text that left the source leaves the catalogs too: it is no work for translators and no weight in the app.
+    func testEveryCatalogKeyIsUsed() throws {
+        let regex = try NSRegularExpression(pattern: #""((?:[^"\\\n]|\\\((?:[^()"]|"[^"]*"|\((?:[^()]|\([^()]*\))*\))*\)|\\.)*)""#)
+        func literals(in folders: [String]) throws -> Set<String> {
+            var result: Set<String> = []
+            for folder in folders {
+                let files = FileManager.default.enumerator(at: Self.repositoryRoot.appendingPathComponent(folder), includingPropertiesForKeys: nil)?
+                    .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
+                for file in files {
+                    let source = try String(contentsOf: file, encoding: .utf8)
+                    for match in regex.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+                        guard let range = Range(match.range(at: 1), in: source) else { continue }
+                        result.insert(Self.slots(in: Self.template(of: String(source[range]))))
+                    }
+                }
+            }
+            return result
+        }
+        for (path, folders) in zip(Self.catalogPaths, [["flipabulary", "Shared"], ["FlipabularyWidgets", "Shared"]]) {
+            let used = try literals(in: folders)
+            let unused = try catalog(path).keys.filter { !$0.isEmpty && !used.contains(Self.slots(in: $0)) }
+            XCTAssertEqual(unused.sorted(), [], path)
+        }
+    }
+
+    private static func slots(in text: String) -> String {
+        text.replacingOccurrences(of: specifier, with: "{}", options: .regularExpression)
+    }
+
     /// A source literal with every `\\(...)` replaced by a `{}` placeholder and simple escapes resolved.
     static func template(of literal: String) -> String {
         var result = ""
