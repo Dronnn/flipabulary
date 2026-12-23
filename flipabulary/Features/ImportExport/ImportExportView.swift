@@ -148,7 +148,7 @@ struct ImportExportView: View {
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
             GroupedSurface {
-                StackMenu(title: "Stack", value: selectedStack?.displayName ?? L10n.text("Choose stack")) {
+                MenuRow(title: "Stack", value: selectedStack?.displayName ?? L10n.text("Choose stack")) {
                     ForEach(stacks) { stack in
                         Button(stack.displayName) { selectedStackID = stack.id }
                     }

@@ -29,6 +29,12 @@ struct WidgetCardSnapshot: Codable, Hashable, Identifiable, Sendable {
     var threshold: Int
     var dueAt: Date?
     var createdAt: Date
+
+    /// Due first, new words last.
+    func comes(before other: WidgetCardSnapshot) -> Bool {
+        let mine = (dueAt ?? .distantFuture, createdAt), others = (other.dueAt ?? .distantFuture, other.createdAt)
+        return mine == others ? id.uuidString < other.id.uuidString : mine < others
+    }
 }
 
 struct WidgetStackSnapshot: Codable, Hashable, Identifiable, Sendable {
@@ -40,7 +46,6 @@ struct WidgetStackSnapshot: Codable, Hashable, Identifiable, Sendable {
     var learningCount: Int
     var newCount: Int
     var cards: [WidgetCardSnapshot]
-    var nextDueAt: Date?
     var newCardsPerDay: Int? = nil
     var remainingNewCards: Int? = nil
 }
@@ -54,7 +59,6 @@ struct WidgetWordSetSnapshot: Codable, Hashable, Identifiable, Sendable {
     var learnedCount: Int
     var learningCount: Int
     var newCount: Int
-    var nextDueAt: Date?
 }
 
 struct WidgetSnapshot: Codable, Hashable, Sendable {
@@ -101,8 +105,7 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
                     learnedCount: 0,
                     learningCount: 4,
                     newCount: 1,
-                    cards: cards,
-                    nextDueAt: now
+                    cards: cards
                 )
             ],
             defaultStackID: stackID,
@@ -115,29 +118,21 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
     func projected(at date: Date, calendar: Calendar = .current) -> WidgetSnapshot {
         var copy = self
         let sameDay = calendar.isDate(generatedAt, inSameDayAs: date)
-        copy.stacks = stacks.map { original in
-            var stack = original
-            let allowance = sameDay ? stack.remainingNewCards : stack.newCardsPerDay
-            let newCount = stack.cards.filter { $0.lifecycle == "new" }.count
-            let scheduled = stack.cards.filter { $0.lifecycle != "new" && ($0.dueAt.map { $0 <= date } ?? false) }.count
-            stack.dueCount = scheduled + min(newCount, max(0, allowance ?? newCount))
-            stack.nextDueAt = stack.cards.compactMap(\.dueAt).filter { $0 > date }.min()
-            return stack
+        func due(_ cards: [WidgetCardSnapshot], in stack: WidgetStackSnapshot) -> Int {
+            let new = cards.reduce(0) { $0 + ($1.lifecycle == "new" ? 1 : 0) }
+            let scheduled = cards.reduce(0) { $0 + ($1.lifecycle != "new" && ($1.dueAt.map { $0 <= date } ?? false) ? 1 : 0) }
+            return scheduled + min(new, max(0, (sameDay ? stack.remainingNewCards : stack.newCardsPerDay) ?? new))
         }
-        let byID = Dictionary(copy.stacks.flatMap(\.cards).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        copy.wordSets = wordSets.map { original in
-            var set = original
-            set.cards = original.cards.compactMap { byID[$0.id] }
-            let ids = Set(set.cards.map(\.id))
-            set.dueCount = copy.stacks.reduce(0) { total, stack in
-                let cards = stack.cards.filter { ids.contains($0.id) }
-                let newCount = cards.filter { $0.lifecycle == "new" }.count
-                let allowance = sameDay ? stack.remainingNewCards : stack.newCardsPerDay
-                let scheduled = cards.filter { $0.lifecycle != "new" && ($0.dueAt.map { $0 <= date } ?? false) }.count
-                return total + scheduled + min(newCount, max(0, allowance ?? newCount))
+        for index in copy.stacks.indices { copy.stacks[index].dueCount = due(stacks[index].cards, in: stacks[index]) }
+        guard !wordSets.isEmpty else { return copy }
+        let byID = Dictionary(stacks.flatMap(\.cards).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for index in copy.wordSets.indices {
+            let cards = wordSets[index].cards.compactMap { byID[$0.id] }
+            let ids = Set(cards.map(\.id))
+            copy.wordSets[index].cards = cards
+            copy.wordSets[index].dueCount = stacks.reduce(0) { sum, stack in
+                sum + due(stack.cards.filter { ids.contains($0.id) }, in: stack)
             }
-            set.nextDueAt = set.cards.compactMap(\.dueAt).filter { $0 > date }.min()
-            return set
         }
         return copy
     }
@@ -190,8 +185,7 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
                 learned: set.learnedCount,
                 learning: set.learningCount,
                 new: set.newCount,
-                cards: set.cards,
-                nextDueAt: set.nextDueAt
+                cards: set.cards
             )
         }
         if let stack = stack(id: stackID) {
@@ -201,8 +195,7 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
                 learned: stack.learnedCount,
                 learning: stack.learningCount,
                 new: stack.newCount,
-                cards: stack.cards,
-                nextDueAt: stack.nextDueAt
+                cards: stack.cards
             )
         }
         return WidgetSummary(
@@ -211,19 +204,12 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
             learned: stacks.reduce(0) { $0 + $1.learnedCount },
             learning: stacks.reduce(0) { $0 + $1.learningCount },
             new: stacks.reduce(0) { $0 + $1.newCount },
-            cards: stacks.flatMap(\.cards),
-            nextDueAt: stacks.compactMap(\.nextDueAt).min()
+            cards: stacks.flatMap(\.cards)
         )
     }
 
     private func dueFirstSorted(_ cards: [WidgetCardSnapshot]) -> [WidgetCardSnapshot] {
-        cards.sorted { lhs, rhs in
-            let l = lhs.dueAt ?? .distantFuture
-            let r = rhs.dueAt ?? .distantFuture
-            if l != r { return l < r }
-            if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
-            return lhs.id.uuidString < rhs.id.uuidString
-        }
+        cards.sorted { $0.comes(before: $1) }
     }
 
     private func alphabeticalSorted(_ cards: [WidgetCardSnapshot]) -> [WidgetCardSnapshot] {
@@ -307,36 +293,17 @@ struct WidgetSummary: Hashable, Sendable {
     var learning: Int
     var new: Int
     var cards: [WidgetCardSnapshot]
-    var nextDueAt: Date?
 
     var learnedProgress: Double {
         guard saved > 0 else { return 0 }
         return Double(learned) / Double(saved)
     }
 
-    var nextCard: WidgetCardSnapshot? {
-        cards
-            .filter { $0.lifecycle == "new" || $0.dueAt != nil }
-            .sorted {
-                let l = $0.dueAt ?? .distantFuture
-                let r = $1.dueAt ?? .distantFuture
-                if l != r { return l < r }
-                return $0.createdAt < $1.createdAt
-            }
-            .first
-    }
+    /// New words and those that come back; what is learned for good is left out.
+    private var pending: [WidgetCardSnapshot] { cards.filter { $0.lifecycle == "new" || $0.dueAt != nil } }
 
-    var upcomingCards: [WidgetCardSnapshot] {
-        cards
-            .filter { $0.lifecycle == "new" || $0.dueAt != nil }
-            .sorted {
-                let l = $0.dueAt ?? .distantFuture
-                let r = $1.dueAt ?? .distantFuture
-                if l != r { return l < r }
-                if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
-                return $0.id.uuidString < $1.id.uuidString
-            }
-    }
+    var nextCard: WidgetCardSnapshot? { pending.min { $0.comes(before: $1) } }
+    var upcomingCards: [WidgetCardSnapshot] { pending.sorted { $0.comes(before: $1) } }
 }
 
 // MARK: - Deep links
@@ -345,33 +312,14 @@ enum AppLinks {
     static let scheme = "flipabulary"
 
     static func words(stackID: UUID?, wordSetID: UUID? = nil) -> URL {
-        var components = URLComponents()
-        components.scheme = scheme
-        components.host = "words"
-        if let wordSetID {
-            components.queryItems = [URLQueryItem(name: "set", value: wordSetID.uuidString)]
-        } else if let stackID {
-            components.queryItems = [URLQueryItem(name: "stack", value: stackID.uuidString)]
-        }
-        return components.url ?? URL(string: "\(scheme)://words")!
+        wordSetID.map { url("words", "set", $0) } ?? url("words", "stack", stackID)
     }
 
-    static func review(stackID: UUID?) -> URL {
-        var components = URLComponents()
-        components.scheme = scheme
-        components.host = "review"
-        if let stackID {
-            components.queryItems = [URLQueryItem(name: "stack", value: stackID.uuidString)]
-        }
-        return components.url ?? URL(string: "\(scheme)://review")!
-    }
+    static func review(stackID: UUID?) -> URL { url("review", "stack", stackID) }
+    static func card(id: UUID) -> URL { url("card", "id", id) }
 
-    static func card(id: UUID) -> URL {
-        var components = URLComponents()
-        components.scheme = scheme
-        components.host = "card"
-        components.queryItems = [URLQueryItem(name: "id", value: id.uuidString)]
-        return components.url ?? URL(string: "\(scheme)://words")!
+    private static func url(_ host: String, _ name: String, _ id: UUID?) -> URL {
+        URL(string: "\(scheme)://\(host)" + (id.map { "?\(name)=\($0.uuidString)" } ?? ""))!
     }
 }
 

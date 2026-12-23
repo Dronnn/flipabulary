@@ -396,7 +396,7 @@ final class CoverageTests: XCTestCase {
     // MARK: Preferences
 
     func testReminderSetTimeChangesTheLegacySingleTimeAndIgnoresUnknownID() {
-        var preferences = ReminderPreferences.default
+        var preferences = ReminderPreferences()
         XCTAssertNil(preferences.times)
         let unchanged = preferences
         preferences.setTime(UUID(), hour: 7, minute: 30)
@@ -458,11 +458,11 @@ final class CoverageTests: XCTestCase {
         XCTAssertEqual(PreferencesStore(defaults: defaults).preferences, changed)
 
         store.reset()
-        XCTAssertEqual(store.preferences, .default)
+        XCTAssertEqual(store.preferences, AppPreferences())
         XCTAssertNil(store.storageError)
-        XCTAssertEqual(PreferencesStore(defaults: defaults).preferences, .default)
+        XCTAssertEqual(PreferencesStore(defaults: defaults).preferences, AppPreferences())
         if let data = defaults.data(forKey: PreferencesStore.storageKey) {
-            XCTAssertEqual(try JSONDecoder().decode(AppPreferences.self, from: data), .default)
+            XCTAssertEqual(try JSONDecoder().decode(AppPreferences.self, from: data), AppPreferences())
         }
     }
 

@@ -27,33 +27,20 @@ final class AppServices {
         self.container = container
         modelContext = container.mainContext
 
-        #if DEBUG
-        let resetPreferences = ProcessInfo.processInfo.arguments.contains("-UITestResetPreferences")
-        #else
-        let resetPreferences = false
-        #endif
+        let resetPreferences = DebugLaunch.has("-UITestResetPreferences")
         preferences = PreferencesStore(defaults: defaults, reset: resetPreferences)
         drafts = DraftStore(defaults: defaults, reset: resetPreferences)
-        #if DEBUG
         if resetPreferences {
             // A fresh install has never handed a language to iOS.
             UserDefaults.standard.removeObject(forKey: L10n.systemLanguagesKey)
             UserDefaults.standard.removeObject(forKey: L10n.handedToSystemKey)
         }
-        // UI tests: choose the in-app language while the device stays in English.
-        let arguments = ProcessInfo.processInfo.arguments
-        if let index = arguments.firstIndex(of: "-DebugLanguage"), arguments.indices.contains(index + 1),
-           let language = AppLanguage(rawValue: arguments[index + 1]) {
+        // UI tests choose the in-app language while the device stays in English.
+        if let language = DebugLaunch.value(of: "-DebugLanguage").flatMap(AppLanguage.init) {
             preferences.preferences.language = language
         }
-        #endif
-        #if DEBUG
-        // Hosting unit tests: they check English text and must not touch the app's language settings.
-        let isHostingUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        #else
-        let isHostingUnitTests = false
-        #endif
-        if isHostingUnitTests {
+        if DebugLaunch.hostsUnitTests {
+            // They check English text and must not touch the app's language settings.
             L10n.language = .english
         } else {
             let language = L10n.syncWithSystem(preferences.preferences.language)
@@ -80,23 +67,10 @@ final class AppServices {
         )
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
         reminders = ReminderService(preferences: preferences, maintenance: maintenance)
-        #if DEBUG
-        purchasing = ProcessInfo.processInfo.arguments.contains("-DebugSupportPreview")
-            ? PreviewSupportService()
-            : StoreKitSupportService()
-        #else
-        purchasing = StoreKitSupportService()
-        #endif
+        purchasing = Self.supportStore()
 
-        let seed = SeedService.prepare(context: modelContext, preferences: preferences)
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-DebugDark") {
-            preferences.preferences.appearance = .dark
-        }
-        #endif
-        if let seedError = seed.error {
-            maintenance.lastError = seedError
-        }
+        maintenance.lastError = SeedService.prepare(context: modelContext, preferences: preferences)
+        if DebugLaunch.has("-DebugDark") { preferences.preferences.appearance = .dark }
 
         maintenance.onSnapshotPublished = { [weak self] in
             guard let self else { return }
@@ -116,8 +90,7 @@ final class AppServices {
     private static func soundDevice() -> WordSoundDevice? {
         #if DEBUG
         // -DebugSound granted|ask|denied: no microphone, no noise.
-        let arguments = ProcessInfo.processInfo.arguments
-        if let state = arguments.firstIndex(of: "-DebugSound").flatMap({ arguments.dropFirst($0 + 1).first }) {
+        if let state = DebugLaunch.value(of: "-DebugSound") {
             return PreviewWordSoundDevice(microphoneAccess: state == "ask" ? .notAsked : state == "denied" ? .denied : .granted)
         }
         #endif
@@ -127,8 +100,7 @@ final class AppServices {
     private static func practiceStore() -> PracticePurchasing {
         #if DEBUG
         // -DebugPracticeStore ok|offline|pending|restorable
-        let arguments = ProcessInfo.processInfo.arguments
-        if let state = arguments.firstIndex(of: "-DebugPracticeStore").flatMap({ arguments.dropFirst($0 + 1).first }) {
+        if let state = DebugLaunch.value(of: "-DebugPracticeStore") {
             let store = PreviewPracticeStore()
             store.isReachable = state != "offline"
             if state == "pending" { store.outcome = .pending }
@@ -137,6 +109,13 @@ final class AppServices {
         }
         #endif
         return StoreKitPracticeStore()
+    }
+
+    private static func supportStore() -> SupportPurchasing {
+        #if DEBUG
+        if DebugLaunch.has("-DebugSupportPreview") { return PreviewSupportService() }
+        #endif
+        return StoreKitSupportService()
     }
 
     /// Launch work for the whole app. It runs once, however many windows open.
@@ -150,7 +129,7 @@ final class AppServices {
         await review.repairIfNeeded()
         practice.endInterrupted()
         // Reminders wait on iOS notification settings, which can answer late; launch work must not wait for them.
-        Task { await reminders.refreshAndReconcile() }
+        Task { await reminders.reconcile() }
         return true
     }
 

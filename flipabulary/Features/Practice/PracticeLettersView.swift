@@ -15,9 +15,7 @@ struct PracticeLettersView<Panel: View>: View {
     @State private var usedHint = false
     /// The first of two letters that change places.
     @State private var chosen: Int?
-    @State private var dragged: (tile: Int, location: CGPoint)?
-    /// Falls back by itself when the system takes the touch away.
-    @GestureState private var isTouching = false
+    @State private var dragged: DraggedTile?
     @State private var frames: [Int: CGRect] = [:]
 
     private let space = "practice.letters"
@@ -100,39 +98,25 @@ struct PracticeLettersView<Panel: View>: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
-                    )
+                    .tileTray()
                     .environment(\.layoutDirection, word.direction)
                 }
             }
             .coordinateSpace(.named(space))
-            .onChange(of: isTouching) { _, isTouching in
-                if !isTouching { dragged = nil }
-            }
             .overlay(alignment: .topLeading) { flyingTile }
         } bottom: {
             if isAnswered {
                 panel
             } else {
                 VStack(spacing: 12) {
-                    HStack(spacing: 12) {
-                        SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
-                            .accessibilityIdentifier("practice.dontKnow")
-                        PracticeSoftButton(title: "Hint") {
-                            usedHint = true
-                            chosen = nil
-                            change { $0.hint() }
-                        }
-                        .accessibilityIdentifier("practice.hint")
+                    PracticeHelpButtons(dontKnow: { submit(.wrong, nil, nil) }) {
+                        usedHint = true
+                        chosen = nil
+                        change { $0.hint() }
                     }
-                    PrimaryActionButton(title: "Check", isEnabled: board.isFull, isQuietWhenDisabled: true, action: check)
-                        .accessibilityIdentifier("practice.check")
+                    PracticeCheckButton(isEnabled: board.isFull, action: check)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(AppColor.page)
+                .practiceBottomBar()
             }
         }
     }
@@ -165,20 +149,11 @@ struct PracticeLettersView<Panel: View>: View {
                         .foregroundStyle(isChosen ? AppColor.accentInk : AppColor.textPrimary)
                 }
             }
-            .overlay(alignment: .topTrailing) {
-                if isWrong {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(AppColor.surface, AppColor.danger)
-                        .offset(x: 5, y: -7)
-                }
-            }
+            .wrongTileBadge(isShown: isWrong)
             .frame(maxWidth: 46)
             .frame(height: isLong ? 42 : isCompact ? 48 : 56)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames[index] = $0 }
-            .contentShape(Rectangle())
-            .modifier(TileGesture(drag: gesture(tile)) { if let tile { tap(tile) } })
+            .modifier(movement(of: tile))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Place \(index + 1)"))
             .accessibilityValue(placeValue(tile, isWrong: isWrong))
@@ -197,14 +172,8 @@ struct PracticeLettersView<Panel: View>: View {
         let isUsed = board.place(of: tile) != nil || dragged?.tile == tile
         return tileFace(tile)
             .opacity(isUsed ? 0 : 1)
-            .background {
-                if isUsed {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                }
-            }
-            .contentShape(Rectangle())
-            .modifier(TileGesture(drag: gesture(isUsed ? nil : tile)) { if !isUsed { tap(tile) } })
+            .tileSlot(isShown: isUsed)
+            .modifier(movement(of: isUsed ? nil : tile))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: board.tiles[tile].spoken))
             .accessibilityAddTraits(.isButton)
@@ -236,30 +205,13 @@ struct PracticeLettersView<Panel: View>: View {
 
     // MARK: Moving
 
-    private func gesture(_ tile: Int?) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
-            .updating($isTouching) { _, state, _ in state = true }
-            .onChanged { value in
-                guard !isAnswered, let tile = dragged?.tile ?? tile else { return }
-                let distance = hypot(value.translation.width, value.translation.height)
-                if dragged == nil {
-                    guard distance > 8 else { return }
-                    app.haptics.impact(.light)
-                }
-                dragged = (tile, value.location)
-            }
-            .onEnded { value in
-                guard !isAnswered else { return dragged = nil }
-                if let tile = dragged?.tile {
-                    dragged = nil
-                    let place = target(of: value.location)
-                    guard place != nil || !isMixed else { return }
-                    chosen = nil
-                    change { $0.move(tile, to: place) }
-                } else if let tile {
-                    tap(tile)
-                }
-            }
+    private func movement(of tile: Int?) -> TileGesture {
+        TileGesture(tile: tile, space: space, isEnabled: !isAnswered, dragged: $dragged, tap: tap) { tile, location in
+            let place = target(of: location)
+            guard place != nil || !isMixed else { return }
+            chosen = nil
+            change { $0.move(tile, to: place) }
+        }
     }
 
     private func tap(_ tile: Int) {

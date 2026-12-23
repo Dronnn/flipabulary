@@ -74,10 +74,6 @@ final class MaintenanceService {
         ))
     }
 
-    func records() -> [DailyAdmissionRecord] {
-        (try? modelContext.fetch(FetchDescriptor<DailyAdmissionRecord>())) ?? []
-    }
-
     func cards() -> [VocabularyCard] {
         (try? modelContext.fetch(FetchDescriptor<VocabularyCard>())) ?? []
     }
@@ -109,14 +105,10 @@ final class MaintenanceService {
         }
     }
 
-    func appUsageRecord(dayKey: String) -> AppUsageRecord {
-        let key = dayKey
-        if let existing = try? modelContext.fetch(
-            FetchDescriptor<AppUsageRecord>(predicate: #Predicate { $0.dayKey == key })
-        ).first {
-            return existing
-        }
-        let record = AppUsageRecord(dayKey: key)
+    private func appUsageRecord(dayKey: String) -> AppUsageRecord {
+        let known = FetchDescriptor<AppUsageRecord>(predicate: #Predicate { $0.dayKey == dayKey })
+        if let record = try? modelContext.fetch(known).first { return record }
+        let record = AppUsageRecord(dayKey: dayKey)
         modelContext.insert(record)
         return record
     }
@@ -129,17 +121,12 @@ final class MaintenanceService {
         _ = save()
     }
 
+    /// The new words a stack has taken on a day.
     func dailyRecord(stackID: UUID, now: Date? = nil) -> DailyAdmissionRecord {
-        let date = now ?? clock.now
-        let key = CalendarTools.dayKey(for: date, calendar: calendar)
-        let scopeKey = "\(stackID.uuidString)|\(key)"
-        let descriptor = FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
-        if let existing = try? modelContext.fetch(descriptor).first {
-            return existing
-        }
+        if let record = knownDailyRecord(stackID: stackID, now: now) { return record }
         let record = DailyAdmissionRecord(
             stackID: stackID,
-            dayKey: key,
+            dayKey: CalendarTools.dayKey(for: now ?? clock.now, calendar: calendar),
             calendarIdentifier: String(describing: calendar.identifier),
             timeZoneIdentifier: calendar.timeZone.identifier
         )
@@ -147,12 +134,15 @@ final class MaintenanceService {
         return record
     }
 
+    private func knownDailyRecord(stackID: UUID, now: Date?) -> DailyAdmissionRecord? {
+        let scopeKey = "\(stackID.uuidString)|\(CalendarTools.dayKey(for: now ?? clock.now, calendar: calendar))"
+        return try? modelContext.fetch(
+            FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
+        ).first
+    }
+
     func consumedNewCardIDs(stackID: UUID, now: Date? = nil) -> Set<UUID> {
-        let date = now ?? clock.now
-        let key = CalendarTools.dayKey(for: date, calendar: calendar)
-        let scopeKey = "\(stackID.uuidString)|\(key)"
-        let descriptor = FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
-        return (try? modelContext.fetch(descriptor).first)?.cardIDs ?? []
+        knownDailyRecord(stackID: stackID, now: now)?.cardIDs ?? []
     }
 
     func remainingNewAllowance(stack: VocabularyStack, now: Date? = nil) -> Int {
@@ -160,7 +150,7 @@ final class MaintenanceService {
         return max(0, stack.newCardsPerDay - consumed)
     }
 
-    // MARK: Counts. The database counts, the words themselves are not read.
+    // MARK: Counts
 
     /// Words that can be reviewed now, with the new ones still allowed today. Nil when the library cannot be read.
     func dueCount(scopeID: UUID?) -> Int? {
@@ -172,15 +162,12 @@ final class MaintenanceService {
     }
 
     func display(of stack: VocabularyStack) throws -> StackDisplayModel {
-        let id = stack.id, learned = CardLifecycle.learned.rawValue
-        return StackDisplayModel(
-            id: id,
+        StackDisplayModel(
+            id: stack.id,
             name: stack.displayName,
-            savedCount: try savedCount(of: stack),
+            savedCount: try modelContext.wordCount(in: stack.id),
             dueCount: try dueCount(of: stack),
-            learnedCount: try modelContext.fetchCount(FetchDescriptor<CardLearningState>(
-                predicate: #Predicate { $0.card?.stack?.id == id && $0.lifecycleRaw == learned }
-            ))
+            learnedCount: try modelContext.learnedCount(in: stack.id)
         )
     }
 
@@ -190,27 +177,10 @@ final class MaintenanceService {
         return (try? modelContext.fetchCount(FetchDescriptor<VocabularyCard>(predicate: #Predicate { ids.contains($0.id) }))) ?? 0
     }
 
-    private func savedCount(of stack: VocabularyStack) throws -> Int {
-        let id = stack.id
-        return try modelContext.fetchCount(FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.stack?.id == id }))
-    }
-
     private func dueCount(of stack: VocabularyStack) throws -> Int {
-        let id = stack.id, now = clock.now
-        let learning = CardLifecycle.learning.rawValue, learned = CardLifecycle.learned.rawValue
-        let due = try modelContext.fetchCount(FetchDescriptor<CardLearningState>(predicate: #Predicate { state in
-            if state.card?.stack?.id == id, state.lifecycleRaw == learning || state.lifecycleRaw == learned {
-                if let date = state.nextDueAt { date <= now } else { state.lifecycleRaw == learning }
-            } else {
-                false
-            }
-        }))
+        let due = try modelContext.dueCount(in: stack.id, at: clock.now)
         let allowed = remainingNewAllowance(stack: stack)
-        guard allowed > 0 else { return due }
-        let started = try modelContext.fetchCount(FetchDescriptor<CardLearningState>(predicate: #Predicate { state in
-            state.card?.stack?.id == id && (state.lifecycleRaw == learning || state.lifecycleRaw == learned)
-        }))
-        return due + min(try savedCount(of: stack) - started, allowed)
+        return allowed > 0 ? due + min(try modelContext.newCount(in: stack.id), allowed) : due
     }
 
     /// Rebuilds the widget data from the saved library in the background. Passes run one at a time and a request
@@ -278,25 +248,11 @@ final class MaintenanceService {
     /// when only today's new-word limit holds new words back.
     func nextDueDate(scopeID: UUID?) -> Date? {
         let now = clock.now
-        let descriptor = FetchDescriptor<CardLearningState>(
-            predicate: #Predicate { state in
-                if let due = state.nextDueAt { due > now } else { false }
-            },
-            sortBy: [SortDescriptor(\.nextDueAt)]
-        )
-        let scheduled = (try? modelContext.fetch(descriptor))?
-            .first { state in
-                guard let stack = state.card?.stack else { return false }
-                return scopeID == nil || stack.id == scopeID
-            }?
-            .nextDueAt
-        let newWordsWait = stacks().contains { stack in
-            (scopeID == nil || stack.id == scopeID)
-                && stack.newCardsPerDay > 0
-                && stack.cards.contains { $0.snapshot.lifecycle == .new }
-        }
+        let scope = stacks().filter { scopeID == nil || $0.id == scopeID }
+        let scheduled = scope.compactMap { try? modelContext.nextDueDate(in: $0.id, after: now) }.min()
+        let newWordsWait = scope.contains { $0.newCardsPerDay > 0 && (try? modelContext.newCount(in: $0.id)) ?? 0 > 0 }
         let tomorrow = newWordsWait ? CalendarTools.nextMidnight(after: now, calendar: calendar) : nil
-        return [scheduled, tomorrow].compactMap { $0 }.min()
+        return [scheduled, tomorrow].compactMap(\.self).min()
     }
 
     @discardableResult

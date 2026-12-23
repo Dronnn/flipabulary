@@ -133,6 +133,7 @@ final class StoreKitPracticeStore: PracticePurchasing {
     }
 }
 
+#if DEBUG
 /// For previews, screenshots and tests of the window: no App Store.
 @MainActor
 final class PreviewPracticeStore: PracticePurchasing {
@@ -165,3 +166,4 @@ final class PreviewPracticeStore: PracticePurchasing {
     func owned() async -> Set<PracticeTariff> { tariffs }
     func observe(_ onChange: @escaping @MainActor () async -> Void) {}
 }
+#endif

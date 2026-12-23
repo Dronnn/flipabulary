@@ -181,7 +181,9 @@ struct SupportView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     SupportView(purchasing: PreviewSupportService())
         .environment(AppEnvironment(services: AppServices(container: PersistenceContainer.make()!)))
 }
+#endif

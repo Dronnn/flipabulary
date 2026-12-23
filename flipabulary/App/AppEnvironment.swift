@@ -90,86 +90,26 @@ final class AppEnvironment {
         #if DEBUG
         guard isFirstWindow else { return }
         try? await Task.sleep(for: .milliseconds(1_200))
-        applyDebugRouteIfRequested()
+        openDebugRoute()
         #endif
     }
-
-    #if DEBUG
-    private func applyDebugRouteIfRequested() {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let index = arguments.firstIndex(of: "-DebugRoute"), arguments.indices.contains(index + 1) else { return }
-        let route = arguments[index + 1]
-        switch route {
-        case "settings":
-            router.push(.settings)
-        case "rules":
-            if let stack = selectedStack() { router.push(.stackRules(stack.id)) }
-        case "widgets":
-            router.push(.widgets)
-        case "reminders":
-            router.push(.reminders)
-        case "stacks":
-            router.push(.stacks)
-        case "statistics":
-            router.push(.statistics(nil))
-        case "stackSettings":
-            if let stack = selectedStack() {
-                router.push(.stackSettings(stack.id))
-            }
-        case "editor":
-            router.presentEditor(.new(stackID: selectedScopeID() ?? library.defaultStack()?.id))
-        case "editorEdit":
-            if let card = library.cards().first(where: { $0.word == "ephemeral" }) ?? library.cards().first {
-                router.presentEditor(.edit(card.id))
-            }
-        case "donation":
-            router.donationOffer = DonationOffer(learnedWords: 24)
-        case "support":
-            router.supportVisible = true
-        case "review":
-            startReview(scopeID: selectedScopeID())
-        case "practice":
-            let modes = arguments.firstIndex(of: "-DebugPracticeModes").flatMap { arguments.dropFirst($0 + 1).first }
-                .map { Set($0.split(separator: ",").compactMap { PracticeMode(rawValue: String($0)) }) }
-            var ids = library.cards().map(\.id)
-            if arguments.contains("-DebugLongPhrase") {
-                var draft = CardDraft()
-                draft.stackID = library.cards().first?.stack?.id
-                draft.word = "I am writing to you because the parcel that I ordered three weeks ago has still not arrived, and nobody at the shop picks up the phone when I call them in the morning"
-                draft.translation = "Длинная фраза"
-                draft.sourceExample = draft.word
-                draft.translatedExample = "Перевод длинной фразы"
-                if case .success(let card) = library.saveCard(draft: draft, existing: nil, addAnyway: true) { ids = [card.id] }
-            }
-            router.practice = PracticeLaunch(run: modes.flatMap { practice.start(wordIDs: ids, modes: $0, count: ids.count) })
-        default:
-            break
-        }
-    }
-    #endif
 
     /// The next cover can open only after the onboarding has gone.
     func onboardingDidClose() {
         switch onboarding.exit {
         case .look: break
         case .addWord: router.presentEditor(.new(stackID: library.defaultStack()?.id))
-        case .importList:
-            router.popToRoot()
-            router.push(.importExport)
+        case .importList: router.path = [.importExport]
         }
     }
 
     /// Once after an update. When a link has already opened something, the screen waits for the next launch.
     func showWhatsNewIfNeeded() {
-        #if DEBUG
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-UITestInMemory") {
-            router.whatsNewVisible = arguments.contains("-UITestWhatsNew")
+        if DebugLaunch.has("-UITestInMemory") {
+            router.whatsNewVisible = DebugLaunch.has("-UITestWhatsNew")
             return
         }
-        #endif
-        guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil,
-              !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }
+        guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil, isMainScreenFree else { return }
         WhatsNew.markSeen()
         hasShownNews = true
         router.whatsNewVisible = true
@@ -190,63 +130,43 @@ final class AppEnvironment {
         }
     }
 
-    private var isRatingRequestSuppressed: Bool {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-UITestInMemory") { return true }
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return true }
-        #endif
-        return false
-    }
-
-    private var canPresentRatingRequest: Bool {
-        isActive && !onboarding.isPresented && !router.isCovered && router.path.isEmpty
+    /// Nothing covers the words, and no other screen is open.
+    private var isMainScreenFree: Bool {
+        !onboarding.isPresented && !router.isCovered && router.path.isEmpty
     }
 
     /// True when the request was made.
     private func requestRatingIfAppropriate() async -> Bool {
-        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return false }
-        let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let stored = preferences.preferences.lastRatingRequest
-        let now = maintenance.clock.now
+        guard !DebugLaunch.has("-UITestInMemory"), !DebugLaunch.hostsUnitTests else { return false }
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        func mayAsk(days: Int, learned: Int) -> Bool {
+            let last = preferences.preferences.lastRatingRequest
+            return isActive && isMainScreenFree && RatingRequestRule.shouldAsk(
+                daysReviewed: days, learnedWords: learned,
+                lastRequestDate: last?.date, lastRequestVersion: last?.version,
+                currentVersion: version, now: maintenance.clock.now
+            )
+        }
         // When the last request still blocks, no count can make the rule true; skip reading the library.
-        guard RatingRequestRule.shouldAsk(
-            daysReviewed: RatingRequestRule.minimumDays,
-            learnedWords: RatingRequestRule.minimumLearnedWords,
-            lastRequestDate: stored?.date,
-            lastRequestVersion: stored?.version,
-            currentVersion: currentVersion,
-            now: now
-        ) else { return false }
-
+        guard mayAsk(days: RatingRequestRule.minimumDays, learned: RatingRequestRule.minimumLearnedWords) else { return false }
         let learned = await library.learnedWordCount()
-        let days = learned >= RatingRequestRule.minimumLearnedWords
-            ? 0
-            : await library.reviewedDayCount(calendar: maintenance.calendar)
-        guard !isRatingRequestSuppressed, canPresentRatingRequest else { return false }
-        let requestNow = maintenance.clock.now
-        let latest = preferences.preferences.lastRatingRequest
-        guard RatingRequestRule.shouldAsk(
-            daysReviewed: days,
-            learnedWords: learned,
-            lastRequestDate: latest?.date,
-            lastRequestVersion: latest?.version,
-            currentVersion: currentVersion,
-            now: requestNow
-        ) else { return false }
+        let isEnough = learned >= RatingRequestRule.minimumLearnedWords
+        let days = isEnough ? 0 : await library.reviewedDayCount(calendar: maintenance.calendar)
+        guard mayAsk(days: days, learned: learned) else { return false }
         // The system does not tell whether the window came, so the request is recorded now.
-        preferences.preferences.lastRatingRequest = RatingRequestRecord(date: requestNow, version: currentVersion)
+        preferences.preferences.lastRatingRequest = RatingRequestRecord(date: maintenance.clock.now, version: version)
         ratingRequestTrigger += 1
         return true
     }
 
     private func offerDonationIfAppropriate() async {
         // Asked once: skip reading the library and the purchases ever after.
-        guard canPresentRatingRequest, preferences.preferences.lastDonationOffer == nil else { return }
+        guard isActive, isMainScreenFree, preferences.preferences.lastDonationOffer == nil else { return }
         let learned = await library.learnedWordCount(limit: .max)
         guard learned >= DonationOfferRule.minimumLearnedWords else { return }
         let hasPaid = await purchasing.hasPaid()
         let now = maintenance.clock.now
-        guard canPresentRatingRequest, DonationOfferRule.shouldOffer(
+        guard isActive, isMainScreenFree, DonationOfferRule.shouldOffer(
             learnedWords: learned,
             hasPaid: hasPaid || services.practiceAccess.isUnlocked,
             lastOffer: preferences.preferences.lastDonationOffer,
@@ -278,7 +198,7 @@ final class AppEnvironment {
            session.status == .active {
             review.resume(session)
         }
-        await reminders.refreshAndReconcile()
+        await reminders.reconcile()
     }
 
     func didBecomeInactive() {
@@ -291,12 +211,11 @@ final class AppEnvironment {
 
     func handleTimeChange() async {
         maintenance.refresh()
-        await reminders.refreshAndReconcile()
+        await reminders.reconcile()
     }
 
     func handle(url: URL) async {
-        guard let destination = AppDestination.parse(url) else { return }
-        await handle(destination: destination)
+        if let destination = AppDestination.parse(url) { await handle(destination: destination) }
     }
 
     private var linkNumber = 0
@@ -304,8 +223,7 @@ final class AppEnvironment {
 
     /// iOS closed the app while a word was being typed: open the editor again with that text.
     func reopenUnsavedWord() {
-        guard let unsaved = drafts.latest, NotificationInbox.shared.pendingDestination == nil,
-              !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }
+        guard let unsaved = drafts.latest, NotificationInbox.shared.pendingDestination == nil, isMainScreenFree else { return }
         if let id = unsaved.cardID, library.card(id: id) != nil {
             router.presentEditor(.edit(id))
         } else {
@@ -350,61 +268,40 @@ final class AppEnvironment {
             guard number == linkNumber, !router.hasUnsavedText else { return }
         }
         switch destination {
-        case .settings:
-            router.popToRoot()
-            router.push(.settings)
-        case .widgets:
-            router.popToRoot()
-            router.push(.widgets)
-        case .reminders:
-            router.popToRoot()
-            router.push(.reminders)
+        case .settings: router.path = [.settings]
+        case .widgets: router.path = [.widgets]
+        case .reminders: router.path = [.reminders]
         case .importFile(let url):
             router.fileToImport = url
-            router.popToRoot()
-            router.push(.importExport)
+            router.path = [.importExport]
         case .words(let stackID, let wordSetID):
-            router.popToRoot()
-            filter = .all
-            searchText = ""
             // Without a stack the link shows all words, as the widget does.
-            selectedStackID = nil
-            if let stackID {
-                if let stack = library.stack(id: stackID) {
-                    selectedStackID = stack.id
-                } else {
-                    router.showToast("That stack is no longer available. Showing all stacks.")
-                }
-            }
-            if wordSetID != nil {
+            showWords(stackID: existing(stackID))
+            guard let wordSetID else { return }
+            if preferences.preferences.widgetWordSet(id: wordSetID) != nil {
                 shownWordSetID = wordSetID
-                if shownWordSet == nil {
-                    shownWordSetID = nil
-                    router.showToast("That word set is no longer available. Showing all words.")
-                }
+            } else {
+                router.showToast("That word set is no longer available. Showing all words.")
             }
         case .card(let id):
-            guard let card = library.card(id: id), let stack = card.stack else {
-                router.popToRoot()
-                router.showToast("That word is no longer in your library.")
-                return
-            }
             router.popToRoot()
+            guard let card = library.card(id: id), let stack = card.stack else {
+                return router.showToast("That word is no longer in your library.")
+            }
             selectedStackID = stack.id
             router.presentEditor(.edit(card.id))
         case .review(let stackID):
-            var effectiveScopeID = stackID
-            if let stackID {
-                if let stack = library.stack(id: stackID) {
-                    selectedStackID = stack.id
-                } else {
-                    router.showToast("That stack is no longer available. Showing all stacks.")
-                    selectedStackID = nil
-                    effectiveScopeID = nil
-                }
-            }
-            startReview(scopeID: effectiveScopeID)
+            let known = existing(stackID)
+            if stackID != nil { selectedStackID = known }
+            startReview(scopeID: known)
         }
+    }
+
+    /// The stack of a link, nil for all. One that was deleted is told about.
+    private func existing(_ stackID: UUID?) -> UUID? {
+        guard let stackID, library.stack(id: stackID) == nil else { return stackID }
+        router.showToast("That stack is no longer available. Showing all stacks.")
+        return nil
     }
 
     func startReview(scopeID: UUID?, singleCardID: UUID? = nil) {

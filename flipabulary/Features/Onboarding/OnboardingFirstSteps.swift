@@ -444,25 +444,17 @@ struct OnboardingCardsStep: View {
     }
 
     private var face: some View {
-        OnboardingReviewCardView(
-            word: sample.word,
-            translation: sample.translation,
-            sourceExample: sample.example,
-            translatedExample: sample.translatedExample,
-            phonetic: sample.phonetic,
-            partOfSpeech: nil,
-            stateTitle: stateTitle,
-            repeatCount: demo.ladder.reached,
-            threshold: demo.ladder.count,
-            showingBack: showsBack,
+        CardFace(
+            front: .init(text: sample.word, example: sample.example, phonetic: sample.phonetic),
+            back: .init(text: sample.translation, example: sample.translatedExample),
             translationFirst: false,
-            expanded: false,
-            compact: true,
-            sound: OnboardingCardSound(
-                share: app.sound.isPlaying(soundOwner) ? app.sound.playedShare : nil, action: playSound
-            )
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            stateTitle: stateTitle,
+            ladder: demo.ladder,
+            showsBack: showsBack,
+            size: .compact
+        ) {
+            PlaySoundButton(share: app.sound.isPlaying(soundOwner) ? app.sound.playedShare : nil, action: playSound)
+        }
         .onTapGesture {
             if demo.isRevealed {
                 withAnimation(animation) { showsBack.toggle() }
@@ -476,14 +468,8 @@ struct OnboardingCardsStep: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: Text("Play recording"), playSound)
         .accessibilityIdentifier("onboarding.demo.card")
-        .offset(offset)
-        .rotationEffect(.degrees(max(-12, min(12, Double(offset.width / 22)))))
-        .scaleEffect(1 - min(abs(offset.width) / 4_000, 0.04))
-        .overlay(alignment: .topLeading) { stamp("AGAIN", AppColor.danger, opacity: offset.width < 0 ? progress : 0, rotation: -11) }
-        .overlay(alignment: .topTrailing) { stamp("GOOD", AppColor.success, opacity: offset.width > 0 ? progress : 0, rotation: 11) }
+        .swiped(by: offset, threshold: threshold)
     }
-
-    private var progress: Double { min(1, abs(offset.width) / threshold) }
 
     private var drag: some Gesture {
         DragGesture(minimumDistance: 12)
@@ -527,21 +513,6 @@ struct OnboardingCardsStep: View {
         }
     }
 
-    private func stamp(_ text: String, _ color: Color, opacity: Double, rotation: Double) -> some View {
-        Text(LocalizedStringKey(text))
-            .font(AppFont.font(19, .bold))
-            .tracking(1.4)
-            .foregroundStyle(color)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(color, lineWidth: 3))
-            .rotationEffect(.degrees(rotation))
-            .opacity(opacity)
-            .padding(22)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
     @ViewBuilder
     private var buttons: some View {
         if demo.isLearned {
@@ -558,31 +529,21 @@ struct OnboardingCardsStep: View {
                 .accessibilityIdentifier("onboarding.demo.reveal")
         } else {
             HStack(spacing: 14) {
-                ratingButton("Again", "reset", .again)
+                ratingButton(.again)
                     .accessibilityIdentifier("onboarding.demo.again")
-                ratingButton("Good", "remembered", .good)
+                ratingButton(.good)
                     .accessibilityIdentifier("onboarding.demo.good")
             }
         }
     }
 
-    private func ratingButton(_ title: String, _ subtitle: String, _ grade: ReviewGrade) -> some View {
-        Button {
+    private func ratingButton(_ grade: ReviewGrade) -> some View {
+        GradeButton(grade: grade) {
             // The card of a swipe is still flying away and already has its answer.
             guard !isThrowing else { return }
             app.haptics.impact(grade == .good ? .medium : .rigid)
             withAnimation(animation) { rate(grade) }
-        } label: {
-            VStack(spacing: 2) {
-                Text(LocalizedStringKey(title)).font(AppFont.primaryAction())
-                Text(LocalizedStringKey(subtitle)).font(AppFont.font(10, .regular))
-            }
-            .foregroundStyle(grade == .good ? AppColor.onAccent : AppColor.danger)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(grade == .good ? AppColor.accentStrong : AppColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(grade == .good ? .clear : AppColor.divider, lineWidth: 1))
         }
-        .buttonStyle(.plain)
     }
 
     private func reveal() {

@@ -79,7 +79,7 @@ struct ReviewView: View {
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+        .onLibraryChange {
             // The word on screen was deleted, moved or answered in another window: go on with the next one.
             guard let session, let card, session.status == .active else { return }
             guard card.modelContext == nil || !app.review.isCurrentAvailable(in: session) else {
@@ -133,11 +133,9 @@ struct ReviewView: View {
         if loaded.status == .active {
             app.review.resume(loaded)
         }
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-DebugReveal"), loaded.status == .active {
+        if DebugLaunch.has("-DebugReveal"), loaded.status == .active {
             _ = app.review.setShowingBack(loaded, showing: true)
         }
-        #endif
     }
 
     // MARK: Compact layout
@@ -269,15 +267,7 @@ struct ReviewView: View {
 
     private func progressHeader(_ session: ReviewSession) -> some View {
         let counter = session.progressCounter
-        return GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(AppColor.divider)
-                Capsule()
-                    .fill(AppColor.accent)
-                    .frame(width: proxy.size.width * min(1, max(0, .ratio(session.distinctPosition - 1, of: session.distinctCount))))
-            }
-        }
-        .frame(height: 5)
+        return ProgressLine(value: .ratio(session.distinctPosition - 1, of: session.distinctCount), height: 5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Session progress")
         .accessibilityValue("\(counter.position) of \(counter.total)")
@@ -373,27 +363,11 @@ struct ReviewView: View {
     }
 
     private func gradeButton(_ grade: ReviewGrade) -> some View {
-        let isGood = grade == .good
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        return Button {
-            app.haptics.impact(isGood ? .medium : .rigid)
+        GradeButton(grade: grade) {
+            app.haptics.impact(grade == .good ? .medium : .rigid)
             rate(grade)
-        } label: {
-            VStack(spacing: 2) {
-                Text(LocalizedStringKey(isGood ? "Good" : "Again"))
-                    .font(AppFont.primaryAction())
-                Text(LocalizedStringKey(isGood ? "remembered" : "reset"))
-                    .font(AppFont.font(10, .regular))
-                    .opacity(isGood ? 1 : 0.8)
-            }
-            .foregroundStyle(isGood ? AppColor.onAccent : AppColor.danger)
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
-            .background(isGood ? AppColor.accentStrong : AppColor.surface, in: shape)
-            .overlay(shape.stroke(isGood ? .clear : AppColor.divider, lineWidth: 1))
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(isGood ? "review.good" : "review.again")
+        .accessibilityIdentifier(grade == .good ? "review.good" : "review.again")
     }
 
     // MARK: Review card

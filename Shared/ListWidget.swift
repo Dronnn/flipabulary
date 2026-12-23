@@ -3,38 +3,23 @@ import WidgetKit
 
 struct ListProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> FlipWidgetEntry {
-        WidgetData.makeEntry(
-            date: Date(),
-            snapshot: .galleryPlaceholder,
-            isPlaceholder: true
-        )
+        WidgetData.makeEntry(date: Date(), snapshot: .galleryPlaceholder)
     }
 
     func snapshot(for configuration: ListConfigurationIntent, in context: Context) async -> FlipWidgetEntry {
-        let snapshot = WidgetData.snapshot(preview: context.isPreview)
-        return WidgetData.makeEntry(
-            date: Date(),
-            snapshot: snapshot,
-            source: configuration.source,
-            sortOverride: configuration.sort.model,
-            translationsOverride: configuration.showTranslations,
-            isPlaceholder: context.isPreview
-        )
+        entry(configuration, WidgetData.snapshot(preview: context.isPreview), at: Date())
     }
 
     func timeline(for configuration: ListConfigurationIntent, in context: Context) async -> Timeline<FlipWidgetEntry> {
-        let now = Date()
         let snapshot = WidgetData.snapshot(preview: context.isPreview)
-        return WidgetData.timeline(snapshot: snapshot, now: now) { date in
-            WidgetData.makeEntry(
-                date: date,
-                snapshot: snapshot,
-                source: configuration.source,
-                sortOverride: configuration.sort.model,
-                translationsOverride: configuration.showTranslations,
-                isPlaceholder: context.isPreview
-            )
-        }
+        return WidgetData.timeline(snapshot: snapshot, now: Date()) { entry(configuration, snapshot, at: $0) }
+    }
+
+    private func entry(_ configuration: ListConfigurationIntent, _ snapshot: WidgetSnapshot, at date: Date) -> FlipWidgetEntry {
+        WidgetData.makeEntry(
+            date: date, snapshot: snapshot, source: configuration.source,
+            sortOverride: configuration.sort.model, translationsOverride: configuration.showTranslations
+        )
     }
 }
 
@@ -64,21 +49,13 @@ struct ListWidgetView: View {
     let entry: FlipWidgetEntry
     var familyOverride: WidgetFamily?
 
-    private var resolvedFamily: WidgetFamily { familyOverride ?? family }
-
     var body: some View {
         Group {
-            switch resolvedFamily {
-            case .systemSmall:
-                small
-            case .systemMedium:
-                medium
-            case .systemLarge:
-                large
-            case .systemExtraLarge:
-                extraLarge
-            default:
-                medium
+            switch sizeClass {
+            case .small: small
+            case .large: large
+            case .extraLarge: extraLarge
+            case .medium: medium
             }
         }
         .widgetURL(entry.wordsURL)
@@ -86,19 +63,17 @@ struct ListWidgetView: View {
     }
 
     private var cards: [WidgetCardSnapshot] {
-        Array(entry.cards.prefix(capacity))
+        Array(entry.cards.prefix(sizeClass.entryCapacity))
     }
 
     private var sizeClass: WidgetSizeClass {
-        switch resolvedFamily {
+        switch familyOverride ?? family {
         case .systemSmall: .small
-        case .systemMedium: .medium
         case .systemLarge: .large
-        default: .extraLarge
+        case .systemExtraLarge: .extraLarge
+        default: .medium
         }
     }
-
-    private var capacity: Int { sizeClass.entryCapacity }
 
     // MARK: Small
 
@@ -113,10 +88,7 @@ struct ListWidgetView: View {
                     .monospacedDigit()
             }
             if cards.isEmpty {
-                WidgetEmptyState(
-                    title: entry.summary.saved == 0 ? "No words yet" : "All caught up",
-                    message: entry.summary.saved == 0 ? "Add words in Flipabulary." : "Open Flipabulary to add more."
-                )
+                emptyState("Open Flipabulary to add more.")
             } else {
                 VStack(spacing: 5) {
                     ForEach(cards) { card in
@@ -140,16 +112,13 @@ struct ListWidgetView: View {
         VStack(alignment: .leading, spacing: 7) {
             header
             if cards.isEmpty {
-                WidgetEmptyState(
-                    title: entry.summary.saved == 0 ? "No words yet" : "All caught up",
-                    message: entry.summary.saved == 0 ? "Add words in Flipabulary." : "Nothing due right now."
-                )
+                emptyState("Nothing due right now.")
             } else {
                 let split = (cards.count + 1) / 2
                 HStack(alignment: .top, spacing: 10) {
-                    column(cards: Array(cards.prefix(split)), compact: true)
+                    column(cards.prefix(split), compact: true)
                     Rectangle().fill(AppColor.divider).frame(width: 1)
-                    column(cards: Array(cards.dropFirst(split)), compact: true)
+                    column(cards.dropFirst(split), compact: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -163,16 +132,13 @@ struct ListWidgetView: View {
         VStack(alignment: .leading, spacing: 10) {
             header
             if cards.isEmpty {
-                WidgetEmptyState(
-                    title: entry.summary.saved == 0 ? "No words yet" : "All caught up",
-                    message: entry.summary.saved == 0 ? "Add words in Flipabulary." : "Nothing due right now."
-                )
+                emptyState("Nothing due right now.")
             } else {
                 let split = (cards.count + 1) / 2
                 HStack(alignment: .top, spacing: 14) {
-                    column(cards: Array(cards.prefix(split)), compact: false)
+                    column(cards.prefix(split), compact: false)
                     Rectangle().fill(AppColor.divider).frame(width: 1)
-                    column(cards: Array(cards.dropFirst(split)), compact: false)
+                    column(cards.dropFirst(split), compact: false)
                 }
                 Spacer(minLength: 0)
                 staleFooter
@@ -187,26 +153,13 @@ struct ListWidgetView: View {
         VStack(alignment: .leading, spacing: 10) {
             header
             if cards.isEmpty {
-                WidgetEmptyState(
-                    title: entry.summary.saved == 0 ? "No words yet" : "All caught up",
-                    message: entry.summary.saved == 0 ? "Add words in Flipabulary." : "Nothing due right now."
-                )
+                emptyState("Nothing due right now.")
             } else {
                 let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: 4)
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 0) {
                     ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                         VStack(spacing: 0) {
-                            if let url = cardURL(card) {
-                                Link(destination: url) {
-                                    WidgetListRow(card: card, showTranslation: entry.showTranslations)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.vertical, 8)
-                                }
-                            } else {
-                                WidgetListRow(card: card, showTranslation: entry.showTranslations)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 8)
-                            }
+                            row(card, padding: 8)
                             if index < cards.count - 4 {
                                 Rectangle().fill(AppColor.divider).frame(height: 1)
                             }
@@ -246,21 +199,10 @@ struct ListWidgetView: View {
         }
     }
 
-    @ViewBuilder
-    private func column(cards: [WidgetCardSnapshot], compact: Bool) -> some View {
+    private func column(_ cards: ArraySlice<WidgetCardSnapshot>, compact: Bool) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
-                if let url = cardURL(card) {
-                    Link(destination: url) {
-                        WidgetListRow(card: card, showTranslation: entry.showTranslations, compact: compact)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, compact ? 4 : 7)
-                    }
-                } else {
-                    WidgetListRow(card: card, showTranslation: entry.showTranslations, compact: compact)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, compact ? 4 : 7)
-                }
+                row(card, compact: compact, padding: compact ? 4 : 7)
                 if index < cards.count - 1 {
                     Rectangle()
                         .fill(AppColor.divider)
@@ -281,7 +223,18 @@ struct ListWidgetView: View {
         }
     }
 
-    private func cardURL(_ card: WidgetCardSnapshot) -> URL? {
-        resolvedFamily == .systemSmall ? nil : AppLinks.card(id: card.id)
+    private func emptyState(_ message: String) -> some View {
+        WidgetEmptyState(
+            title: entry.summary.saved == 0 ? "No words yet" : "All caught up",
+            message: entry.summary.saved == 0 ? "Add words in Flipabulary." : message
+        )
+    }
+
+    private func row(_ card: WidgetCardSnapshot, compact: Bool = false, padding: CGFloat) -> some View {
+        Link(destination: AppLinks.card(id: card.id)) {
+            WidgetListRow(card: card, showTranslation: entry.showTranslations, compact: compact)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, padding)
+        }
     }
 }

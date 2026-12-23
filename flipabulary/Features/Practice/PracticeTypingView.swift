@@ -28,22 +28,13 @@ struct PracticeTypingView<Panel: View>: View {
                 PracticeAnswerField(text: $text, result: feedback?.result, label: "Your answer", onSubmit: check)
                     .focused($isFocused)
                 if feedback == nil {
-                    HStack(spacing: 12) {
-                        SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
-                            .accessibilityIdentifier("practice.dontKnow")
-                        PracticeSoftButton(title: "Hint", action: hint)
-                            .accessibilityIdentifier("practice.hint")
-                    }
-                    .padding(.top, 4)
+                    PracticeHelpButtons(dontKnow: { submit(.wrong, nil, nil) }, hint: hint)
+                        .padding(.top, 4)
                 }
             }
         } bottom: {
             if feedback == nil {
-                PrimaryActionButton(title: "Check", isEnabled: !isEmpty, isQuietWhenDisabled: true, action: check)
-                    .accessibilityIdentifier("practice.check")
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(AppColor.page)
+                PracticeCheckButton(isEnabled: !isEmpty, action: check).practiceBottomBar()
             } else {
                 panel
             }

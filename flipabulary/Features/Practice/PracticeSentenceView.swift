@@ -12,9 +12,7 @@ struct PracticeSentenceView<Panel: View>: View {
     private let direction: LayoutDirection
     @State private var board: SentenceBoard
     @State private var usedHint = false
-    @State private var dragged: (tile: Int, location: CGPoint)?
-    /// Falls back by itself when the system takes the touch away.
-    @GestureState private var isTouching = false
+    @State private var dragged: DraggedTile?
     @State private var frames: [Int: CGRect] = [:]
     @State private var lineFrame = CGRect.zero
 
@@ -66,9 +64,6 @@ struct PracticeSentenceView<Panel: View>: View {
                 }
             }
             .coordinateSpace(.named(space))
-            .onChange(of: isTouching) { _, isTouching in
-                if !isTouching { dragged = nil }
-            }
             .overlay(alignment: .topLeading) {
                 if let dragged {
                     face(board.tiles[dragged.tile])
@@ -84,21 +79,13 @@ struct PracticeSentenceView<Panel: View>: View {
                 panel
             } else {
                 VStack(spacing: 12) {
-                    HStack(spacing: 12) {
-                        SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
-                            .accessibilityIdentifier("practice.dontKnow")
-                        PracticeSoftButton(title: "Hint") {
-                            usedHint = true
-                            change { $0.hint() }
-                        }
-                        .accessibilityIdentifier("practice.hint")
+                    PracticeHelpButtons(dontKnow: { submit(.wrong, nil, nil) }) {
+                        usedHint = true
+                        change { $0.hint() }
                     }
-                    PrimaryActionButton(title: "Check", isEnabled: board.isFull, isQuietWhenDisabled: true, action: check)
-                        .accessibilityIdentifier("practice.check")
+                    PracticeCheckButton(isEnabled: board.isFull, action: check)
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(AppColor.page)
+                .practiceBottomBar()
             }
         }
     }
@@ -113,19 +100,16 @@ struct PracticeSentenceView<Panel: View>: View {
             }
             if !isAnswered {
                 ForEach(board.placed.count..<max(board.placed.count, board.answer.count), id: \.self) { _ in
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    Color.clear
                         .frame(width: 64, height: 48)
+                        .tileSlot(radius: 12)
                         .accessibilityHidden(true)
                 }
             }
         }
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .padding(10)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(isTarget ? AppColor.accent : AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
-        )
+        .tileTray(isTarget: isTarget)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { lineFrame = $0 }
         .environment(\.layoutDirection, direction)
     }
@@ -134,19 +118,10 @@ struct PracticeSentenceView<Panel: View>: View {
         // "Don't know" leaves the sentence as it was; only a checked one is judged.
         let isWrong = feedback?.given != nil && !board.isRight(at: place)
         return face(board.tiles[tile], color: isWrong ? AppColor.danger : AppColor.accent)
-            .overlay(alignment: .topTrailing) {
-                if isWrong {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(AppColor.surface, AppColor.danger)
-                        .offset(x: 5, y: -7)
-                }
-            }
+            .wrongTileBadge(isShown: isWrong)
             .opacity(dragged?.tile == tile ? 0.3 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames[tile] = $0 }
-            .contentShape(Rectangle())
-            .modifier(TileGesture(drag: gesture(tile)) { change { $0.tap(tile) } })
+            .modifier(movement(of: tile))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: board.tiles[tile]))
             .accessibilityValue(isWrong ? Text("Wrong") : Text("Place \(place + 1)"))
@@ -162,14 +137,8 @@ struct PracticeSentenceView<Panel: View>: View {
                 let isGone = isUsed || dragged?.tile == tile
                 face(board.tiles[tile])
                     .opacity(isGone ? 0 : 1)
-                    .background {
-                        if isGone {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                        }
-                    }
-                    .contentShape(Rectangle())
-                    .modifier(TileGesture(drag: gesture(isUsed ? nil : tile)) { if !isUsed { change { $0.tap(tile) } } })
+                    .tileSlot(isShown: isGone, radius: 12)
+                    .modifier(movement(of: isUsed ? nil : tile))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: board.tiles[tile]))
                     .accessibilityAddTraits(.isButton)
@@ -180,10 +149,7 @@ struct PracticeSentenceView<Panel: View>: View {
         }
         .frame(maxWidth: .infinity)
         .padding(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(AppColor.divider, style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
-        )
+        .tileTray()
         .environment(\.layoutDirection, direction)
     }
 
@@ -207,27 +173,11 @@ struct PracticeSentenceView<Panel: View>: View {
 
     // MARK: Moving
 
-    private func gesture(_ tile: Int?) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
-            .updating($isTouching) { _, state, _ in state = true }
-            .onChanged { value in
-                guard !isAnswered, let tile = dragged?.tile ?? tile else { return }
-                if dragged == nil {
-                    guard hypot(value.translation.width, value.translation.height) > 8 else { return }
-                    app.haptics.impact(.light)
-                }
-                dragged = (tile, value.location)
-            }
-            .onEnded { value in
-                guard !isAnswered else { return dragged = nil }
-                if let tile = dragged?.tile {
-                    let place = place(for: tile, at: value.location)
-                    dragged = nil
-                    change { $0.move(tile, to: place) }
-                } else if let tile {
-                    change { $0.tap(tile) }
-                }
-            }
+    private func movement(of tile: Int?) -> TileGesture {
+        TileGesture(tile: tile, space: space, isEnabled: !isAnswered, dragged: $dragged, tap: { tile in change { $0.tap(tile) } }) { tile, location in
+            let place = place(for: tile, at: location)
+            change { $0.move(tile, to: place) }
+        }
     }
 
     /// Before the first word that lies behind the finger in reading order; nil outside of the sentence.

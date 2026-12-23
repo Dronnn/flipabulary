@@ -8,19 +8,11 @@ enum LibraryProjection {
         globalRules: LearningRules,
         recentGradesByCard: [UUID: [CardHistoryItem]]
     ) -> [CardDisplayModel] {
-        var rulesByStack: [UUID: LearningRules] = [:]
-        rulesByStack.reserveCapacity(stacks.count)
-        for stack in stacks {
-            rulesByStack[stack.id] = stack.effectiveRules(global: globalRules)
+        let rules = Dictionary(stacks.map { ($0.id, $0.effectiveRules(global: globalRules)) }, uniquingKeysWith: { first, _ in first })
+        return cards.compactMap { card in
+            guard let stack = card.stack, let rules = rules[stack.id] else { return nil }
+            return displayModel(card: card, stack: stack, rules: rules, recentGrades: recentGradesByCard[card.id] ?? [])
         }
-        var result: [CardDisplayModel] = []
-        result.reserveCapacity(cards.count)
-        for card in cards {
-            guard let stack = card.stack else { continue }
-            let rules = rulesByStack[stack.id] ?? stack.effectiveRules(global: globalRules)
-            result.append(displayModel(card: card, stack: stack, rules: rules, recentGrades: recentGradesByCard[card.id] ?? []))
-        }
-        return result
     }
 
     static func displayModel(
@@ -74,134 +66,81 @@ enum LibraryProjection {
         now: Date,
         calendar: Calendar
     ) -> WidgetSnapshot {
-        let recordsByStack = recordsByStackForToday(records, now: now, calendar: calendar)
-        var cardsByStack: [UUID: [VocabularyCard]] = [:]
-        cardsByStack.reserveCapacity(stacks.count)
-        for card in cards {
-            guard let stackID = card.stack?.id else { continue }
-            cardsByStack[stackID, default: []].append(card)
-        }
-        let stackSnapshots = stacks.map { stack -> WidgetStackSnapshot in
+        let today = CalendarTools.dayKey(for: now, calendar: calendar)
+        let takenToday = Dictionary(
+            records.filter { $0.dayKey == today }.map { ($0.stackID, $0.cardIDs.count) }, uniquingKeysWith: { _, last in last }
+        )
+        let cardsByStack = Dictionary(grouping: cards) { $0.stack?.id }
+        let stacks = stacks.map { stack in
             let rules = stack.effectiveRules(global: preferences.rules)
-            let stackCards = cardsByStack[stack.id] ?? []
-            var candidates: [LearningEngine.QueueCandidate] = []
-            candidates.reserveCapacity(stackCards.count)
-            var cards: [WidgetCardSnapshot] = []
-            cards.reserveCapacity(stackCards.count)
-            var learned = 0
-            var learning = 0
-            var new = 0
-            var nextDue: Date?
-
-            for card in stackCards {
-                let state = card.learningState?.snapshot ?? .fresh
-                let reconciled = LearningEngine.reconcileDecay(state, rules: rules, at: now, calendar: calendar).after
-                switch reconciled.lifecycle {
-                case .learned: learned += 1
-                case .learning: learning += 1
-                case .new: new += 1
-                }
-                if reconciled.lifecycle != .new, let due = reconciled.nextDueAt {
-                    nextDue = nextDue.map { min($0, due) } ?? due
-                }
-                candidates.append(
-                    LearningEngine.QueueCandidate(
-                        id: card.id,
-                        lifecycle: reconciled.lifecycle,
-                        nextDueAt: reconciled.nextDueAt,
-                        createdAt: card.createdAt
-                    )
-                )
-                let ladder = RepeatLadder(rules: rules, snapshot: reconciled)
-                cards.append(
-                    WidgetCardSnapshot(
-                        id: card.id,
-                        word: card.word,
-                        translation: card.translation,
-                        lifecycle: reconciled.lifecycle.rawValue,
-                        repeatCount: ladder.reached,
-                        threshold: ladder.count,
-                        dueAt: reconciled.nextDueAt,
-                        createdAt: card.createdAt
-                    )
-                )
-            }
-
-            // The finished values: every comparison of two models would read the store again.
-            cards.sort { $0.createdAt < $1.createdAt }
-            let due = LearningEngine.actionableDueCount(
-                candidates: candidates,
-                newCardsPerDay: stack.newCardsPerDay,
-                consumedNewCardIDs: recordsByStack[stack.id]?.cardIDs ?? [],
-                now: now
-            )
+            let cards = (cardsByStack[stack.id] ?? []).map { widgetCard($0, rules: rules, now: now, calendar: calendar) }
             return WidgetStackSnapshot(
                 id: stack.id,
                 name: stack.displayName,
-                savedCount: stackCards.count,
-                dueCount: due,
-                learnedCount: learned,
-                learningCount: learning,
-                newCount: new,
-                cards: cards,
-                nextDueAt: nextDue,
+                // The finished values: every comparison of two models would read the store again.
+                cards: cards.sorted { $0.createdAt < $1.createdAt },
                 newCardsPerDay: stack.newCardsPerDay,
-                remainingNewCards: max(0, stack.newCardsPerDay - (recordsByStack[stack.id]?.cardIDs.count ?? 0))
+                remainingNewCards: max(0, stack.newCardsPerDay - (takenToday[stack.id] ?? 0))
             )
         }
-        let allCards = stackSnapshots.flatMap(\.cards)
-        let cardsByID = Dictionary(allCards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let wordSetSnapshots = preferences.widgetWordSets.map { set -> WidgetWordSetSnapshot in
+        let cardsByID = Dictionary(stacks.flatMap(\.cards).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let wordSets = preferences.widgetWordSets.map { set in
             var seen = Set<UUID>()
-            let cards = set.cardIDs.compactMap { id -> WidgetCardSnapshot? in
-                guard seen.insert(id).inserted else { return nil }
-                return cardsByID[id]
-            }
-            let activeCards = cards.filter { $0.lifecycle == "new" || $0.dueAt != nil }
-            let due = activeCards.filter { card in
-                guard let dueAt = card.dueAt else { return true }
-                return dueAt <= now
-            }.count
             return WidgetWordSetSnapshot(
-                id: set.id,
-                name: set.name,
-                cards: cards,
-                savedCount: cards.count,
-                dueCount: due,
-                learnedCount: cards.filter { $0.lifecycle == "learned" }.count,
-                learningCount: cards.filter { $0.lifecycle == "learning" }.count,
-                newCount: cards.filter { $0.lifecycle == "new" }.count,
-                nextDueAt: activeCards.compactMap(\.dueAt).min()
+                id: set.id, name: set.name,
+                cards: set.cardIDs.filter { seen.insert($0).inserted }.compactMap { cardsByID[$0] }
             )
         }
-        let validDefault = preferences.widgetDefaults.stackID
-        let validDefaultSet = preferences.widgetDefaults.wordSetID.flatMap { id in
-            wordSetSnapshots.contains(where: { $0.id == id }) ? id : nil
-        }
+        let defaults = preferences.widgetDefaults
         return WidgetSnapshot(
             schemaVersion: WidgetSnapshot.currentSchemaVersion,
             generatedAt: now,
-            stacks: stackSnapshots,
-            defaultStackID: stackSnapshots.contains(where: { $0.id == validDefault }) ? validDefault : nil,
-            defaultSort: preferences.widgetDefaults.sort,
-            defaultShowTranslations: preferences.widgetDefaults.showTranslations,
+            stacks: stacks,
+            defaultStackID: stacks.first { $0.id == defaults.stackID }?.id,
+            defaultSort: defaults.sort,
+            defaultShowTranslations: defaults.showTranslations,
             languageCode: preferences.language.flatMap { $0.isSystem ? nil : $0.rawValue },
-            wordSets: wordSetSnapshots,
-            defaultWordSetID: validDefaultSet
+            wordSets: wordSets,
+            defaultWordSetID: wordSets.first { $0.id == defaults.wordSetID }?.id
         ).projected(at: now, calendar: calendar)
     }
 
-    private static func recordsByStackForToday(
-        _ records: [DailyAdmissionRecord],
-        now: Date,
-        calendar: Calendar
-    ) -> [UUID: DailyAdmissionRecord] {
-        let todayKey = CalendarTools.dayKey(for: now, calendar: calendar)
-        var result: [UUID: DailyAdmissionRecord] = [:]
-        result.reserveCapacity(records.count)
-        for record in records where record.dayKey == todayKey {
-            result[record.stackID] = record
-        }
-        return result
+    private static func widgetCard(_ card: VocabularyCard, rules: LearningRules, now: Date, calendar: Calendar) -> WidgetCardSnapshot {
+        let state = LearningEngine.reconcileDecay(card.snapshot, rules: rules, at: now, calendar: calendar).after
+        let ladder = RepeatLadder(rules: rules, snapshot: state)
+        return WidgetCardSnapshot(
+            id: card.id,
+            word: card.word,
+            translation: card.translation,
+            lifecycle: state.lifecycle.rawValue,
+            repeatCount: ladder.reached,
+            threshold: ladder.count,
+            dueAt: state.nextDueAt,
+            createdAt: card.createdAt
+        )
     }
+}
+
+/// Counted from the words. What is due depends on the moment: `projected(at:)` adds it.
+private extension WidgetStackSnapshot {
+    init(id: UUID, name: String, cards: [WidgetCardSnapshot], newCardsPerDay: Int, remainingNewCards: Int) {
+        self.init(
+            id: id, name: name, savedCount: cards.count, dueCount: 0,
+            learnedCount: cards.count(in: .learned), learningCount: cards.count(in: .learning), newCount: cards.count(in: .new),
+            cards: cards, newCardsPerDay: newCardsPerDay, remainingNewCards: remainingNewCards
+        )
+    }
+}
+
+private extension WidgetWordSetSnapshot {
+    init(id: UUID, name: String, cards: [WidgetCardSnapshot]) {
+        self.init(
+            id: id, name: name, cards: cards, savedCount: cards.count, dueCount: 0,
+            learnedCount: cards.count(in: .learned), learningCount: cards.count(in: .learning), newCount: cards.count(in: .new)
+        )
+    }
+}
+
+private extension [WidgetCardSnapshot] {
+    func count(in lifecycle: CardLifecycle) -> Int { reduce(0) { $0 + ($1.lifecycle == lifecycle.rawValue ? 1 : 0) } }
 }

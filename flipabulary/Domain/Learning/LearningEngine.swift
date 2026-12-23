@@ -138,24 +138,20 @@ enum LearningEngine {
     }
 
     static func milestoneDate(index: Int, anchor: Date, calendar: Calendar) -> Date? {
-        guard let milestone = decayMilestones.first(where: { $0.index == index }) else { return nil }
-        if let days = milestone.days {
-            return calendar.date(byAdding: .day, value: days, to: anchor)
-        }
-        if let months = milestone.months {
-            return calendar.date(byAdding: .month, value: months, to: anchor)
-        }
-        return nil
+        guard decayMilestones.indices.contains(index) else { return nil }
+        let milestone = decayMilestones[index]
+        return calendar.date(byAdding: DateComponents(month: milestone.months, day: milestone.days), to: anchor)
     }
 
     static func isDue(_ snapshot: LearningSnapshot, at date: Date) -> Bool {
-        switch snapshot.lifecycle {
-        case .learning:
-            return (snapshot.nextDueAt ?? .distantPast) <= date
-        case .learned:
-            return snapshot.nextDueAt.map { $0 <= date } ?? false
-        case .new:
-            return false
+        isDue(snapshot.lifecycle, nextDueAt: snapshot.nextDueAt, at: date)
+    }
+
+    private static func isDue(_ lifecycle: CardLifecycle, nextDueAt: Date?, at date: Date) -> Bool {
+        switch lifecycle {
+        case .new: false
+        case .learning: (nextDueAt ?? .distantPast) <= date
+        case .learned: nextDueAt.map { $0 <= date } ?? false
         }
     }
 
@@ -166,13 +162,13 @@ enum LearningEngine {
         var lifecycle: CardLifecycle
         var nextDueAt: Date?
         var createdAt: Date
-    }
 
-    private static func isDue(_ candidate: QueueCandidate, at date: Date) -> Bool {
-        switch candidate.lifecycle {
-        case .new: false
-        case .learning: (candidate.nextDueAt ?? .distantPast) <= date
-        case .learned: candidate.nextDueAt.map { $0 <= date } ?? false
+        func isDue(at date: Date) -> Bool { LearningEngine.isDue(lifecycle, nextDueAt: nextDueAt, at: date) }
+
+        /// The longest waiting first, then the oldest.
+        func comes(before other: QueueCandidate) -> Bool {
+            let mine = (nextDueAt ?? .distantPast, createdAt), others = (other.nextDueAt ?? .distantPast, other.createdAt)
+            return mine == others ? id.uuidString < other.id.uuidString : mine < others
         }
     }
 
@@ -192,52 +188,21 @@ enum LearningEngine {
         now: Date
     ) -> QueueResult {
         let capacity = min(max(cardsPerSession, 1), 100)
-        let quota = min(max(newCardsPerDay, 0), 100)
-
-        var dueLearning = candidates.filter { isDue($0, at: now) }
-        let newCandidates = candidates.filter { $0.lifecycle == .new }
-        let remainingNew = max(0, quota - consumedNewCardIDs.count)
-        let sessionNew = min(remainingNew, max(0, capacity - dueLearning.count))
-
-        dueLearning.sort { lhs, rhs in
-            let l = lhs.nextDueAt ?? .distantPast
-            let r = rhs.nextDueAt ?? .distantPast
-            if l != r { return l < r }
-            if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
-            return lhs.id.uuidString < rhs.id.uuidString
-        }
-
-        var newSorted = newCandidates.sorted { lhs, rhs in
-            if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
-            return lhs.id.uuidString < rhs.id.uuidString
-        }
-
+        var due = candidates.filter { $0.isDue(at: now) }.sorted { $0.comes(before: $1) }
+        var new = candidates.filter { $0.lifecycle == .new }.sorted { $0.comes(before: $1) }
         if shuffle {
             var generator = SeededGenerator(seed: seed)
-            dueLearning.shuffle(using: &generator)
-            newSorted.shuffle(using: &generator)
+            due.shuffle(using: &generator)
+            new.shuffle(using: &generator)
         }
-
-        let admitted = Array(dueLearning.map(\.id).prefix(capacity))
-        let availableAfterLearning = max(0, capacity - admitted.count)
-        let admittedNew = Array(newSorted.map(\.id).prefix(min(sessionNew, availableAfterLearning)))
+        let admittedDue = due.prefix(capacity)
+        let allowed = max(0, min(max(newCardsPerDay, 0), 100) - consumedNewCardIDs.count)
+        let admittedNew = new.prefix(min(allowed, capacity - admittedDue.count))
         return QueueResult(
-            admittedIDs: admitted + admittedNew,
-            learningCount: admitted.count,
+            admittedIDs: (admittedDue + admittedNew).map(\.id),
+            learningCount: admittedDue.count,
             newCount: admittedNew.count
         )
-    }
-
-    static func actionableDueCount(
-        candidates: [QueueCandidate],
-        newCardsPerDay: Int,
-        consumedNewCardIDs: Set<UUID>,
-        now: Date
-    ) -> Int {
-        let dueLearning = candidates.filter { isDue($0, at: now) }.count
-        let newAvailable = candidates.filter { $0.lifecycle == .new }.count
-        let remaining = max(0, min(max(newCardsPerDay, 0), 100) - consumedNewCardIDs.count)
-        return dueLearning + min(newAvailable, remaining)
     }
 
     static func retryDueAt(now: Date, rules: LearningRules) -> Date {

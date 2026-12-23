@@ -54,7 +54,7 @@ struct StackSettingsView: View {
             guard !Task.isCancelled, let stack = self.stack else { return }
             counts = (try? app.maintenance.display(of: stack)) ?? counts
         }
-        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+        .onLibraryChange {
             dataVersion += 1
         }
         .onChange(of: stack?.cardsPerSession) { _, _ in persist(stack) }
@@ -224,7 +224,8 @@ struct StackSettingsView: View {
                 choices: CardPresentationOrder.allCases,
                 selection: stack.presentationMode,
                 title: \.title,
-                accessibilityIdentifier: { $0 == .backFirst ? "stack.translationFirst" : "stack.direction.\($0.rawValue)" }
+                accessibilityIdentifier: { $0 == .backFirst ? "stack.translationFirst" : "stack.direction.\($0.rawValue)" },
+                fontSize: 12
             ) { order in
                 app.haptics.selection()
                 stack.presentationMode = order

@@ -103,7 +103,7 @@ struct WordsView: View {
                 refreshDueCount()
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+        .onLibraryChange {
             dataVersion += 1
         }
         .onChange(of: stacks.map(\.id)) { _, _ in app.dropMissingStack() }

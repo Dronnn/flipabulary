@@ -149,6 +149,7 @@ struct PracticeScopeView: View {
 struct PracticeWordPickerView: View {
     @Environment(AppEnvironment.self) private var app
     let cards: [CardDisplayModel]
+    let index: CardListIndex
     let modes: Set<PracticeMode>
     let done: ([UUID]) -> Void
     @State private var picked: Set<UUID>
@@ -156,23 +157,18 @@ struct PracticeWordPickerView: View {
     @State private var unfit: [UUID: String]?
     @State private var search = ""
 
-    init(cards: [CardDisplayModel], picked: [UUID], modes: Set<PracticeMode>, done: @escaping ([UUID]) -> Void) {
+    init(
+        cards: [CardDisplayModel], index: CardListIndex, picked: [UUID], modes: Set<PracticeMode>, done: @escaping ([UUID]) -> Void
+    ) {
         self.cards = cards
+        self.index = index
         self.modes = modes
         self.done = done
         _picked = State(initialValue: Set(picked))
     }
 
-    private var shown: [CardDisplayModel] {
-        let query = SearchNormalizer.normalize(search)
-        guard !query.isEmpty else { return cards }
-        return cards.filter {
-            SearchNormalizer.normalize($0.word).contains(query) || SearchNormalizer.normalize($0.translation).contains(query)
-        }
-    }
-
     var body: some View {
-        let all = shown
+        let all = search.isEmpty ? cards : index.cards(ids: cards.map(\.id), search: search)
         let shown = all.filter { unfit?[$0.id] == nil }
         let others = all.filter { unfit?[$0.id] != nil }
         List {

@@ -53,7 +53,7 @@ struct OnboardingWord: Codable, Equatable, Identifiable {
 @MainActor
 @Observable
 final class OnboardingStore {
-    static let completedKey = "flipabulary.onboarding.completed.v1"
+    nonisolated static let completedKey = "flipabulary.onboarding.completed.v1"
     /// The steps of version 1 had other numbers.
     static let stepKey = "flipabulary.onboarding.step.v2"
     static let wordsKey = "flipabulary.onboarding.words.v1"
@@ -85,20 +85,13 @@ final class OnboardingStore {
         self.defaults = defaults
 
         var suppressForUITests = false
-        #if DEBUG
         if defaults === UserDefaults.standard {
-            let arguments = ProcessInfo.processInfo.arguments
-            if arguments.contains("-UITestOnboarding") {
-                defaults.removeObject(forKey: Self.completedKey)
-                defaults.removeObject(forKey: Self.stepKey)
-                defaults.removeObject(forKey: Self.wordsKey)
-                defaults.removeObject(forKey: Self.declinedKey)
-            } else if !arguments.contains("-UITestOnboardingKeepState"),
-                      arguments.contains("-UITestInMemory") {
-                suppressForUITests = true
+            if DebugLaunch.has("-UITestOnboarding") {
+                for key in [Self.completedKey, Self.stepKey, Self.wordsKey, Self.declinedKey] { defaults.removeObject(forKey: key) }
+            } else {
+                suppressForUITests = DebugLaunch.has("-UITestInMemory") && !DebugLaunch.has("-UITestOnboardingKeepState")
             }
         }
-        #endif
 
         let completed = suppressForUITests || defaults.bool(forKey: Self.completedKey)
         hasCompleted = completed
@@ -177,7 +170,8 @@ final class OnboardingStore {
     var stepCount: Int { OnboardingStep.allCases.count }
 
     func select(_ newStep: OnboardingStep) {
-        setStep(newStep)
+        step = newStep
+        defaults.set(newStep.rawValue, forKey: Self.stepKey)
     }
 
     func advance() {
@@ -186,18 +180,18 @@ final class OnboardingStore {
             complete()
             return
         }
-        setStep(next)
+        select(next)
     }
 
     func goBack() {
         guard let previous = Self.previousStep(before: step) else { return }
-        setStep(previous)
+        select(previous)
     }
 
     /// A word typed by hand is not lost: the last step offers to keep it.
     func skip() {
         addTypedEntry()
-        if step != .ready, !ownWords.isEmpty { setStep(.ready) } else { complete() }
+        if step != .ready, !ownWords.isEmpty { select(.ready) } else { complete() }
     }
 
     func complete(_ exit: OnboardingExit = .look) {
@@ -224,11 +218,6 @@ final class OnboardingStore {
 
     static func previousStep(before step: OnboardingStep) -> OnboardingStep? {
         OnboardingStep(rawValue: step.rawValue - 1)
-    }
-
-    private func setStep(_ newStep: OnboardingStep) {
-        step = newStep
-        defaults.set(newStep.rawValue, forKey: Self.stepKey)
     }
 }
 

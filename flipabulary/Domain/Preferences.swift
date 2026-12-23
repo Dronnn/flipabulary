@@ -37,11 +37,11 @@ enum AppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 
     var locale: Locale {
-        if self == .system {
-            return Locale.current
-        }
-        return Locale(identifier: rawValue)
+        isSystem ? .current : Locale(identifier: rawValue)
     }
+
+    /// In the language itself.
+    var displayName: String { isSystem ? L10n.text("System") : nativeName }
 
     var nativeName: String {
         switch self {
@@ -67,15 +67,9 @@ enum AppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 struct WidgetWordSet: Codable, Equatable, Identifiable, Sendable {
-    var id: UUID
+    var id = UUID()
     var name: String
-    var cardIDs: [UUID]
-
-    init(id: UUID = UUID(), name: String, cardIDs: [UUID] = []) {
-        self.id = id
-        self.name = name
-        self.cardIDs = cardIDs
-    }
+    var cardIDs: [UUID] = []
 
     /// The edited order on top of what another window did to the set since it was read.
     static func merge(edited: [UUID], base: [UUID], latest: [UUID]) -> [UUID] {
@@ -89,65 +83,43 @@ struct WidgetWordSet: Codable, Equatable, Identifiable, Sendable {
 struct WidgetDefaults: Codable, Equatable, Sendable {
     var stackID: UUID?
     var wordSetID: UUID?
-    var sort: WidgetSort
-    var showTranslations: Bool
+    var sort = WidgetSort.dueFirst
+    var showTranslations = false
+}
 
-    static let `default` = WidgetDefaults(stackID: nil, wordSetID: nil, sort: .dueFirst, showTranslations: false)
-
-    init(stackID: UUID?, wordSetID: UUID?, sort: WidgetSort, showTranslations: Bool) {
-        self.stackID = stackID
-        self.wordSetID = wordSetID
-        self.sort = sort
-        self.showTranslations = showTranslations
-    }
-
+extension WidgetDefaults {
     init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let fallback = Self.default
-        stackID = container.lenient(UUID?.self, .stackID, default: nil)
-        wordSetID = container.lenient(UUID?.self, .wordSetID, default: nil)
-        sort = container.lenient(WidgetSort.self, .sort, default: fallback.sort)
-        showTranslations = container.lenient(Bool.self, .showTranslations, default: fallback.showTranslations)
+        self.init()
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        saved.read(.stackID, into: &stackID)
+        saved.read(.wordSetID, into: &wordSetID)
+        saved.read(.sort, into: &sort)
+        saved.read(.showTranslations, into: &showTranslations)
     }
 }
 
 struct ReminderTime: Codable, Equatable, Identifiable, Sendable {
-    var id: UUID
+    var id = UUID()
     var hour: Int
     var minute: Int
 
-    init(id: UUID = UUID(), hour: Int, minute: Int) {
-        self.id = id
-        self.hour = hour
-        self.minute = minute
-    }
-
-    var timeText: String {
-        let components = DateComponents(hour: hour, minute: minute)
-        let date = Calendar.current.date(from: components) ?? Date()
-        return date.formatted(date: .omitted, time: .shortened)
+    /// Today at this time.
+    var date: Date {
+        Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
     }
 }
 
 struct ReminderPreferences: Codable, Equatable, Sendable {
     static let legacyTimeID = UUID(uuidString: "00000000-0000-0000-0000-00000000B001")!
 
-    var enabled: Bool
-    var hour: Int
-    var minute: Int
-    var weekdays: Set<Int>
+    var enabled = false
+    /// The first of the times, for earlier versions.
+    private(set) var hour = 20
+    private(set) var minute = 0
+    var weekdays = Set(1...7)
     var stackID: UUID?
-    var soundEnabled: Bool
-    var times: [ReminderTime]? = nil
-
-    static let `default` = ReminderPreferences(
-        enabled: false,
-        hour: 20,
-        minute: 0,
-        weekdays: Set(1...7),
-        stackID: nil,
-        soundEnabled: true
-    )
+    var soundEnabled = true
+    var times: [ReminderTime]?
 
     var allTimes: [ReminderTime] {
         if let times, !times.isEmpty {
@@ -158,50 +130,52 @@ struct ReminderPreferences: Codable, Equatable, Sendable {
         return [ReminderTime(id: Self.legacyTimeID, hour: hour, minute: minute)]
     }
 
-    var timeText: String {
-        allTimes.first?.timeText ?? ""
-    }
-
-    /// Changes one of the times. `hour` and `minute` repeat the first one for earlier versions.
     mutating func setTime(_ id: UUID, hour: Int, minute: Int) {
         var times = allTimes
         guard let index = times.firstIndex(where: { $0.id == id }) else { return }
         times[index].hour = hour
         times[index].minute = minute
+        setTimes(times)
+    }
+
+    mutating func setTime(_ id: UUID, to date: Date) {
+        let time = Calendar.current.dateComponents([.hour, .minute], from: date)
+        setTime(id, hour: time.hour ?? 20, minute: time.minute ?? 0)
+    }
+
+    /// Half an hour after the last one, or at the next free half hour.
+    mutating func addTime() {
+        let taken = Set(allTimes.map { $0.hour * 60 + $0.minute })
+        var minutes = taken.max() ?? 0
+        repeat { minutes = (minutes + 30) % (24 * 60) } while taken.contains(minutes) && taken.count < 48
+        setTimes(allTimes + [ReminderTime(hour: minutes / 60, minute: minutes % 60)])
+    }
+
+    /// One time always stays.
+    mutating func removeTime(_ id: UUID) {
+        guard allTimes.count > 1 else { return }
+        setTimes(allTimes.filter { $0.id != id })
+    }
+
+    private mutating func setTimes(_ times: [ReminderTime]) {
         self.times = times
         let first = allTimes[0]
-        self.hour = first.hour
-        self.minute = first.minute
+        hour = first.hour
+        minute = first.minute
     }
+}
 
-    init(
-        enabled: Bool,
-        hour: Int,
-        minute: Int,
-        weekdays: Set<Int>,
-        stackID: UUID?,
-        soundEnabled: Bool,
-        times: [ReminderTime]? = nil
-    ) {
-        self.enabled = enabled
-        self.hour = hour
-        self.minute = minute
-        self.weekdays = weekdays
-        self.stackID = stackID
-        self.soundEnabled = soundEnabled
-        self.times = times
-    }
-
+extension ReminderPreferences {
     init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let fallback = Self.default
-        enabled = container.lenient(Bool.self, .enabled, default: fallback.enabled)
-        hour = container.lenient(Int.self, .hour, default: fallback.hour)
-        minute = container.lenient(Int.self, .minute, default: fallback.minute)
-        weekdays = container.lenient(Set<Int>.self, .weekdays, default: fallback.weekdays)
-        stackID = container.lenient(UUID?.self, .stackID, default: nil)
-        soundEnabled = container.lenient(Bool.self, .soundEnabled, default: fallback.soundEnabled)
-        times = container.lossyArray(ReminderTime.self, .times)
+        self.init()
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        saved.read(.enabled, into: &enabled)
+        saved.read(.hour, into: &hour)
+        saved.read(.minute, into: &minute)
+        saved.read(.weekdays, into: &weekdays)
+        saved.read(.stackID, into: &stackID)
+        saved.read(.soundEnabled, into: &soundEnabled)
+        times = saved.readList(.times)
     }
 }
 
@@ -211,107 +185,23 @@ struct RatingRequestRecord: Codable, Equatable, Sendable {
 }
 
 struct AppPreferences: Codable, Equatable, Sendable {
-    var schemaVersion: Int
-    var appearance: AppearancePreference
+    var schemaVersion = 1
+    var appearance = AppearancePreference.system
     var selectedStackID: UUID?
-    var filter: CardFilter
-    var rules: LearningRules
-    var widgetDefaults: WidgetDefaults
-    var reminders: ReminderPreferences
-    var language: AppLanguage?
-    var widgetWordSets: [WidgetWordSet]
-    var hapticsEnabled: Bool
+    var filter = CardFilter.all
+    var rules = LearningRules.default
+    var widgetDefaults = WidgetDefaults()
+    var reminders = ReminderPreferences()
+    var language: AppLanguage? = .system
+    var widgetWordSets: [WidgetWordSet] = []
+    var hapticsEnabled = true
     /// The learner's recording is heard as soon as the word is seen on a card.
-    var playsRecordings: Bool
+    var playsRecordings = false
     var lastRatingRequest: RatingRequestRecord?
     var lastDonationOffer: Date?
     /// Modes chosen for the last practice.
-    var practiceModes: [PracticeMode]
-    var practiceSkipsLearned: Bool
-
-    init(
-        schemaVersion: Int,
-        appearance: AppearancePreference,
-        selectedStackID: UUID?,
-        filter: CardFilter,
-        rules: LearningRules,
-        widgetDefaults: WidgetDefaults,
-        reminders: ReminderPreferences,
-        language: AppLanguage?,
-        widgetWordSets: [WidgetWordSet] = [],
-        hapticsEnabled: Bool = true,
-        playsRecordings: Bool = false,
-        lastRatingRequest: RatingRequestRecord? = nil,
-        lastDonationOffer: Date? = nil,
-        practiceModes: [PracticeMode] = [.quiz, .pairs, .letters],
-        practiceSkipsLearned: Bool = true
-    ) {
-        self.schemaVersion = schemaVersion
-        self.appearance = appearance
-        self.selectedStackID = selectedStackID
-        self.filter = filter
-        self.rules = rules
-        self.widgetDefaults = widgetDefaults
-        self.reminders = reminders
-        self.language = language
-        self.widgetWordSets = widgetWordSets
-        self.hapticsEnabled = hapticsEnabled
-        self.playsRecordings = playsRecordings
-        self.lastRatingRequest = lastRatingRequest
-        self.lastDonationOffer = lastDonationOffer
-        self.practiceModes = practiceModes
-        self.practiceSkipsLearned = practiceSkipsLearned
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case schemaVersion
-        case appearance
-        case selectedStackID
-        case filter
-        case rules
-        case widgetDefaults
-        case reminders
-        case language
-        case widgetWordSets
-        case hapticsEnabled
-        case playsRecordings
-        case lastRatingRequest
-        case lastDonationOffer
-        case practiceModes
-        case practiceSkipsLearned
-    }
-
-    /// Decodes field by field: an unreadable value falls back to its default without resetting the rest.
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let fallback = Self.default
-        schemaVersion = container.lenient(Int.self, .schemaVersion, default: fallback.schemaVersion)
-        appearance = container.lenient(AppearancePreference.self, .appearance, default: fallback.appearance)
-        selectedStackID = container.lenient(UUID?.self, .selectedStackID, default: nil)
-        filter = container.lenient(CardFilter.self, .filter, default: fallback.filter)
-        rules = container.lenient(LearningRules.self, .rules, default: fallback.rules)
-        widgetDefaults = container.lenient(WidgetDefaults.self, .widgetDefaults, default: fallback.widgetDefaults)
-        reminders = container.lenient(ReminderPreferences.self, .reminders, default: fallback.reminders)
-        language = container.lenient(AppLanguage?.self, .language, default: fallback.language)
-        widgetWordSets = container.lossyArray(WidgetWordSet.self, .widgetWordSets) ?? []
-        hapticsEnabled = container.lenient(Bool.self, .hapticsEnabled, default: fallback.hapticsEnabled)
-        playsRecordings = container.lenient(Bool.self, .playsRecordings, default: false)
-        lastRatingRequest = container.lenient(RatingRequestRecord?.self, .lastRatingRequest, default: nil)
-        lastDonationOffer = container.lenient(Date?.self, .lastDonationOffer, default: nil)
-        practiceModes = container.lossyArray(PracticeMode.self, .practiceModes) ?? fallback.practiceModes
-        practiceSkipsLearned = container.lenient(Bool.self, .practiceSkipsLearned, default: fallback.practiceSkipsLearned)
-    }
-
-    static let `default` = AppPreferences(
-        schemaVersion: 1,
-        appearance: .system,
-        selectedStackID: nil,
-        filter: .all,
-        rules: .default,
-        widgetDefaults: .default,
-        reminders: .default,
-        language: .system
-    )
+    var practiceModes: [PracticeMode] = [.quiz, .pairs, .letters]
+    var practiceSkipsLearned = true
 
     /// Widgets that showed the set go back to all words.
     mutating func deleteWordSet(_ id: UUID) {
@@ -324,6 +214,29 @@ struct AppPreferences: Codable, Equatable, Sendable {
     func widgetWordSet(id: UUID?) -> WidgetWordSet? {
         guard let id else { return nil }
         return widgetWordSets.first(where: { $0.id == id })
+    }
+}
+
+extension AppPreferences {
+    /// Field by field: an unreadable value falls back to its default without resetting the rest.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        saved.read(.schemaVersion, into: &schemaVersion)
+        saved.read(.appearance, into: &appearance)
+        saved.read(.selectedStackID, into: &selectedStackID)
+        saved.read(.filter, into: &filter)
+        saved.read(.rules, into: &rules)
+        saved.read(.widgetDefaults, into: &widgetDefaults)
+        saved.read(.reminders, into: &reminders)
+        saved.read(.language, into: &language)
+        widgetWordSets = saved.readList(.widgetWordSets) ?? widgetWordSets
+        saved.read(.hapticsEnabled, into: &hapticsEnabled)
+        saved.read(.playsRecordings, into: &playsRecordings)
+        saved.read(.lastRatingRequest, into: &lastRatingRequest)
+        saved.read(.lastDonationOffer, into: &lastDonationOffer)
+        practiceModes = saved.readList(.practiceModes) ?? practiceModes
+        saved.read(.practiceSkipsLearned, into: &practiceSkipsLearned)
     }
 }
 
@@ -354,34 +267,25 @@ final class PreferencesStore {
         if reset {
             defaults.removeObject(forKey: Self.storageKey)
         }
-        if let data = defaults.data(forKey: Self.storageKey) {
-            if let decoded = try? JSONDecoder().decode(AppPreferences.self, from: data) {
-                self.preferences = decoded
-            } else {
-                // Keep the unreadable payload aside once so a later save cannot destroy it.
-                if defaults.data(forKey: Self.backupKey) == nil {
-                    defaults.set(data, forKey: Self.backupKey)
-                }
-                self.preferences = .default
-            }
-        } else {
-            self.preferences = .default
+        let data = defaults.data(forKey: Self.storageKey)
+        let saved = data.flatMap { try? JSONDecoder().decode(AppPreferences.self, from: $0) }
+        // An unreadable payload is kept aside once, so a later save cannot destroy it.
+        if let data, saved == nil, defaults.data(forKey: Self.backupKey) == nil {
+            defaults.set(data, forKey: Self.backupKey)
         }
+        preferences = saved ?? AppPreferences()
     }
 
     func reconcile(validStackIDs: Set<UUID>) {
         // There is always a starting stack: an empty list means the library could not be read.
         guard !validStackIDs.isEmpty else { return }
         var updated = preferences
-        if let selected = updated.selectedStackID, !validStackIDs.contains(selected) {
-            updated.selectedStackID = nil
+        func drop(_ id: inout UUID?) {
+            if let known = id, !validStackIDs.contains(known) { id = nil }
         }
-        if let widgetStack = updated.widgetDefaults.stackID, !validStackIDs.contains(widgetStack) {
-            updated.widgetDefaults.stackID = nil
-        }
-        if let reminderStack = updated.reminders.stackID, !validStackIDs.contains(reminderStack) {
-            updated.reminders.stackID = nil
-        }
+        drop(&updated.selectedStackID)
+        drop(&updated.widgetDefaults.stackID)
+        drop(&updated.reminders.stackID)
         if updated != preferences {
             preferences = updated
         }
@@ -389,7 +293,7 @@ final class PreferencesStore {
 
     func reset() {
         defaults.removeObject(forKey: Self.storageKey)
-        preferences = .default
+        preferences = AppPreferences()
         storageError = nil
     }
 
@@ -404,17 +308,15 @@ final class PreferencesStore {
     }
 }
 
-extension KeyedDecodingContainer {
-    /// Decodes a value, or returns `fallback` when the key is missing or its value is unreadable.
-    func lenient<T: Decodable>(_ type: T.Type, _ key: Key, default fallback: T) -> T {
-        guard contains(key) else { return fallback }
-        return (try? decode(type, forKey: key)) ?? fallback
+private extension KeyedDecodingContainer {
+    /// Leaves the value as it is when the key is missing or cannot be read.
+    func read<T: Decodable>(_ key: Key, into value: inout T) {
+        if let saved = try? decode(T.self, forKey: key) { value = saved }
     }
 
-    /// Decodes an array and drops only the elements that cannot be read.
-    func lossyArray<T: Decodable>(_ type: T.Type, _ key: Key) -> [T]? {
-        guard contains(key), let items = try? decode([LossyElement<T>].self, forKey: key) else { return nil }
-        return items.compactMap(\.value)
+    /// Drops only the elements that cannot be read. Nil without a readable list.
+    func readList<T: Decodable>(_ key: Key) -> [T]? {
+        try? decode([LossyElement<T>].self, forKey: key).compactMap(\.value)
     }
 }
 

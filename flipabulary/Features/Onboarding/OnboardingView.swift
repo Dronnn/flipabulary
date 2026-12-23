@@ -225,11 +225,7 @@ struct OnboardingView: View {
     }
 
     private var reminderTime: Binding<Date> {
-        Binding {
-            if let chosenTime { return chosenTime }
-            let time = app.preferences.preferences.reminders.allTimes[0]
-            return Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: Date()) ?? Date()
-        } set: { chosenTime = $0 }
+        Binding { chosenTime ?? app.preferences.preferences.reminders.allTimes[0].date } set: { chosenTime = $0 }
     }
 
     private func turnOnReminders() {
@@ -237,10 +233,8 @@ struct OnboardingView: View {
         isAsking = true
         problem = nil
         if let chosenTime {
-            let time = Calendar.current.dateComponents([.hour, .minute], from: chosenTime)
-            var reminders = app.preferences.preferences.reminders
-            reminders.setTime(reminders.allTimes[0].id, hour: time.hour ?? 20, minute: time.minute ?? 0)
-            app.preferences.preferences.reminders = reminders
+            let first = app.preferences.preferences.reminders.allTimes[0]
+            app.preferences.preferences.reminders.setTime(first.id, to: chosenTime)
         }
         Task {
             await app.reminders.setEnabled(true)

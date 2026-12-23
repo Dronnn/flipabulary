@@ -63,7 +63,7 @@ final class PreferencesAndRoutingTests: XCTestCase {
     func testCorruptPreferencesFallBackToDefaults() {
         defaults.set(Data("not json".utf8), forKey: PreferencesStore.storageKey)
         let store = PreferencesStore(defaults: defaults)
-        XCTAssertEqual(store.preferences, .default)
+        XCTAssertEqual(store.preferences, AppPreferences())
     }
 
     func testHapticsPreferenceRoundTrips() {
@@ -79,7 +79,7 @@ final class PreferencesAndRoutingTests: XCTestCase {
     }
 
     func testOldPreferencesWithoutHapticsKeyStayEnabled() throws {
-        let encoded = try JSONEncoder().encode(AppPreferences.default)
+        let encoded = try JSONEncoder().encode(AppPreferences())
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "hapticsEnabled")
         let oldData = try JSONSerialization.data(withJSONObject: object)
@@ -110,11 +110,11 @@ final class PreferencesAndRoutingTests: XCTestCase {
         XCTAssertNil(inbox.consume())
 
         XCTAssertEqual(
-            inbox.destination(from: ["route": "review", "stack": stack.uuidString]),
+            NotificationInbox.destination(from: ["route": "review", "stack": stack.uuidString]),
             .review(stackID: stack)
         )
-        XCTAssertEqual(inbox.destination(from: ["route": "words", "test": true]), .words(stackID: nil))
-        XCTAssertNil(inbox.destination(from: ["route": "other"]))
+        XCTAssertEqual(NotificationInbox.destination(from: ["route": "words", "test": true]), .words(stackID: nil))
+        XCTAssertNil(NotificationInbox.destination(from: ["route": "other"]))
     }
 
     /// Cold launch: a tap that arrives before the app is ready waits, then is delivered once.

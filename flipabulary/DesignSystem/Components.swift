@@ -326,6 +326,8 @@ struct ChoiceBar<Choice: Hashable>: View {
     let selection: Choice
     let title: (Choice) -> String
     let accessibilityIdentifier: (Choice) -> String
+    /// Smaller for long names.
+    var fontSize: CGFloat = 13
     let select: (Choice) -> Void
 
     var body: some View {
@@ -334,7 +336,8 @@ struct ChoiceBar<Choice: Hashable>: View {
                 let isSelected = choice == selection
                 Button { select(choice) } label: {
                     Text(LocalizedStringKey(title(choice)))
-                        .font(AppFont.font(13, .semibold))
+                        .font(AppFont.font(fontSize, .semibold))
+                        .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.8)
                         .padding(.horizontal, 6)
                         .foregroundStyle(isSelected ? AppColor.onAccent : AppColor.textSecondary)
@@ -456,6 +459,68 @@ struct SettingsDivider: View {
     }
 }
 
+/// A row that shows what is chosen and opens the choice.
+struct MenuRow<Items: View>: View {
+    let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+    let value: String
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        Menu {
+            items
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppFont.fieldValue())
+                        .foregroundStyle(AppColor.textPrimary)
+                    if let detail {
+                        Text(detail)
+                            .font(AppFont.caption())
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Text(verbatim: value)
+                    .font(AppFont.font(14, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppColor.textMuted)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, detail == nil ? 0 : 8)
+            .frame(minHeight: detail == nil ? 52 : 60)
+            .contentShape(Rectangle())
+        }
+    }
+}
+
+/// A row of a group that does something.
+struct ActionRow: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                Text(title)
+            }
+            .font(AppFont.font(14, .semibold))
+            .foregroundStyle(AppColor.accentStrong)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct StatCard: View {
     let count: Int
     let label: String
@@ -481,6 +546,22 @@ struct StatCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(L10n.text(label)), \(count)"))
         .accessibilityIdentifier(accessibilityIdentifier ?? "")
+    }
+}
+
+/// How much is done, from 0 to 1.
+struct ProgressLine: View {
+    let value: Double
+    let height: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule()
+                .fill(AppColor.accent)
+                .frame(width: proxy.size.width * min(1, max(0, value)))
+        }
+        .frame(height: height)
+        .background(AppColor.divider, in: Capsule())
     }
 }
 
@@ -668,15 +749,7 @@ struct CategoryTile: View {
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(AppColor.divider)
-                        Capsule()
-                            .fill(AppColor.accent)
-                            .frame(width: proxy.size.width * .ratio(count, of: total))
-                    }
-                }
-                .frame(height: 4)
+                ProgressLine(value: .ratio(count, of: total), height: 4)
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)

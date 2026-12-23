@@ -27,25 +27,15 @@ enum ReminderAuthorization: String, Sendable {
     }
 }
 
-struct ReminderCardWork: Sendable {
-    var lifecycle: CardLifecycle
-    var repeatCount: Int
-    var nextDueAt: Date?
-    var learnedAnchor: Date?
-    var appliedMilestones: Set<Int>
-}
-
+/// What waits, or will wait, in a stack.
 struct ReminderStackWork: Sendable {
-    var id: UUID
-    var name: String
+    var id = UUID()
+    var hasNewWords: Bool
     var newPerDay: Int
-    var consumedToday: Set<UUID>
-    var rules: LearningRules
-    var cards: [ReminderCardWork]
-}
-
-struct ReminderWorkSnapshot: Sendable {
-    var stacks: [ReminderStackWork]
+    /// New words already taken today.
+    var takenToday = 0
+    /// When its first word comes back; in the past when words wait already.
+    var nextDueAt: Date?
 }
 
 struct ReminderRequest: Equatable, Sendable {
@@ -65,20 +55,13 @@ enum ReminderScheduler {
     static func desiredRequests(
         preferences: ReminderPreferences,
         authorization: ReminderAuthorization,
-        work: ReminderWorkSnapshot,
+        work: [ReminderStackWork],
         now: Date,
         calendar: Calendar = .current
     ) -> [ReminderRequest] {
         guard preferences.enabled, authorization.allowsScheduling else { return [] }
 
-        let scopeKey: String
-        if let stackID = preferences.stackID,
-           work.stacks.contains(where: { $0.id == stackID }) {
-            scopeKey = stackID.uuidString
-        } else {
-            scopeKey = "all"
-        }
-
+        let scopeKey = work.first { $0.id == preferences.stackID }?.id.uuidString ?? "all"
         let todayKey = CalendarTools.dayKey(for: now, calendar: calendar)
         let horizon = calendar.date(byAdding: .day, value: horizonDays, to: now) ?? now.addingTimeInterval(Double(horizonDays) * 86_400)
         var requests: [ReminderRequest] = []
@@ -88,24 +71,13 @@ enum ReminderScheduler {
                 guard let day = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
                 let dayKey = CalendarTools.dayKey(for: day, calendar: calendar)
                 guard let fireDate = CalendarTools.date(
-                    onDayContaining: day,
-                    hour: time.hour,
-                    minute: time.minute,
-                    calendar: calendar
+                    onDayContaining: day, hour: time.hour, minute: time.minute, calendar: calendar
                 ), fireDate > now, fireDate <= horizon,
                     // Two equal times give one reminder.
-                    !requests.contains(where: { $0.fireDate == fireDate }) else { continue }
-
-                let weekday = calendar.component(.weekday, from: fireDate)
-                guard preferences.weekdays.contains(weekday) else { continue }
-                guard hasWork(
-                    scopeID: preferences.stackID,
-                    at: fireDate,
-                    isToday: dayKey == todayKey,
-                    work: work,
-                    calendar: calendar
-                ) else { continue }
-
+                    !requests.contains(where: { $0.fireDate == fireDate }),
+                    preferences.weekdays.contains(calendar.component(.weekday, from: fireDate)),
+                    hasWork(scopeID: preferences.stackID, at: fireDate, isToday: dayKey == todayKey, work: work)
+                else { continue }
                 requests.append(
                     ReminderRequest(
                         identifier: "\(ReminderRequest.identifierPrefix)\(scopeKey).\(time.id.uuidString).\(dayKey)",
@@ -119,33 +91,11 @@ enum ReminderScheduler {
         return requests.sorted { $0.fireDate < $1.fireDate }
     }
 
-    static func hasWork(
-        scopeID: UUID?,
-        at date: Date,
-        isToday: Bool,
-        work: ReminderWorkSnapshot,
-        calendar: Calendar = .current
-    ) -> Bool {
-        let stacks = work.stacks.filter { scopeID == nil || $0.id == scopeID }
-        for stack in stacks {
-            if stack.newPerDay > 0 {
-                let newCount = stack.cards.lazy.filter { $0.lifecycle == .new }.count
-                let consumed = isToday ? stack.consumedToday.count : 0
-                if newCount > 0, stack.newPerDay - consumed > 0 { return true }
-            }
-            for card in stack.cards {
-                switch card.lifecycle {
-                case .learning, .learned:
-                    if let due = card.nextDueAt, due <= date { return true }
-                case .new:
-                    continue
-                }
-            }
+    static func hasWork(scopeID: UUID?, at date: Date, isToday: Bool, work: [ReminderStackWork]) -> Bool {
+        work.contains { stack in
+            guard scopeID == nil || stack.id == scopeID else { return false }
+            if let due = stack.nextDueAt, due <= date { return true }
+            return stack.hasNewWords && stack.newPerDay > (isToday ? stack.takenToday : 0)
         }
-        return false
-    }
-
-    static func nextScheduledDate(in requests: [ReminderRequest]) -> Date? {
-        requests.map(\.fireDate).min()
     }
 }

@@ -69,9 +69,7 @@ struct PracticePairsView: View {
                         .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
             }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(AppColor.page)
+            .practiceBottomBar()
         }
         .onAppear {
             guard translations.isEmpty else { return }
@@ -124,14 +122,10 @@ struct PracticePairsView: View {
             .padding(.horizontal, 11)
             .padding(.vertical, isCompact ? 6 : 10)
             .frame(maxWidth: .infinity, minHeight: isCompact ? 44 : 60, maxHeight: .infinity)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(isChosen && !isFound && !isMissed ? AppColor.accentSoft : AppColor.surface)
-                    .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).fill((isFound || isMissed ? color ?? .clear : .clear).opacity(0.14)) }
-                    .shadow(color: AppColor.shadow.opacity(isFound ? 0 : 0.06), radius: 8, y: 4)
-            }
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .practiceOption(
+                color, tint: isFound || isMissed ? 0.14 : 0,
+                fill: isChosen && !isFound && !isMissed ? AppColor.accentSoft : AppColor.surface, isRaised: !isFound
+            )
         }
         .buttonStyle(.plain)
         .allowsHitTesting(!isFound)

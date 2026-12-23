@@ -3,35 +3,22 @@ import WidgetKit
 
 struct SummaryProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> FlipWidgetEntry {
-        WidgetData.makeEntry(
-            date: Date(),
-            snapshot: .galleryPlaceholder,
-            requestedStack: nil,
-            isPlaceholder: true
-        )
+        WidgetData.makeEntry(date: Date(), snapshot: .galleryPlaceholder)
     }
 
     func snapshot(for configuration: SummaryConfigurationIntent, in context: Context) async -> FlipWidgetEntry {
-        let snapshot = WidgetData.snapshot(preview: context.isPreview)
-        return WidgetData.makeEntry(
-            date: Date(),
-            snapshot: snapshot,
-            requestedStack: configuration.stack,
-            isPlaceholder: context.isPreview
-        )
+        entry(configuration, WidgetData.snapshot(preview: context.isPreview), at: Date())
     }
 
     func timeline(for configuration: SummaryConfigurationIntent, in context: Context) async -> Timeline<FlipWidgetEntry> {
-        let now = Date()
         let snapshot = WidgetData.snapshot(preview: context.isPreview)
-        return WidgetData.timeline(snapshot: snapshot, now: now) { date in
-            WidgetData.makeEntry(
-                date: date,
-                snapshot: snapshot,
-                requestedStack: configuration.stack,
-                isPlaceholder: context.isPreview
-            )
-        }
+        return WidgetData.timeline(snapshot: snapshot, now: Date()) { entry(configuration, snapshot, at: $0) }
+    }
+
+    private func entry(_ configuration: SummaryConfigurationIntent, _ snapshot: WidgetSnapshot, at date: Date) -> FlipWidgetEntry {
+        WidgetData.makeEntry(
+            date: date, snapshot: snapshot, requestedStack: configuration.stack
+        )
     }
 }
 
@@ -61,21 +48,13 @@ struct SummaryWidgetView: View {
     let entry: FlipWidgetEntry
     var familyOverride: WidgetFamily?
 
-    private var resolvedFamily: WidgetFamily { familyOverride ?? family }
-
     var body: some View {
         Group {
-            switch resolvedFamily {
-            case .systemSmall:
-                small
-            case .systemMedium:
-                medium
-            case .systemLarge:
-                large
-            case .systemExtraLarge:
-                extraLarge
-            default:
-                medium
+            switch familyOverride ?? family {
+            case .systemSmall: small
+            case .systemLarge: large
+            case .systemExtraLarge: extraLarge
+            default: medium
             }
         }
         .widgetURL(entry.wordsURL)
@@ -85,6 +64,33 @@ struct SummaryWidgetView: View {
     private var summary: WidgetSummary { entry.summary }
 
     private var empty: Bool { summary.saved == 0 }
+
+    private func dueRing(size: CGFloat, lineWidth: CGFloat, number: CGFloat, label: CGFloat, saysEmpty: Bool = false) -> some View {
+        ZStack {
+            ProgressRing(
+                progress: summary.learnedProgress, lineWidth: lineWidth, size: size,
+                label: "\(summary.learned) of \(summary.saved) words learned"
+            )
+            if saysEmpty, empty {
+                Text("No words yet")
+                    .font(AppFont.font(13, .semibold))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+            } else {
+                VStack(spacing: 0) {
+                    Text("\(summary.due)")
+                        .font(AppFont.font(number, .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .monospacedDigit()
+                        .widgetAccentable()
+                    Text("due")
+                        .font(AppFont.font(label, .medium))
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+            }
+        }
+    }
 
     // MARK: Small
 
@@ -101,32 +107,7 @@ struct SummaryWidgetView: View {
                 }
             }
             Spacer(minLength: 2)
-            ZStack {
-                ProgressRing(
-                    progress: summary.learnedProgress,
-                    lineWidth: 8,
-                    size: 110,
-                    label: "\(summary.learned) of \(summary.saved) words learned"
-                )
-                if empty {
-                    Text("No words yet")
-                        .font(AppFont.font(13, .semibold))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.8)
-                } else {
-                    VStack(spacing: 0) {
-                        Text("\(summary.due)")
-                            .font(AppFont.font(32, .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .monospacedDigit()
-                            .widgetAccentable()
-                        Text("due")
-                            .font(AppFont.font(10, .medium))
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
-                }
-            }
+            dueRing(size: 110, lineWidth: 8, number: 32, label: 10, saysEmpty: true)
             .frame(maxWidth: .infinity)
             Spacer(minLength: 0)
         }
@@ -139,24 +120,7 @@ struct SummaryWidgetView: View {
     private var medium: some View {
         HStack(spacing: 14) {
             VStack(spacing: 4) {
-                ZStack {
-                    ProgressRing(
-                        progress: summary.learnedProgress,
-                        lineWidth: 9,
-                        size: 104,
-                        label: "\(summary.learned) of \(summary.saved) words learned"
-                    )
-                    VStack(spacing: 0) {
-                        Text("\(summary.due)")
-                            .font(AppFont.font(28, .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .monospacedDigit()
-                            .widgetAccentable()
-                        Text("due")
-                            .font(AppFont.font(9, .medium))
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
-                }
+                dueRing(size: 104, lineWidth: 9, number: 28, label: 9)
                 Text(entry.scopeName)
                     .font(AppFont.font(9, .medium))
                     .foregroundStyle(AppColor.textSecondary)
@@ -239,24 +203,7 @@ struct SummaryWidgetView: View {
             }
 
             HStack(alignment: .center, spacing: 18) {
-                ZStack {
-                    ProgressRing(
-                        progress: summary.learnedProgress,
-                        lineWidth: 11,
-                        size: 140,
-                        label: "\(summary.learned) of \(summary.saved) words learned"
-                    )
-                    VStack(spacing: 0) {
-                        Text("\(summary.due)")
-                            .font(AppFont.font(38, .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .monospacedDigit()
-                            .widgetAccentable()
-                        Text("due")
-                            .font(AppFont.font(10, .medium))
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
-                }
+                dueRing(size: 140, lineWidth: 11, number: 38, label: 10)
                 VStack(alignment: .leading, spacing: 9) {
                     summaryStat("Words", summary.saved)
                     summaryStat("Learned", summary.learned)
@@ -324,24 +271,7 @@ struct SummaryWidgetView: View {
                 Text("\(summary.saved) saved · \(summary.due) due · \(entry.scopeName)")
                     .font(AppFont.font(13, .regular))
                     .foregroundStyle(AppColor.textSecondary)
-                ZStack {
-                    ProgressRing(
-                        progress: summary.learnedProgress,
-                        lineWidth: 14,
-                        size: 180,
-                        label: "\(summary.learned) of \(summary.saved) words learned"
-                    )
-                    VStack(spacing: 0) {
-                        Text("\(summary.due)")
-                            .font(AppFont.font(46, .semibold))
-                            .foregroundStyle(AppColor.textPrimary)
-                            .monospacedDigit()
-                            .widgetAccentable()
-                        Text("due")
-                            .font(AppFont.font(12, .medium))
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
-                }
+                dueRing(size: 180, lineWidth: 14, number: 46, label: 12)
                 .padding(.vertical, 2)
                 HStack(spacing: 20) {
                     summaryStat("Words", summary.saved)

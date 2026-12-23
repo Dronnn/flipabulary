@@ -21,7 +21,7 @@ final class PreferencesResilienceTests: XCTestCase {
     private let setB = WidgetWordSet(name: "Travel", cardIDs: [UUID()])
 
     private func storedJSON() throws -> [String: Any] {
-        var preferences = AppPreferences.default
+        var preferences = AppPreferences()
         preferences.appearance = .dark
         preferences.language = .russian
         preferences.filter = .learning
@@ -70,10 +70,10 @@ final class PreferencesResilienceTests: XCTestCase {
         let preferences = try load(json).preferences
 
         XCTAssertEqual(preferences.widgetDefaults.wordSetID, setA.id)
-        XCTAssertEqual(preferences.widgetDefaults.sort, WidgetDefaults.default.sort)
+        XCTAssertEqual(preferences.widgetDefaults.sort, WidgetDefaults().sort)
         XCTAssertTrue(preferences.reminders.enabled)
         XCTAssertEqual(preferences.reminders.allTimes.map(\.hour), [8])
-        XCTAssertEqual(preferences.reminders.weekdays, ReminderPreferences.default.weekdays)
+        XCTAssertEqual(preferences.reminders.weekdays, ReminderPreferences().weekdays)
     }
 
     func testOneUnreadableWordSetDoesNotDropTheOthers() throws {
@@ -88,7 +88,7 @@ final class PreferencesResilienceTests: XCTestCase {
         let garbage = Data("not json at all".utf8)
         defaults.set(garbage, forKey: PreferencesStore.storageKey)
         let store = PreferencesStore(defaults: defaults)
-        XCTAssertEqual(store.preferences, .default)
+        XCTAssertEqual(store.preferences, AppPreferences())
         XCTAssertEqual(defaults.data(forKey: PreferencesStore.backupKey), garbage)
 
         store.preferences.appearance = .light

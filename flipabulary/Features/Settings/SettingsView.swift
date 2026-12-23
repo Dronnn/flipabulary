@@ -1,6 +1,5 @@
 import SwiftUI
 import StoreKit
-import SwiftData
 
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var app
@@ -46,63 +45,21 @@ struct SettingsView: View {
     }
 
     private var languageMenu: some View {
-        Menu {
+        MenuRow(title: "Language", detail: "Switch languages without restarting the app.", value: selectedLanguage.displayName) {
             ForEach(AppLanguage.allCases) { language in
                 Button {
                     app.setLanguage(language)
                     app.haptics.selection()
                 } label: {
                     if language == selectedLanguage {
-                        Label {
-                            languageMenuLabel(language)
-                        } icon: {
-                            Image(systemName: "checkmark")
-                        }
+                        Label(language.displayName, systemImage: "checkmark")
                     } else {
-                        languageMenuLabel(language)
+                        Text(verbatim: language.displayName)
                     }
                 }
             }
-        } label: {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Language")
-                        .font(AppFont.fieldValue())
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text("Switch languages without restarting the app.")
-                        .multilineTextAlignment(.leading)
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                }
-                Spacer(minLength: 8)
-                if selectedLanguage == .system {
-                    Text("System")
-                        .font(AppFont.font(14, .regular))
-                        .foregroundStyle(AppColor.textSecondary)
-                } else {
-                    Text(verbatim: selectedLanguage.nativeName)
-                        .font(AppFont.font(14, .regular))
-                        .foregroundStyle(AppColor.textSecondary)
-                }
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppColor.textMuted)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(minHeight: 60)
-            .contentShape(Rectangle())
         }
         .accessibilityIdentifier("settings.language")
-    }
-
-    @ViewBuilder
-    private func languageMenuLabel(_ language: AppLanguage) -> some View {
-        if language == .system {
-            Text("System")
-        } else {
-            Text(verbatim: language.nativeName)
-        }
     }
 
     var body: some View {

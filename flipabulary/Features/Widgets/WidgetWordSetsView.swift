@@ -1,6 +1,4 @@
 import SwiftUI
-import SwiftData
-import Combine
 
 struct WidgetWordSetEditorView: View {
     @Environment(AppEnvironment.self) private var app
@@ -10,37 +8,16 @@ struct WidgetWordSetEditorView: View {
 
     @State private var name = ""
     @State private var cardIDs: [UUID] = []
-    @State private var rowsByID: [UUID: WidgetWordSetDisplayRow] = [:]
-    /// The set as this screen last read or saved it.
+    @State private var rows: [WordSetRow] = []
+    /// The set as this screen last read or saved it. Nil until it is read.
     @State private var stored: WidgetWordSet?
-    @State private var didLoad = false
-    @State private var isPickerPresented = false
-    @State private var isDeleteConfirmationPresented = false
+    @State private var isPicking = false
+    @State private var asksToDelete = false
 
-    private var normalizedName: String {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Word set" : trimmed
-    }
-
-    private var selectedRows: [WidgetWordSetDisplayRow] {
-        cardIDs.compactMap { rowsByID[$0] }
-    }
-
-    private func loadRows() {
-        let rows = app.maintenance.cards().map { card in
-            WidgetWordSetDisplayRow(
-                id: card.id,
-                word: card.word,
-                translation: card.translation,
-                stackName: card.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
-            )
-        }
-        rowsByID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    }
+    private var savedName: String { name.nonBlank ?? L10n.text("Word set") }
 
     var body: some View {
-        let rows = selectedRows
-        return List {
+        List {
             Section {
                 HStack {
                     Text("Name")
@@ -53,182 +30,131 @@ struct WidgetWordSetEditorView: View {
                         .onSubmit(persist)
                 }
             }
-
             Section {
                 if rows.isEmpty {
                     Text("No words in this set yet.")
                         .font(AppFont.body())
                         .foregroundStyle(AppColor.textSecondary)
                 } else {
-                    ForEach(rows) { row in
-                        WidgetWordSetRowView(row: row)
-                    }
-                    .onMove { offsets, destination in
-                        var ids = rows.map(\.id)
-                        ids.move(fromOffsets: offsets, toOffset: destination)
-                        cardIDs = ids
-                    }
-                    .onDelete { offsets in
-                        var ids = rows.map(\.id)
-                        ids.remove(atOffsets: offsets)
-                        cardIDs = ids
-                    }
+                    ForEach(rows) { $0 }
+                        .onMove { offsets, target in change { $0.move(fromOffsets: offsets, toOffset: target) } }
+                        .onDelete { offsets in change { $0.remove(atOffsets: offsets) } }
                 }
             } header: {
                 Text("Words")
             } footer: {
                 Text("Drag words to reorder. Each widget can use a different set. Changes are saved at once.")
             }
-
             Section {
-                Button {
-                    isPickerPresented = true
-                } label: {
-                    Label("Add words", systemImage: "plus")
-                }
-                .accessibilityIdentifier("widget.set.addWords")
+                Button("Add words", systemImage: "plus") { isPicking = true }
+                    .accessibilityIdentifier("widget.set.addWords")
             }
-
             Section {
-                Button("Delete word set", role: .destructive) {
-                    isDeleteConfirmationPresented = true
-                }
-                .accessibilityIdentifier("widget.set.delete")
+                Button("Delete word set", role: .destructive) { asksToDelete = true }
+                    .accessibilityIdentifier("widget.set.delete")
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(AppColor.page)
-        .navigationTitle(normalizedName)
+        .navigationTitle(savedName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
-                    persist()
-                    dismiss()
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                EditButton()
-            }
+            ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            ToolbarItem(placement: .topBarTrailing) { EditButton() }
         }
-        .confirmationDialog(
-            "Delete word set?",
-            isPresented: $isDeleteConfirmationPresented,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) { deleteSet() }
+        .confirmationDialog("Delete word set?", isPresented: $asksToDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                app.haptics.warning()
+                app.deleteWordSet(setID)
+                dismiss()
+            }
             Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $isPickerPresented, onDismiss: {
-            loadRows()
-            persist()
-        }) {
-            NavigationStack {
-                WidgetWordPickerView(selectedCardIDs: $cardIDs)
-                    .environment(app)
-            }
+        .sheet(isPresented: $isPicking, onDismiss: persist) {
+            NavigationStack { WidgetWordPickerView(picked: $cardIDs) }
+                .environment(app)
         }
-        .task {
-            guard !didLoad else { return }
-            didLoad = true
-            load()
-        }
-        .onDisappear {
-            guard didLoad else { return }
-            persist()
-        }
+        .task { load() }
+        .onDisappear(perform: persist)
     }
 
     private func load() {
-        guard let set = app.preferences.preferences.widgetWordSet(id: setID) else {
-            dismiss()
-            return
-        }
+        guard stored == nil else { return }
+        guard let set = app.preferences.preferences.widgetWordSet(id: setID) else { return dismiss() }
         name = set.name
-        loadRows()
-        // No words at all means that the library could not be read. Keep the set as it is then.
-        cardIDs = rowsByID.isEmpty ? set.cardIDs : set.cardIDs.filter { rowsByID[$0] != nil }
-        stored = WidgetWordSet(id: setID, name: normalizedName, cardIDs: cardIDs)
+        cardIDs = set.cardIDs
+        readWords()
+        stored = WidgetWordSet(id: setID, name: savedName, cardIDs: cardIDs)
+    }
+
+    /// Deleted words leave the set. A library that cannot be read leaves the set as it is.
+    private func readWords() {
+        guard let cards = try? app.library.cards(ids: cardIDs) else { return }
+        rows = cards.map { card in
+            WordSetRow(
+                id: card.id, word: card.word, translation: card.translation,
+                stackName: card.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
+            )
+        }
+        cardIDs = rows.map(\.id)
+    }
+
+    private func change(_ edit: (inout [WordSetRow]) -> Void) {
+        edit(&rows)
+        cardIDs = rows.map(\.id)
     }
 
     private func persist() {
         // The same set can be open in a second iPad window. Only what was changed here may be written.
         var preferences = app.preferences.preferences
-        guard let index = preferences.widgetWordSets.firstIndex(where: { $0.id == setID }) else { return }
-        let edited = WidgetWordSet(id: setID, name: normalizedName, cardIDs: cardIDs)
-        if edited.name != stored?.name { preferences.widgetWordSets[index].name = edited.name }
-        if edited.cardIDs != stored?.cardIDs {
+        guard let stored, let index = preferences.widgetWordSets.firstIndex(where: { $0.id == setID }) else { return }
+        if savedName != stored.name { preferences.widgetWordSets[index].name = savedName }
+        if cardIDs != stored.cardIDs {
             cardIDs = WidgetWordSet.merge(
-                edited: edited.cardIDs,
-                base: stored?.cardIDs ?? [],
-                latest: preferences.widgetWordSets[index].cardIDs.filter { app.library.card(id: $0) != nil }
+                edited: cardIDs, base: stored.cardIDs, latest: preferences.widgetWordSets[index].cardIDs
             )
+            readWords()
             preferences.widgetWordSets[index].cardIDs = cardIDs
-            loadRows()
         }
-        stored = WidgetWordSet(id: setID, name: edited.name, cardIDs: cardIDs)
+        self.stored = WidgetWordSet(id: setID, name: savedName, cardIDs: cardIDs)
         guard preferences != app.preferences.preferences else { return }
         app.preferences.preferences = preferences
         app.maintenance.publishSnapshot()
     }
-
-    private func deleteSet() {
-        app.haptics.warning()
-        app.deleteWordSet(setID)
-        dismiss()
-    }
 }
 
-private struct WidgetWordPickerSection: Identifiable {
-    let name: String
-    var cards: [VocabularyCard]
-
-    var id: String { name }
-}
-
-private struct WidgetPickerEntry: Identifiable {
-    let card: VocabularyCard
-    let stackName: String
-    let wordKey: String
-    let translationKey: String
-    let stackKey: String
-
-    var id: UUID { card.id }
-
-    func matches(_ query: String) -> Bool {
-        wordKey.contains(query) || translationKey.contains(query) || stackKey.contains(query)
-    }
-}
-
-struct WidgetWordSetDisplayRow: Identifiable {
+private struct WordSetRow: View, Identifiable {
     let id: UUID
     let word: String
     let translation: String
-    let stackName: String
-}
-
-struct WidgetWordSetRowView: View {
-    let row: WidgetWordSetDisplayRow
+    var stackName: String?
+    /// Nil where nothing is chosen.
+    var isPicked: Bool?
 
     var body: some View {
         HStack(spacing: 12) {
-            InitialTile(word: row.word, id: row.id, size: 36)
+            InitialTile(word: word, id: id, size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.word)
+                Text(verbatim: word)
                     .font(AppFont.font(15, .semibold))
                     .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(1)
-                Text(row.translation)
+                Text(verbatim: translation)
                     .font(AppFont.font(12, .regular))
                     .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(1)
-                Text(row.stackName)
-                    .font(AppFont.font(10, .medium))
-                    .foregroundStyle(AppColor.accentStrong)
-                    .lineLimit(1)
+                if let stackName {
+                    Text(verbatim: stackName)
+                        .font(AppFont.font(10, .medium))
+                        .foregroundStyle(AppColor.accentStrong)
+                }
             }
+            .lineLimit(1)
             Spacer(minLength: 4)
+            if let isPicked {
+                Image(systemName: isPicked ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(isPicked ? AppColor.accentStrong : AppColor.textMuted)
+            }
         }
         .padding(.vertical, 2)
     }
@@ -238,152 +164,88 @@ struct WidgetWordPickerView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    @Binding var selectedCardIDs: [UUID]
-    @State private var searchText = ""
+    @Binding var picked: [UUID]
+    @State private var search = ""
     @State private var editorTarget: EditorTarget?
-    @State private var entries: [WidgetPickerEntry] = []
+    @State private var dataVersion = 0
+    /// The stacks by name, their words by the alphabet. Nil until the library is read.
+    @State private var stacks: [(name: String, entries: [CardListIndex.Entry])]?
 
-    private var selected: Set<UUID> { Set(selectedCardIDs) }
-
-    private func makeSections() -> [WidgetWordPickerSection] {
-        let query = SearchNormalizer.normalize(searchText)
-        var result: [WidgetWordPickerSection] = []
-        var currentName: String?
-        var currentCards: [VocabularyCard] = []
-
-        func flush() {
-            guard let currentName else { return }
-            result.append(WidgetWordPickerSection(name: currentName, cards: currentCards))
+    private var shown: [(name: String, entries: [CardListIndex.Entry])] {
+        let query = SearchNormalizer.normalize(search)
+        guard !query.isEmpty else { return stacks ?? [] }
+        let key = Data(query.utf8)
+        return (stacks ?? []).compactMap { stack in
+            if SearchNormalizer.normalize(stack.name).contains(query) { return stack }
+            let found = stack.entries.filter { $0.matches(key) }
+            return found.isEmpty ? nil : (stack.name, found)
         }
-
-        for entry in entries {
-            guard query.isEmpty || entry.matches(query) else { continue }
-            if entry.stackName != currentName {
-                flush()
-                currentName = entry.stackName
-                currentCards = []
-            }
-            currentCards.append(entry.card)
-        }
-        flush()
-        return result
-    }
-
-    private func reloadEntries() {
-        entries = app.maintenance.cards()
-            .map { card in
-                let stackName = card.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
-                return WidgetPickerEntry(
-                    card: card,
-                    stackName: stackName,
-                    wordKey: SearchNormalizer.normalize(card.word),
-                    translationKey: SearchNormalizer.normalize(card.translation),
-                    stackKey: SearchNormalizer.normalize(stackName)
-                )
-            }
-            .sorted { lhs, rhs in
-                if lhs.stackName != rhs.stackName {
-                    return lhs.stackName.localizedStandardCompare(rhs.stackName) == .orderedAscending
-                }
-                return lhs.card.word.localizedStandardCompare(rhs.card.word) == .orderedAscending
-            }
     }
 
     var body: some View {
-        let sections = makeSections()
-        let selectedIDs = selected
-        return List {
-            if sections.isEmpty {
-                Section {
-                    ContentUnavailableView {
-                        Label("No words available", systemImage: "text.book.closed")
-                    } description: {
-                        Text("Add words in Flipabulary first, then come back to build this set.")
-                    } actions: {
-                        Button("New word") {
-                            editorTarget = .new(
-                                stackID: app.selectedStackID
-                                    ?? app.library.defaultStack()?.id
-                            )
+        let shown = shown, chosen = Set(picked)
+        List {
+            ForEach(shown, id: \.name) { stack in
+                Section(stack.name) {
+                    ForEach(stack.entries, id: \.card.id) { entry in
+                        let card = entry.card, isPicked = chosen.contains(card.id)
+                        Button {
+                            if isPicked { picked.removeAll { $0 == card.id } } else { picked.append(card.id) }
+                        } label: {
+                            WordSetRow(id: card.id, word: card.word, translation: card.translation, isPicked: isPicked)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(isPicked ? .isSelected : [])
                     }
-                    .frame(maxWidth: .infinity, minHeight: 240)
                 }
-                .listRowBackground(Color.clear)
-            } else {
-                ForEach(sections) { section in
-                    Section(section.name) {
-                        ForEach(section.cards) { card in
-                            Button {
-                                toggle(card.id)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    InitialTile(word: card.word, id: card.id, size: 34)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(card.word)
-                                            .font(AppFont.font(15, .semibold))
-                                            .foregroundStyle(AppColor.textPrimary)
-                                            .lineLimit(1)
-                                        Text(card.translation)
-                                            .font(AppFont.font(12, .regular))
-                                            .foregroundStyle(AppColor.textSecondary)
-                                            .lineLimit(1)
-                                    }
-                                    Spacer(minLength: 4)
-                                    Image(systemName: selectedIDs.contains(card.id) ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 21, weight: .semibold))
-                                        .foregroundStyle(selectedIDs.contains(card.id) ? AppColor.accentStrong : AppColor.textMuted)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+            }
+        }
+        .overlay {
+            if stacks != nil, shown.isEmpty {
+                ContentUnavailableView {
+                    Label(search.isEmpty ? "No words available" : "No matches", systemImage: "text.book.closed")
+                } description: {
+                    if search.isEmpty { Text("Add words in Flipabulary first, then come back to build this set.") }
+                } actions: {
+                    Button("New word", action: addWord)
                 }
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(AppColor.page)
-        .searchable(text: $searchText, prompt: "Search words")
-        .task { reloadEntries() }
-        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
-            reloadEntries()
-        }
+        .searchable(text: $search, prompt: "Search words")
+        .task(id: dataVersion) { await load() }
+        .onLibraryChange { dataVersion += 1 }
         .navigationTitle("Add words")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    editorTarget = .new(
-                        stackID: app.selectedStackID
-                            ?? app.library.defaultStack()?.id
-                    )
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel("New word")
+                Button("New word", systemImage: "plus", action: addWord)
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
-            }
+            ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
         }
         .fullScreenCover(item: $editorTarget) { target in
             CardEditorView(target: target) { card in
-                if !selectedCardIDs.contains(card.id) {
-                    selectedCardIDs.append(card.id)
-                }
-                reloadEntries()
+                if !picked.contains(card.id) { picked.append(card.id) }
             }
             .environment(app)
         }
     }
 
-    private func toggle(_ id: UUID) {
-        if let index = selectedCardIDs.firstIndex(of: id) {
-            selectedCardIDs.remove(at: index)
-        } else {
-            selectedCardIDs.append(id)
-        }
+    private func addWord() {
+        editorTarget = .new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id)
+    }
+
+    private func load() async {
+        guard let index = await app.library.buildListIndex(rules: app.preferences.preferences.rules) else { return }
+        let sorted = await Task.detached(priority: .userInitiated) {
+            Dictionary(grouping: index.entries, by: \.card.stackName)
+                .sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }
+                .map { name, entries in
+                    (name: name, entries: entries.sorted { $0.card.word.localizedStandardCompare($1.card.word) == .orderedAscending })
+                }
+        }.value
+        if !Task.isCancelled { stacks = sorted }
     }
 }
-

@@ -6,12 +6,10 @@ enum PersistenceContainer {
     /// temporary library instead: words added there would be gone after closing the app.
     static func make(at url: URL? = nil) -> ModelContainer? {
         let schema = FlipabularySchema.schema
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-UITestInMemory") {
+        if DebugLaunch.has("-UITestInMemory") {
             return try? ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         }
-        if ProcessInfo.processInfo.arguments.contains("-DebugStorageFailure") { return nil }
-        #endif
+        if DebugLaunch.has("-DebugStorageFailure") { return nil }
         if let url { return try? openStore(at: url) }
         return try? open(ModelConfiguration(schema: schema, isStoredInMemoryOnly: false))
     }

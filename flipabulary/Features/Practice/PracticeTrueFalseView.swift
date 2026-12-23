@@ -44,7 +44,6 @@ struct PracticeTrueFalseView<Panel: View>: View {
         let isAnswered = feedback != nil
         let isRight = value == statement.isRight
         let color: Color? = !isAnswered ? nil : isRight ? AppColor.success : chosen == value ? AppColor.danger : nil
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return Button {
             guard !isAnswered else { return }
             chosen = value
@@ -59,12 +58,7 @@ struct PracticeTrueFalseView<Panel: View>: View {
             }
             .foregroundStyle(isAnswered && color == nil ? AppColor.textSecondary : AppColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 84)
-            .background {
-                shape.fill(AppColor.surface)
-                    .overlay { shape.fill((color ?? .clear).opacity(0.14)) }
-                    .shadow(color: AppColor.shadow.opacity(isAnswered ? 0 : 0.06), radius: 8, y: 4)
-            }
-            .overlay(shape.stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
+            .practiceOption(color, isRaised: !isAnswered)
             .overlay(alignment: .topTrailing) {
                 if let color {
                     Image(systemName: isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
@@ -73,7 +67,6 @@ struct PracticeTrueFalseView<Panel: View>: View {
                         .padding(10)
                 }
             }
-            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .allowsHitTesting(!isAnswered)

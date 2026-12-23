@@ -32,8 +32,7 @@ final class WidgetProjectionTests: XCTestCase {
             learnedCount: 1,
             learningCount: 3,
             newCount: 1,
-            cards: [early, late, sameDueEarlier, newCard, learned],
-            nextDueAt: now
+            cards: [early, late, sameDueEarlier, newCard, learned]
         )
         let stackB = WidgetStackSnapshot(
             id: UUID(),
@@ -43,8 +42,7 @@ final class WidgetProjectionTests: XCTestCase {
             learnedCount: 0,
             learningCount: 1,
             newCount: 1,
-            cards: [card("secondStack", due: now, created: now)],
-            nextDueAt: now
+            cards: [card("secondStack", due: now, created: now)]
         )
         return WidgetSnapshot(
             schemaVersion: WidgetSnapshot.currentSchemaVersion,
@@ -89,8 +87,7 @@ final class WidgetProjectionTests: XCTestCase {
             learnedCount: 0,
             learningCount: 20,
             newCount: 0,
-            cards: cards,
-            nextDueAt: now
+            cards: cards
         )
         let snapshot = WidgetSnapshot(
             schemaVersion: 1,
@@ -159,8 +156,7 @@ final class WidgetProjectionTests: XCTestCase {
             dueCount: 2,
             learnedCount: 0,
             learningCount: 2,
-            newCount: 0,
-            nextDueAt: now.addingTimeInterval(10)
+            newCount: 0
         )
         let setB = WidgetWordSetSnapshot(
             id: UUID(),
@@ -170,8 +166,7 @@ final class WidgetProjectionTests: XCTestCase {
             dueCount: 1,
             learnedCount: 0,
             learningCount: 1,
-            newCount: 0,
-            nextDueAt: now
+            newCount: 0
         )
         snapshot.wordSets = [setA, setB]
         snapshot.defaultWordSetID = setA.id
@@ -220,8 +215,7 @@ final class WidgetProjectionTests: XCTestCase {
             dueCount: 1,
             learnedCount: 0,
             learningCount: 2,
-            newCount: 0,
-            nextDueAt: now
+            newCount: 0
         )
         snapshot.wordSets = [set]
         snapshot.defaultWordSetID = set.id
@@ -316,9 +310,9 @@ final class WidgetProjectionTests: XCTestCase {
         let fresh = WidgetCardSnapshot(id: UUID(), word: "new", translation: "translation", lifecycle: "new", repeatCount: 0, threshold: 9, dueAt: nil, createdAt: now)
         var data = WidgetSnapshot.empty
         data.generatedAt = now
-        let stack = WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 3, dueCount: 0, learnedCount: 2, learningCount: 0, newCount: 1, cards: [learned, mastered, fresh], nextDueAt: due, newCardsPerDay: 1, remainingNewCards: 0)
+        let stack = WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 3, dueCount: 0, learnedCount: 2, learningCount: 0, newCount: 1, cards: [learned, mastered, fresh], newCardsPerDay: 1, remainingNewCards: 0)
         data.stacks = [stack]
-        data.wordSets = [WidgetWordSetSnapshot(id: UUID(), name: "set", cards: stack.cards, savedCount: 3, dueCount: 0, learnedCount: 2, learningCount: 0, newCount: 1, nextDueAt: due)]
+        data.wordSets = [WidgetWordSetSnapshot(id: UUID(), name: "set", cards: stack.cards, savedCount: 3, dueCount: 0, learnedCount: 2, learningCount: 0, newCount: 1)]
         XCTAssertEqual(data.projected(at: now, calendar: testCalendar()).stacks[0].dueCount, 0)
         let atDue = data.projected(at: due, calendar: testCalendar())
         XCTAssertEqual(atDue.stacks[0].dueCount, 1)
@@ -339,7 +333,7 @@ final class WidgetProjectionTests: XCTestCase {
         }
         var data = WidgetSnapshot.empty
         data.generatedAt = start
-        data.stacks = [WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 10_000, dueCount: 0, learnedCount: 10_000, learningCount: 0, newCount: 0, cards: cards, nextDueAt: nil)]
+        data.stacks = [WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 10_000, dueCount: 0, learnedCount: 10_000, learningCount: 0, newCount: 0, cards: cards)]
         let began = Date()
         let timeline = WidgetData.timeline(snapshot: data, now: start) { date in
             WidgetData.makeEntry(date: date, snapshot: data, sortOverride: .alphabetical)
@@ -358,7 +352,7 @@ final class WidgetProjectionTests: XCTestCase {
         }
         var data = WidgetSnapshot.empty
         data.generatedAt = now
-        data.stacks = [WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 2, dueCount: 0, learnedCount: 2, learningCount: 0, newCount: 0, cards: cards, nextDueAt: firstDue)]
+        data.stacks = [WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 2, dueCount: 0, learnedCount: 2, learningCount: 0, newCount: 0, cards: cards)]
         let timeline = WidgetData.timeline(snapshot: data, now: now) { date in
             WidgetData.makeEntry(date: date, snapshot: data)
         }

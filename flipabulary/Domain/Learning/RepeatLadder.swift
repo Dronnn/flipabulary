@@ -17,7 +17,7 @@ struct RepeatLadder: Equatable, Sendable {
         self.position = position
     }
 
-    /// The place comes from the learning stage, not from the repeat counter: that one can be edited by hand.
+    /// The place comes from the learning stage, not from the number of right answers.
     init(rules: LearningRules, snapshot: LearningSnapshot) {
         self.init(rules: rules, lifecycle: snapshot.lifecycle, stepIndex: snapshot.stepIndex, stage: snapshot.reviewStageIndex)
     }

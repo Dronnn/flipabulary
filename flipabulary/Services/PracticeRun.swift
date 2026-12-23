@@ -316,10 +316,10 @@ final class PracticeRun: Identifiable {
         case .quiz: return prepareChoices(for: word, side: .translation)
         case .reverseQuiz: return prepareChoices(for: word, side: .word)
         case .letters:
-            letters = pool.letterTiles(for: word, using: &generator).map { PracticeLetters(answer: $0.answer, tiles: $0.tiles) }
+            letters = pool.letterTiles(for: word, using: &generator)
             return letters != nil
         case .mixedLetters:
-            letters = pool.mixedLetters(for: word, using: &generator).map { PracticeLetters(answer: $0.answer, tiles: $0.tiles) }
+            letters = pool.mixedLetters(for: word, using: &generator)
             return letters != nil
         case .missingLetters:
             missingLetters = PracticePool.missingLetters(of: word, using: &generator)

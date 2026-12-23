@@ -137,7 +137,7 @@ struct CardEditorView: View {
                     .environment(app)
             }
             .interactiveDismissDisabled(isDirty || app.sound.isRecording(soundOwner))
-            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+            .onLibraryChange {
                 // Deleted in another window: the text stays here and can be saved as a new word.
                 if let existingCard, existingCard.modelContext == nil { self.existingCard = nil }
             }

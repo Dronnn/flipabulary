@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 import Charts
 
 struct StatisticsView: View {
@@ -9,7 +8,7 @@ struct StatisticsView: View {
 
     @State private var rangeDays: Int
     @State private var statistics: LibraryStatistics?
-    @State private var refreshTask: Task<Void, Never>?
+    @State private var dataVersion = 0
 
     init(stackID: UUID?, rangeDays: Int = 30) {
         self.stackID = stackID
@@ -47,24 +46,17 @@ struct StatisticsView: View {
         .navigationTitle(Text(verbatim: scopeName))
         .navigationBarTitleDisplayMode(.large)
         .task(id: rangeDays) {
-            await load()
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
+            repeat {
                 await load()
-            }
+                try? await Task.sleep(for: .seconds(30))
+            } while !Task.isCancelled
         }
-        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
-            scheduleReload()
-        }
-    }
-
-    private func scheduleReload() {
-        refreshTask?.cancel()
-        refreshTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
+        .task(id: dataVersion) {
+            // Several saves in a row are read once.
+            guard dataVersion > 0, (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
             await load()
         }
+        .onLibraryChange { dataVersion += 1 }
     }
 
     private func load() async {

@@ -3,50 +3,25 @@ import Observation
 import StoreKit
 
 struct SupportSlot: Identifiable, Hashable, Sendable {
-    var amount: Int
-    var title: String
-    var subtitle: String
-    var productID: String
+    let amount: Int
+    let title: String
+    let productID: String
 
     var id: Int { amount }
 
-    static let all: [SupportSlot] = [
-        SupportSlot(
-            amount: 3,
-            title: "Coffee",
-            subtitle: "A small thank-you",
-            productID: "com.mrmaier.flipabulary.support.coffee"
-        ),
-        SupportSlot(
-            amount: 5,
-            title: "Lunch",
-            subtitle: "Keeps the words coming",
-            productID: "com.mrmaier.flipabulary.support.lunch"
-        ),
-        SupportSlot(
-            amount: 8,
-            title: "Big fan",
-            subtitle: "A generous boost",
-            productID: "com.mrmaier.flipabulary.support.bigfan"
-        ),
-        SupportSlot(
-            amount: 20,
-            title: "Patron",
-            subtitle: "For serious supporters",
-            productID: "com.mrmaier.flipabulary.support.patron"
-        ),
-        SupportSlot(
-            amount: 50,
-            title: "Champion",
-            subtitle: "A major boost",
-            productID: "com.mrmaier.flipabulary.support.champion"
-        ),
-        SupportSlot(
-            amount: 100,
-            title: "Legend",
-            subtitle: "The ultimate thank-you",
-            productID: "com.mrmaier.flipabulary.support.legend"
-        )
+    private init(_ amount: Int, _ title: String, _ product: String) {
+        self.amount = amount
+        self.title = title
+        productID = "com.mrmaier.flipabulary.support." + product
+    }
+
+    static let all = [
+        SupportSlot(3, "Coffee", "coffee"),
+        SupportSlot(5, "Lunch", "lunch"),
+        SupportSlot(8, "Big fan", "bigfan"),
+        SupportSlot(20, "Patron", "patron"),
+        SupportSlot(50, "Champion", "champion"),
+        SupportSlot(100, "Legend", "legend")
     ]
 }
 
@@ -106,12 +81,10 @@ final class StoreKitSupportService: SupportPurchasing {
     /// arrived before the listener was running (an earlier launch, or the moment of startup) is picked up
     /// from `Transaction.unfinished`.
     init() {
-        #if DEBUG
         // StoreKit test sessions number transactions from 0 again after clearTransactions().
-        if ProcessInfo.processInfo.arguments.contains("-UITestResetPreferences") {
+        if DebugLaunch.has("-UITestResetPreferences") {
             UserDefaults.standard.removeObject(forKey: processedKey)
         }
-        #endif
         listeners = [
             Task { [weak self] in
                 for await update in Transaction.updates {
@@ -219,19 +192,14 @@ final class SupportViewModel {
         self.purchasing = purchasing
     }
 
-    var slots: [SupportSlot] { SupportSlot.all }
-
-    func slot(amount: Int) -> SupportSlot? {
-        slots.first(where: { $0.amount == amount })
-    }
+    let slots = SupportSlot.all
 
     func product(for slot: SupportSlot) -> SupportProduct? {
         products.first(where: { $0.id == slot.productID })
     }
 
     var selectedProduct: SupportProduct? {
-        guard let slot = slot(amount: selectedAmount) else { return nil }
-        return product(for: slot)
+        slots.first { $0.amount == selectedAmount }.flatMap(product)
     }
 
     var canPurchase: Bool {
@@ -245,15 +213,9 @@ final class SupportViewModel {
             catalogState = products.isEmpty
                 ? .unavailable("Support options aren't available right now.")
                 : .available
-            #if DEBUG
-            let arguments = ProcessInfo.processInfo.arguments
-            if let index = arguments.firstIndex(of: "-DebugSupportAmount"),
-               arguments.indices.contains(index + 1),
-               let amount = Int(arguments[index + 1]),
-               slots.contains(where: { $0.amount == amount }) {
+            if let amount = DebugLaunch.value(of: "-DebugSupportAmount").flatMap(Int.init), slots.contains(where: { $0.amount == amount }) {
                 selectedAmount = amount
             }
-            #endif
         } catch {
             products = []
             catalogState = .unavailable(L10n.format("The App Store catalog couldn't be loaded. %@", error.localizedDescription))
@@ -290,6 +252,8 @@ final class SupportViewModel {
     }
 }
 
+#if DEBUG
+/// For previews, screenshots and tests of the window: no App Store.
 @MainActor
 final class PreviewSupportService: SupportPurchasing {
     var outcome: SupportPurchaseOutcome = .verified
@@ -308,3 +272,4 @@ final class PreviewSupportService: SupportPurchasing {
     func purchase(productID: String) async throws -> SupportPurchaseOutcome { outcome }
     func hasPaid() async -> Bool { false }
 }
+#endif

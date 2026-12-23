@@ -148,7 +148,7 @@ struct PracticePool: Sendable {
     func letterTiles(
         for word: PracticeWord,
         using generator: inout some RandomNumberGenerator
-    ) -> (answer: [Character], tiles: [Character])? {
+    ) -> PracticeLetters? {
         let answer = Self.tiles(of: word)
         guard !answer.isEmpty else { return nil }
         let scripts = Set(answer.filter(Self.isLetterOrNumber).map(Self.script))
@@ -158,14 +158,14 @@ struct PracticePool: Sendable {
             .flatMap(Self.tiles)
             .filter { Self.isLetterOrNumber($0) && scripts.contains(Self.script($0)) }
         let extra = Array(foreign).shuffled(using: &generator).prefix(min(4, max(2, answer.count / 3)))
-        return (answer, (answer + extra).shuffled(using: &generator))
+        return PracticeLetters(answer: answer, tiles: (answer + extra).shuffled(using: &generator))
     }
 
     /// The letters of the word in another order. Every tile has its place, there are no others.
-    func mixedLetters(for word: PracticeWord, using generator: inout some RandomNumberGenerator) -> (answer: [Character], tiles: [Character])? {
+    func mixedLetters(for word: PracticeWord, using generator: inout some RandomNumberGenerator) -> PracticeLetters? {
         let answer = Self.tiles(of: word)
         guard let tiles = Self.shuffled(answer, using: &generator) else { return nil }
-        return (answer, tiles)
+        return PracticeLetters(answer: answer, tiles: tiles)
     }
 
     static func missingLetters(of word: PracticeWord, using generator: inout some RandomNumberGenerator) -> MissingLetters? {

@@ -91,7 +91,7 @@ struct ImportPreviewView: View {
 
     private var destinationPicker: some View {
         GroupedSurface {
-            StackMenu(title: "Import into", value: app.library.stack(id: destinationStackID)?.displayName ?? newStackName) {
+            MenuRow(title: "Import into", value: app.library.stack(id: destinationStackID)?.displayName ?? newStackName) {
                 Button(L10n.format("New stack: %@", newStackName)) { destinationStackID = nil }
                 ForEach(stacks) { stack in
                     Button(stack.displayName) { destinationStackID = stack.id }
@@ -215,36 +215,6 @@ struct ImportPreviewView: View {
         case .failure(let error):
             app.haptics.error()
             errorMessage = error.localizedDescription
-        }
-    }
-}
-
-/// A row that shows the chosen stack and opens the list of stacks.
-struct StackMenu<Items: View>: View {
-    let title: LocalizedStringKey
-    let value: String
-    @ViewBuilder let items: Items
-
-    var body: some View {
-        Menu {
-            items
-        } label: {
-            HStack {
-                Text(title)
-                    .font(AppFont.fieldValue())
-                    .foregroundStyle(AppColor.textPrimary)
-                Spacer()
-                Text(verbatim: value)
-                    .font(AppFont.font(14, .regular))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppColor.textMuted)
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            .contentShape(Rectangle())
         }
     }
 }

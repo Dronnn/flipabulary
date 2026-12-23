@@ -336,3 +336,16 @@ extension AppUsageTracker {
 extension ReviewService {
     func reveal(_ session: ReviewSession) -> Bool { setShowingBack(session, showing: true) }
 }
+
+extension LearningEngine {
+    /// Counts word by word what the app lets the database count.
+    static func actionableDueCount(
+        candidates: [QueueCandidate],
+        newCardsPerDay: Int,
+        consumedNewCardIDs: Set<UUID>,
+        now: Date
+    ) -> Int {
+        let new = candidates.filter { $0.lifecycle == .new }.count
+        return candidates.filter { $0.isDue(at: now) }.count + min(new, max(0, newCardsPerDay - consumedNewCardIDs.count))
+    }
+}

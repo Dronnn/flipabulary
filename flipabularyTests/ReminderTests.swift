@@ -32,28 +32,21 @@ final class ReminderSchedulerTests: XCTestCase {
         )
     }
 
-    private func work(
-        cards: [ReminderCardWork],
-        newPerDay: Int = 10,
-        consumed: Set<UUID> = [],
-        rules: LearningRules = .default
-    ) -> ReminderWorkSnapshot {
-        ReminderWorkSnapshot(
-            stacks: [
-                ReminderStackWork(
-                    id: UUID(),
-                    name: "My words",
-                    newPerDay: newPerDay,
-                    consumedToday: consumed,
-                    rules: rules,
-                    cards: cards
-                )
-            ]
-        )
+    private struct Word {
+        var lifecycle: CardLifecycle
+        var nextDueAt: Date?
     }
 
-    private func newCard() -> ReminderCardWork {
-        ReminderCardWork(lifecycle: .new, repeatCount: 0, nextDueAt: nil, learnedAnchor: nil, appliedMilestones: [])
+    private func work(cards: [Word], newPerDay: Int = 10) -> [ReminderStackWork] {
+        [ReminderStackWork(
+            hasNewWords: cards.contains { $0.lifecycle == .new },
+            newPerDay: newPerDay,
+            nextDueAt: cards.compactMap(\.nextDueAt).min()
+        )]
+    }
+
+    private func newCard() -> Word {
+        Word(lifecycle: .new)
     }
 
     func testSevenDayRollingScheduleOnePerDay() {
@@ -140,12 +133,9 @@ final class ReminderSchedulerTests: XCTestCase {
     }
 
     func testNewQuotaZeroAndFutureLearningHaveNoWork() {
-        let future = ReminderCardWork(
+        let future = Word(
             lifecycle: .learning,
-            repeatCount: 2,
-            nextDueAt: harness.clock.now.addingTimeInterval(86_400 * 20),
-            learnedAnchor: nil,
-            appliedMilestones: []
+            nextDueAt: harness.clock.now.addingTimeInterval(86_400 * 20)
         )
         let requests = ReminderScheduler.desiredRequests(
             preferences: prefs(),
@@ -159,46 +149,36 @@ final class ReminderSchedulerTests: XCTestCase {
 
     func testScheduledLearnedReviewBecomesWorkExactlyWhenDue() {
         let due = harness.clock.now.addingTimeInterval(86_400)
-        let learned = ReminderCardWork(
+        let learned = Word(
             lifecycle: .learned,
-            repeatCount: 9,
-            nextDueAt: due,
-            learnedAnchor: harness.clock.now,
-            appliedMilestones: []
+            nextDueAt: due
         )
         let snapshot = work(cards: [learned], newPerDay: 0)
         for (date, expected) in [(due.addingTimeInterval(-1), false), (due, true), (due.addingTimeInterval(40 * 86_400), true)] {
             XCTAssertEqual(
-                ReminderScheduler.hasWork(scopeID: nil, at: date, isToday: false, work: snapshot, calendar: calendar),
+                ReminderScheduler.hasWork(scopeID: nil, at: date, isToday: false, work: snapshot),
                 expected
             )
         }
     }
 
     func testMasteredCardWithoutDueDateNeverCreatesWork() {
-        let mastered = ReminderCardWork(
+        let mastered = Word(
             lifecycle: .learned,
-            repeatCount: 9,
-            nextDueAt: nil,
-            learnedAnchor: harness.clock.now,
-            appliedMilestones: Set(LearningEngine.decayMilestones.map(\.index))
+            nextDueAt: nil
         )
         XCTAssertFalse(ReminderScheduler.hasWork(
             scopeID: nil,
             at: harness.clock.now.addingTimeInterval(365 * 86_400),
             isToday: false,
-            work: work(cards: [mastered], newPerDay: 0),
-            calendar: calendar
+            work: work(cards: [mastered], newPerDay: 0)
         ))
     }
 
     func testProcessedDueMilestoneRemainsReminderWorkUntilAnswered() {
-        let overdue = ReminderCardWork(
+        let overdue = Word(
             lifecycle: .learned,
-            repeatCount: 8,
-            nextDueAt: harness.clock.now.addingTimeInterval(-86_400),
-            learnedAnchor: harness.clock.now.addingTimeInterval(-2 * 86_400),
-            appliedMilestones: [0]
+            nextDueAt: harness.clock.now.addingTimeInterval(-86_400)
         )
         let requests = ReminderScheduler.desiredRequests(
             preferences: prefs(),
@@ -276,7 +256,7 @@ final class ReminderSchedulerTests: XCTestCase {
             soundEnabled: true
         )
 
-        await harness.reminders.refreshAndReconcile()
+        await harness.reminders.reconcile()
         XCTAssertTrue(harness.preferences.preferences.reminders.enabled)
         let owned = harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }
         XCTAssertEqual(owned.count, 7)
@@ -304,7 +284,7 @@ final class ReminderSchedulerTests: XCTestCase {
         try? harness.save()
         harness.preferences.preferences.reminders = prefs()
 
-        await harness.reminders.refreshAndReconcile()
+        await harness.reminders.reconcile()
 
         let owned = harness.notifications.pending.values.filter { $0.identifier.hasPrefix(ReminderRequest.identifierPrefix) }
         XCTAssertEqual(owned.count, 6)
@@ -332,11 +312,11 @@ final class ReminderSchedulerTests: XCTestCase {
         harness.makeCard(word: "new", stack: stack)
         try? harness.save()
         harness.preferences.preferences.reminders = prefs()
-        await harness.reminders.refreshAndReconcile()
+        await harness.reminders.reconcile()
         XCTAssertEqual(harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }.count, 7)
 
         harness.notifications.status = .denied
-        await harness.reminders.refreshAndReconcile()
+        await harness.reminders.reconcile()
         XCTAssertFalse(harness.preferences.preferences.reminders.enabled)
         XCTAssertTrue(harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }.isEmpty)
     }
@@ -346,7 +326,7 @@ final class ReminderSchedulerTests: XCTestCase {
         harness.makeCard(word: "new", stack: stack)
         try? harness.save()
         harness.preferences.preferences.reminders = prefs()
-        await harness.reminders.refreshAndReconcile()
+        await harness.reminders.reconcile()
         let before = Set(harness.notifications.pending.keys)
 
         await harness.reminders.sendTestReminder()
@@ -369,7 +349,7 @@ final class ReminderSchedulerTests: XCTestCase {
         card.learningState?.appliedMilestones = []
         try? harness.save()
         harness.preferences.preferences.reminders = prefs()
-        await harness.reminders.refreshAndReconcile()
+        await harness.reminders.reconcile()
         XCTAssertTrue(harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }.isEmpty)
         XCTAssertEqual(harness.reminders.nextScheduledText(), "All caught up. No review work is expected in the next seven days.")
     }
@@ -397,7 +377,6 @@ final class ReminderSchedulerTests: XCTestCase {
         let owned = harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }
         XCTAssertTrue(owned.isEmpty, "reminders were disabled, but \(owned.count) stayed scheduled")
         XCTAssertNil(harness.reminders.nextScheduledAt)
-        XCTAssertFalse(harness.reminders.isReconciling)
     }
 
     func testCallerWaitingOnACoalescedReconcileSeesTheFinishedSchedule() async {

@@ -234,7 +234,7 @@ struct OnboardingWidgetsStep: View {
         }
         let words = WidgetWordSetSnapshot(
             id: set.id, name: L10n.text(set.name), cards: cards, savedCount: cards.count, dueCount: cards.count,
-            learnedCount: 0, learningCount: cards.count, newCount: 0, nextDueAt: now
+            learnedCount: 0, learningCount: cards.count, newCount: 0
         )
         let snapshot = WidgetSnapshot(
             schemaVersion: WidgetSnapshot.currentSchemaVersion, generatedAt: now, stacks: [], defaultStackID: nil,
@@ -242,7 +242,7 @@ struct OnboardingWidgetsStep: View {
         )
         return FlipWidgetEntry(
             date: now, snapshot: snapshot, stackID: nil, wordSetID: set.id, sort: .manual, showTranslations: true,
-            missingConfiguredStack: false, missingConfiguredWordSet: false, isPlaceholder: false
+            missingConfiguredStack: false, missingConfiguredWordSet: false
         )
     }
 }
@@ -474,10 +474,8 @@ struct OnboardingProgressStep: View {
     private var weekdays: String {
         let chosen = app.preferences.preferences.reminders.weekdays
         guard chosen.count < 7 else { return L10n.text("Every day") }
-        let formatter = DateFormatter()
-        formatter.locale = L10n.locale
-        let names = formatter.shortStandaloneWeekdaySymbols ?? []
-        return [2, 3, 4, 5, 6, 7, 1].filter { chosen.contains($0) && $0 <= names.count }.map { names[$0 - 1] }.joined(separator: ", ")
+        let names = L10n.calendar.shortStandaloneWeekdaySymbols
+        return L10n.weekdays.filter(chosen.contains).map { names[$0 - 1] }.joined(separator: ", ")
     }
 
     private var clock: some View {

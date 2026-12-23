@@ -1,11 +1,10 @@
 import SwiftUI
-import SwiftData
 
 struct WidgetSettingsView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var editingSet: WidgetWordSet?
+    @State private var editor: WordSetEditing?
     /// Nil until it is ready for the first time.
     @State private var snapshot: WidgetSnapshot?
 
@@ -62,64 +61,27 @@ struct WidgetSettingsView: View {
             }
             .navigationTitle("Widgets")
             .navigationBarTitleDisplayMode(.large)
-            .sheet(item: $editingSet) { set in
-                NavigationStack {
-                    WidgetWordSetEditorView(setID: set.id)
-                        .environment(app)
-                }
-            }
+            .wordSetEditor($editor, app: app)
         }
     }
 
     private var settingsColumn: some View {
-        let stacks = app.library.stacks()
-        return VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
             GroupedSurface {
-                Menu {
-                    Button("All stacks") {
-                        update {
-                            $0.stackID = nil
-                            $0.wordSetID = nil
-                        }
-                    }
-                    ForEach(stacks) { stack in
-                        Button(stack.displayName) {
-                            update {
-                                $0.stackID = stack.id
-                                $0.wordSetID = nil
-                                if $0.sort == .manual { $0.sort = .dueFirst }
-                            }
-                        }
+                MenuRow(title: "Source", value: sourceName) {
+                    Button("All stacks") { choose(stackID: nil) }
+                    ForEach(app.library.stacks()) { stack in
+                        Button(stack.displayName) { choose(stackID: stack.id) }
                     }
                     if !wordSets.isEmpty {
                         Section("Word sets") {
                             ForEach(wordSets) { set in
                                 Button(set.name) {
-                                    update {
-                                        $0.stackID = nil
-                                        $0.wordSetID = set.id
-                                        $0.sort = .manual
-                                    }
+                                    update { $0 = WidgetDefaults(wordSetID: set.id, sort: .manual, showTranslations: $0.showTranslations) }
                                 }
                             }
                         }
                     }
-                } label: {
-                    HStack {
-                        Text("Source")
-                            .font(AppFont.fieldValue())
-                            .foregroundStyle(AppColor.textPrimary)
-                        Spacer()
-                        Text(sourceName)
-                            .font(AppFont.font(14, .regular))
-                            .foregroundStyle(AppColor.textSecondary)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(AppColor.textMuted)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(height: 52)
-                    .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("widget.source")
             }
@@ -127,9 +89,9 @@ struct WidgetSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "Word sets")
                 GroupedSurface {
-                    ForEach(Array(wordSets.enumerated()), id: \.element.id) { index, set in
+                    ForEach(wordSets) { set in
                         Button {
-                            editingSet = set
+                            editor = WordSetEditing(set: set)
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "square.stack.3d.up.fill")
@@ -155,24 +117,10 @@ struct WidgetSettingsView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        if index < wordSets.count - 1 { SettingsDivider(inset: 16) }
+                        SettingsDivider(inset: 16)
                     }
-                    if !wordSets.isEmpty { SettingsDivider(inset: 16) }
-                    Button {
-                        createWordSet()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus")
-                            Text("New word set")
-                        }
-                        .font(AppFont.font(14, .semibold))
-                        .foregroundStyle(AppColor.accentStrong)
-                        .padding(.horizontal, 16)
-                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("widget.newSet")
+                    ActionRow(title: "New word set", systemImage: "plus") { editor = app.newWordSet() }
+                        .accessibilityIdentifier("widget.newSet")
                 }
                 Text("Each List widget can choose its own set in Edit Widget. Sets can mix words from any stack.")
                     .font(AppFont.caption())
@@ -350,15 +298,17 @@ struct WidgetSettingsView: View {
         }
     }
 
-    private func createWordSet() {
-        let count = app.preferences.preferences.widgetWordSets.count
-        editingSet = app.createWordSet(name: L10n.format("Word set %lld", count + 1), cardIDs: [])
+    /// The order of a set is lost with the set.
+    private func choose(stackID: UUID?) {
+        update {
+            $0.stackID = stackID
+            $0.wordSetID = nil
+            if $0.sort == .manual { $0.sort = .dueFirst }
+        }
     }
 
     private func update(_ change: (inout WidgetDefaults) -> Void) {
-        var defaults = app.preferences.preferences.widgetDefaults
-        change(&defaults)
-        app.preferences.preferences.widgetDefaults = defaults
+        change(&app.preferences.preferences.widgetDefaults)
         app.maintenance.publishSnapshot()
     }
 }

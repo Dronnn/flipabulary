@@ -245,7 +245,7 @@ struct StacksView: View {
             Text(verbatim: set.name)
         }
         .task(id: CountInput(version: dataVersion, sets: app.preferences.preferences.widgetWordSets)) { reloadCounts() }
-        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+        .onLibraryChange {
             dataVersion += 1
         }
         .navigationTitle("Stacks")

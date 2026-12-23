@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Which words, how many, in which modes.
@@ -11,6 +10,7 @@ struct PracticeSetupView: View {
 
     /// Nil until the library is read.
     @State private var cards: [CardDisplayModel]?
+    @State private var index = CardListIndex()
     @State private var mistakes: Set<UUID> = []
     @State private var scope: PracticeScope
     @State private var picked: [UUID]?
@@ -111,7 +111,7 @@ struct PracticeSetupView: View {
                             path = []
                         }
                     case .words:
-                        PracticeWordPickerView(cards: scopeCards, picked: picked ?? candidates, modes: chosenModes) { ids in
+                        PracticeWordPickerView(cards: scopeCards, index: index, picked: picked ?? candidates, modes: chosenModes) { ids in
                             picked = ids
                             path = []
                         }
@@ -126,7 +126,7 @@ struct PracticeSetupView: View {
         }
         .task(id: fittingKey) { await measure() }
         // Words and sets can change in another window.
-        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+        .onLibraryChange {
             reload(after: .milliseconds(300))
         }
         .onChange(of: app.preferences.preferences.widgetWordSets) { keepKnownWords() }
@@ -371,54 +371,14 @@ struct PracticeSetupView: View {
 
     private func modeTile(_ mode: PracticeMode) -> some View {
         let isFitting = fitting?.modes.contains(mode) ?? true
-        let isChosen = isFitting && modes.contains(mode)
-        return Button {
+        return PracticeModeTile(mode: mode, isFitting: isFitting, isChosen: isFitting && modes.contains(mode)) {
             guard isFitting else {
                 app.haptics.error()
                 return app.router.showToast(mode.needs)
             }
-            if isChosen { modes.remove(mode) } else { modes.insert(mode) }
+            if modes.remove(mode) == nil { modes.insert(mode) }
             app.haptics.selection()
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: mode.systemImage)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(isChosen ? AppColor.accentInk : AppColor.textSecondary)
-                    .frame(width: 22)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(LocalizedStringKey(mode.title))
-                        .font(AppFont.font(14, isChosen ? .bold : .semibold))
-                        .foregroundStyle(isFitting ? AppColor.textPrimary : AppColor.textSecondary)
-                        .minimumScaleFactor(0.8)
-                    if !isFitting {
-                        Text(LocalizedStringKey(mode.needs))
-                            .font(AppFont.font(11, .regular))
-                            .foregroundStyle(AppColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 2)
-                Image(systemName: isChosen ? "checkmark.circle.fill" : isFitting ? "circle" : "questionmark.circle")
-                    .font(.system(size: 20))
-                    .foregroundStyle(isChosen ? AppColor.accentStrong : AppColor.textMuted.opacity(0.6))
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: 58)
-            .background(isChosen ? AppColor.accentSoft : AppColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(isChosen ? AppColor.accent : AppColor.divider, lineWidth: isChosen ? 1.5 : 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-        .accessibilityHint(isFitting ? Text(verbatim: "") : Text(LocalizedStringKey(mode.needs)))
-        .accessibilityIdentifier("practice.mode.\(mode.rawValue)")
     }
 
     private var skipLearned: some View {
@@ -472,7 +432,12 @@ struct PracticeSetupView: View {
             let index = await app.library.buildListIndex(rules: app.preferences.preferences.rules)
             guard !Task.isCancelled else { return }
             // A library that cannot be read right now is not an empty one.
-            cards = index?.entries.map(\.card) ?? cards ?? []
+            if let index {
+                self.index = index
+                cards = index.entries.map(\.card)
+            } else if cards == nil {
+                cards = []
+            }
             mistakes = app.practice.recentMistakes()
             keepKnownWords()
             revision += 1
@@ -567,111 +532,5 @@ struct PracticeSetupView: View {
         }
         knowsSchedule = true
         onStart(run)
-    }
-}
-
-/// How the modes are arranged in the setup.
-enum PracticeModeGroup: String, CaseIterable, Identifiable {
-    case recognise, recall, sentence, sound
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .recognise: "Recognise"
-        case .recall: "Recall"
-        case .sentence: "In a sentence"
-        case .sound: "By sound"
-        }
-    }
-
-    var modes: [PracticeMode] {
-        let all: [PracticeMode] = switch self {
-        case .recognise: [.quiz, .reverseQuiz, .pairs, .trueFalse]
-        case .recall: [.letters, .missingLetters, .mixedLetters, .typing]
-        case .sentence: [.gap, .sentence]
-        case .sound: [.listening, .dictation, .pronunciation]
-        }
-        return all.filter(PracticeMode.available.contains)
-    }
-}
-
-/// Asks for the name of a new word set over the dimmed setup.
-private struct PracticeSetNaming: View {
-    @Binding var name: String
-    @Binding var isPresented: Bool
-    let save: () -> Void
-    @FocusState private var isFocused: Bool
-    @State private var height: CGFloat = 0
-
-    private var isEmpty: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.4)
-                .ignoresSafeArea()
-                .onTapGesture { isPresented = false }
-                .accessibilityHidden(true)
-            // As high as its content, and scrolling when the keyboard leaves less.
-            ScrollView {
-                fields.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxWidth: 330, maxHeight: height)
-            .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
-            .compositingGroup()
-            .shadow(color: .black.opacity(0.24), radius: 25, y: 20)
-            .padding(24)
-        }
-        .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { isPresented = false }
-        .onAppear { isFocused = true }
-        .transition(.opacity)
-    }
-
-    private var fields: some View {
-        VStack(spacing: 16) {
-            Text("Save as a word set")
-                .font(AppFont.font(17, .bold))
-                .foregroundStyle(AppColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Name of the set").sectionLabelStyle()
-                TextField("", text: $name)
-                    .font(AppFont.font(15, .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .multilineTextAlignment(.leading)
-                    .focused($isFocused)
-                    .submitLabel(.done)
-                    .onSubmit(finish)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 48)
-                    .background(AppColor.page, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
-                    .accessibilityLabel("Name of the set")
-                    .accessibilityIdentifier("practice.setName")
-            }
-            VStack(spacing: 4) {
-                PrimaryActionButton(title: "Save", isEnabled: !isEmpty, isQuietWhenDisabled: true, action: finish)
-                    .accessibilityIdentifier("practice.saveSet")
-                Button { isPresented = false } label: {
-                    Text("Cancel")
-                        .font(AppFont.font(15, .semibold))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .multilineTextAlignment(.center)
-        .padding(20)
-    }
-
-    private func finish() {
-        guard !isEmpty else { return isFocused = true }
-        isPresented = false
-        save()
     }
 }

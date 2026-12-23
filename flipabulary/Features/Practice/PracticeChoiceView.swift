@@ -33,9 +33,7 @@ struct PracticeChoiceView<Panel: View>: View {
             if feedback == nil {
                 SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
                     .accessibilityIdentifier("practice.dontKnow")
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, isCompact ? 6 : 12)
-                    .background(AppColor.page)
+                    .practiceBottomBar(vertical: isCompact ? 6 : 12)
             } else {
                 panel
             }
@@ -75,14 +73,7 @@ struct PracticeChoiceView<Panel: View>: View {
             .padding(.horizontal, 12)
             .padding(.vertical, isCompact ? 6 : 12)
             .frame(maxWidth: .infinity, minHeight: isCompact ? 44 : 58)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(isAnswered && color == nil ? AppColor.page : AppColor.surface)
-                    .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).fill((color ?? .clear).opacity(0.14)) }
-                    .shadow(color: AppColor.shadow.opacity(isAnswered ? 0 : 0.06), radius: 8, y: 4)
-            }
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color ?? AppColor.divider, lineWidth: color == nil ? 1 : 1.5))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .practiceOption(color, fill: isAnswered && color == nil ? AppColor.page : AppColor.surface, isRaised: !isAnswered)
         }
         .buttonStyle(.plain)
         // Not `disabled`: that would fade the answer.

@@ -217,7 +217,7 @@ final class ReviewService {
             return .failure("This session is missing its saved settings.")
         }
         guard library.stack(id: session.stackID) != nil else {
-            _ = endSession(session, preserveSummary: true)
+            _ = endSession(session)
             return .completed
         }
         let found: VocabularyCard?
@@ -352,7 +352,7 @@ final class ReviewService {
     func repair(_ session: ReviewSession) {
         guard session.status == .active else { return }
         if library.stack(id: session.stackID) == nil {
-            _ = endSession(session, preserveSummary: true)
+            _ = endSession(session)
             return
         }
         guard let presentation = session.currentPresentation() else {
@@ -499,7 +499,7 @@ final class ReviewService {
     }
 
     @discardableResult
-    func endSession(_ session: ReviewSession, preserveSummary: Bool = true) -> Bool {
+    func endSession(_ session: ReviewSession) -> Bool {
         markEnded(session, now: clock.now)
         guard saveSilently() else { return false }
         hasUnpublishedAnswers = false

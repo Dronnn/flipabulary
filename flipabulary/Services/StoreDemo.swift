@@ -42,11 +42,7 @@ enum StoreDemo {
         Word(word: "feedback", example: "Thanks for your feedback.", phonetic: "", partOfSpeech: "n", repeats: 0, isDue: false)
     ]
 
-    static var file: String? {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let index = arguments.firstIndex(of: "-StoreDemo"), arguments.indices.contains(index + 1) else { return nil }
-        return arguments[index + 1]
-    }
+    static var file: String? { DebugLaunch.value(of: "-StoreDemo") }
 
     static func seed(from path: String, context: ModelContext, stack: VocabularyStack, now: Date, calendar: Calendar) throws {
         let content = try JSONDecoder().decode(Content.self, from: Data(contentsOf: URL(fileURLWithPath: path)))

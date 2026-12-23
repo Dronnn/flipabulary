@@ -18,8 +18,7 @@ final class WidgetSnapshotTests: XCTestCase {
             date: testDate("2026-11-07T10:00:00Z"),
             snapshot: snapshot,
             sortOverride: .dueFirst,
-            translationsOverride: true,
-            isPlaceholder: true
+            translationsOverride: true
         )
 
         for (family, sizeClass, size) in sizes {
@@ -62,8 +61,7 @@ final class WidgetSnapshotTests: XCTestCase {
             date: testDate("2026-11-07T10:00:00Z"),
             snapshot: snapshot,
             sortOverride: .dueFirst,
-            translationsOverride: true,
-            isPlaceholder: true
+            translationsOverride: true
         )
         let showing = ListWidgetView(entry: entry, familyOverride: .systemMedium)
             .frame(width: 364, height: 170)

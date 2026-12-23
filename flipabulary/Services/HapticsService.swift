@@ -1,19 +1,8 @@
 import Foundation
 import UIKit
 
-enum HapticImpact: Equatable, Sendable {
-    case light
-    case medium
-    case heavy
-    case soft
-    case rigid
-}
-
-enum HapticNotification: Equatable, Sendable {
-    case success
-    case warning
-    case error
-}
+typealias HapticImpact = UIImpactFeedbackGenerator.FeedbackStyle
+typealias HapticNotification = UINotificationFeedbackGenerator.FeedbackType
 
 @MainActor
 protocol HapticEngine: AnyObject {
@@ -26,11 +15,9 @@ protocol HapticEngine: AnyObject {
 final class SystemHapticEngine: HapticEngine {
     private let selectionGenerator = UISelectionFeedbackGenerator()
     private let notificationGenerator = UINotificationFeedbackGenerator()
-    private let lightGenerator = UIImpactFeedbackGenerator(style: .light)
-    private let mediumGenerator = UIImpactFeedbackGenerator(style: .medium)
-    private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
-    private let softGenerator = UIImpactFeedbackGenerator(style: .soft)
-    private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
+    private let impactGenerators = Dictionary(uniqueKeysWithValues: [HapticImpact.light, .medium, .rigid].map {
+        ($0, UIImpactFeedbackGenerator(style: $0))
+    })
 
     func selectionChanged() {
         selectionGenerator.prepare()
@@ -38,25 +25,14 @@ final class SystemHapticEngine: HapticEngine {
     }
 
     func impactOccurred(_ style: HapticImpact, intensity: CGFloat) {
-        let generator = switch style {
-        case .light: lightGenerator
-        case .medium: mediumGenerator
-        case .heavy: heavyGenerator
-        case .soft: softGenerator
-        case .rigid: rigidGenerator
-        }
+        let generator = impactGenerators[style] ?? UIImpactFeedbackGenerator(style: style)
         generator.prepare()
         generator.impactOccurred(intensity: intensity)
     }
 
     func notificationOccurred(_ type: HapticNotification) {
-        let feedback: UINotificationFeedbackGenerator.FeedbackType = switch type {
-        case .success: .success
-        case .warning: .warning
-        case .error: .error
-        }
         notificationGenerator.prepare()
-        notificationGenerator.notificationOccurred(feedback)
+        notificationGenerator.notificationOccurred(type)
     }
 }
 
@@ -65,14 +41,9 @@ final class HapticsService {
     private let preferences: PreferencesStore
     private let engine: HapticEngine
 
-    init(preferences: PreferencesStore) {
+    init(preferences: PreferencesStore, engine: HapticEngine? = nil) {
         self.preferences = preferences
-        self.engine = SystemHapticEngine()
-    }
-
-    init(preferences: PreferencesStore, engine: HapticEngine) {
-        self.preferences = preferences
-        self.engine = engine
+        self.engine = engine ?? SystemHapticEngine()
     }
 
     var isEnabled: Bool {
@@ -89,17 +60,9 @@ final class HapticsService {
         engine.impactOccurred(style, intensity: intensity)
     }
 
-    func success() {
-        notification(.success)
-    }
-
-    func warning() {
-        notification(.warning)
-    }
-
-    func error() {
-        notification(.error)
-    }
+    func success() { notification(.success) }
+    func warning() { notification(.warning) }
+    func error() { notification(.error) }
 
     private func notification(_ type: HapticNotification) {
         guard isEnabled else { return }

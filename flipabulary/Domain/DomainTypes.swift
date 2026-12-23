@@ -253,11 +253,6 @@ struct CardDisplayModel: Identifiable, Hashable, Sendable {
     var recentGrades: [CardHistoryItem]
     var difficultOverride: Bool? = nil
 
-    var progress: Double {
-        guard threshold > 0 else { return 0 }
-        return Double(min(repeatCount, threshold)) / Double(threshold)
-    }
-
     var isDifficult: Bool {
         if let difficultOverride { return difficultOverride }
         return recentGrades.prefix(5).filter { $0.grade == .again }.count >= 2

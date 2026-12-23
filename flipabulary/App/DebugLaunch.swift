@@ -1,0 +1,65 @@
+import Foundation
+
+/// What tests ask of a launch. A release never listens.
+enum DebugLaunch {
+    #if DEBUG
+    private static let arguments = ProcessInfo.processInfo.arguments
+    static let hostsUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    #else
+    private static let arguments: [String] = []
+    static let hostsUnitTests = false
+    #endif
+
+    static func has(_ argument: String) -> Bool { arguments.contains(argument) }
+
+    /// The word after the argument.
+    static func value(of argument: String) -> String? {
+        arguments.firstIndex(of: argument).flatMap { arguments.dropFirst($0 + 1).first }
+    }
+}
+
+#if DEBUG
+extension AppEnvironment {
+    /// `-DebugRoute name` opens a screen.
+    func openDebugRoute() {
+        switch DebugLaunch.value(of: "-DebugRoute") {
+        case "settings": router.push(.settings)
+        case "widgets": router.push(.widgets)
+        case "reminders": router.push(.reminders)
+        case "stacks": router.push(.stacks)
+        case "statistics": router.push(.statistics(nil))
+        case "rules": selectedStack().map { router.push(.stackRules($0.id)) }
+        case "stackSettings": selectedStack().map { router.push(.stackSettings($0.id)) }
+        case "editor": router.presentEditor(.new(stackID: selectedScopeID() ?? library.defaultStack()?.id))
+        case "editorEdit":
+            let cards = library.cards()
+            (cards.first { $0.word == "ephemeral" } ?? cards.first).map { router.presentEditor(.edit($0.id)) }
+        case "donation": router.donationOffer = DonationOffer(learnedWords: 24)
+        case "support": router.supportVisible = true
+        case "review": startReview(scopeID: selectedScopeID())
+        case "practice": router.practice = PracticeLaunch(run: debugPractice())
+        default: break
+        }
+    }
+
+    /// Without `-DebugPracticeModes` the setup opens.
+    private func debugPractice() -> PracticeRun? {
+        guard let modes = DebugLaunch.value(of: "-DebugPracticeModes") else { return nil }
+        var ids = library.cards().map(\.id)
+        if DebugLaunch.has("-DebugLongPhrase"), let id = saveLongPhrase() { ids = [id] }
+        let chosen = Set(modes.split(separator: ",").compactMap { PracticeMode(rawValue: String($0)) })
+        return practice.start(wordIDs: ids, modes: chosen, count: ids.count)
+    }
+
+    private func saveLongPhrase() -> UUID? {
+        var draft = CardDraft()
+        draft.stackID = library.defaultStack()?.id
+        draft.word = "I am writing to you because the parcel that I ordered three weeks ago has still not arrived, and nobody at the shop picks up the phone when I call them in the morning"
+        draft.translation = "Длинная фраза"
+        draft.sourceExample = draft.word
+        draft.translatedExample = "Перевод длинной фразы"
+        guard case .success(let card) = library.saveCard(draft: draft, existing: nil, addAnyway: true) else { return nil }
+        return card.id
+    }
+}
+#endif

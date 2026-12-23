@@ -51,8 +51,7 @@ final class UserNotificationCenterAdapter: NotificationCenterAdapter {
             let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: request.fireDate)
             trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         }
-        let notification = UNNotificationRequest(identifier: request.identifier, content: content, trigger: trigger)
-        try await center.add(notification)
+        try await center.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: trigger))
     }
 
     /// The notification text is fixed when it is scheduled, so it is written in the in-app language.
@@ -60,21 +59,13 @@ final class UserNotificationCenterAdapter: NotificationCenterAdapter {
         let content = UNMutableNotificationContent()
         content.title = L10n.text(request.isTest ? "Test reminder" : "Time to review")
         content.body = L10n.text("Your words are ready for another look.")
-        if request.soundEnabled {
-            content.sound = .default
-        }
-        content.badge = nil
-        var userInfo: [String: Any] = [:]
+        content.sound = request.soundEnabled ? .default : nil
         if request.isTest {
-            userInfo["route"] = "words"
-            userInfo["test"] = true
+            content.userInfo = ["route": "words", "test": true]
         } else {
-            userInfo["route"] = "review"
-            if let scopeID = request.scopeID {
-                userInfo["stack"] = scopeID.uuidString
-            }
+            content.userInfo = ["route": "review"]
+            content.userInfo["stack"] = request.scopeID?.uuidString
         }
-        content.userInfo = userInfo
         return content
     }
 
@@ -112,7 +103,6 @@ final class ReminderService {
 
     private(set) var authorization: ReminderAuthorization = .notDetermined
     private(set) var nextScheduledAt: Date?
-    private(set) var isReconciling = false
     @ObservationIgnored private var reconcileTask: Task<Void, Never>?
     @ObservationIgnored private var needsAnotherPass = false
     var lastError: String?
@@ -138,28 +128,15 @@ final class ReminderService {
 
     var isEnabled: Bool { prefs.enabled && authorization.allowsScheduling }
 
+    /// Reminders are off when iOS does not allow them.
     func refreshAuthorization() async {
-        let status = await notifications.authorizationState()
-        authorization = status
-        if prefs.enabled && !status.allowsScheduling {
-            prefs.enabled = false
-        }
+        authorization = await notifications.authorizationState()
+        if prefs.enabled, !authorization.allowsScheduling { prefs.enabled = false }
     }
 
     func setEnabled(_ enabled: Bool) async {
-        if enabled {
-            let granted = await notifications.requestAuthorization()
-            let status = await notifications.authorizationState()
-            authorization = status
-            prefs.enabled = granted && status.allowsScheduling
-        } else {
-            prefs.enabled = false
-        }
-        await reconcile()
-    }
-
-    func refreshAndReconcile() async {
-        await refreshAuthorization()
+        let isGranted = enabled ? await notifications.requestAuthorization() : false
+        prefs.enabled = isGranted
         await reconcile()
     }
 
@@ -171,45 +148,32 @@ final class ReminderService {
             await running.value
             return
         }
-        isReconciling = true
         let task = Task {
             repeat {
                 needsAnotherPass = false
                 await reconcilePass()
             } while needsAnotherPass
             reconcileTask = nil
-            isReconciling = false
         }
         reconcileTask = task
         await task.value
     }
 
     private func reconcilePass() async {
-        let status = await notifications.authorizationState()
-        authorization = status
-        if prefs.enabled && !status.allowsScheduling {
-            prefs.enabled = false
-        }
+        await refreshAuthorization()
         let stackIDs = maintenance.stacks().map(\.id)
         if let scopeID = prefs.stackID, !stackIDs.isEmpty, !stackIDs.contains(scopeID) {
             prefs.stackID = nil
         }
 
-        let desired: [ReminderRequest]
-        if prefs.enabled, status.allowsScheduling {
-            guard let requests = await desiredRequests(authorization: status) else { return }
+        var desired: [ReminderRequest] = []
+        if prefs.enabled {
+            guard let requests = await desiredRequests() else { return }
             desired = requests
-        } else {
-            desired = []
         }
         let pending = await notifications.pendingFeatureRequests()
         let desiredIDs = Set(desired.map(\.identifier))
-        let stale = pending.filter { identifier in
-            if identifier == ReminderRequest.testIdentifier {
-                return !prefs.enabled
-            }
-            return !desiredIDs.contains(identifier)
-        }
+        let stale = pending.filter { $0 == ReminderRequest.testIdentifier ? !prefs.enabled : !desiredIDs.contains($0) }
         await notifications.removePending(identifiers: stale)
 
         // Adding a request with the same ID replaces it, so a reminder is never gone in between.
@@ -224,15 +188,16 @@ final class ReminderService {
             }
         }
 
-        nextScheduledAt = ReminderScheduler.nextScheduledDate(in: scheduled)
+        nextScheduledAt = scheduled.map(\.fireDate).min()
 
         let delivered = await notifications.deliveredFeatureRequests()
         await notifications.removeDelivered(identifiers: delivered)
     }
 
     /// True when iOS accepted the reminder.
+    @discardableResult
     func sendTestReminder() async -> Bool {
-        guard prefs.enabled, authorization.allowsScheduling else { return false }
+        guard isEnabled else { return false }
         let request = ReminderRequest(
             identifier: ReminderRequest.testIdentifier,
             fireDate: clock.now.addingTimeInterval(5),
@@ -252,77 +217,38 @@ final class ReminderService {
     }
 
     func nextScheduledText() -> String {
-        let language = preferences.preferences.language
         let failed = nextScheduledAt == nil && lastError != nil
-        guard prefs.enabled, authorization.allowsScheduling, !failed else {
-            return L10n.string("No reminder is scheduled.", language: language)
-        }
-        guard let nextScheduledAt else {
-            return L10n.string("All caught up. No review work is expected in the next seven days.", language: language)
-        }
-        return L10n.date(nextScheduledAt, language: language)
+        guard isEnabled, !failed else { return L10n.text("No reminder is scheduled.") }
+        return nextScheduledAt.map(L10n.dateTime)
+            ?? L10n.text("All caught up. No review work is expected in the next seven days.")
     }
 
-    /// Reads the whole library, so it works in the background. Returns nil when the library cannot be read:
-    /// the reminders already scheduled then stay as they are.
-    private func desiredRequests(authorization: ReminderAuthorization) async -> [ReminderRequest]? {
+    /// Nil when the library cannot be read: the reminders already scheduled then stay as they are.
+    private func desiredRequests() async -> [ReminderRequest]? {
         let container = maintenance.container
-        let reminderPreferences = prefs
-        let globalRules = preferences.preferences.rules
-        let now = clock.now
-        let calendar = calendar
+        let prefs = prefs, authorization = authorization
+        let now = clock.now, calendar = calendar
         return await Task.detached(priority: .utility) {
-            guard let work = try? Self.workSnapshot(
-                context: ModelContext(container),
-                globalRules: globalRules,
-                dayKey: CalendarTools.dayKey(for: now, calendar: calendar)
+            guard let work = try? Self.work(
+                in: ModelContext(container), dayKey: CalendarTools.dayKey(for: now, calendar: calendar)
             ) else { return nil }
             return ReminderScheduler.desiredRequests(
-                preferences: reminderPreferences,
-                authorization: authorization,
-                work: work,
-                now: now,
-                calendar: calendar
+                preferences: prefs, authorization: authorization, work: work, now: now, calendar: calendar
             )
         }.value
     }
 
-    private nonisolated static func workSnapshot(
-        context: ModelContext,
-        globalRules: LearningRules,
-        dayKey: String
-    ) throws -> ReminderWorkSnapshot {
-        let records = try context.fetch(
-            FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.dayKey == dayKey })
-        )
-        let consumedByStack = Dictionary(records.map { ($0.stackID, $0.cardIDs) }, uniquingKeysWith: { first, _ in first })
-        var descriptor = FetchDescriptor<VocabularyCard>()
-        descriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
-        var cardsByStack: [UUID: [VocabularyCard]] = [:]
-        for card in try context.fetch(descriptor) {
-            guard let stackID = card.stack?.id else { continue }
-            cardsByStack[stackID, default: []].append(card)
-        }
-        let stacks = try context.fetch(FetchDescriptor<VocabularyStack>()).map { stack in
+    private nonisolated static func work(in context: ModelContext, dayKey: String) throws -> [ReminderStackWork] {
+        let today = try context.fetch(FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.dayKey == dayKey }))
+        return try context.fetch(FetchDescriptor<VocabularyStack>()).map { stack in
             ReminderStackWork(
                 id: stack.id,
-                name: stack.displayName,
+                hasNewWords: try context.newCount(in: stack.id) > 0,
                 newPerDay: stack.newCardsPerDay,
-                consumedToday: consumedByStack[stack.id] ?? [],
-                rules: stack.effectiveRules(global: globalRules),
-                cards: (cardsByStack[stack.id] ?? []).map { card in
-                    let state = card.snapshot
-                    return ReminderCardWork(
-                        lifecycle: state.lifecycle,
-                        repeatCount: state.repeatCount,
-                        nextDueAt: state.nextDueAt,
-                        learnedAnchor: state.learnedAnchor,
-                        appliedMilestones: state.appliedMilestones
-                    )
-                }
+                takenToday: today.first { $0.stackID == stack.id }?.cardIDs.count ?? 0,
+                nextDueAt: try context.nextDueDate(in: stack.id)
             )
         }
-        return ReminderWorkSnapshot(stacks: stacks)
     }
 }
 
@@ -359,17 +285,16 @@ final class NotificationInbox {
         return pendingDestination
     }
 
-    func destination(from userInfo: [AnyHashable: Any]) -> AppDestination? {
-        let route = userInfo["route"] as? String
-        let stackID = (userInfo["stack"] as? String).flatMap(UUID.init(uuidString:))
-        switch route {
-        case "review":
-            return .review(stackID: stackID)
-        case "words":
-            return .words(stackID: stackID)
-        default:
-            return nil
+    static nonisolated func destination(from userInfo: [AnyHashable: Any]) -> AppDestination? {
+        switch userInfo["route"] as? String {
+        case "review": .review(stackID: stackID(from: userInfo))
+        case "words": .words(stackID: stackID(from: userInfo))
+        default: nil
         }
+    }
+
+    static nonisolated func stackID(from userInfo: [AnyHashable: Any]) -> UUID? {
+        (userInfo["stack"] as? String).flatMap(UUID.init(uuidString:))
     }
 }
 
@@ -386,7 +311,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        let stackID = (notification.request.content.userInfo["stack"] as? String).flatMap(UUID.init(uuidString:))
+        let stackID = NotificationInbox.stackID(from: notification.request.content.userInfo)
         return await MainActor.run {
             let stacks = NotificationInbox.shared.activeReviews.values
             if stacks.contains(where: { stackID == nil || stackID == $0 }) { return [] }
@@ -398,19 +323,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        let route = response.notification.request.content.userInfo["route"] as? String
-        let stackID = (response.notification.request.content.userInfo["stack"] as? String)
-            .flatMap(UUID.init(uuidString:))
-        let destination: AppDestination?
-        switch route {
-        case "review": destination = .review(stackID: stackID)
-        case "words": destination = .words(stackID: stackID)
-        default: destination = nil
-        }
-        await MainActor.run {
-            if let destination {
-                NotificationInbox.shared.receive(destination)
-            }
-        }
+        guard let destination = NotificationInbox.destination(from: response.notification.request.content.userInfo) else { return }
+        await NotificationInbox.shared.receive(destination)
     }
 }

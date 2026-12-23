@@ -17,7 +17,6 @@ struct FlipWidgetEntry: TimelineEntry {
     var showTranslations: Bool
     let missingConfiguredStack: Bool
     let missingConfiguredWordSet: Bool
-    let isPlaceholder: Bool
 
     init(
         date: Date,
@@ -27,8 +26,7 @@ struct FlipWidgetEntry: TimelineEntry {
         sort: WidgetSort,
         showTranslations: Bool,
         missingConfiguredStack: Bool,
-        missingConfiguredWordSet: Bool,
-        isPlaceholder: Bool
+        missingConfiguredWordSet: Bool
     ) {
         self.date = date
         generatedAt = snapshot.generatedAt
@@ -44,7 +42,6 @@ struct FlipWidgetEntry: TimelineEntry {
         self.showTranslations = showTranslations
         self.missingConfiguredStack = missingConfiguredStack
         self.missingConfiguredWordSet = missingConfiguredWordSet
-        self.isPlaceholder = isPlaceholder
     }
 
     var scopeName: String {
@@ -71,8 +68,7 @@ struct FlipWidgetEntry: TimelineEntry {
     }
 
     var isStale: Bool {
-        guard !isPlaceholder, generatedAt != .distantPast else { return false }
-        return date.timeIntervalSince(generatedAt) > 7 * 86_400
+        generatedAt != .distantPast && date.timeIntervalSince(generatedAt) > 7 * 86_400
     }
 }
 
@@ -88,8 +84,7 @@ enum WidgetData {
         source: WidgetSourceEntity? = nil,
         requestedStack: WidgetStackEntity? = nil,
         sortOverride: WidgetSort? = nil,
-        translationsOverride: Bool? = nil,
-        isPlaceholder: Bool = false
+        translationsOverride: Bool? = nil
     ) -> FlipWidgetEntry {
         var stackID: UUID?, wordSetID: UUID?
         var missingStack = false, missingSet = false
@@ -123,8 +118,7 @@ enum WidgetData {
             sort: sortOverride ?? .dueFirst,
             showTranslations: translationsOverride ?? false,
             missingConfiguredStack: missingStack,
-            missingConfiguredWordSet: missingSet,
-            isPlaceholder: isPlaceholder
+            missingConfiguredWordSet: missingSet
         )
     }
 

@@ -97,3 +97,29 @@ struct PracticeModeRing: View {
         .accessibilityHidden(true)
     }
 }
+
+/// How the modes are arranged in the setup.
+enum PracticeModeGroup: String, CaseIterable, Identifiable {
+    case recognise, recall, sentence, sound
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .recognise: "Recognise"
+        case .recall: "Recall"
+        case .sentence: "In a sentence"
+        case .sound: "By sound"
+        }
+    }
+
+    var modes: [PracticeMode] {
+        let all: [PracticeMode] = switch self {
+        case .recognise: [.quiz, .reverseQuiz, .pairs, .trueFalse]
+        case .recall: [.letters, .missingLetters, .mixedLetters, .typing]
+        case .sentence: [.gap, .sentence]
+        case .sound: [.listening, .dictation, .pronunciation]
+        }
+        return all.filter(PracticeMode.available.contains)
+    }
+}

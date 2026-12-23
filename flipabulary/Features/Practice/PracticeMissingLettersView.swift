@@ -31,15 +31,10 @@ struct PracticeMissingLettersView<Panel: View>: View {
                         .padding(.top, 8)
                     PracticeAnswerField(text: $text, result: nil, label: "Missing letters", onSubmit: check)
                         .focused($isFocused)
-                    HStack(spacing: 12) {
-                        SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
-                            .accessibilityIdentifier("practice.dontKnow")
-                        PracticeSoftButton(title: "Hint") {
-                            usedHint = true
-                            text = letters.hint(typed: text, language: word.wordLanguage)
-                            isFocused = true
-                        }
-                        .accessibilityIdentifier("practice.hint")
+                    PracticeHelpButtons(dontKnow: { submit(.wrong, nil, nil) }) {
+                        usedHint = true
+                        text = letters.hint(typed: text, language: word.wordLanguage)
+                        isFocused = true
                     }
                     .padding(.top, 4)
                 }
@@ -48,11 +43,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
             if isAnswered {
                 panel
             } else {
-                PrimaryActionButton(title: "Check", isEnabled: letters.canBeChecked(text), isQuietWhenDisabled: true, action: check)
-                    .accessibilityIdentifier("practice.check")
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(AppColor.page)
+                PracticeCheckButton(isEnabled: letters.canBeChecked(text), action: check).practiceBottomBar()
             }
         }
         .onAppear { isFocused = true }
@@ -92,15 +83,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
                     .minimumScaleFactor(0.5)
                     .foregroundStyle(letter != nil ? AppColor.textPrimary : isActive ? AppColor.accentInk : AppColor.textMuted)
             }
-            .overlay(alignment: .topTrailing) {
-                if isWrong {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(AppColor.surface, AppColor.danger)
-                        .offset(x: 5, y: -7)
-                }
-            }
+            .wrongTileBadge(isShown: isWrong)
             .frame(height: 50)
     }
 

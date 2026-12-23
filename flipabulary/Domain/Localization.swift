@@ -68,10 +68,6 @@ enum L10n {
         return bundle.localizedString(forKey: key, value: key, table: nil)
     }
 
-    static func format(_ key: String, language: AppLanguage?, _ arguments: CVarArg...) -> String {
-        String(format: string(key, language: language), locale: language?.locale ?? .current, arguments: arguments)
-    }
-
     /// "21 Nov 2026, 18:30" in the in-app language.
     static func dateTime(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))
@@ -92,11 +88,12 @@ enum L10n {
         value.formatted(.percent.precision(.fractionLength(0)).locale(locale))
     }
 
-    static func date(_ date: Date, language: AppLanguage?) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = language?.locale ?? Locale.current
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+    /// Monday first. The number is the one of `Calendar`, where Sunday is 1.
+    static let weekdays = [2, 3, 4, 5, 6, 7, 1]
+
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = locale
+        return calendar
     }
 }

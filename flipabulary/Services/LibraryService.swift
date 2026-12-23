@@ -211,6 +211,13 @@ final class LibraryService {
         (try? modelContext.fetch(FetchDescriptor<VocabularyTag>(sortBy: [SortDescriptor(\.name)]))) ?? []
     }
 
+    /// Deleted ones are left out.
+    func cards(ids: [UUID]) throws -> [VocabularyCard] {
+        let cards = try modelContext.fetch(FetchDescriptor<VocabularyCard>(predicate: #Predicate { ids.contains($0.id) }))
+        let byID = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { byID[$0] }
+    }
+
     func buildListIndex(rules: LearningRules) async -> CardListIndex? {
         let container = modelContext.container
         return await Task.detached(priority: .userInitiated) {

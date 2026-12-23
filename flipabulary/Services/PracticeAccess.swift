@@ -34,11 +34,9 @@ final class PracticeAccess {
         self.calendar = calendar
         if reset { defaults.removeObject(forKey: Self.daysKey) }
         days = PracticeFreeDays(used: defaults.stringArray(forKey: Self.daysKey) ?? [])
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-DebugPracticeDaysOver") {
+        if DebugLaunch.has("-DebugPracticeDaysOver") {
             days = PracticeFreeDays(used: ["2000-01-01", "2000-01-02", "2000-01-03"])
         }
-        #endif
         store.observe { [weak self] in await self?.refresh() }
         Task { await refresh() }
     }
