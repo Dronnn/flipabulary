@@ -38,6 +38,8 @@ struct PracticeSetupView: View {
         var key: FittingKey
         var modes: Set<PracticeMode>
         var count: Int
+        /// The fewest words that let every chosen mode come.
+        var minimum = 1
     }
 
     private struct FittingKey: Equatable {
@@ -73,8 +75,7 @@ struct PracticeSetupView: View {
 
     private var chosenModes: Set<PracticeMode> { modes.intersection(fitting?.modes ?? []) }
     private var available: Int { fitting?.count ?? 0 }
-    /// A round of Pairs needs two words.
-    private var minimum: Int { chosenModes == [.pairs] ? PracticePlan.roundSizes.lowerBound : 1 }
+    private var minimum: Int { max(1, fitting?.minimum ?? 1) }
     private var count: Int { picked == nil && available > 10 ? min(max(wantedCount, minimum), available) : available }
 
     /// In a big set most of the way belongs to the small numbers, which could not be hit otherwise.
@@ -377,11 +378,19 @@ struct PracticeSetupView: View {
                     .foregroundStyle(isChosen ? AppColor.accentInk : AppColor.textSecondary)
                     .frame(width: 22)
                     .accessibilityHidden(true)
-                Text(LocalizedStringKey(mode.title))
-                    .font(AppFont.font(14, isChosen ? .bold : .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                    .multilineTextAlignment(.leading)
-                    .minimumScaleFactor(0.8)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LocalizedStringKey(mode.title))
+                        .font(AppFont.font(14, isChosen ? .bold : .semibold))
+                        .foregroundStyle(isFitting ? AppColor.textPrimary : AppColor.textSecondary)
+                        .minimumScaleFactor(0.8)
+                    if !isFitting {
+                        Text(LocalizedStringKey(mode.needs))
+                            .font(AppFont.font(11, .regular))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 2)
                 Image(systemName: isChosen ? "checkmark.circle.fill" : isFitting ? "circle" : "questionmark.circle")
                     .font(.system(size: 20))
@@ -389,13 +398,13 @@ struct PracticeSetupView: View {
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(isChosen ? AppColor.accentSoft : AppColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(isChosen ? AppColor.accent : AppColor.divider, lineWidth: isChosen ? 1.5 : 1)
             )
-            .opacity(isFitting ? 1 : 0.55)
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -476,7 +485,10 @@ struct PracticeSetupView: View {
         let result = await Task.detached(priority: .userInitiated) {
             let fitting = Set(PracticeMode.available.filter { mode in pool.words.contains { pool.fits($0, mode) } })
             let chosen = wanted.intersection(fitting)
-            return Fitting(key: key, modes: fitting, count: PracticePlan.fitting(in: pool, modes: chosen).count)
+            return Fitting(
+                key: key, modes: fitting, count: PracticePlan.fitting(in: pool, modes: chosen).count,
+                minimum: PracticePlan.minimumCount(in: pool, modes: chosen)
+            )
         }.value
         guard !Task.isCancelled else { return }
         let isFirst = fitting == nil

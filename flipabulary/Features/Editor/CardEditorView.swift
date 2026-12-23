@@ -18,7 +18,7 @@ struct CardEditorView: View {
     @State private var existingCard: VocabularyCard?
     @State private var validation = CardValidation.valid
     @State private var generalError: String?
-    @State private var duplicateCard: VocabularyCard?
+    @State private var duplicateID: UUID?
     @State private var duplicateStackName = "My words"
     @State private var showDuplicateWarning = false
     @State private var reversedPairHint: String?
@@ -119,7 +119,7 @@ struct CardEditorView: View {
                     editDuplicate()
                 }
                 Button("Cancel", role: .cancel) {
-                    duplicateCard = nil
+                    duplicateID = nil
                 }
             } message: {
                 Text(
@@ -199,13 +199,18 @@ struct CardEditorView: View {
             app.sound.cancelRecording(owner: soundOwner)
             app.sound.stop(owner: soundOwner)
             app.router.hasUnsavedText = false
-            app.drafts.remove(draftID)
+            guard isDirty else { return app.drafts.remove(draftID) }
+            // The window was closed over typed text: it comes back with the next editor.
+            keepUnsavedText()
+            app.drafts.release(draftID)
         }
     }
 
     private func keepUnsavedText() {
         guard didLoad, isDirty else { return }
-        app.drafts.save(UnsavedWord(id: draftID, cardID: existingCard?.id, opened: initialDraft, draft: draft, date: Date()))
+        // Without a saved word, new or deleted meanwhile, everything in the editor counts as typed.
+        let opened = existingCard == nil ? CardDraft() : initialDraft
+        app.drafts.save(UnsavedWord(id: draftID, cardID: existingCard?.id, opened: opened, draft: draft, date: Date()))
     }
 
     private func restoreUnsavedText() {
@@ -1024,7 +1029,7 @@ struct CardEditorView: View {
             return
         }
         if !addAnyway, let duplicate = app.library.duplicateWarning(for: draft, existing: existingCard) {
-            duplicateCard = duplicate
+            duplicateID = duplicate.id
             duplicateStackName = duplicate.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
             showDuplicateWarning = true
             app.haptics.warning()
@@ -1056,8 +1061,8 @@ struct CardEditorView: View {
                 }
             }
         case .failure(let error):
-            if case .duplicate(let duplicateID) = error {
-                duplicateCard = app.library.card(id: duplicateID)
+            if case .duplicate(let id) = error {
+                duplicateID = id
                 showDuplicateWarning = true
             } else if case .invalid(let result) = error {
                 validation = result
@@ -1069,12 +1074,13 @@ struct CardEditorView: View {
     }
 
     private func addAnywaySave() {
-        duplicateCard = nil
+        duplicateID = nil
         attemptSave(addAnyway: true)
     }
 
     private func editDuplicate() {
-        guard let duplicate = duplicateCard else { return }
+        // It may have been deleted in another window meanwhile.
+        guard let duplicate = duplicateID.flatMap(app.library.card) else { return }
         let typed = draft
         existingCard = duplicate
         initialDraft = CardDraft(card: duplicate)
@@ -1082,7 +1088,7 @@ struct CardEditorView: View {
         updateStackName()
         refreshWordStatistics()
         validation = .valid
-        duplicateCard = nil
+        duplicateID = nil
         // The saved word keeps its own transcription and part of speech; show what was typed instead of dropping it.
         let notTaken = [(typed.phonetic, draft.phonetic), (typed.partOfSpeech, draft.partOfSpeech)]
             .filter { !$0.0.isEmpty && $0.0 != $0.1 }
@@ -1104,7 +1110,7 @@ struct CardEditorView: View {
         existingCard = nil
         wordStats = nil
         validation = .valid
-        duplicateCard = nil
+        duplicateID = nil
         generalError = nil
         savedFeedback = "Saved. Add another word."
         focus = .word
@@ -1115,6 +1121,7 @@ struct CardEditorView: View {
         switch app.library.deleteCard(existingCard) {
         case .success:
             app.haptics.warning()
+            draft = initialDraft
             dismiss()
             app.router.showToast("Word deleted.")
         case .failure(let error):
@@ -1133,7 +1140,7 @@ struct CardEditorView: View {
                 return
             }
             if let duplicate = app.library.duplicateWarning(for: draft, existing: existingCard) {
-                duplicateCard = duplicate
+                duplicateID = duplicate.id
                 duplicateStackName = duplicate.stack?.displayName ?? L10n.text(VocabularyStack.defaultName)
                 showDuplicateWarning = true
                 return

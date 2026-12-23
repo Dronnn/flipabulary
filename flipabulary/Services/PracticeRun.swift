@@ -17,9 +17,9 @@ final class PracticeRun: Identifiable {
     struct Summary: Equatable {
         /// Words answered at least once.
         var words = 0
-        /// Right at the first try, including typos and "Count as right".
-        var right = 0
-        /// Wrong at the first try, in the order they were asked.
+        /// Right at the first try in every mode, including typos and "Count as right".
+        var right: Int { words - mistakes.count }
+        /// Wrong at the first try in at least one mode, in the order they were asked.
         var mistakes: [UUID] = []
         /// All answers, repeats included.
         var seconds: Double = 0
@@ -48,6 +48,12 @@ final class PracticeRun: Identifiable {
     private(set) var sentence: PracticeSentence?
     private let startedAt: Date
     @ObservationIgnored private var modeOfWord: [UUID: PracticeMode] = [:]
+    /// The modes a word was missed in at the first try.
+    @ObservationIgnored private var missed: [UUID: [PracticeMode]] = [:]
+    @ObservationIgnored private var asked: Set<UUID> = []
+    /// First answers that the practice asks for, and those given. A round of Pairs asks for one of every word.
+    let total: Int
+    private(set) var answered = 0
     @ObservationIgnored private var runningSince: Date?
     @ObservationIgnored private var elapsed: Double = 0
 
@@ -64,7 +70,9 @@ final class PracticeRun: Identifiable {
         self.pool = pool
         self.modes = modes
         self.generator = generator
-        wordIDs = questions.flatMap(\.wordIDs)
+        var known: Set<UUID> = []
+        wordIDs = questions.flatMap(\.wordIDs).filter { known.insert($0).inserted }
+        total = questions.reduce(0) { $0 + $1.wordIDs.count }
         for question in questions {
             for id in question.wordIDs { modeOfWord[id] = question.mode }
         }
@@ -76,9 +84,9 @@ final class PracticeRun: Identifiable {
 
     var current: PracticeQuestion? { isFinished ? nil : queue.current }
 
-    /// Number of the first word of this question, 1 for the first.
+    /// Number of the first answer of this question, 1 for the first.
     var position: Int {
-        min(summary.words - (current?.repeatNumber == 0 ? results.count : 0) + 1, wordIDs.count)
+        min(answered - (current?.repeatNumber == 0 ? results.count : 0) + 1, total)
     }
 
     func result(of wordID: UUID) -> PracticeResult? { results[wordID] }
@@ -86,7 +94,7 @@ final class PracticeRun: Identifiable {
     /// Every word of the question has its answer.
     var isAnswered: Bool { current?.wordIDs.allSatisfy { results[$0] != nil } ?? false }
 
-    func mode(of wordID: UUID) -> PracticeMode? { modeOfWord[wordID] }
+    func mode(of wordID: UUID) -> PracticeMode? { missed[wordID]?.first ?? modeOfWord[wordID] }
 
     // MARK: Answers
 
@@ -100,6 +108,12 @@ final class PracticeRun: Identifiable {
             guard let found = try service.card(wordID) else {
                 // Deleted in another window: skipped without counting.
                 forget(wordID)
+                return .ignored
+            }
+            // Changed in another window: the answer was given to the old text. In a round of Pairs the old text counts.
+            if question.wordIDs.count == 1, let word = PracticeWord(found), !isKnown(word) {
+                queue.renew(using: &generator)
+                prepareQuestion()
                 return .ignored
             }
             card = found
@@ -141,8 +155,12 @@ final class PracticeRun: Identifiable {
         runningSince = now
         summary.seconds += seconds
         if !answer.isRepeat {
-            summary.words += 1
-            if result.countsAsRight { summary.right += 1 } else { summary.mistakes.append(wordID) }
+            answered += 1
+            if asked.insert(wordID).inserted { summary.words += 1 }
+            if !result.countsAsRight {
+                missed[wordID, default: []].append(question.mode)
+                if !summary.mistakes.contains(wordID) { summary.mistakes.append(wordID) }
+            }
         }
         return .saved
     }
@@ -160,8 +178,8 @@ final class PracticeRun: Identifiable {
         }
         results[wordID] = .helped
         if !answer.isRepeat {
-            summary.right += 1
-            summary.mistakes.removeAll { $0 == wordID }
+            missed[wordID]?.removeLast()
+            if missed[wordID]?.isEmpty ?? true { summary.mistakes.removeAll { $0 == wordID } }
         }
         return .saved
     }
@@ -340,7 +358,10 @@ final class PracticeRun: Identifiable {
 
     /// The word on the screen was deleted in another window.
     private func forget(_ wordID: UUID) {
+        let question = queue.current?.id
         queue.remove(wordID)
+        // Everything else in the round has its answer.
+        if queue.current?.id == question, !results.isEmpty, isAnswered { return next() }
         // The rest of a round goes on while there is still something to choose from.
         guard let question = queue.current, question.wordIDs.count > 1, question.mode == .pairs else {
             return prepareQuestion()

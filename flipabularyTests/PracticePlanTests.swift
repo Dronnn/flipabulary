@@ -38,13 +38,10 @@ final class PracticePlanTests: XCTestCase {
         }
         // Whatever the learner wrote can be learned: phrases, brackets, numbers, any length.
         let always: Set<PracticeMode> = [.quiz, .reverseQuiz, .trueFalse, .letters, .missingLetters, .mixedLetters, .typing]
-        for text in ["ephemeral", "dog", "ox", "1000", "a+b=c", "дядя/тётя", "դզե՛ց(դզել)"] {
+        for text in ["ephemeral", "dog", "ox", "1000", "a+b=c", "дядя/тётя", "դզե՛ց (դզել)", "der Hund", "wrist (doll)", "Guten Tag!"] {
             XCTAssertEqual(modes(word(text, "x")), always, text)
         }
-        for text in ["der Hund", "wrist (doll)", "dog, hound", "Guten Tag!"] {
-            XCTAssertEqual(modes(word(text, "x")), always.union([.sentence]), text)
-        }
-        XCTAssertEqual(modes(word(String(repeating: "ab ", count: 100) + "c", "x")), always.union([.sentence]))
+        XCTAssertEqual(modes(word(String(repeating: "ab ", count: 100) + "c", "x")), always)
         XCTAssertEqual(modes(word("о", "x")), always.subtracting([.missingLetters, .mixedLetters]))
         XCTAssertEqual(modes(word("aaaa", "а")), always.subtracting([.mixedLetters]), "all letters the same")
         var turkish = word("IIIIı", "x")
@@ -141,9 +138,7 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertNil(tiles("See", "Вижу"))
         XCTAssertEqual(tiles("I see you", nil), ["I", "see", "you"])
         XCTAssertEqual(PracticePool.sentence(of: word("a", "b", example: "I see you"))?.translation, "b")
-        let phrase = PracticePool.sentence(of: word("Sehr geehrte Damen", "Уважаемые дамы"))
-        XCTAssertEqual(phrase?.tiles, ["Sehr", "geehrte", "Damen"], "a saved phrase needs no example")
-        XCTAssertEqual(phrase?.translation, "Уважаемые дамы")
+        XCTAssertNil(PracticePool.sentence(of: word("Sehr geehrte Damen", "Уважаемые дамы")), "without an example there is no sentence")
         XCTAssertEqual(tiles("A category is 分類.", "x")?.count, 4)
         XCTAssertNil(tiles("私は 犬が とても好き", "x"))
         XCTAssertEqual(PracticePool.sentence(of: word("a", "b", example: "One.\nI see you", translated: "Я вижу тебя"))?.translation, "b", "which translation belongs to which line is not known")
@@ -277,7 +272,7 @@ final class PracticePlanTests: XCTestCase {
         XCTAssertEqual(plan(PracticePool(words: words(1)), [.pairs], 10), [])
     }
 
-func testWordsWithTheSameTranslationAreKeptApartInPairsWherePossible() {
+    func testWordsWithTheSameTranslationAreKeptApartInPairsWherePossible() {
         let twins = [word("dog", "собака"), word("hound", "Собака, гончая"), word("dog", "псина")]
         func collisions(_ pool: PracticePool, _ question: PracticeQuestion) -> Bool {
             let round = question.wordIDs.compactMap(pool.word)
@@ -301,7 +296,8 @@ func testWordsWithTheSameTranslationAreKeptApartInPairsWherePossible() {
             let pool = PracticePool(words: words(count) + [sentence])
             for seed in 1...20 {
                 let questions = plan(pool, [.pairs, .sentence], 100, seed: UInt64(seed))
-                XCTAssertEqual(questions.flatMap(\.wordIDs).count, count + 1)
+                // Two words: the one with the sentence is needed twice.
+                XCTAssertEqual(questions.flatMap(\.wordIDs).count, max(3, count + 1))
                 XCTAssertEqual(Set(questions.flatMap(\.wordIDs)), Set(pool.words.map(\.id)))
                 if count > 1 { XCTAssertEqual(questions.last?.mode, .sentence) }
             }
@@ -321,7 +317,52 @@ func testWordsWithTheSameTranslationAreKeptApartInPairsWherePossible() {
         }
     }
 
-        func testAThirdWordCanMakeTwoWordsCollide() {
+    /// What is chosen comes: every mode and every word, in every combination of modes, with any number of words.
+    func testEveryCombinationOfModesAsksEveryModeAndEveryWord() {
+        func sentence(_ text: String, _ meaning: String) -> PracticeWord {
+            word(text, meaning, example: "Here is \(text) again", translated: "Вот \(meaning)")
+        }
+        let three = [
+            word("Հրաշալի", "прекрасно, замечательно"), word("Գերազանց", "отлично, превосходно"),
+            word("դզե՛ց (դզել)", "круто!, супер!, отлично!")
+        ]
+        let libraries: [(name: String, words: [PracticeWord], unavailable: Set<PracticeMode>)] = [
+            ("three words without examples", three, [.gap, .sentence]),
+            ("three words with examples", [sentence("cat", "кот"), sentence("river", "река"), sentence("go home", "идти домой")], []),
+            ("only one has an example", words(6) + [sentence("cat", "кот")], []),
+            ("one word", [sentence("cat", "кот")], [.quiz, .reverseQuiz, .trueFalse, .pairs, .gap]),
+            ("two words", [sentence("cat", "кот"), word("a", "б")], []),
+            ("equal translations", [word("a b", "x"), word("cd", "x"), word("ef", "x")], [.quiz, .trueFalse, .reverseQuiz, .gap, .sentence]),
+            ("many words", words(14) + [sentence("cat", "кот"), word("7", "семь")], [])
+        ]
+        for library in libraries {
+            let pool = PracticePool(words: library.words)
+            for choice in 1..<(1 << PracticeMode.available.count) {
+                let chosen = Set(PracticeMode.available.indices.filter { choice & 1 << $0 != 0 }.map { PracticeMode.available[$0] })
+                let possible = chosen.subtracting(library.unavailable)
+                let fitting = PracticePlan.fitting(in: pool, modes: chosen).count
+                let minimum = PracticePlan.minimumCount(in: pool, modes: chosen)
+                for count in Set([1, minimum, 5, fitting]) where count > 0 {
+                    let questions = plan(pool, chosen, count, seed: UInt64(choice))
+                    let place = "\(library.name), \(count) words, \(chosen.map(\.rawValue).sorted())"
+                    guard Set(questions.map(\.mode)) == possible else { return XCTFail("modes: " + place) }
+                    guard Set(questions.flatMap(\.wordIDs)).count == min(max(count, minimum), fitting) else { return XCTFail("words: " + place) }
+                    for question in questions {
+                        guard question.wordIDs.compactMap(pool.word).allSatisfy({ pool.fits($0, question.mode) }),
+                              (question.mode == .pairs) == (question.wordIDs.count > 1) else { return XCTFail("question: " + place) }
+                    }
+                    let pairs = questions.flatMap { question in question.wordIDs.map { "\($0) \(question.mode)" } }
+                    guard Set(pairs).count == pairs.count else { return XCTFail("the same twice: " + place) }
+                    // More questions than words only where the modes need them.
+                    if count >= chosen.count + 5, possible.count == chosen.count, library.name == "many words" {
+                        guard pairs.count <= count + 2 else { return XCTFail("too many: " + place) }
+                    }
+                }
+            }
+        }
+    }
+
+    func testAThirdWordCanMakeTwoWordsCollide() {
         let dog = word("dog", "собака"), hound = word("hound", "гончая")
         XCTAssertFalse(PracticePool(words: [dog, hound]).collide(dog, hound))
         let pool = PracticePool(words: [dog, hound], others: [word("dog", "гончая")])
@@ -335,8 +376,8 @@ func testWordsWithTheSameTranslationAreKeptApartInPairsWherePossible() {
             word("das Pferd", "лошадь"), word("die Ente", "утка"), word("die Gans", "гусь"), word("der Hund", "пёс")
         ]
         let pool = PracticePool(words: mixed)
-        XCTAssertEqual(PracticePlan.fitting(in: pool, modes: [.sentence]).count, 8)
-        for modes in [[.letters], [.pairs], [.letters, .pairs], [.quiz, .pairs], [.sentence], [.typing, .letters]] as [Set<PracticeMode>] {
+        XCTAssertEqual(PracticePlan.fitting(in: pool, modes: [.sentence]).count, 0)
+        for modes in [[.letters], [.pairs], [.letters, .pairs], [.quiz, .pairs], [.typing, .letters]] as [Set<PracticeMode>] {
             let count = PracticePlan.fitting(in: pool, modes: modes).count
             for seed in 1...20 {
                 XCTAssertEqual(plan(pool, modes, 100, seed: UInt64(seed)).flatMap(\.wordIDs).count, count, "\(modes)")

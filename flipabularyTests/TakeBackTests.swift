@@ -155,6 +155,39 @@ final class TakeBackTests: XCTestCase {
         XCTAssertEqual(next.repeatCount, 3)
     }
 
+    /// Three days are three days in every stack, whatever number the interval has there.
+    func testAWordThatChangesItsStackKeepsItsInterval() throws {
+        _ = harness.makeStack()
+        let long = harness.makeStack(name: "long", isDefault: false), short = harness.makeStack(name: "short", isDefault: false)
+        long.steps = [60, 600, 3_600, 86_400]
+        short.steps = [600, 86_400]
+        let edited = harness.makeCard(word: "edited", stack: long, lifecycle: .learning, repeatCount: 4)
+        let merged = harness.makeCard(word: "merged", stack: long, lifecycle: .learning, repeatCount: 4)
+        let left = harness.makeCard(word: "left", stack: short, lifecycle: .learning, repeatCount: 2)
+        for card in [edited, merged] { card.learningState?.stepIndex = 3 }
+        left.learningState?.stepIndex = 1
+        try harness.save()
+
+        var draft = CardDraft(card: edited)
+        draft.stackID = short.id
+        _ = try harness.library.saveCard(draft: draft, existing: edited).get()
+        XCTAssertEqual(edited.learningState?.stepIndex, 1)
+        draft.stackID = long.id
+        _ = try harness.library.saveCard(draft: draft, existing: edited).get()
+        XCTAssertEqual(edited.learningState?.stepIndex, 3)
+
+        let result = try harness.library.mergeStacks([long.id, short.id], named: "both", deleteOriginals: true).get().stack
+        XCTAssertEqual(result.steps, LearningRules.defaultSteps)
+        let expected = LearningEngine.stepIndex(3, from: [60, 600, 3_600, 86_400], to: result.steps)
+        for card in [edited, merged, left] { XCTAssertEqual(card.learningState?.stepIndex, expected, card.word) }
+
+        // The stack is deleted and its words go to "My words".
+        let home = try XCTUnwrap(harness.library.defaultStack())
+        home.steps = [86_400, 172_800]
+        _ = try harness.library.deleteStack(result, mode: .moveCardsToDefault).get()
+        XCTAssertEqual(merged.learningState?.stepIndex, 0)
+    }
+
     func testANewWordCanBeMovedAndBroughtBack() throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "new", stack: stack)

@@ -531,13 +531,14 @@ struct StacksView: View {
 
     private func performDelete(_ mode: StackDeletionMode) {
         guard let stack = deleteStack else { return }
+        let id = stack.id
         switch app.library.deleteStack(stack, mode: mode) {
         case .success:
             deleteStack = nil
             app.dropMissingStack()
             app.haptics.warning()
             error = nil
-            if app.router.path.last == .stackSettings(stack.id) {
+            if app.router.path.last == .stackSettings(id) {
                 app.router.path.removeLast()
             }
         case .failure(let error):

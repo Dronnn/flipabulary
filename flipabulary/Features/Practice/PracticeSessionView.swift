@@ -78,7 +78,7 @@ struct PracticeSessionView: View {
     // MARK: Header
 
     private func header(_ question: PracticeQuestion) -> some View {
-        let total = run.wordIDs.count
+        let total = run.total
         return VStack(spacing: 10) {
             ZStack {
                 HStack {
@@ -115,7 +115,7 @@ struct PracticeSessionView: View {
                     Capsule().fill(AppColor.divider)
                     Capsule()
                         .fill(AppColor.accent)
-                        .frame(width: proxy.size.width * Double(run.summary.words) / Double(max(1, total)))
+                        .frame(width: proxy.size.width * Double(run.answered) / Double(max(1, total)))
                 }
             }
             .frame(height: 4)

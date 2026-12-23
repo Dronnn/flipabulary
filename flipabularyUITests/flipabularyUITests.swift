@@ -628,7 +628,7 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Complete every learning interval before starting long-term reviews. Change learning steps in stack settings."].waitForExistence(timeout: 3), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Good advances to the next interval. Again at any stage restarts learning from the first interval."].exists)
         app.swipeUp()
-        XCTAssertTrue(app.staticTexts["Editing the repeat count changes only the counter, not the learning stage."].exists)
+        XCTAssertTrue(app.staticTexts["You can also move a word by hand: open it and tap a bar of its ladder."].exists)
     }
 
     @MainActor

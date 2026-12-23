@@ -93,7 +93,7 @@ enum ImportExportService {
                 card.phonetic ?? "",
                 card.partOfSpeech ?? "",
                 // Every tag ends with ";", so one tag of two words comes back as one tag.
-                card.tags.map(\.name).sorted().map { $0 + ";" }.joined(separator: " ")
+                card.tags.map { $0.name.replacingOccurrences(of: ";", with: ",") }.sorted().map { $0 + ";" }.joined(separator: " ")
             ])
         }
         return CSVWriter.data(rows: rows)

@@ -273,14 +273,13 @@ struct PracticePool: Sendable {
             .filter { !$0.isEmpty }
     }
 
-    /// The first line of the example that is made of several words, or the saved text itself when it is a phrase.
+    /// The first line of the example that is made of several words.
     static func sentence(of word: PracticeWord) -> (tiles: [String], translation: String)? {
         let source = lines(word.sourceExample)
         let translated = lines(word.translatedExample)
         // Without a translation of its own the line is asked with that of the word.
         let translations = source.count == translated.count ? translated : source.map { _ in word.translation }
-        for (line, translation) in zip(source + lines(word.word), translations + lines(word.word).map { _ in word.translation })
-        where !isWrittenWithoutSpaces(line) {
+        for (line, translation) in zip(source, translations) where !isWrittenWithoutSpaces(line) {
             let tiles = line.split(whereSeparator: \.isWhitespace).map(String.init)
             // The same word everywhere has no order to find.
             if Set(tiles).count > 1 { return (tiles, translation) }

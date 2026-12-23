@@ -233,6 +233,47 @@ final class PracticeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["practice.mode.quiz"].isSelected)
     }
 
+    /// Four words and all ten modes: every mode comes to the screen, and the round comes to its end.
+    @MainActor
+    func testEveryChosenModeIsPlayedToTheEnd() throws {
+        let app = launchApp()
+        app.buttons["words.practice"].tap()
+        XCTAssertTrue(app.buttons["practice.allModes"].waitForExistence(timeout: 5))
+        app.buttons["practice.allModes"].tap()
+        XCTAssertTrue(app.staticTexts["10 selected"].waitForExistence(timeout: 3))
+        app.buttons["practice.start"].tap()
+        let position = app.descendants(matching: .any)["practice.position"].firstMatch
+        XCTAssertTrue(position.waitForExistence(timeout: 5))
+        let titles = [
+            "Quiz", "Reverse quiz", "Pairs", "True or false", "Letters", "Missing letters", "Scrambled letters", "Typing",
+            "Fill the gap", "Build the sentence"
+        ]
+        var seen: Set<String> = []
+        for _ in 0..<40 where !app.buttons["practice.again"].exists {
+            let label = position.label
+            // The longest title first: "Quiz" is a part of "Reverse quiz".
+            if let title = titles.sorted(by: { $0.count > $1.count }).first(where: { label.localizedCaseInsensitiveContains($0) }) { seen.insert(title) }
+            if app.buttons["practice.choice.right"].exists {
+                app.buttons["practice.choice.right"].tap()
+            } else if app.descendants(matching: .any)["practice.pairs.found"].firstMatch.exists {
+                for word in Self.translations.keys where app.buttons["practice.pairs.word.\(word)"].exists {
+                    app.buttons["practice.pairs.word.\(word)"].tap()
+                    app.buttons["practice.pairs.translation.\(word)"].tap()
+                }
+            } else {
+                app.buttons["practice.dontKnow"].tap()
+                XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3), label)
+                app.buttons["practice.continue"].tap()
+            }
+            let moved = NSPredicate { _, _ in MainActor.assumeIsolated { app.buttons["practice.again"].exists || position.label != label } }
+            _ = XCTWaiter().wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 3)
+        }
+        XCTAssertTrue(app.buttons["practice.again"].exists)
+        XCTAssertEqual(seen, Set(titles))
+        XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("of 4"))
+        shot(app, "all-modes-summary")
+    }
+
     /// A word without an example cannot be picked for "Fill the gap", and the list says why.
     @MainActor
     func testWordsThatDoNotFitStandApartInTheList() throws {

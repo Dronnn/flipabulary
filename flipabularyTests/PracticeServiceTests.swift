@@ -46,6 +46,97 @@ final class PracticeServiceTests: XCTestCase {
         run.next()
     }
 
+    /// Every mode alone, every two, every three and all together: each starts, is asked and comes to its end.
+    func testEveryChoiceOfModesRunsToItsEnd() throws {
+        for (card, example) in zip(cards, ["An apple a day", "The river is long", "A cloud in the sky"]) {
+            card.sourceExample = example
+            card.translatedExample = "Пример для слова"
+        }
+        try harness.save()
+        let modes = PracticeMode.available
+        var choices = [Set(modes)]
+        for first in modes.indices {
+            for second in first..<modes.count {
+                for third in second..<modes.count { choices.append([modes[first], modes[second], modes[third]]) }
+            }
+        }
+        choices = Array(Set(choices))
+        XCTAssertEqual(choices.count, 10 + 45 + 120 + 1)
+        let ids = cards.prefix(3).map(\.id)
+        for chosen in choices {
+            let name = "\(chosen.map(\.rawValue).sorted())"
+            let run = try XCTUnwrap(service.start(wordIDs: ids, modes: chosen, count: 3), name)
+            XCTAssertEqual(Set(run.wordIDs), Set(ids), name)
+            var asked: Set<PracticeMode> = [], seen: Set<UUID> = [], number = 0, missed = 0
+            while let question = run.current, number < 100 {
+                number += 1
+                if question.repeatNumber == 0 {
+                    asked.insert(question.mode)
+                    seen.formUnion(question.wordIDs)
+                }
+                switch question.mode {
+                case .quiz, .reverseQuiz, .gap: XCTAssertEqual(run.choices.count, 4, name)
+                case .trueFalse: XCTAssertEqual(run.choices.count, 1, name)
+                case .letters, .mixedLetters: XCTAssertNotNil(run.letters, name)
+                case .missingLetters: XCTAssertNotNil(run.missingLetters, name)
+                case .sentence: XCTAssertNotNil(run.sentence, name)
+                default: break
+                }
+                // The first one is a mistake and comes back.
+                if number == 1 { missed = question.wordIDs.count }
+                try answer(run, number == 1 ? .wrong : .right)
+            }
+            XCTAssertTrue(run.isFinished, name)
+            XCTAssertEqual(asked, chosen, name)
+            XCTAssertEqual(seen, Set(ids), name)
+            XCTAssertEqual(run.answered, run.total, name)
+            XCTAssertEqual(run.summary.words, 3, name)
+            XCTAssertEqual(run.summary.mistakes.count, missed, name)
+        }
+    }
+
+    /// A word asked in several modes counts once, and as right only when it was right everywhere.
+    func testAWordMissedInOneOfSeveralModesIsOneMistake() throws {
+        let run = try XCTUnwrap(service.start(wordIDs: [cards[0].id], modes: [.quiz, .letters, .typing], count: 1))
+        XCTAssertEqual(run.total, 3)
+        for number in 1...3 {
+            XCTAssertEqual(run.position, number)
+            XCTAssertEqual(run.record(.wrong, for: cards[0].id, in: try XCTUnwrap(run.current).id), .saved)
+            if number < 3 { XCTAssertEqual(run.countAsRight(cards[0].id), .saved) }
+            XCTAssertEqual(run.position, number)
+            run.next()
+        }
+        XCTAssertEqual(run.summary.words, 1)
+        XCTAssertEqual(run.summary.right, 0)
+        XCTAssertEqual(run.summary.mistakes, [cards[0].id])
+    }
+
+    func testAnAnswerToAChangedWordDoesNotCount() throws {
+        let run = try start([.typing], 1)
+        let question = try XCTUnwrap(run.current), id = question.wordIDs[0]
+        let card = try XCTUnwrap(cards.first { $0.id == id })
+        card.word = "changed"
+        try harness.save()
+        XCTAssertEqual(run.record(.right, for: id, in: question.id), .ignored)
+        XCTAssertEqual(try answers().count, 0)
+        XCTAssertEqual(run.pool.word(id)?.word, "changed")
+        let next = try XCTUnwrap(run.current)
+        XCTAssertNotEqual(next.id, question.id, "the screen starts anew")
+        XCTAssertEqual(run.record(.right, for: id, in: next.id), .saved)
+    }
+
+    func testTheLastOpenWordOfARoundIsDeleted() throws {
+        let run = try XCTUnwrap(service.start(wordIDs: cards.prefix(2).map(\.id), modes: [.pairs], count: 2))
+        let question = try XCTUnwrap(run.current)
+        XCTAssertEqual(run.record(.right, for: question.wordIDs[0], in: question.id), .saved)
+        harness.context.delete(try XCTUnwrap(cards.first { $0.id == question.wordIDs[1] }))
+        try harness.save()
+        XCTAssertEqual(run.record(.right, for: question.wordIDs[1], in: question.id), .ignored)
+        XCTAssertTrue(run.isFinished, "the other word is not asked again")
+        XCTAssertEqual(run.summary.words, 1)
+        XCTAssertEqual(try answers().count, 1)
+    }
+
     func testAPracticeLeavesTheScheduleAlone() throws {
         let before = cards.map(\.snapshot)
         let run = try start([.quiz, .typing], 4)
@@ -62,7 +153,7 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(session.plannedWords, 4)
         XCTAssertEqual(session.endedAt, harness.clock.now)
         XCTAssertEqual(session.startedAt, harness.clock.now.addingTimeInterval(-8))
-        XCTAssertEqual(run.summary, .init(words: 4, right: 4, mistakes: [], seconds: 8))
+        XCTAssertEqual(run.summary, .init(words: 4, mistakes: [], seconds: 8))
     }
 
     func testOneAnswerPerQuestion() throws {
@@ -87,7 +178,7 @@ final class PracticeServiceTests: XCTestCase {
         XCTAssertEqual(run.current?.wordIDs, [missed])
         try answer(run, .right)
         XCTAssertTrue(run.isFinished)
-        XCTAssertEqual(run.summary, .init(words: 2, right: 1, mistakes: [missed], seconds: 6))
+        XCTAssertEqual(run.summary, .init(words: 2, mistakes: [missed], seconds: 6))
         XCTAssertEqual(try answers().map(\.isRepeat), [false, false, true])
     }
 

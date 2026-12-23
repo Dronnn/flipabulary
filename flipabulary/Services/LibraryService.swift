@@ -414,10 +414,15 @@ final class LibraryService {
     }
 
     func card(id: UUID) -> VocabularyCard? {
+        try? findCard(id: id)
+    }
+
+    /// Nil only when the word is gone. A library that cannot be read is an error, not a missing word.
+    func findCard(id: UUID) throws -> VocabularyCard? {
         let targetID = id
         var descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { $0.id == targetID })
         descriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState, \.tags]
-        return try? modelContext.fetch(descriptor).first
+        return try modelContext.fetch(descriptor).first
     }
 
     // MARK: Validation
@@ -532,6 +537,7 @@ final class LibraryService {
         card.phonetic = draft.phonetic.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         card.partOfSpeech = draft.partOfSpeech.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         if card.recording != draft.recording { card.recording = draft.recording }
+        if let old = card.stack, old.id != stack.id { keepIntervals(of: [card], from: old.steps, to: stack.steps) }
         card.stack = stack
         card.updatedAt = clock.now
         card.tags = resolveTags(draft.normalizedTagNames)
@@ -730,6 +736,7 @@ final class LibraryService {
             let now = clock.now
             let moving = detachCards(from: stack)
             moving.forEach { $0.updatedAt = now }
+            keepIntervals(of: moving, from: stack.steps, to: destination.steps)
             destination.cards.append(contentsOf: moving)
             moveSessions(from: [stack.id], to: destination.id)
         case .deleteCards:
@@ -757,15 +764,22 @@ final class LibraryService {
         return .success(())
     }
 
-    /// Words in the middle of learning keep their place: each goes on from the interval it waits for now.
+    /// Words in the middle of learning go on from the interval they wait for now, whatever number it has in the
+    /// new steps. Also for words that move to a stack with other steps.
+    func keepIntervals(of cards: [VocabularyCard], from old: [TimeInterval], to new: [TimeInterval]) {
+        guard old != new else { return }
+        for state in cards.compactMap(\.learningState) where state.lifecycle == .learning {
+            let index = LearningEngine.stepIndex(state.stepIndex, from: old, to: new)
+            if index != state.stepIndex { state.stepIndex = index }
+        }
+    }
+
+    /// Words in the middle of learning keep their place.
     func saveSteps(_ steps: [TimeInterval], for stack: VocabularyStack) -> Result<Void, LibraryWriteError> {
         let old = stack.steps
         stack.steps = steps
         let new = stack.steps
-        for state in stack.cards.compactMap(\.learningState) where state.lifecycle == .learning {
-            let index = LearningEngine.stepIndex(state.stepIndex, from: old, to: new)
-            if index != state.stepIndex { state.stepIndex = index }
-        }
+        keepIntervals(of: stack.cards, from: old, to: new)
         // A paused review counts the steps of its words in its own copy, so that copy changes with them.
         let stackID = stack.id
         let active = ReviewSessionStatus.active.rawValue

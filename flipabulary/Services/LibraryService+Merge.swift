@@ -70,6 +70,7 @@ extension LibraryService {
             } else {
                 mergedCard = copyCard(winner, now: now)
             }
+            if let steps = winner.stack?.steps { keepIntervals(of: [mergedCard], from: steps, to: merged.steps) }
             joining.append(mergedCard)
 
             mergeFields(from: group, into: mergedCard, winner: winner, now: now)
@@ -83,18 +84,17 @@ extension LibraryService {
             }
         }
 
-        let removedStacks: [VocabularyStack]
+        // Read before they are deleted.
+        let removedStackIDs = deleteOriginals ? Set(selected.filter { !$0.isDefault }.map(\.id)) : []
         if deleteOriginals {
-            removedStacks = selected.filter { !$0.isDefault }
+            let removedStacks = selected.filter { !$0.isDefault }
             // Detached first, so deleting a stack can never take the words that moved to the merged one with it.
             for stack in removedStacks {
                 _ = detachCards(from: stack)
                 modelContext.delete(stack)
             }
             deleteCards(duplicates)
-            moveSessions(from: removedStacks.map(\.id), to: merged.id)
-        } else {
-            removedStacks = []
+            moveSessions(from: Array(removedStackIDs), to: merged.id)
         }
         merged.cards = joining
 
@@ -109,7 +109,6 @@ extension LibraryService {
         var updatedPreferences = preferences.preferences
         updatedPreferences.selectedStackID = merged.id
         if deleteOriginals {
-            let removedStackIDs = Set(removedStacks.map(\.id))
             if let widgetStackID = updatedPreferences.widgetDefaults.stackID,
                removedStackIDs.contains(widgetStackID) {
                 updatedPreferences.widgetDefaults.stackID = merged.id
@@ -140,7 +139,7 @@ extension LibraryService {
                 stack: merged,
                 mergedCardCount: groups.count,
                 duplicateCount: duplicateCount,
-                removedStackCount: removedStacks.count
+                removedStackCount: removedStackIDs.count
             )
         )
     }

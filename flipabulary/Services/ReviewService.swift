@@ -261,7 +261,13 @@ final class ReviewService {
             _ = endSession(session, preserveSummary: true)
             return .completed
         }
-        guard let card = library.card(id: presentation.cardID) else {
+        let found: VocabularyCard?
+        do {
+            found = try library.findCard(id: presentation.cardID)
+        } catch {
+            return .failure(L10n.format("The rating could not be saved. Nothing was lost. %@", error.localizedDescription))
+        }
+        guard let card = found else {
             return skipCurrent(session, reason: "A deleted card was skipped.")
         }
         guard isAvailable(presentation, in: session, queue: session.queue()) else {
@@ -409,8 +415,13 @@ final class ReviewService {
     }
 
     private func isAvailable(_ presentation: ReviewPresentation, in session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
-        guard let card = library.card(id: presentation.cardID), belongs(card, to: session) else { return false }
-        return !wasAnsweredElsewhere(card, session: session, queue: queue)
+        do {
+            guard let card = try library.findCard(id: presentation.cardID), belongs(card, to: session) else { return false }
+            return !wasAnsweredElsewhere(card, session: session, queue: queue)
+        } catch {
+            // A word that cannot be read right now stays in the review.
+            return true
+        }
     }
 
     /// Answered since the start of this review in another one: the word has a new date from there.

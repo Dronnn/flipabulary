@@ -50,8 +50,7 @@ extension PracticeMode {
         case .letters, .typing: "One side of the card is empty."
         case .missingLetters: "Needs at least 2 letters or signs."
         case .mixedLetters: "Needs at least 2 different letters or signs."
-        case .gap: "Needs an example sentence with the word."
-        case .sentence: "Needs a phrase or an example of several words."
+        case .gap, .sentence: "Needs an example sentence with the word."
         case .listening, .dictation: "There is no voice for these words."
         case .pronunciation: "Speech recognition does not know this language."
         }

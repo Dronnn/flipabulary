@@ -54,6 +54,11 @@ final class DraftStore {
         write()
     }
 
+    /// Its editor is gone, the text stays for the next one.
+    func release(_ id: UUID) {
+        inUse.remove(id)
+    }
+
     func remove(_ id: UUID) {
         inUse.remove(id)
         guard words.removeValue(forKey: id) != nil else { return }
