@@ -60,7 +60,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
 
     @ViewBuilder
     private var places: some View {
-        if letters.letters.count <= 12 {
+        if letters.letters.count <= 10 {
             HStack(spacing: 4) {
                 ForEach(letters.letters.indices, id: \.self) { place($0).frame(maxWidth: 46) }
             }
@@ -87,7 +87,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
                 )
             }
             .overlay {
-                Text(verbatim: letter.map(String.init) ?? "_")
+                Text(verbatim: letter?.shownOnTile ?? "_")
                     .font(AppFont.font(21, .bold))
                     .minimumScaleFactor(0.5)
                     .foregroundStyle(letter != nil ? AppColor.textPrimary : isActive ? AppColor.accentInk : AppColor.textMuted)
@@ -107,7 +107,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
     /// Letter by letter, with the holes.
     private var spoken: String {
         letters.letters.indices
-            .map { letters.letter(at: $0, typed: text).map(String.init) ?? L10n.text("empty") }
+            .map { letters.letter(at: $0, typed: text)?.spoken ?? L10n.text("empty") }
             .joined(separator: ", ")
     }
 

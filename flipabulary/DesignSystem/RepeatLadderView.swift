@@ -7,11 +7,13 @@ struct RepeatLadderView: View {
     let ladder: RepeatLadder
     /// Shows the whole way instead of a place on it: the learning steps are coloured.
     var isOverview = false
+    /// Makes the bars buttons: called with the number of intervals that are done now.
+    var onMove: ((Int) -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let height: CGFloat = 62
     private let gap: CGFloat = 18
-    private let thinnest: CGFloat = 8
+    private var thinnest: CGFloat { onMove == nil ? 8 : 22 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -42,6 +44,11 @@ struct RepeatLadderView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: title))
         .accessibilityValue(Text(verbatim: spokenPosition))
+        .accessibilityAdjustableAction { direction in
+            guard let onMove else { return }
+            let done = ladder.done + (direction == .increment ? 1 : -1)
+            if (0...ladder.count).contains(done) { onMove(done) }
+        }
     }
 
     private func part(_ range: Range<Int>, slot: CGFloat, label: String) -> some View {
@@ -52,7 +59,11 @@ struct RepeatLadderView: View {
                     RoundedRectangle(cornerRadius: min(5, width / 2), style: .continuous)
                         .fill(color(index))
                         .frame(width: width, height: 12 + (height - 12) * CGFloat(index) / CGFloat(max(1, ladder.count - 1)))
-                        .frame(width: slot)
+                        .frame(width: slot, height: height, alignment: .bottom)
+                        .contentShape(Rectangle())
+                        // The last done bar goes back, any other one becomes the last done.
+                        .onTapGesture { onMove?(index + 1 == ladder.done ? index : index + 1) }
+                        .allowsHitTesting(onMove != nil)
                         .id(index)
                 }
             }

@@ -116,7 +116,12 @@ final class PracticeUITests: XCTestCase {
         shot(app, "letters-dragged")
         // Enough hints solve the word; the practice goes on by itself.
         let asked = prompt(app)
-        for _ in 0..<word.count where prompt(app) == asked && app.buttons["practice.hint"].exists { app.buttons["practice.hint"].tap() }
+        let check = app.buttons["practice.check"]
+        XCTAssertFalse(check.isEnabled)
+        for _ in 0..<word.count where !check.isEnabled { app.buttons["practice.hint"].tap() }
+        for _ in 0..<word.count { app.buttons["practice.hint"].tap() }
+        XCTAssertEqual(prompt(app), asked, "a full board waits for the learner")
+        check.tap()
         let next = NSPredicate { _, _ in MainActor.assumeIsolated { self.prompt(app) != asked } }
         expectation(for: next, evaluatedWith: nil)
         waitForExpectations(timeout: 5)
@@ -132,6 +137,7 @@ final class PracticeUITests: XCTestCase {
             let tiles = app.descendants(matching: .any).matching(identifier: "practice.tile.\(letter)")
             try XCTUnwrap(tiles.allElementsBoundByIndex.first { $0.isHittable }, "no \(letter)").tap()
         }
+        app.buttons["practice.check"].tap()
         XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3))
         shot(app, "letters-wrong-dark")
     }
@@ -225,6 +231,36 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["practice.mode.typing"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["practice.mode.typing"].isSelected)
         XCTAssertFalse(app.buttons["practice.mode.quiz"].isSelected)
+    }
+
+    /// A word without an example cannot be picked for "Fill the gap", and the list says why.
+    @MainActor
+    func testWordsThatDoNotFitStandApartInTheList() throws {
+        let app = launchApp()
+        app.buttons["words.add"].firstMatch.tap()
+        let word = app.textFields["card.word"].firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 5))
+        word.tap()
+        word.typeText("wrist (doll)")
+        app.textFields["card.translation"].firstMatch.tap()
+        app.textFields["card.translation"].firstMatch.typeText("a joint")
+        app.buttons["card.save"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["words.practice"].waitForExistence(timeout: 5))
+        app.buttons["words.practice"].tap()
+        XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Taking all 5"].waitForExistence(timeout: 5), "every word can be asked, whatever is written in it")
+
+        app.buttons["practice.mode.gap"].tap()
+        for mode in ["quiz", "pairs", "letters"] { app.buttons["practice.mode.\(mode)"].tap() }
+        XCTAssertTrue(app.staticTexts["Words that fit the chosen modes: 4 of 5"].waitForExistence(timeout: 5))
+        app.buttons["practice.words"].tap()
+        let unfit = app.descendants(matching: .any)["practice.unfit.wrist (doll)"].firstMatch
+        XCTAssertTrue(unfit.waitForExistence(timeout: 5))
+        XCTAssertTrue(unfit.label.contains("Needs an example sentence with the word."), unfit.label)
+        XCTAssertFalse(app.buttons["practice.pick.wrist (doll)"].exists)
+        shot(app, "pick-unfit")
+        app.buttons["practice.pick.take"].tap()
+        XCTAssertTrue(app.staticTexts["Picked by hand: 4"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -361,7 +397,13 @@ final class PracticeUITests: XCTestCase {
             isFirst = false
         }
         shot(app, "mixed-right")
+        assertPosition(app, "1 of 5")
+        app.buttons["practice.check"].tap()
         assertPosition(app, "2 of 5")
+        // Checked as it is: a mistake.
+        app.buttons["practice.check"].tap()
+        XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 3))
+        shot(app, "mixed-wrong")
     }
 
     @MainActor

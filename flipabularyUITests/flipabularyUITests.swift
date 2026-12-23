@@ -749,6 +749,48 @@ final class FlipabularyUITests: XCTestCase {
     }
 
     @MainActor
+    func testABarOfTheLadderMovesTheWord() throws {
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["ephemeral"].waitForExistence(timeout: 5))
+        app.staticTexts["ephemeral"].tap()
+        let ladder = app.descendants(matching: .any)["card.stats.ladder"].firstMatch
+        let bottom = app.buttons["card.delete"]
+        for _ in 0..<12 where !(ladder.exists && ladder.frame.maxY < bottom.frame.minY - 40) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
+        let next = app.descendants(matching: .any)["card.stats.next"].firstMatch
+        let title = ladder.label, position = ladder.value as? String, date = next.label
+        func tapBar(_ index: Int) {
+            // Eight short intervals and five long ones; the space between the two parts is 18 points.
+            let slot = (ladder.frame.width - 18) / 13
+            let x = slot * (CGFloat(index) + 0.5) + (index < 8 ? 0 : 18)
+            ladder.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: x, dy: ladder.frame.height - 50)).tap()
+        }
+        func wait(_ value: String) {
+            let changed = NSPredicate { _, _ in MainActor.assumeIsolated { ladder.value as? String == value } }
+            expectation(for: changed, evaluatedWith: nil)
+            waitForExpectations(timeout: 3)
+        }
+        tapBar(8)
+        wait("10 of 13")
+        XCTAssertNotEqual(next.label, date)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "ladder-moved"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // The last done bar goes one step back.
+        tapBar(8)
+        wait("9 of 13")
+        // Back where it was, with the old date.
+        let old = try XCTUnwrap(position.flatMap { Int($0.prefix { $0.isNumber }) })
+        tapBar(old - 2)
+        wait(try XCTUnwrap(position))
+        XCTAssertEqual(ladder.label, title)
+        XCTAssertEqual(next.label, date)
+    }
+
+    @MainActor
     func testAnswerHistoryOpensFromTheWordAndKeepsUnsavedChanges() throws {
         let app = launch()
         XCTAssertTrue(app.staticTexts["ephemeral"].waitForExistence(timeout: 5))

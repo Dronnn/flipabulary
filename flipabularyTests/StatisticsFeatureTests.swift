@@ -262,24 +262,6 @@ final class StatisticsFeatureTests: XCTestCase {
         )
     }
 
-    func testWordStatisticsCounterEditPreservesStage() async throws {
-        let stack = harness.makeStack()
-        let card = harness.makeCard(word: "streak", stack: stack)
-        try harness.save()
-        guard case .success = harness.library.setCorrectStreak(cardID: card.id, value: 5) else {
-            return XCTFail("Expected streak update")
-        }
-        let loaded = await harness.library.wordStatistics(
-            cardID: card.id,
-            now: harness.clock.now,
-            calendar: harness.calendar
-        )
-        let stats = try XCTUnwrap(loaded)
-        XCTAssertEqual(stats.repeatCount, 5)
-        XCTAssertEqual(stats.lifecycle, .new)
-        XCTAssertNil(stats.nextDueAt)
-    }
-
 
     // MARK: - Range filtering
 

@@ -343,12 +343,24 @@ extension LibraryService {
         }.value
     }
 
-    func setCorrectStreak(cardID: UUID, value: Int) -> Result<Void, LibraryWriteError> {
-        guard let card = card(id: cardID) else {
-            return .failure(.missingStack)
+    /// Puts the word on another place of its ladder. Going back to where it was brings the old progress back.
+    func setLadder(cardID: UUID, done: Int) -> Result<Void, LibraryWriteError> {
+        guard let card = card(id: cardID), let stack = card.stack else { return .failure(.missingStack) }
+        let rules = stack.effectiveRules(global: preferences.preferences.rules)
+        let state = learningState(of: card)
+        let before = state.snapshot
+        let ladder = RepeatLadder(rules: rules, snapshot: before)
+        guard done != ladder.done, (0...ladder.count).contains(done) else { return .success(()) }
+        let origin = canRestoreProgress(cardID: cardID) ? progressBeforeMark[cardID] : nil
+        var saved = origin ?? ProgressBeforeMark(progress: before, rulesVersion: state.rulesVersion, steps: rules.steps, marked: before)
+        if let origin, RepeatLadder(rules: rules, snapshot: origin.restored(for: rules)).done == done {
+            state.apply(origin.restored(for: rules), rulesVersion: origin.rulesVersion)
+        } else {
+            state.apply(
+                LearningEngine.moved(before, toDone: done, rules: rules, at: clock.now, calendar: maintenance.calendar),
+                rulesVersion: rules.version
+            )
         }
-        guard let state = card.learningState else { return .failure(.missingStack) }
-        state.repeatCount = min(max(value, 0), 100)
         card.updatedAt = clock.now
         do {
             try modelContext.save()
@@ -356,8 +368,18 @@ extension LibraryService {
             modelContext.rollback()
             return .failure(.storage(L10n.format("The learning state could not be saved. %@", error.localizedDescription)))
         }
+        saved.marked = state.snapshot
+        progressBeforeMark[cardID] = saved
         maintenance.publishSnapshot()
         return .success(())
+    }
+
+    private func learningState(of card: VocabularyCard) -> CardLearningState {
+        if let existing = card.learningState { return existing }
+        let created = CardLearningState(card: card)
+        modelContext.insert(created)
+        card.learningState = created
+        return created
     }
 
     func setDifficult(cardID: UUID, isDifficult: Bool) -> Result<Void, LibraryWriteError> {
@@ -387,16 +409,7 @@ extension LibraryService {
             return .failure(.missingStack)
         }
         let rules = stack.effectiveRules(global: preferences.preferences.rules)
-        let state: CardLearningState
-        if let existing = card.learningState {
-            state = existing
-        } else {
-            let created = CardLearningState(card: card)
-            modelContext.insert(created)
-            card.learningState = created
-            state = created
-        }
-
+        let state = learningState(of: card)
         let before = state.snapshot
         let beforeRulesVersion = state.rulesVersion
         // Already so, by another window or an answer: a second change would lose what the first one kept.
@@ -411,12 +424,7 @@ extension LibraryService {
             state.nextDueAt = nil
             state.mistakeReturn = false
         } else if canRestoreProgress(cardID: cardID), let saved = progressBeforeMark[cardID] {
-            var restored = saved.progress
-            // The steps of the stack may have changed meanwhile: go on from the same interval.
-            if restored.lifecycle == .learning {
-                restored.stepIndex = LearningEngine.stepIndex(restored.stepIndex, from: saved.steps, to: rules.steps)
-            }
-            state.apply(restored, rulesVersion: saved.rulesVersion)
+            state.apply(saved.restored(for: rules), rulesVersion: saved.rulesVersion)
         } else {
             var reset = LearningSnapshot.fresh
             reset.lifecycle = .learning
@@ -443,5 +451,14 @@ struct ProgressBeforeMark {
     let rulesVersion: Int
     let steps: [TimeInterval]
     /// The state right after the mark. Any later change means that there is nothing to take back.
-    let marked: LearningSnapshot
+    var marked: LearningSnapshot
+
+    /// The steps of the stack may have changed meanwhile: go on from the same interval.
+    func restored(for rules: LearningRules) -> LearningSnapshot {
+        var restored = progress
+        if restored.lifecycle == .learning {
+            restored.stepIndex = LearningEngine.stepIndex(restored.stepIndex, from: steps, to: rules.steps)
+        }
+        return restored
+    }
 }

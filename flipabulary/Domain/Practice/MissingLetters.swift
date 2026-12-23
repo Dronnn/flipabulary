@@ -10,7 +10,9 @@ struct MissingLetters: Equatable {
     func letter(at place: Int, typed: String) -> Character? {
         guard let order = hidden.firstIndex(of: place) else { return letters[place] }
         let entered = Self.entered(typed)
-        return entered.count == letters.count ? entered[place] : entered.dropFirst(order).first
+        // The whole word was typed, with or without its spaces.
+        if entered.count == Self.entered(String(letters)).count { return entered[letters[..<place].filter { !$0.isWhitespace }.count] }
+        return entered.dropFirst(order).first
     }
 
     /// The whole word may be typed as well.
@@ -26,8 +28,9 @@ struct MissingLetters: Equatable {
 
     /// There are too few letters to forgive a typo; only accents are, as in Typing.
     func verdict(typed: String, language: String?) -> AnswerCheck.Verdict {
-        let answer = AnswerText.key(String(letters), language: language)
-        let given = AnswerText.key(text(typed: typed), language: language)
+        // The spaces are shown and need not be typed.
+        let answer = AnswerText.key(String(Self.entered(String(letters))), language: language)
+        let given = AnswerText.key(String(Self.entered(text(typed: typed))), language: language)
         if given == answer { return .right }
         return AnswerText.withoutAccents(given) == AnswerText.withoutAccents(answer) ? .almost : .wrong
     }

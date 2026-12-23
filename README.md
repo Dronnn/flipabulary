@@ -5,7 +5,7 @@ Flipabulary is an offline vocabulary and flashcard app for iPhone, iPad, and iPh
 ## Features
 
 - **Words**: saved/due totals, New/Learning/Learned/Difficult filters, Unicode-aware local search, stack scoping, repeat progress, native swipe-to-delete, and a duplicate warning that names the stack where the same word already exists.
-- **Word statistics**: every word shows Good (right) and Again (left) counts, current streak, accuracy, total and average time, front/back time split, last and next review, recent answers, editable streak, Difficult membership that can be removed or restored, and a one-tap fully-learned/mastery action.
+- **Word statistics**: every word shows Good (right) and Again (left) counts, accuracy, total and average time, front/back time split, last and next review, recent answers, the ladder of repeats (tap a bar to move the word), Difficult membership that can be removed or restored, and a one-tap fully-learned/mastery action.
 - **Statistics**: a dedicated screen with app time, review time, daily time and answer charts, accuracy, Good/Again totals, learned/mastered counts, and a per-stack breakdown with stack-specific charts.
 - **Cards**: required word/translation validation, optional examples, phonetic/part-of-speech details, tags, duplicate warnings, Add another, edit, delete, and single-card review.
 - **Stacks**: create, rename, select, delete with a card move/delete choice, per-stack session limits, shuffle, card direction (front first, translation first, or mixed), custom learning steps and rules.

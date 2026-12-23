@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The word from letter tiles: a tap puts a letter in the first free place, dragging puts it anywhere.
-/// Mixed-up letters: all of them already stand in the places, and two change theirs until the word is right.
+/// Mixed-up letters: all of them already stand in the places, and two change theirs.
 struct PracticeLettersView<Panel: View>: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.isPracticeCompact) private var isCompact
@@ -39,6 +39,8 @@ struct PracticeLettersView<Panel: View>: View {
     }
 
     private var isAnswered: Bool { feedback != nil }
+    /// A phrase takes several lines of smaller letters.
+    private var isLong: Bool { board.answer.count > 10 }
 
     var body: some View {
         PracticeLayout {
@@ -48,10 +50,32 @@ struct PracticeLettersView<Panel: View>: View {
                 PracticeCaption(title: "Word", value: isMixed
                     ? L10n.format("%lld letters", board.answer.count)
                     : L10n.format("%lld of %lld letters", board.filledCount, board.answer.count))
-                HStack(spacing: 4) {
-                    ForEach(board.places.indices, id: \.self, content: place)
+                Group {
+                    if isLong {
+                        FlowLayout(spacing: 4, lineSpacing: 6) {
+                            ForEach(board.places.indices, id: \.self) { place($0).frame(width: 32) }
+                        }
+                    } else {
+                        HStack(spacing: 4) {
+                            ForEach(board.places.indices, id: \.self, content: place)
+                        }
+                    }
                 }
                 .environment(\.layoutDirection, word.direction)
+                if !isAnswered, board.hasOpenSigns {
+                    Button {
+                        chosen = nil
+                        change { $0.placeSigns() }
+                    } label: {
+                        Text("Place signs and spaces")
+                            .font(AppFont.font(13, .semibold))
+                            .foregroundStyle(AppColor.accentStrong)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("practice.signs")
+                }
                 if isMixed {
                     if !isAnswered {
                         Text("Tap two letters, or drag one onto another, to swap them")
@@ -71,7 +95,7 @@ struct PracticeLettersView<Panel: View>: View {
                     }
                     PracticeCaption(title: "Letters left", value: L10n.text("Tap or drag"))
                         .padding(.top, isCompact ? 6 : 14)
-                    FlowLayout(spacing: isCompact ? 6 : 8, lineSpacing: 8) {
+                    FlowLayout(spacing: isCompact || isLong ? 6 : 8, lineSpacing: isLong ? 6 : 8) {
                         ForEach(board.tiles.indices, id: \.self, content: trayTile)
                     }
                     .frame(maxWidth: .infinity)
@@ -92,15 +116,19 @@ struct PracticeLettersView<Panel: View>: View {
             if isAnswered {
                 panel
             } else {
-                HStack(spacing: 12) {
-                    SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
-                        .accessibilityIdentifier("practice.dontKnow")
-                    PracticeSoftButton(title: "Hint") {
-                        usedHint = true
-                        chosen = nil
-                        change { $0.hint() }
+                VStack(spacing: 12) {
+                    HStack(spacing: 12) {
+                        SecondaryActionButton(title: "Don't know") { submit(.wrong, nil, nil) }
+                            .accessibilityIdentifier("practice.dontKnow")
+                        PracticeSoftButton(title: "Hint") {
+                            usedHint = true
+                            chosen = nil
+                            change { $0.hint() }
+                        }
+                        .accessibilityIdentifier("practice.hint")
                     }
-                    .accessibilityIdentifier("practice.hint")
+                    PrimaryActionButton(title: "Check", isEnabled: board.isFull, isQuietWhenDisabled: true, action: check)
+                        .accessibilityIdentifier("practice.check")
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
@@ -114,8 +142,8 @@ struct PracticeLettersView<Panel: View>: View {
     private func place(_ index: Int) -> some View {
         let tile = board.places[index].flatMap { $0 == dragged?.tile ? nil : $0 }
         let isTarget = dragged.map { target(of: $0.location) == index } ?? false
-        // "Don't know" leaves the board as it was; only a full one is judged.
-        let isWrong = isAnswered && !isMixed && board.isFull && !board.isRight(at: index)
+        // "Don't know" leaves the board as it was; only a checked one is judged.
+        let isWrong = isAnswered && feedback?.given != nil && !board.isRight(at: index)
         let isChosen = isMixed && tile != nil && tile == chosen
         let isPlain = isMixed && !isChosen && !isAnswered
         let color = isWrong ? AppColor.danger : AppColor.accent
@@ -131,8 +159,8 @@ struct PracticeLettersView<Panel: View>: View {
             }
             .overlay {
                 if let tile {
-                    Text(verbatim: String(board.tiles[tile]))
-                        .font(AppFont.font(22, .bold))
+                    Text(verbatim: board.tiles[tile].shownOnTile)
+                        .font(AppFont.font(isLong ? 19 : 22, .bold))
                         .minimumScaleFactor(0.5)
                         .foregroundStyle(isChosen ? AppColor.accentInk : AppColor.textPrimary)
                 }
@@ -147,7 +175,7 @@ struct PracticeLettersView<Panel: View>: View {
                 }
             }
             .frame(maxWidth: 46)
-            .frame(height: isCompact ? 48 : 56)
+            .frame(height: isLong ? 42 : isCompact ? 48 : 56)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames[index] = $0 }
             .contentShape(Rectangle())
             .gesture(gesture(tile))
@@ -161,7 +189,7 @@ struct PracticeLettersView<Panel: View>: View {
 
     private func placeValue(_ tile: Int?, isWrong: Bool) -> Text {
         guard let tile else { return Text("empty") }
-        let letter = String(board.tiles[tile])
+        let letter = board.tiles[tile].spoken
         return Text(verbatim: isWrong ? letter + ", " + L10n.text("Wrong") : letter)
     }
 
@@ -178,7 +206,7 @@ struct PracticeLettersView<Panel: View>: View {
             .contentShape(Rectangle())
             .gesture(gesture(board.place(of: tile) == nil ? tile : nil))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: String(board.tiles[tile])))
+            .accessibilityLabel(Text(verbatim: board.tiles[tile].spoken))
             .accessibilityAddTraits(.isButton)
             .accessibilityHidden(isUsed)
             .accessibilityAction { tap(tile) }
@@ -186,11 +214,11 @@ struct PracticeLettersView<Panel: View>: View {
     }
 
     private func tileFace(_ tile: Int) -> some View {
-        Text(verbatim: String(board.tiles[tile]))
-            .font(AppFont.font(22, .bold))
+        Text(verbatim: board.tiles[tile].shownOnTile)
+            .font(AppFont.font(isLong ? 19 : 22, .bold))
             .minimumScaleFactor(0.5)
             .foregroundStyle(AppColor.textPrimary)
-            .frame(width: isCompact ? 36 : 44, height: isCompact ? 46 : 52)
+            .frame(width: isLong ? 34 : isCompact ? 36 : 44, height: isLong ? 42 : isCompact ? 46 : 52)
             .raisedSurface(radius: 11)
     }
 
@@ -257,10 +285,18 @@ struct PracticeLettersView<Panel: View>: View {
         withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) { action(&board) }
         guard board != before else { return }
         app.haptics.selection()
-        guard board.isFull else { return }
+    }
+
+    /// Nothing is judged before the learner says that it is ready.
+    private func check() {
+        guard !isAnswered, board.isFull else { return }
         let isRight = board.isRight
-        // Mixed-up letters go on until the word is right.
-        guard isRight || !isMixed else { return }
         submit(isRight ? (usedHint ? .helped : .right) : .wrong, isRight ? nil : board.text, nil)
     }
+}
+
+extension Character {
+    /// A space is a tile like any other and needs a face.
+    var shownOnTile: String { isWhitespace ? "␣" : String(self) }
+    var spoken: String { isWhitespace ? L10n.text("Space") : String(self) }
 }

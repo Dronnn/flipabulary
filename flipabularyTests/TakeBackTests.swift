@@ -75,7 +75,7 @@ final class TakeBackTests: XCTestCase {
         try harness.save()
         let session = try start(stack)
         _ = harness.review.grade(session, grade: .good, allowUnrevealed: true)
-        _ = harness.library.setCorrectStreak(cardID: card.id, value: 7)
+        _ = harness.library.setLadder(cardID: card.id, done: 6)
         XCTAssertFalse(harness.review.canUndoLastAnswer(in: session))
         XCTAssertFalse(harness.review.undoLastAnswer(in: session))
         XCTAssertEqual(card.snapshot.repeatCount, 7)
@@ -118,8 +118,52 @@ final class TakeBackTests: XCTestCase {
         let card = harness.makeCard(word: "half", stack: stack, lifecycle: .learning, repeatCount: 5, nextDueAt: harness.clock.now)
         try harness.save()
         _ = harness.library.setFullyLearned(cardID: card.id, mastered: true)
-        _ = harness.library.setCorrectStreak(cardID: card.id, value: 3)
+        card.learningState?.repeatCount = 3
         XCTAssertFalse(harness.library.canRestoreProgress(cardID: card.id))
+    }
+
+    func testMovingAWordOnItsLadder() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "half", stack: stack, lifecycle: .learning, repeatCount: 5, nextDueAt: harness.clock.now.addingTimeInterval(500))
+        card.learningState?.stepIndex = 4
+        try harness.save()
+        let before = card.snapshot, now = harness.clock.now
+        let rules = stack.effectiveRules(global: harness.library.preferences.preferences.rules)
+        let count = RepeatLadder(rules: rules).count
+        func move(_ done: Int) -> RepeatLadder {
+            guard case .success = harness.library.setLadder(cardID: card.id, done: done) else { return RepeatLadder() }
+            return RepeatLadder(rules: rules, snapshot: card.snapshot)
+        }
+        for done in 0...count where done != 4 {
+            XCTAssertEqual(move(done).done, done)
+            XCTAssertEqual(card.snapshot.isFullyMastered, done == count)
+            XCTAssertEqual(card.snapshot.lifecycle, done < rules.steps.count ? .learning : .learned)
+            XCTAssertEqual(card.snapshot.repeatCount, done + 1)
+            if done < count { XCTAssertGreaterThan(try XCTUnwrap(card.snapshot.nextDueAt), now) } else { XCTAssertNil(card.snapshot.nextDueAt) }
+        }
+        XCTAssertEqual(move(6).currentText, RepeatLadder(rules: rules).text(6))
+        XCTAssertEqual(card.snapshot.nextDueAt, now.addingTimeInterval(rules.steps[6]), "the interval runs from now")
+        // Back where it was: with its old date.
+        _ = move(4)
+        XCTAssertEqual(card.snapshot, before)
+
+        // An answer afterwards goes on from the new place.
+        _ = move(1)
+        harness.clock.advance(by: rules.steps[1])
+        let next = LearningEngine.grade(card.snapshot, grade: .good, rules: rules, at: harness.clock.now, calendar: harness.calendar).after
+        XCTAssertEqual(RepeatLadder(rules: rules, snapshot: next).done, 2)
+        XCTAssertEqual(next.repeatCount, 3)
+    }
+
+    func testANewWordCanBeMovedAndBroughtBack() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "new", stack: stack)
+        try harness.save()
+        let before = card.snapshot
+        _ = harness.library.setLadder(cardID: card.id, done: 3)
+        XCTAssertEqual(card.snapshot.lifecycle, .learning)
+        _ = harness.library.setLadder(cardID: card.id, done: 0)
+        XCTAssertEqual(card.snapshot, before, "new again")
     }
 
     func testUnsavedTextSurvivesANewStartAndIsPerWord() throws {

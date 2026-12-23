@@ -47,11 +47,26 @@ struct LetterBoard: Equatable {
         places[place] = tile
     }
 
+    /// Places of brackets, dots, spaces: everything that is no letter and no number.
+    private var openSigns: [Int] {
+        answer.indices.filter { !answer[$0].isLetter && !answer[$0].isNumber && !isRight(at: $0) }
+    }
+    var hasOpenSigns: Bool { !openSigns.isEmpty }
+
+    /// Puts all of them in their places; the letters are left to the learner.
+    mutating func placeSigns() {
+        for place in openSigns { fill(place) }
+    }
+
     /// Puts one more right letter in its place.
     mutating func hint() {
         // Wrong letters first: filling the last gap beside one would end the word as a mistake.
         let open = answer.indices.filter { !isRight(at: $0) }
         guard let place = open.first(where: { places[$0] != nil }) ?? open.first else { return }
+        fill(place)
+    }
+
+    private mutating func fill(_ place: Int) {
         let fitting = tiles.indices.filter { tile in
             tiles[tile] == answer[place] && !(self.place(of: tile).map(isRight(at:)) ?? false)
         }

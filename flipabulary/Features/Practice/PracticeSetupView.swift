@@ -73,7 +73,7 @@ struct PracticeSetupView: View {
 
     private var chosenModes: Set<PracticeMode> { modes.intersection(fitting?.modes ?? []) }
     private var available: Int { fitting?.count ?? 0 }
-    /// A round of Pairs needs three words.
+    /// A round of Pairs needs two words.
     private var minimum: Int { chosenModes == [.pairs] ? PracticePlan.roundSizes.lowerBound : 1 }
     private var count: Int { picked == nil && available > 10 ? min(max(wantedCount, minimum), available) : available }
 
@@ -103,7 +103,7 @@ struct PracticeSetupView: View {
                             path = []
                         }
                     case .words:
-                        PracticeWordPickerView(cards: scopeCards, picked: picked ?? candidates) { ids in
+                        PracticeWordPickerView(cards: scopeCards, picked: picked ?? candidates, modes: chosenModes) { ids in
                             picked = ids
                             path = []
                         }
@@ -149,7 +149,7 @@ struct PracticeSetupView: View {
                 scopeRow
                 if picked == nil, available > 10 { slider }
                 wordsRow
-                if let note = fittingNote {
+                ForEach([fittingNote, skippedNote].compactMap(\.self), id: \.self) { note in
                     Text(verbatim: note)
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
@@ -293,7 +293,7 @@ struct PracticeSetupView: View {
         HStack {
             Group {
                 if picked != nil {
-                    Text("Picked by hand: \(count)")
+                    Text("Picked by hand: \(chosenModes.isEmpty ? picked?.count ?? 0 : count)")
                 } else if available > 10 {
                     Text("Taken at random")
                 } else {
@@ -408,7 +408,7 @@ struct PracticeSetupView: View {
         GroupedSurface {
             SettingsToggleRow(
                 title: "Skip learned words",
-                detail: skippedNote,
+                detail: hasOnlyLearned ? L10n.text("All words here are learned.") : nil,
                 isOn: Binding(
                     get: { app.preferences.preferences.practiceSkipsLearned && !hasOnlyLearned },
                     set: { app.preferences.preferences.practiceSkipsLearned = $0 }
@@ -420,7 +420,7 @@ struct PracticeSetupView: View {
     }
 
     private var skippedNote: String? {
-        if hasOnlyLearned { return L10n.text("All words here are learned.") }
+        guard asksToSkipLearned, !hasOnlyLearned else { return nil }
         let skipped = scopeCards.count - candidates.count
         return skipped > 0 ? L10n.format("Learned words left out: %lld", skipped) : nil
     }
@@ -474,9 +474,9 @@ struct PracticeSetupView: View {
         }
         let wanted = key.modes
         let result = await Task.detached(priority: .userInitiated) {
-            let fitting = Set(PracticeMode.available.filter { PracticePlan.fittingCount(in: pool, modes: [$0]) > 0 })
+            let fitting = Set(PracticeMode.available.filter { mode in pool.words.contains { pool.fits($0, mode) } })
             let chosen = wanted.intersection(fitting)
-            return Fitting(key: key, modes: fitting, count: chosen.isEmpty ? 0 : PracticePlan.fittingCount(in: pool, modes: chosen))
+            return Fitting(key: key, modes: fitting, count: PracticePlan.fitting(in: pool, modes: chosen).count)
         }.value
         guard !Task.isCancelled else { return }
         let isFirst = fitting == nil

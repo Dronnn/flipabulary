@@ -36,7 +36,7 @@ enum WhatsNew {
         Item(
             icon: "stairs",
             title: "Ladder of repeats",
-            text: "The statistics of a word show how far it has come and when it returns."
+            text: "The statistics of a word show how far it has come. Tap a bar to move it."
         ),
         Item(
             icon: "chart.bar",

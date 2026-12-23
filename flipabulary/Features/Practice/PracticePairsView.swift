@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// A word on the left, a translation on the right. The first attempt of a word counts; it stays until its pair is found.
+/// Several words can have the same translation: any of them is right.
 struct PracticePairsView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -14,6 +15,8 @@ struct PracticePairsView: View {
     @State private var word: UUID?
     @State private var translation: UUID?
     @State private var found: Set<UUID> = []
+    /// Whose translation goes with a word, after a word took the equal one of another.
+    @State private var swapped: [UUID: UUID] = [:]
     @State private var missed: (word: UUID, translation: UUID)?
 
     private var isSolved: Bool { question.wordIDs.allSatisfy(found.contains) }
@@ -86,7 +89,7 @@ struct PracticePairsView: View {
     private var rightColumn: [UUID] { translations.filter(question.wordIDs.contains) }
 
     private func cell(_ id: UUID, _ side: PracticeSide) -> some View {
-        let isFound = found.contains(id)
+        let isFound = side == .word ? found.contains(id) : found.contains { owned(by: $0) == id }
         let isMissed = side == .word ? missed?.word == id : missed?.translation == id
         let isChosen = side == .word ? word == id : translation == id
         let text = run.pool.word(id)?.text(side) ?? ""
@@ -130,12 +133,35 @@ struct PracticePairsView: View {
         .accessibilityIdentifier("practice.pairs.\(side == .word ? "word" : "translation").\(run.pool.word(id)?.word ?? "")")
     }
 
+    private func owned(by word: UUID) -> UUID { swapped[word] ?? word }
+
+    /// The translation of another word is right as well when both words would still have a fitting one.
+    private func matches(_ word: UUID, _ translation: UUID) -> Bool {
+        let own = owned(by: word)
+        if own == translation { return true }
+        guard let other = question.wordIDs.first(where: { owned(by: $0) == translation }) else { return false }
+        func fits(_ word: UUID, _ translation: UUID) -> Bool {
+            guard let word = run.pool.word(word), let other = run.pool.word(translation) else { return false }
+            return word.id == other.id || run.pool.collide(word, other)
+        }
+        return fits(word, translation) && fits(other, own)
+    }
+
+    private func take(_ translation: UUID, for word: UUID) {
+        let own = owned(by: word)
+        if own != translation, let other = question.wordIDs.first(where: { owned(by: $0) == translation }) {
+            swapped[other] = own
+            swapped[word] = translation
+        }
+        found.insert(word)
+    }
+
     private func choose(_ id: UUID, _ side: PracticeSide) {
         missed = nil
         if side == .word { word = word == id ? nil : id } else { translation = translation == id ? nil : id }
         app.haptics.selection()
         guard let word, let translation else { return }
-        let isRight = word == translation
+        let isRight = matches(word, translation)
         // The attempt belongs to the word. Later ones are not counted.
         if run.result(of: word) == nil, case .failure(let message) = run.record(isRight ? .right : .wrong, for: word, in: question.id) {
             self.word = nil
@@ -145,7 +171,7 @@ struct PracticePairsView: View {
         self.word = nil
         self.translation = nil
         withAnimation(.easeOut(duration: 0.2)) {
-            if isRight { found.insert(word) } else { missed = (word, translation) }
+            if isRight { take(translation, for: word) } else { missed = (word, translation) }
         }
         isRight ? app.haptics.success() : app.haptics.error()
         AccessibilityNotification.Announcement(L10n.text(isRight ? "Right!" : "Wrong")).post()

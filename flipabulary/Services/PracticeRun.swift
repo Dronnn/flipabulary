@@ -213,7 +213,7 @@ final class PracticeRun: Identifiable {
         service.start(wordIDs: wordIDs, modes: modes, count: wordIDs.count, lastModes: modeOfWord)
     }
 
-    /// One or two words make no round of Pairs, so the easy modes help out where the chosen ones cannot ask.
+    /// One word makes no round of Pairs, so the easy modes help out where the chosen ones cannot ask.
     func onlyMistakes() -> PracticeRun? {
         let words = summary.mistakes
         let run = service.start(wordIDs: words, modes: modes, count: words.count, lastModes: modeOfWord)
@@ -267,22 +267,7 @@ final class PracticeRun: Identifiable {
 
     /// False when the question was replaced: it has to be looked at again.
     private func prepare(_ question: PracticeQuestion) throws -> Bool {
-        if question.wordIDs.count > 1 {
-            // Words that have become alike cannot stay in one round.
-            var kept: [PracticeWord] = [], others: [PracticeWord] = []
-            for word in question.wordIDs.compactMap(pool.word) {
-                if kept.contains(where: { pool.collide($0, word) }) { others.append(word) } else { kept.append(word) }
-            }
-            if !others.isEmpty {
-                queue.splitRound(
-                    keeping: kept.map(\.id),
-                    others: others.compactMap { word in fallback(for: word).map { (word.id, $0) } },
-                    using: &generator
-                )
-                return false
-            }
-            return true
-        }
+        if question.wordIDs.count > 1 { return true }
         guard let word = question.wordIDs.first.flatMap(pool.word) else {
             queue.replaceMode(with: nil)
             return false
@@ -343,7 +328,7 @@ final class PracticeRun: Identifiable {
 
     private func prepareChoices(for word: PracticeWord, side: PracticeSide) -> Bool {
         let wrong = pool.wrongOptions(for: word, side: side, count: 3, using: &generator)
-        guard wrong.count == 3 else { return false }
+        guard !wrong.isEmpty else { return false }
         choices = (wrong.map { PracticeChoice(id: $0.id, text: $0.text(side), isRight: false) }
             + [PracticeChoice(id: word.id, text: word.text(side), isRight: true)]).shuffled(using: &generator)
         return true

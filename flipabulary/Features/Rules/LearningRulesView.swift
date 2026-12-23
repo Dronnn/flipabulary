@@ -61,7 +61,7 @@ struct LearningRulesView: View {
                         Text("Each interval starts after the previous correct answer. When a long-term review becomes due, the repeat count decreases by one, once.")
                         Text("Good advances to the next interval. Again at any stage restarts learning from the first interval.")
                         Text("Overdue words stay due until answered. Early practice does not skip an interval. A correct final monthly review completes learning.")
-                        Text("Editing the repeat count changes only the counter, not the learning stage.")
+                        Text("You can also move a word by hand: open it and tap a bar of its ladder.")
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)

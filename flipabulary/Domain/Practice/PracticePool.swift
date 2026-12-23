@@ -66,7 +66,7 @@ struct PracticePool: Sendable {
     }
     private let index: [Form: [UUID]]
     /// Chosen words that share a text with another chosen word, in any stack.
-    private let twins: Set<UUID>
+    let twins: Set<UUID>
 
     /// - Parameter others: the remaining words of the same stacks. Words of other stacks are never used.
     init(words: [PracticeWord], others: [PracticeWord] = []) {
@@ -106,50 +106,40 @@ struct PracticePool: Sendable {
         }
     }
 
-    /// The word may collide with another one in Pairs.
-    func hasTwin(_ word: PracticeWord) -> Bool { twins.contains(word.id) || relatives(of: word) > 0 }
-
-    /// How many words of the stack share a text with this one.
-    func relatives(of word: PracticeWord) -> Int {
-        sharing(.word, with: word).union(sharing(.translation, with: word)).count - 1
-    }
-
     func word(_ id: UUID) -> PracticeWord? { byID[id] }
 
     // MARK: Which words fit a mode
 
-    /// Pairs need a set of words and are checked by `PracticePlan`; here only that the word has two sides.
+    /// Words are taken as the learner wrote them: phrases, brackets, numbers, any length. A word is left out only
+    /// where there is nothing to ask.
     func fits(_ word: PracticeWord, _ mode: PracticeMode) -> Bool {
         guard !word.word.isBlank, !word.translation.isBlank else { return false }
         switch mode {
-        case .quiz: return hasWrongOptions(for: word, side: .translation, count: 3)
-        case .reverseQuiz: return hasWrongOptions(for: word, side: .word, count: 3)
-        case .pairs: return true
-        case .trueFalse: return hasWrongOptions(for: word, side: .translation, count: 1)
-        case .letters: return (3...12).contains(Self.letters(of: word)?.count ?? 0)
-        case .typing: return word.word.count <= 60 && word.translation.count <= 60
-        case .missingLetters: return (Self.letters(of: word)?.filter(\.isLetter).count ?? 0) >= 4
+        // Four options where the stack has them; two are enough to ask.
+        case .quiz, .trueFalse: return hasWrongOption(for: word, side: .translation)
+        case .reverseQuiz: return hasWrongOption(for: word, side: .word)
+        case .pairs: return words.count > 1
+        case .letters, .typing: return true
+        case .missingLetters: return Self.letters(of: word).filter { !$0.isWhitespace }.count > 1
         case .mixedLetters:
-            guard let letters = Self.letters(of: word) else { return false }
-            return letters.filter(\.isLetter).count >= 4 && letters.count <= 10 && Set(letters.map { AnswerText.key(String($0), language: word.wordLanguage) }).count > 1
-        case .gap: return Self.gap(in: word) != nil && hasWrongOptions(for: word, side: .word, count: 3)
+            return Set(Self.letters(of: word).map { AnswerText.key(String($0), language: word.wordLanguage) }).count > 1
+        case .gap: return Self.gap(in: word) != nil && hasWrongOption(for: word, side: .word)
         case .sentence: return Self.sentence(of: word) != nil
-        case .listening: return word.canBeHeard && hasWrongOptions(for: word, side: .translation, count: 3)
-        case .dictation: return word.canBeHeard && word.word.count <= 60
+        case .listening: return word.canBeHeard && hasWrongOption(for: word, side: .translation)
+        case .dictation: return word.canBeHeard
         case .pronunciation: return word.canBeRecognised
         }
     }
 
-    /// The letters of a single word. Nil for phrases, lists of variants and text in brackets.
-    static func letters(of word: PracticeWord) -> [Character]? {
-        let text = Array(word.word.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping)
-        guard text.contains(where: \.isLetter), text.allSatisfy({ $0.isLetter || "'’-".contains($0) }) else { return nil }
-        return text
+    /// Everything the learner wrote, spaces and signs included. Several spaces in a row are one.
+    static func letters(of word: PracticeWord) -> [Character] {
+        Array(word.word.precomposedStringWithCanonicalMapping.split(whereSeparator: \.isWhitespace).joined(separator: " "))
     }
 
     /// Small letters by the rules of the language; without it, or when lowering adds characters, as saved.
-    private static func tiles(of word: PracticeWord) -> [Character]? {
-        guard let letters = letters(of: word), let language = word.wordLanguage else { return letters(of: word) }
+    private static func tiles(of word: PracticeWord) -> [Character] {
+        let letters = letters(of: word)
+        guard let language = word.wordLanguage else { return letters }
         let lower = Array(String(letters).lowercased(with: Locale(identifier: language)))
         return lower.count == letters.count ? lower : letters
     }
@@ -159,27 +149,30 @@ struct PracticePool: Sendable {
         for word: PracticeWord,
         using generator: inout some RandomNumberGenerator
     ) -> (answer: [Character], tiles: [Character])? {
-        guard let answer = Self.tiles(of: word) else { return nil }
-        let scripts = Set(answer.filter(\.isLetter).map(Self.script))
+        let answer = Self.tiles(of: word)
+        guard !answer.isEmpty else { return nil }
+        let scripts = Set(answer.filter(Self.isLetterOrNumber).map(Self.script))
         let foreign = (stacks[word.stackID] ?? []).shuffled(using: &generator).lazy
             .filter { $0.id != word.id }
-            .compactMap(Self.tiles)
             .prefix(20)
-            .flatMap { $0 }
-            .filter { $0.isLetter && scripts.contains(Self.script($0)) }
+            .flatMap(Self.tiles)
+            .filter { Self.isLetterOrNumber($0) && scripts.contains(Self.script($0)) }
         let extra = Array(foreign).shuffled(using: &generator).prefix(min(4, max(2, answer.count / 3)))
         return (answer, (answer + extra).shuffled(using: &generator))
     }
 
     /// The letters of the word in another order. Every tile has its place, there are no others.
     func mixedLetters(for word: PracticeWord, using generator: inout some RandomNumberGenerator) -> (answer: [Character], tiles: [Character])? {
-        guard let answer = Self.tiles(of: word), let tiles = Self.shuffled(answer, using: &generator) else { return nil }
+        let answer = Self.tiles(of: word)
+        guard let tiles = Self.shuffled(answer, using: &generator) else { return nil }
         return (answer, tiles)
     }
 
     static func missingLetters(of word: PracticeWord, using generator: inout some RandomNumberGenerator) -> MissingLetters? {
-        guard let letters = letters(of: word) else { return nil }
-        let places = letters.indices.filter { letters[$0].isLetter }
+        let letters = letters(of: word)
+        // Signs are hidden only where there is nothing else.
+        var places = letters.indices.filter { isLetterOrNumber(letters[$0]) }
+        if places.count < 2 { places = letters.indices.filter { !letters[$0].isWhitespace } }
         guard places.count > 1 else { return nil }
         let hidden = places.dropFirst().shuffled(using: &generator).prefix(max(1, places.count / 3))
         return MissingLetters(letters: letters, hidden: hidden.sorted())
@@ -198,9 +191,12 @@ struct PracticePool: Sendable {
         return result
     }
 
+    private static func isLetterOrNumber(_ character: Character) -> Bool { character.isLetter || character.isNumber }
+
     /// A rough writing system: enough not to offer a Cyrillic letter for an English word.
     private static func script(_ character: Character) -> Int {
-        switch character.unicodeScalars.first?.value ?? 0 {
+        if character.isNumber { return -1 }
+        return switch character.unicodeScalars.first?.value ?? 0 {
         case ..<0x250, 0x1E00...0x1EFF: 0
         case 0x370...0x3FF, 0x1F00...0x1FFF: 1
         case 0x400...0x52F: 2
@@ -277,15 +273,17 @@ struct PracticePool: Sendable {
             .filter { !$0.isEmpty }
     }
 
-    /// The first pair of example lines that can be put together from 3-12 words.
+    /// The first line of the example that is made of several words, or the saved text itself when it is a phrase.
     static func sentence(of word: PracticeWord) -> (tiles: [String], translation: String)? {
         let source = lines(word.sourceExample)
         let translated = lines(word.translatedExample)
-        guard source.count == translated.count else { return nil }
-        for (line, translation) in zip(source, translated) where !isWrittenWithoutSpaces(line) {
+        // Without a translation of its own the line is asked with that of the word.
+        let translations = source.count == translated.count ? translated : source.map { _ in word.translation }
+        for (line, translation) in zip(source + lines(word.word), translations + lines(word.word).map { _ in word.translation })
+        where !isWrittenWithoutSpaces(line) {
             let tiles = line.split(whereSeparator: \.isWhitespace).map(String.init)
             // The same word everywhere has no order to find.
-            if (3...12).contains(tiles.count), Set(tiles).count > 1 { return (tiles, translation) }
+            if Set(tiles).count > 1 { return (tiles, translation) }
         }
         return nil
     }
@@ -367,8 +365,8 @@ struct PracticePool: Sendable {
         simplest[Side(stackID: word.stackID, side: side)] ?? []
     }
 
-    private func hasWrongOptions(for word: PracticeWord, side: PracticeSide, count: Int) -> Bool {
-        distinctWrongOptions(for: word, side: side, from: simplest(word, side), count: count).count == count
+    private func hasWrongOption(for word: PracticeWord, side: PracticeSide) -> Bool {
+        !distinctWrongOptions(for: word, side: side, from: simplest(word, side), count: 1).isEmpty
     }
 
     private func distinctWrongOptions(
@@ -390,7 +388,7 @@ struct PracticePool: Sendable {
         return result
     }
 
-    /// Two words that must not meet in one round of Pairs: one of them would fit both places.
+    /// Two words that are kept apart in Pairs where possible: one of them fits both places.
     /// Also when a third word says so: "dog" is saved with "собака" and, as another word, with "гончая".
     func collide(_ first: PracticeWord, _ second: PracticeWord) -> Bool {
         !keys(first, .word).isDisjoint(with: keys(second, .word))

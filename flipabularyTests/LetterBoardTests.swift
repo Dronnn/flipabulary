@@ -102,4 +102,17 @@ final class LetterBoardTests: XCTestCase {
             XCTAssertTrue(board.isRight)
         }
     }
+
+    func testSignsAndSpacesGoToTheirPlacesAndLettersStay() {
+        for isFilled in [false, true] {
+            var board = LetterBoard(PracticeLetters(answer: Array("ab (c)."), tiles: Array(".c) (ba")), isFilled: isFilled)
+            XCTAssertTrue(board.hasOpenSigns)
+            board.placeSigns()
+            XCTAssertFalse(board.hasOpenSigns)
+            for place in [2, 3, 5, 6] { XCTAssertTrue(board.isRight(at: place)) }
+            XCTAssertEqual(board.filledCount, isFilled ? 7 : 4)
+            XCTAssertEqual(board.isFull, isFilled)
+        }
+        XCTAssertFalse(board.hasOpenSigns, "a word of letters has none")
+    }
 }

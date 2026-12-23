@@ -150,12 +150,16 @@ struct PracticeScopeView: View {
 struct PracticeWordPickerView: View {
     @Environment(AppEnvironment.self) private var app
     let cards: [CardDisplayModel]
+    let modes: Set<PracticeMode>
     let done: ([UUID]) -> Void
     @State private var picked: Set<UUID>
+    /// Words none of the chosen modes can ask, with the reason. Nil until it is known.
+    @State private var unfit: [UUID: String]?
     @State private var search = ""
 
-    init(cards: [CardDisplayModel], picked: [UUID], done: @escaping ([UUID]) -> Void) {
+    init(cards: [CardDisplayModel], picked: [UUID], modes: Set<PracticeMode>, done: @escaping ([UUID]) -> Void) {
         self.cards = cards
+        self.modes = modes
         self.done = done
         _picked = State(initialValue: Set(picked))
     }
@@ -169,7 +173,9 @@ struct PracticeWordPickerView: View {
     }
 
     var body: some View {
-        let shown = shown
+        let all = shown
+        let shown = all.filter { unfit?[$0.id] == nil }
+        let others = all.filter { unfit?[$0.id] != nil }
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
@@ -230,14 +236,22 @@ struct PracticeWordPickerView: View {
                     .listRowSeparatorTint(AppColor.divider)
                 }
             }
+            if !others.isEmpty {
+                Section {
+                    ForEach(others, content: unfitRow)
+                } header: {
+                    Text("Do not fit the chosen modes").sectionLabelStyle().textCase(nil)
+                }
+            }
         }
+        .task { await findUnfit() }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(AppColor.page)
         .navigationTitle("Pick by hand")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            PrimaryActionButton(title: L10n.format("Take %@", L10n.format("%lld words", picked.count)), isEnabled: !picked.isEmpty, isQuietWhenDisabled: true) {
+            PrimaryActionButton(title: L10n.format("Take %@", L10n.format("%lld words", picked.count)), isEnabled: !picked.isEmpty && unfit != nil, isQuietWhenDisabled: true) {
                 // In the order of the list.
                 done(cards.map(\.id).filter(picked.contains))
             }
@@ -246,5 +260,51 @@ struct PracticeWordPickerView: View {
             .padding(.vertical, 12)
             .background(AppColor.page)
         }
+    }
+
+    private func unfitRow(_ card: CardDisplayModel) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "slash.circle")
+                .font(.system(size: 21))
+                .foregroundStyle(AppColor.textMuted.opacity(0.6))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: card.word)
+                    .font(AppFont.rowWord())
+                    .foregroundStyle(AppColor.textSecondary)
+                Text(verbatim: card.translation)
+                    .font(AppFont.rowTranslation())
+                    .foregroundStyle(AppColor.textSecondary)
+                Text(verbatim: unfit?[card.id] ?? "")
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.accentStrong)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("practice.unfit.\(card.word)")
+        .listRowBackground(AppColor.surface)
+        .listRowSeparatorTint(AppColor.divider)
+    }
+
+    private func findUnfit() async {
+        guard unfit == nil else { return }
+        // Without a mode every word can still be picked.
+        guard !modes.isEmpty, let pool = try? app.practice.pool(wordIDs: cards.map(\.id)) else { return unfit = [:] }
+        let modes = modes
+        let fitting = await Task.detached(priority: .userInitiated) {
+            Set(PracticePlan.fitting(in: pool, modes: modes).map(\.id))
+        }.value
+        guard !Task.isCancelled else { return }
+        var needs: [String] = []
+        for mode in PracticeMode.allCases where modes.contains(mode) && !needs.contains(mode.needs) { needs.append(mode.needs) }
+        let reason = needs.map(L10n.text).joined(separator: " ")
+        unfit = cards.reduce(into: [:]) { unfit, card in
+            guard !fitting.contains(card.id) else { return }
+            let isEmpty = [card.word, card.translation].contains { $0.allSatisfy(\.isWhitespace) }
+            unfit[card.id] = isEmpty ? L10n.text("One side of the card is empty.") : reason
+        }
+        picked.formIntersection(fitting)
     }
 }

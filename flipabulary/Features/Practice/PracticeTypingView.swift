@@ -97,13 +97,19 @@ struct PracticeAnswerField: View {
         }
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         HStack {
-            TextField("", text: $text)
+            // A long answer goes on in the next line. Return still submits.
+            TextField("", text: $text, axis: .vertical)
+                .lineLimit(1...6)
+                .onChange(of: text) { _, new in
+                    guard new.contains(where: \.isNewline) else { return }
+                    text = new.split(whereSeparator: \.isNewline).joined(separator: " ")
+                    if new.last?.isNewline == true { onSubmit() }
+                }
                 .font(AppFont.font(24, .bold))
                 .foregroundStyle(AppColor.textPrimary)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.done)
-                .onSubmit(onSubmit)
                 .disabled(result != nil)
                 .accessibilityLabel(LocalizedStringKey(label))
                 .accessibilityIdentifier("practice.answer")

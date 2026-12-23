@@ -36,7 +36,6 @@ struct CardEditorView: View {
     @State private var savedFeedback: String?
     @State private var stackName = L10n.text("Choose a stack")
     @State private var wordStats: WordStatistics?
-    @State private var streakValue = 0
     @State private var statsTask: Task<Void, Never>?
     @State private var showsAnswerHistory = false
     @State private var showsPracticeHistory = false
@@ -461,11 +460,15 @@ struct CardEditorView: View {
                             id: "card.stats.next"
                         )
                         SettingsDivider(inset: 16)
-                        streakRow(stats)
-                        SettingsDivider(inset: 16)
-                        RepeatLadderView(title: ladderTitle(stats.ladder), ladder: stats.ladder)
-                            .padding(16)
-                            .accessibilityIdentifier("card.stats.ladder")
+                        VStack(alignment: .leading, spacing: 10) {
+                            RepeatLadderView(title: ladderTitle(stats.ladder), ladder: stats.ladder, onMove: moveOnLadder)
+                                .accessibilityIdentifier("card.stats.ladder")
+                            Text("Tap a bar to mark everything up to it as done. Tap the last done bar to step back.")
+                                .font(AppFont.caption())
+                                .foregroundStyle(AppColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(16)
                         SettingsDivider(inset: 16)
                         masteryRow(stats)
                         if stats.totalGrades > 0 {
@@ -565,32 +568,6 @@ struct CardEditorView: View {
     private func ladderTitle(_ ladder: RepeatLadder) -> String {
         if let interval = ladder.currentText { return L10n.format("Interval now: %@", interval) }
         return L10n.text(ladder.position == .finished ? "Fully learned" : "Not repeated yet")
-    }
-
-    private func streakRow(_ stats: WordStatistics) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Repeats in a row")
-                    .font(AppFont.fieldValue())
-                    .foregroundStyle(AppColor.textPrimary)
-                Text(String(format: app.localized("%lld of %lld"), streakValue, stats.threshold))
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
-            }
-            Spacer(minLength: 8)
-            StepperCapsule(
-                label: "Repeats in a row",
-                value: Binding(
-                    get: { streakValue },
-                    set: { updateStreak($0) }
-                ),
-                range: 0...100,
-                accessibilityIdentifier: "card.streak"
-            )
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(minHeight: 60)
     }
 
     @ViewBuilder
@@ -968,7 +945,6 @@ struct CardEditorView: View {
     private func refreshWordStatistics() {
         guard let cardID = existingCard?.id else {
             wordStats = nil
-            streakValue = 0
             return
         }
         statsTask?.cancel()
@@ -981,21 +957,19 @@ struct CardEditorView: View {
             )
             guard !Task.isCancelled else { return }
             wordStats = stats
-            streakValue = stats?.repeatCount ?? 0
         }
     }
 
-    private func updateStreak(_ value: Int) {
+    private func moveOnLadder(_ done: Int) {
         guard let cardID = existingCard?.id else { return }
-        streakValue = value
-        switch app.library.setCorrectStreak(cardID: cardID, value: value) {
+        switch app.library.setLadder(cardID: cardID, done: done) {
         case .success:
             generalError = nil
-            refreshWordStatistics()
+            app.haptics.selection()
         case .failure(let error):
             generalError = error.localizedDescription
-            refreshWordStatistics()
         }
+        refreshWordStatistics()
     }
 
     private func setDifficult(_ difficult: Bool) {
@@ -1129,7 +1103,6 @@ struct CardEditorView: View {
         initialDraft = draft
         existingCard = nil
         wordStats = nil
-        streakValue = 0
         validation = .valid
         duplicateCard = nil
         generalError = nil

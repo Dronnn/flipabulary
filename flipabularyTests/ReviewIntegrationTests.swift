@@ -88,17 +88,6 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertNotNil(state.nextDueAt)
     }
 
-    func testEditingCounterDoesNotSkipScheduledIntervals() throws {
-        let stack = harness.makeStack()
-        let card = dueCard(word: "streak", stack: stack)
-        let before = card.snapshot
-        guard case .success = harness.library.setCorrectStreak(cardID: card.id, value: 100) else { return XCTFail("Expected counter update") }
-        XCTAssertEqual(card.snapshot.lifecycle, before.lifecycle)
-        XCTAssertEqual(card.snapshot.stepIndex, before.stepIndex)
-        XCTAssertEqual(card.snapshot.nextDueAt, before.nextDueAt)
-        XCTAssertEqual(card.snapshot.repeatCount, 100)
-    }
-
 
     func testStackDirectionIsCapturedBySession() throws {
         let stack = harness.makeStack(translationFirst: false)

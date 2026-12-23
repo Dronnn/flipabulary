@@ -77,6 +77,34 @@ enum LearningEngine {
         return new.lastIndex { $0 <= old[index] } ?? 0
     }
 
+    /// The learner puts the word on another place of its ladder: so many intervals are done, the next one runs from now.
+    static func moved(
+        _ snapshot: LearningSnapshot,
+        toDone done: Int,
+        rules inputRules: LearningRules,
+        at date: Date,
+        calendar: Calendar = .current
+    ) -> LearningSnapshot {
+        let rules = inputRules.normalized
+        var after = LearningSnapshot.fresh
+        after.lastGradedAt = snapshot.lastGradedAt
+        // As after answers: the first one starts the first interval.
+        after.repeatCount = done + 1
+        guard done >= rules.steps.count else {
+            after.lifecycle = .learning
+            after.stepIndex = max(0, done)
+            after.nextDueAt = date.addingTimeInterval(rules.stepInterval(at: after.stepIndex))
+            return after
+        }
+        after.lifecycle = .learned
+        after.stepIndex = rules.steps.count
+        after.reviewStageIndex = min(done - rules.steps.count, decayMilestones.count)
+        after.learnedAnchor = date
+        after.appliedMilestones = Set(0..<after.reviewStageIndex)
+        after.nextDueAt = milestoneDate(index: after.reviewStageIndex, anchor: date, calendar: calendar)
+        return after
+    }
+
     // MARK: Due review decay
 
     /// A long review decays once when due. Only an answer can move to the next stage.
