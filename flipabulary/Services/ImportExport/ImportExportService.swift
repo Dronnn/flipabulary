@@ -12,8 +12,7 @@ enum ImportExportService {
             throw ImportExportError.invalidCSV
         }
 
-        let columns = detectColumns(in: table.rows[0])
-        let hasHeader = columns.hasHeader
+        let (columns, hasHeader) = detectColumns(in: table.rows[0])
         // Our own file holds plain text: cleaning HTML out of it would change words such as "<div>" or "&amp;".
         let isPlainText = table.rows[0] == exportHeader
         let dataRows = hasHeader ? Array(table.rows.dropFirst()) : table.rows
@@ -29,17 +28,14 @@ enum ImportExportService {
                 continue
             }
             let deckName: String
-            if let stackIndex = columns.stack, row.indices.contains(stackIndex) {
+            if let stackIndex = columns[.stack], row.indices.contains(stackIndex) {
                 let raw = row[stackIndex].trimmingCharacters(in: .whitespacesAndNewlines)
                 deckName = raw.isEmpty ? baseName : raw
             } else {
                 deckName = baseName
             }
-            if decks[deckName] == nil {
-                order.append(deckName)
-                decks[deckName] = []
-            }
-            decks[deckName]?.append(card)
+            if decks[deckName] == nil { order.append(deckName) }
+            decks[deckName, default: []].append(card)
         }
 
         // Short names stay as they are: equal ones mean the same stack on purpose. Only a name that has to be
@@ -62,7 +58,7 @@ enum ImportExportService {
             sourceName: fileName,
             decks: importedDecks,
             skippedRows: skipped,
-            usesDeckNames: columns.stack != nil
+            usesDeckNames: columns[.stack] != nil
         )
     }
 
@@ -123,66 +119,33 @@ enum ImportExportService {
 
     // MARK: CSV helpers
 
-    private struct CSVColumns {
-        var word: Int?
-        var translation: Int?
-        var example: Int?
-        var translatedExample: Int?
-        var phonetic: Int?
-        var partOfSpeech: Int?
-        var tags: Int?
-        var stack: Int?
-        var hasHeader: Bool
-    }
-
-    private static func detectColumns(in firstRow: [String]) -> CSVColumns {
-        let columns = ImportField.columns(named: firstRow)
-        if columns[.word] != nil, columns[.translation] != nil {
-            return CSVColumns(
-                word: columns[.word],
-                translation: columns[.translation],
-                example: columns[.example],
-                translatedExample: columns[.translatedExample],
-                phonetic: columns[.phonetic],
-                partOfSpeech: columns[.partOfSpeech],
-                tags: columns[.tags],
-                stack: columns[.stack],
-                hasHeader: true
-            )
-        }
-
-        return CSVColumns(
-            word: 0,
-            translation: 1,
-            example: 2,
-            translatedExample: 3,
-            phonetic: 4,
-            partOfSpeech: 5,
-            tags: 6,
-            stack: nil,
-            hasHeader: false
-        )
+    /// The columns by their names; without names the order of our own file.
+    private static func detectColumns(in firstRow: [String]) -> (columns: [ImportField: Int], hasHeader: Bool) {
+        let named = ImportField.columns(named: firstRow)
+        if named[.word] != nil, named[.translation] != nil { return (named, true) }
+        let order: [ImportField] = [.word, .translation, .example, .translatedExample, .phonetic, .partOfSpeech, .tags]
+        return (Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) }), false)
     }
 
     private static func makeCard(
         from row: [String],
-        columns: CSVColumns,
+        columns: [ImportField: Int],
         isPlainText: Bool
     ) -> ImportedCard? {
-        func value(_ index: Int?) -> String? {
-            guard let index, row.indices.contains(index) else { return nil }
+        func value(_ field: ImportField) -> String? {
+            guard let index = columns[field], row.indices.contains(index) else { return nil }
             let cleaned = isPlainText
                 ? row[index].trimmingCharacters(in: .whitespacesAndNewlines)
                 : HTMLText.clean(row[index])
             return cleaned.isEmpty ? nil : cleaned
         }
 
-        guard let word = value(columns.word),
-              let translation = value(columns.translation) else {
+        guard let word = value(.word),
+              let translation = value(.translation) else {
             return nil
         }
 
-        let tagText = value(columns.tags) ?? ""
+        let tagText = value(.tags) ?? ""
         // Our own file ends every tag with ";", so other signs belong to the tag.
         let separators = CharacterSet(charactersIn: isPlainText ? ";" : ",;|")
         let tags = tagText.components(
@@ -192,11 +155,11 @@ enum ImportExportService {
         let card = ImportedCard(
             word: word,
             translation: translation,
-            example: value(columns.example),
-            translatedExample: value(columns.translatedExample),
-            phonetic: value(columns.phonetic).map { String($0.prefix(200)) },
-            partOfSpeech: value(columns.partOfSpeech).map { String($0.prefix(60)) },
-            tags: cleanTags(tags)
+            example: value(.example),
+            translatedExample: value(.translatedExample),
+            phonetic: value(.phonetic).map { String($0.prefix(200)) },
+            partOfSpeech: value(.partOfSpeech).map { String($0.prefix(60)) },
+            tags: ImportedCard.cleanTags(tags)
         )
         return card.fitsCardLimits ? card : nil
     }
@@ -227,19 +190,6 @@ enum ImportExportService {
         let name = (fileName as NSString).deletingPathExtension
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return String((trimmed.isEmpty ? L10n.text("Imported words") : trimmed).prefix(60))
-    }
-
-    private static func cleanTags(_ raw: [String]) -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        for tag in raw {
-            let trimmed = String(tag.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
-            guard !trimmed.isEmpty else { continue }
-            let key = trimmed.lowercased()
-            guard seen.insert(key).inserted else { continue }
-            result.append(trimmed)
-        }
-        return result
     }
 
     private static func cleanTabField(_ value: String) -> String {

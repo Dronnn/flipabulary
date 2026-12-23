@@ -1,6 +1,12 @@
 import Foundation
 import SwiftData
 
+/// Lists and settings that a model keeps as JSON.
+private extension Data? {
+    static func json(_ value: some Encodable) -> Data? { try? JSONEncoder().encode(value) }
+    func decoded<T: Decodable>() -> T? { flatMap { try? JSONDecoder().decode(T.self, from: $0) } }
+}
+
 // MARK: - Stack
 
 @Model
@@ -67,13 +73,11 @@ final class VocabularyStack {
 
     var steps: [TimeInterval] {
         get {
-            guard let data = stepsData,
-                  let decoded = try? JSONDecoder().decode([TimeInterval].self, from: data),
-                  !decoded.isEmpty else { return LearningRules.defaultSteps }
-            return decoded
+            let saved: [TimeInterval] = stepsData.decoded() ?? []
+            return saved.isEmpty ? LearningRules.defaultSteps : saved
         }
         set {
-            stepsData = try? JSONEncoder().encode(LearningRules.validatedSteps(newValue))
+            stepsData = .json(LearningRules.validatedSteps(newValue))
             updatedAt = Date()
         }
     }
@@ -246,14 +250,8 @@ final class CardLearningState {
     }
 
     var appliedMilestones: Set<Int> {
-        get {
-            guard let data = appliedMilestonesData,
-                  let decoded = try? JSONDecoder().decode([Int].self, from: data) else { return [] }
-            return Set(decoded)
-        }
-        set {
-            appliedMilestonesData = try? JSONEncoder().encode(Array(newValue).sorted())
-        }
+        get { appliedMilestonesData.decoded() ?? [] }
+        set { appliedMilestonesData = .json(newValue.sorted()) }
     }
 
     var snapshot: LearningSnapshot {
@@ -398,8 +396,7 @@ final class ReviewSession {
     }
 
     var config: SessionConfig? {
-        guard let data = configData else { return nil }
-        return try? JSONDecoder().decode(SessionConfig.self, from: data)
+        configData.decoded()
     }
 
     /// A running session counts the steps of its words in its own copy.
@@ -412,24 +409,20 @@ final class ReviewSession {
     }
 
     func queue() -> ReviewQueueEnvelope {
-        queueData.flatMap { try? JSONDecoder().decode(ReviewQueueEnvelope.self, from: $0) }
+        queueData.decoded()
             ?? ReviewQueueEnvelope(presentations: [], admittedCardIDs: [], retryCounts: [:], nextRetryAt: nil)
     }
 
     func store(queue: ReviewQueueEnvelope) {
-        queueData = try? JSONEncoder().encode(queue)
+        queueData = .json(queue)
     }
 
     var committedPresentationIDs: Set<UUID> {
-        guard let data = committedPresentationIDsData,
-              let decoded = try? JSONDecoder().decode([UUID].self, from: data) else { return [] }
-        return Set(decoded)
+        committedPresentationIDsData.decoded() ?? []
     }
 
     func addCommittedPresentationID(_ id: UUID) {
-        var ids = committedPresentationIDs
-        ids.insert(id)
-        committedPresentationIDsData = try? JSONEncoder().encode(Array(ids))
+        committedPresentationIDsData = .json(committedPresentationIDs.union([id]))
     }
 
     func currentPresentation() -> ReviewPresentation? {
@@ -509,19 +502,11 @@ final class DailyAdmissionRecord {
     }
 
     var cardIDs: Set<UUID> {
-        get {
-            guard let data = cardIDsData,
-                  let decoded = try? JSONDecoder().decode([UUID].self, from: data) else { return [] }
-            return Set(decoded)
-        }
-        set { cardIDsData = try? JSONEncoder().encode(Array(newValue)) }
+        get { cardIDsData.decoded() ?? [] }
+        set { cardIDsData = .json(newValue) }
     }
 
-    func record(_ cardID: UUID) {
-        var ids = cardIDs
-        ids.insert(cardID)
-        cardIDs = ids
-    }
+    func record(_ cardID: UUID) { cardIDs.insert(cardID) }
 }
 
 // MARK: - Schema

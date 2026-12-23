@@ -209,4 +209,17 @@ final class QueueTests: XCTestCase {
         XCTAssertEqual(LearningEngine.retryDueAt(now: now, rules: rules), now.addingTimeInterval(60))
         XCTAssertEqual(LearningEngine.maximumRetryPresentations, 3)
     }
+
+    /// New words come in the order they were added, whatever date is left on them.
+    func testNewWordsComeByTheirAge() {
+        let older = UUID()
+        let queue = LearningEngine.buildQueue(
+            candidates: [
+                candidate(lifecycle: .new, created: now.addingTimeInterval(-10)),
+                candidate(older, lifecycle: .new, due: now, created: now.addingTimeInterval(-20))
+            ],
+            cardsPerSession: 1, newCardsPerDay: 1, consumedNewCardIDs: [], shuffle: false, seed: 1, now: now
+        )
+        XCTAssertEqual(queue.admittedIDs, [older])
+    }
 }

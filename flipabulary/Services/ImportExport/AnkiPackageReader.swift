@@ -14,12 +14,7 @@ enum AnkiPackageReader {
             throw ImportExportError.modernAnki
         }
 
-        let collectionName: String
-        if archive.contains("collection.anki21") {
-            collectionName = "collection.anki21"
-        } else if archive.contains("collection.anki2") {
-            collectionName = "collection.anki2"
-        } else {
+        guard let collectionName = ["collection.anki21", "collection.anki2"].first(where: archive.contains) else {
             throw ImportExportError.invalidAnki
         }
 
@@ -50,8 +45,10 @@ enum AnkiPackageReader {
             throw ImportExportError.invalidAnki
         }
 
-        let deckNames = deckNames(from: decksObject)
-        let fieldNames = modelFieldNames(from: models)
+        let deckNames = decksObject.compactMapValues { ($0 as? [String: Any])?["name"] as? String }
+        let fieldNames = models.compactMapValues { model in
+            ((model as? [String: Any])?["flds"] as? [[String: Any]])?.compactMap { $0["name"] as? String }
+        }
         let noteRows: [[String?]]
         do {
             func notes(deck: String) throws -> [[String?]] {
@@ -154,30 +151,9 @@ enum AnkiPackageReader {
             translatedExample: value(columns[.translatedExample]),
             phonetic: value(columns[.phonetic]),
             partOfSpeech: value(columns[.partOfSpeech]),
-            tags: cleanTags(tags)
+            tags: ImportedCard.cleanTags(tags)
         )
         return card.fitsCardLimits ? card : nil
-    }
-
-    private static func deckNames(from decks: [String: Any]) -> [String: String] {
-        var result: [String: String] = [:]
-        for (key, value) in decks {
-            guard let deck = value as? [String: Any] else { continue }
-            if let name = deck["name"] as? String {
-                result[key] = name
-            }
-        }
-        return result
-    }
-
-    private static func modelFieldNames(from models: [String: Any]) -> [String: [String]] {
-        var result: [String: [String]] = [:]
-        for (key, value) in models {
-            guard let model = value as? [String: Any],
-                  let fields = model["flds"] as? [[String: Any]] else { continue }
-            result[key] = fields.compactMap { $0["name"] as? String }
-        }
-        return result
     }
 
     private static func decodeJSONObject(_ string: String) -> [String: Any]? {
@@ -192,23 +168,13 @@ enum AnkiPackageReader {
         return cleaned.isEmpty ? L10n.text("Imported deck") : cleaned
     }
 
-    private static func cleanTags(_ tags: [String]) -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        for tag in tags {
-            let trimmed = String(tag.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
-            guard !trimmed.isEmpty else { continue }
-            let key = trimmed.lowercased()
-            guard seen.insert(key).inserted else { continue }
-            result.append(trimmed)
-        }
-        return result
-    }
 }
 
 enum HTMLText {
     static func clean(_ raw: String) -> String {
         var text = raw
+        // Most texts have nothing of it, and a big file has many thousands of them.
+        guard text.contains(where: { "<&[{".contains($0) }) else { return tidy(text) }
         text = text.replacingOccurrences(of: "(?is)<(script|style)[^>]*>.*?</\\1>", with: " ", options: .regularExpression)
         text = text.replacingOccurrences(of: "(?i)<br\\s*/?>", with: "\n", options: .regularExpression)
         text = text.replacingOccurrences(of: "(?i)</(div|p|li|tr|h[1-6])>", with: "\n", options: .regularExpression)
@@ -217,7 +183,12 @@ enum HTMLText {
         text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
         text = text.replacingOccurrences(of: "\\[sound:[^\\]]+\\]", with: " ", options: .regularExpression)
         text = stripCloze(text)
-        text = decodeEntities(text)
+        return tidy(decodeEntities(text))
+    }
+
+    /// One space, one line break, nothing around.
+    private static func tidy(_ raw: String) -> String {
+        var text = raw
         text = text.replacingOccurrences(of: "[\\t ]+", with: " ", options: .regularExpression)
         text = text.replacingOccurrences(of: " *\\n *", with: "\n", options: .regularExpression)
         text = text.replacingOccurrences(of: "\\n{2,}", with: "\n", options: .regularExpression)
@@ -301,13 +272,7 @@ private final class SQLiteDatabase {
             let count = sqlite3_column_count(statement)
             var row: [String?] = []
             for index in 0..<count {
-                if sqlite3_column_type(statement, index) == SQLITE_NULL {
-                    row.append(nil)
-                } else if let text = sqlite3_column_text(statement, index) {
-                    row.append(String(cString: text))
-                } else {
-                    row.append(nil)
-                }
+                row.append(sqlite3_column_text(statement, index).map { String(cString: $0) })
             }
             rows.append(row)
         }

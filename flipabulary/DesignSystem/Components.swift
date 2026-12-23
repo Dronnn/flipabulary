@@ -394,6 +394,26 @@ struct TitledGroup<Content: View>: View {
     }
 }
 
+private struct RowTitle: View {
+    let title: String
+    let detail: String?
+    var color = AppColor.textPrimary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(LocalizedStringKey(title))
+                .font(AppFont.fieldValue())
+                .foregroundStyle(color)
+            if let detail {
+                Text(LocalizedStringKey(detail))
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
 struct SettingsRow: View {
     let title: String
     var value: String?
@@ -421,17 +441,7 @@ struct SettingsRow: View {
 
     private var rowContent: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(LocalizedStringKey(title))
-                    .font(AppFont.fieldValue())
-                    .foregroundStyle(isDestructive ? AppColor.danger : AppColor.textPrimary)
-                if let detail {
-                    Text(LocalizedStringKey(detail))
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            RowTitle(title: title, detail: detail, color: isDestructive ? AppColor.danger : AppColor.textPrimary)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
@@ -816,17 +826,7 @@ struct SettingsToggleRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(LocalizedStringKey(title))
-                    .font(AppFont.fieldValue())
-                    .foregroundStyle(AppColor.textPrimary)
-                if let detail {
-                    Text(LocalizedStringKey(detail))
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            RowTitle(title: title, detail: detail)
             Spacer()
             Toggle(isOn: $isOn) {
                 Text(LocalizedStringKey(title))
@@ -838,5 +838,12 @@ struct SettingsToggleRow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .frame(minHeight: 52)
+    }
+}
+
+extension Binding {
+    /// For alerts and dialogs about something: open while it is there, closing takes it away.
+    func isPresent<Item>() -> Binding<Bool> where Value == Item? {
+        Binding<Bool>(get: { wrappedValue != nil }, set: { if !$0 { wrappedValue = nil } })
     }
 }

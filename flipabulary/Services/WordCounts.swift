@@ -36,9 +36,10 @@ extension ModelContext {
 
     /// When the next word comes back.
     func nextDueDate(in stackID: UUID, after moment: Date = .distantPast) throws -> Date? {
+        let new = CardLifecycle.new.rawValue
         var next = FetchDescriptor<CardLearningState>(
             predicate: #Predicate { state in
-                if state.card?.stack?.id == stackID {
+                if state.card?.stack?.id == stackID, state.lifecycleRaw != new {
                     if let due = state.nextDueAt { due > moment } else { false }
                 } else {
                     false

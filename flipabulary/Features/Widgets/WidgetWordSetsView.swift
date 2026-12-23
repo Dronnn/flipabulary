@@ -71,7 +71,10 @@ struct WidgetWordSetEditorView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $isPicking, onDismiss: persist) {
+        .sheet(isPresented: $isPicking) {
+            readWords()
+            persist()
+        } content: {
             NavigationStack { WidgetWordPickerView(picked: $cardIDs) }
                 .environment(app)
         }

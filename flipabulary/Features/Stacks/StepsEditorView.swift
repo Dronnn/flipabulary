@@ -87,20 +87,9 @@ struct StepsEditorView: View {
                             if index < steps.count - 1 { SettingsDivider(inset: 16) }
                         }
                         SettingsDivider(inset: 16)
-                        Button {
+                        ActionRow(title: "Add step", systemImage: "plus") {
                             if let nextStep { steps.append(nextStep) }
-                        } label: {
-                            HStack {
-                                Image(systemName: "plus")
-                                Text("Add step")
-                            }
-                            .font(AppFont.font(14, .semibold))
-                            .foregroundStyle(AppColor.accentStrong)
-                            .padding(.horizontal, 16)
-                            .frame(height: 48)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .buttonStyle(.plain)
                         .disabled(nextStep == nil)
                     }
 

@@ -165,11 +165,13 @@ enum LearningEngine {
 
         func isDue(at date: Date) -> Bool { LearningEngine.isDue(lifecycle, nextDueAt: nextDueAt, at: date) }
 
-        /// The longest waiting first, then the oldest.
+        /// The longest waiting first, then the oldest. A new word waits for no date.
         func comes(before other: QueueCandidate) -> Bool {
-            let mine = (nextDueAt ?? .distantPast, createdAt), others = (other.nextDueAt ?? .distantPast, other.createdAt)
+            let mine = (waitsSince, createdAt), others = (other.waitsSince, other.createdAt)
             return mine == others ? id.uuidString < other.id.uuidString : mine < others
         }
+
+        private var waitsSince: Date { lifecycle == .new ? .distantPast : nextDueAt ?? .distantPast }
     }
 
     struct QueueResult: Equatable, Sendable {

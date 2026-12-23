@@ -162,6 +162,7 @@ struct StatisticsView: View {
             Spacer(minLength: 0)
         }
         .padding(12)
+        .frame(maxHeight: .infinity)
         .raisedSurface(radius: 14)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(L10n.text(title)), \(value)"))

@@ -322,6 +322,16 @@ final class FlipabularyUITests: XCTestCase {
         app.staticTexts["ephemeral"].firstMatch.tap()
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.buttons["widget.set.addWords"].waitForExistence(timeout: 5))
+
+        // Taken out and chosen again, the word is back in the list.
+        app.staticTexts["ephemeral"].firstMatch.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["ephemeral"].waitForNonExistence(timeout: 5))
+        app.buttons["widget.set.addWords"].tap()
+        app.staticTexts["ephemeral"].firstMatch.tap()
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["widget.set.addWords"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["ephemeral"].exists)
         app.buttons["Done"].firstMatch.tap()
         let row = app.buttons["stacks.set"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))

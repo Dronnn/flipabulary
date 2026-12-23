@@ -13,16 +13,10 @@ struct PracticeHistoryView: View {
     let cardID: UUID
     let statistics: WordStatistics
 
-    @State private var items: [PracticeHistoryItem] = []
-    @State private var isLoading = false
-    @State private var hasMore = true
-
-    private let pageSize = 100
-
     var body: some View {
-        let now = Date()
-        let calendar = app.maintenance.calendar
-        List {
+        AnswerHistoryList(title: "Cram") {
+            await app.library.practiceHistory(cardID: cardID, offset: $0, limit: $1)
+        } header: {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: "\(statistics.word) · \(statistics.translation)")
@@ -38,33 +32,8 @@ struct PracticeHistoryView: View {
             }
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
             .listRowBackground(Color.clear)
-
-            ForEach(AnswerHistoryGrouping.groups(for: items, calendar: calendar)) { group in
-                Section {
-                    ForEach(group.items) { item in
-                        row(item)
-                            .listRowBackground(AppColor.surface)
-                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                            .listRowSeparatorTint(AppColor.divider)
-                            .onAppear {
-                                guard item.id == items.last?.id else { return }
-                                Task { await loadNextPage() }
-                            }
-                    }
-                } header: {
-                    Text(verbatim: AnswerHistoryGrouping.title(for: group.date, now: now, calendar: calendar))
-                        .sectionLabelStyle()
-                }
-            }
-        }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(AppColor.page)
-        .navigationTitle("Cram")
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            guard items.isEmpty else { return }
-            await loadNextPage()
+        } row: {
+            row($0)
         }
     }
 
@@ -109,17 +78,5 @@ struct PracticeHistoryView: View {
         case .helped: "With a hint"
         case .wrong: "Wrong"
         }
-    }
-
-    private func loadNextPage() async {
-        guard !isLoading, hasMore else { return }
-        isLoading = true
-        defer { isLoading = false }
-        let page = await app.library.practiceHistory(cardID: cardID, offset: items.count, limit: pageSize)
-        guard !Task.isCancelled else { return }
-        // An answer given meanwhile in another window moves the pages.
-        let known = Set(items.map(\.id))
-        items.append(contentsOf: page.filter { !known.contains($0.id) })
-        hasMore = page.count == pageSize
     }
 }

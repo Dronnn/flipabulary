@@ -70,12 +70,13 @@ struct StacksView: View {
                     Button {
                         select(nil)
                     } label: {
-                        stackRow(
+                        StackRow(
                             name: L10n.text("All stacks"),
-                            saved: displaysByID?.values.reduce(0) { $0 + $1.savedCount },
-                            due: displaysByID?.values.reduce(0) { $0 + $1.dueCount },
-                            isSelected: app.shownWordSet == nil && app.selectedStackID == nil,
-                            tileID: Self.allStacksTileID
+                            tileID: Self.allStacksTileID,
+                            counts: displaysByID.map { all in
+                                (all.values.reduce(0) { $0 + $1.savedCount }, all.values.reduce(0) { $0 + $1.dueCount })
+                            },
+                            isSelected: app.shownWordSet == nil && app.selectedStackID == nil
                         )
                     }
                     .buttonStyle(.plain)
@@ -93,21 +94,18 @@ struct StacksView: View {
                                 select(stack.id)
                             }
                         } label: {
-                            stackRow(
+                            StackRow(
                                 name: stack.displayName,
-                                saved: displaysByID.map { $0[stack.id]?.savedCount ?? 0 },
-                                due: displaysByID.map { $0[stack.id]?.dueCount ?? 0 },
+                                tileID: stack.id,
+                                counts: displaysByID.map { ($0[stack.id]?.savedCount ?? 0, $0[stack.id]?.dueCount ?? 0) },
                                 isSelected: app.shownWordSet == nil && app.selectedStackID == stack.id,
                                 isDefault: stack.isDefault,
-                                tileID: stack.id,
-                                mergeSelected: isMergeMode ? mergeSelection.contains(stack.id) : nil
+                                isTaken: isMergeMode ? mergeSelection.contains(stack.id) : nil
                             )
                         }
                         .buttonStyle(.plain)
                         if !isMergeMode {
-                            Button {
-                                app.router.push(.stackSettings(stack.id))
-                            } label: {
+                            Button { openSettings(stack) } label: {
                                 Image(systemName: "slider.horizontal.3")
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(AppColor.textSecondary)
@@ -117,11 +115,8 @@ struct StacksView: View {
                             .accessibilityLabel("Settings for \(stack.displayName)")
                             .disabled(isEditing)
                             Menu {
-                                Button("Rename") {
-                                    renameStack = stack
-                                    renameText = stack.displayName
-                                }
-                                Button("Settings") { app.router.push(.stackSettings(stack.id)) }
+                                Button("Rename") { beginRename(stack) }
+                                Button("Settings") { openSettings(stack) }
                                 Divider()
                                 Button("Delete", role: .destructive) { deleteStack = stack }
                                     .disabled(stack.isDefault)
@@ -139,16 +134,11 @@ struct StacksView: View {
                     .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 16 }
                     .swipeActions(edge: .leading, allowsFullSwipe: false) {
                         if !isMergeMode {
-                            Button {
-                                renameStack = stack
-                                renameText = stack.displayName
-                            } label: {
+                            Button { beginRename(stack) } label: {
                                 Label("Rename", systemImage: "pencil")
                             }
                             .tint(AppColor.accent)
-                            Button {
-                                app.router.push(.stackSettings(stack.id))
-                            } label: {
+                            Button { openSettings(stack) } label: {
                                 Label("Settings", systemImage: "slider.horizontal.3")
                             }
                             .tint(AppColor.accentStrong)
@@ -170,21 +160,10 @@ struct StacksView: View {
 
             if !isMergeMode {
                 Section {
-                    Button {
+                    actionRow("New stack", systemImage: "plus") {
                         newStackName = ""
                         showCreateAlert = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus")
-                            Text("New stack")
-                        }
-                        .font(AppFont.font(15, .semibold))
-                        .foregroundStyle(AppColor.accentStrong)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
                     .listRowBackground(AppColor.surface)
                     .disabled(isEditing)
                     .accessibilityIdentifier("stacks.add")
@@ -193,20 +172,7 @@ struct StacksView: View {
                 WordSetsSection(isEditing: isEditing, counts: setCounts, editor: $setEditor, deleting: $deletingSet)
 
                 Section {
-                    Button {
-                        beginMergeMode()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "arrow.triangle.merge")
-                            Text("Merge stacks")
-                        }
-                        .font(AppFont.font(15, .semibold))
-                        .foregroundStyle(stacks.count >= 2 ? AppColor.accentStrong : AppColor.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    actionRow("Merge stacks", systemImage: "arrow.triangle.merge", isMuted: stacks.count < 2, action: beginMergeMode)
                     .listRowBackground(AppColor.surface)
                     .disabled(stacks.count < 2 || isEditing)
                     .accessibilityIdentifier("stacks.merge")
@@ -232,7 +198,7 @@ struct StacksView: View {
         .wordSetEditor($setEditor, app: app)
         .confirmationDialog(
             "Delete word set?",
-            isPresented: Binding(get: { deletingSet != nil }, set: { if !$0 { deletingSet = nil } }),
+            isPresented: $deletingSet.isPresent(),
             titleVisibility: .visible,
             presenting: deletingSet
         ) { set in
@@ -282,20 +248,14 @@ struct StacksView: View {
         } message: {
             Text("The merged stack keeps one copy of matching words. “\(defaultStackName)” is never deleted.")
         }
-        .alert("Rename stack", isPresented: Binding(
-            get: { renameStack != nil },
-            set: { if !$0 { renameStack = nil } }
-        )) {
+        .alert("Rename stack", isPresented: $renameStack.isPresent()) {
             TextField("Stack name", text: $renameText)
             Button("Rename") { performRename() }
             Button("Cancel", role: .cancel) { renameStack = nil }
         }
         .confirmationDialog(
             "Delete \(deleteStack?.displayName ?? "stack")?",
-            isPresented: Binding(
-                get: { deleteStack != nil },
-                set: { if !$0 { deleteStack = nil } }
-            ),
+            isPresented: $deleteStack.isPresent(),
             titleVisibility: .visible
         ) {
             Button("Move words to “\(defaultStackName)”") { performDelete(.moveCardsToDefault) }
@@ -304,6 +264,23 @@ struct StacksView: View {
         } message: {
             Text("This permanently removes the stack. Choose what happens to its words.")
         }
+    }
+
+    private func actionRow(
+        _ title: LocalizedStringKey, systemImage: String, isMuted: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage)
+                Text(title)
+            }
+            .font(AppFont.font(15, .semibold))
+            .foregroundStyle(isMuted ? AppColor.textMuted : AppColor.accentStrong)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var mergeBar: some View {
@@ -348,83 +325,20 @@ struct StacksView: View {
         }
     }
 
-    private func stackRow(
-        name: String,
-        saved: Int?,
-        due: Int?,
-        isSelected: Bool,
-        isDefault: Bool = false,
-        tileID: UUID,
-        mergeSelected: Bool? = nil
-    ) -> some View {
-        HStack(spacing: 12) {
-            if let mergeSelected {
-                Image(systemName: mergeSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(mergeSelected ? AppColor.accentStrong : AppColor.textMuted)
-            }
-            InitialTile(word: name, id: tileID, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                if isDefault {
-                    // The badge goes under the name in languages where the two do not fit in one line.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            stackName(name)
-                            defaultBadge
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            stackName(name)
-                            defaultBadge
-                        }
-                    }
-                } else {
-                    stackName(name)
-                }
-                Text("\(saved ?? 0) saved · \(due ?? 0) due")
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(2)
-                    .opacity(saved == nil ? 0 : 1)
-            }
-            .padding(.vertical, 8)
-            Spacer()
-            if isSelected && mergeSelected == nil {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(AppColor.accentStrong)
-            }
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 64)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(saved == nil ? Text(name) : Text("\(name), \(saved ?? 0) saved, \(due ?? 0) due"))
-        .accessibilityAddTraits(isSelected && mergeSelected == nil ? .isSelected : [])
-    }
-
-    private func stackName(_ name: String) -> some View {
-        Text(name)
-            .font(AppFont.fieldValue())
-            .foregroundStyle(AppColor.textPrimary)
-            .lineLimit(1)
-    }
-
-    private var defaultBadge: some View {
-        Text("DEFAULT")
-            .font(AppFont.font(8, .semibold))
-            .tracking(0.8)
-            .lineLimit(1)
-            .fixedSize()
-            .foregroundStyle(AppColor.accentInk)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(AppColor.accentSoft, in: Capsule())
-    }
-
     private func select(_ id: UUID?) {
         guard !isEditing else { return }
         app.haptics.selection()
         app.selectedStackID = id
         app.router.popToRoot()
+    }
+
+    private func openSettings(_ stack: VocabularyStack) {
+        app.router.push(.stackSettings(stack.id))
+    }
+
+    private func beginRename(_ stack: VocabularyStack) {
+        renameStack = stack
+        renameText = stack.displayName
     }
 
     private func beginMergeMode() {

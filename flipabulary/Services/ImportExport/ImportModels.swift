@@ -16,6 +16,13 @@ struct ImportedCard: Equatable, Sendable {
 }
 
 extension ImportedCard {
+    /// Without empty ones and repeats, none longer than a tag may be.
+    static func cleanTags(_ raw: [String]) -> [String] {
+        var seen = Set<String>()
+        return raw.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
     /// Imported cards follow the editor rules, so every imported card can be edited and saved later.
     /// Cards that do not fit are skipped and counted, never cut.
     var fitsCardLimits: Bool {

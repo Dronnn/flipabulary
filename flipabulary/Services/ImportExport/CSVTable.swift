@@ -34,19 +34,12 @@ enum CSVParser {
 
     static func detectDelimiter(in text: String) -> CSVDelimiter {
         let lines = text.split(whereSeparator: \.isNewline).prefix(8)
-        var best = CSVDelimiter.comma
-        var bestScore = 0
+        var best = (delimiter: CSVDelimiter.comma, count: 0)
         for candidate in CSVDelimiter.allCases {
-            var score = 0
-            for line in lines {
-                score += countDelimiter(candidate.rawValue, in: String(line))
-            }
-            if score > bestScore {
-                bestScore = score
-                best = candidate
-            }
+            let count = lines.reduce(0) { $0 + countDelimiter(candidate.rawValue, in: String($1)) }
+            if count > best.count { best = (candidate, count) }
         }
-        return best
+        return best.delimiter
     }
 
     private static func countDelimiter(_ delimiter: Character, in line: String) -> Int {

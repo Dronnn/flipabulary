@@ -102,9 +102,10 @@ final class WindowTests: XCTestCase {
         let card = VocabularyCard(word: "word", translation: "translation", stack: services.library.defaultStack())
         services.modelContext.insert(card)
         try services.modelContext.save()
+        nonisolated(unsafe) let watched = card
         var isGone = false
         let observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: nil) { _ in
-            MainActor.assumeIsolated { isGone = isGone || card.modelContext == nil }
+            MainActor.assumeIsolated { isGone = isGone || watched.modelContext == nil }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
         XCTAssertNoThrow(try services.library.deleteCard(card).get())

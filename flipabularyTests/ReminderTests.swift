@@ -354,6 +354,18 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(harness.reminders.nextScheduledText(), "All caught up. No review work is expected in the next seven days.")
     }
 
+    /// A date left on a new word is no reason to remind: new words come by the daily limit only.
+    func testTheDateOfANewWordBringsNoReminder() async {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        harness.makeCard(
+            word: "new", stack: stack, lifecycle: .new, nextDueAt: harness.clock.now.addingTimeInterval(-60)
+        )
+        try? harness.save()
+        harness.preferences.preferences.reminders = prefs()
+        await harness.reminders.reconcile()
+        XCTAssertTrue(harness.notifications.pending.keys.filter { $0.hasPrefix(ReminderRequest.identifierPrefix) }.isEmpty)
+    }
+
     /// Grading quickly triggers several reconciles. A call made while one is running must not be dropped:
     /// the final schedule has to match the final state.
     func testReconcileCalledDuringAnotherReconcileStillAppliesTheLatestState() async {
