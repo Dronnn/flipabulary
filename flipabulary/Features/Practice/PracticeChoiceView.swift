@@ -62,6 +62,7 @@ struct PracticeChoiceView<Panel: View>: View {
                     .font(AppFont.font(isCompact ? 16 : 17, .semibold))
                     .foregroundStyle(isAnswered && color == nil ? AppColor.textMuted : AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
+                    .keepingWhole(choice.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 if let color {

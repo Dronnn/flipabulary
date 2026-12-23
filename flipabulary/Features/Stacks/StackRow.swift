@@ -2,6 +2,7 @@ import SwiftUI
 
 /// A stack in the list of stacks. While merging, a circle in front tells whether it is taken.
 struct StackRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let name: String
     let tileID: UUID
     /// Nil until the words are counted.
@@ -29,7 +30,7 @@ struct StackRow: View {
                 Text("\(counts?.saved ?? 0) saved · \(counts?.due ?? 0) due")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(2)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     .opacity(counts == nil ? 0 : 1)
             }
             .padding(.vertical, 8)
@@ -52,7 +53,7 @@ struct StackRow: View {
         Text(name)
             .font(AppFont.fieldValue())
             .foregroundStyle(AppColor.textPrimary)
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         if isDefault {
             Text("DEFAULT")
                 .font(AppFont.font(8, .semibold))

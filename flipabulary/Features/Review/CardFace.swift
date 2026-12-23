@@ -60,19 +60,19 @@ struct CardFace<Sound: View>: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        AdaptiveRow {
             Text(LocalizedStringKey(stateTitle))
                 .font(AppFont.font(9.5, .semibold))
                 .tracking(1.1)
                 .foregroundStyle(AppColor.accentInk)
-            Spacer()
+            Spacer(minLength: 0)
             Text("\(ladder.reached) / \(ladder.count) repeats")
                 .font(AppFont.font(10.5, .medium))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
         }
         .padding(.horizontal, 18)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .background(AppColor.accentSoft)
     }
 
@@ -218,6 +218,9 @@ struct GradeButton: View {
                     .font(AppFont.font(10, .regular))
                     .opacity(isGood ? 1 : 0.8)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 8)
             .foregroundStyle(isGood ? AppColor.onAccent : AppColor.danger)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(isGood ? AppColor.accentStrong : AppColor.surface, in: shape)

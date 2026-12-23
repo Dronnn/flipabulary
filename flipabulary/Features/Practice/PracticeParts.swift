@@ -61,7 +61,7 @@ struct PracticePrompt: View {
                 .font(AppFont.font(size, size > 30 ? .semibold : .bold, relativeTo: .title))
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.6)
+                .keepingWhole(word.text(side))
                 .fixedSize(horizontal: false, vertical: true)
             if side == .word, let phonetic = word.shownPhonetic {
                 Text(verbatim: phonetic)
@@ -112,6 +112,8 @@ struct PracticeHelpButtons: View {
             Button(action: hint) {
                 Text("Hint")
                     .font(AppFont.font(15, .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(AppColor.accentInk)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

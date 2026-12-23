@@ -97,7 +97,7 @@ struct RemindersView: View {
 
     private var permissionRow: some View {
         let authorization = app.reminders.authorization
-        return HStack {
+        return AdaptiveRow {
             label(
                 "System permission", L10n.text(authorization.title),
                 color: authorization.allowsScheduling ? AppColor.success : AppColor.textSecondary
@@ -116,7 +116,7 @@ struct RemindersView: View {
     }
 
     private func timeRow(_ time: ReminderTime) -> some View {
-        HStack {
+        AdaptiveRow {
             label("Time", L10n.text("Local time"))
             Spacer()
             DatePicker("Reminder time", selection: date(of: time), displayedComponents: .hourAndMinute)

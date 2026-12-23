@@ -339,6 +339,8 @@ struct WordsView: View {
             StatCard(count: summary.learning, label: "Learning", accessibilityIdentifier: "words.stat.learning")
             StatCard(count: summary.learned, label: "Learned", accessibilityIdentifier: "words.stat.learned")
         }
+        // All as high as the highest one.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var searchAndFilters: some View {

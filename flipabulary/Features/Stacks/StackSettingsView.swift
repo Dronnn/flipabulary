@@ -152,7 +152,7 @@ struct StackSettingsView: View {
         let learned = counts?.learnedCount ?? 0
         let total = counts?.savedCount ?? 0
         let due = counts?.dueCount ?? 0
-        return HStack(alignment: .top, spacing: 18) {
+        return AdaptiveRow(alignment: .top, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(stack.displayName)
                     .font(AppFont.screenTitle())
@@ -168,9 +168,11 @@ struct StackSettingsView: View {
                     Text("Review due cards")
                         .font(AppFont.font(13, .semibold))
                         .foregroundStyle(AppColor.onAccent)
+                        .multilineTextAlignment(.leading)
                         .padding(.horizontal, 14)
-                        .frame(height: 40)
-                        .background(Capsule().fill(AppColor.accentStrong))
+                        .padding(.vertical, 4)
+                        .frame(minHeight: 40)
+                        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(AppColor.accentStrong))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Review \(due) due cards in \(stack.displayName)")
@@ -179,7 +181,7 @@ struct StackSettingsView: View {
                         .font(AppFont.font(13, .semibold))
                         .foregroundStyle(AppColor.accentInk)
                         .padding(.horizontal, 14)
-                        .frame(height: 40)
+                        .frame(minHeight: 40)
                         .background(Capsule().fill(AppColor.accentSoft))
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("stack.practice")
@@ -195,11 +197,11 @@ struct StackSettingsView: View {
                 )
                 VStack(spacing: 0) {
                     Text("\(due)")
-                        .font(AppFont.font(mode == .compact ? 20 : 30, .semibold))
+                        .font(AppFont.font(mode == .compact ? 20 : 30, .semibold, upTo: mode == .compact ? 26 : 44))
                         .foregroundStyle(AppColor.textPrimary)
                         .monospacedDigit()
                     Text("due")
-                        .font(AppFont.caption())
+                        .font(AppFont.font(12, .regular, upTo: mode == .compact ? 13 : 20))
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
@@ -243,7 +245,7 @@ struct StackSettingsView: View {
         range: ClosedRange<Int>,
         identifier: String
     ) -> some View {
-        HStack(spacing: 10) {
+        AdaptiveRow(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(LocalizedStringKey(title))
                     .font(AppFont.fieldValue())

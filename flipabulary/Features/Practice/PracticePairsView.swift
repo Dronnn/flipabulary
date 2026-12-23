@@ -114,9 +114,7 @@ struct PracticePairsView: View {
                     .font(AppFont.font(16, .semibold))
                     .foregroundStyle(isChosen && !isFound ? AppColor.accentInk : AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
-                    // A single word gets smaller instead of breaking in the middle.
-                    .lineLimit(text.contains(" ") || text.count > 20 ? nil : 1)
-                    .minimumScaleFactor(0.5)
+                    .keepingWhole(text)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 11)

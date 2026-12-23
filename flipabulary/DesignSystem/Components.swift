@@ -13,6 +13,29 @@ extension View {
     func pageBackground() -> some View { modifier(PageBackground()) }
 }
 
+/// Side by side; with the largest text sizes under each other, so that words are not cut or broken.
+struct AdaptiveRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var alignment = VerticalAlignment.center
+    var spacing: CGFloat = 8
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        layout { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension View {
+    /// One word gets smaller before it is broken in the middle. Several words, and very long ones, take more lines.
+    func keepingWhole(_ text: String) -> some View {
+        let isOneWord = text.count <= 20 && !text.contains(where: \.isWhitespace)
+        return lineLimit(isOneWord ? 1 : nil).minimumScaleFactor(isOneWord ? 0.35 : 0.6)
+    }
+}
+
 struct SectionHeader: View {
     let title: String
     /// At the end of the line, shown as it is.
@@ -125,6 +148,8 @@ struct SecondaryActionButton: View {
                 Text(LocalizedStringKey(title))
             }
             .font(AppFont.font(15, .semibold))
+            .lineLimit(2)
+            .minimumScaleFactor(0.5)
             .foregroundStyle(isEnabled ? AppColor.textPrimary : AppColor.textMuted)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
@@ -287,7 +312,7 @@ struct StepperCapsule: View {
             .accessibilityLabel(Text(verbatim: L10n.format("Decrease %@", L10n.text(label))))
 
             Text("\(value)")
-                .font(AppFont.font(15, .semibold))
+                .font(AppFont.font(15, .semibold, upTo: 20))
                 .monospacedDigit()
                 .foregroundStyle(AppColor.textPrimary)
                 .frame(minWidth: 24)
@@ -331,7 +356,7 @@ struct ChoiceBar<Choice: Hashable>: View {
     let select: (Choice) -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
+        AdaptiveRow(spacing: 4) {
             ForEach(choices, id: \.self) { choice in
                 let isSelected = choice == selection
                 Button { select(choice) } label: {
@@ -441,12 +466,14 @@ struct SettingsRow: View {
 
     private var rowContent: some View {
         HStack(spacing: 12) {
-            RowTitle(title: title, detail: detail, color: isDestructive ? AppColor.danger : AppColor.textPrimary)
-            Spacer(minLength: 8)
-            if let value {
-                Text(value)
-                    .font(AppFont.font(14, .regular))
-                    .foregroundStyle(AppColor.textSecondary)
+            AdaptiveRow(spacing: 12) {
+                RowTitle(title: title, detail: detail, color: isDestructive ? AppColor.danger : AppColor.textPrimary)
+                Spacer(minLength: 0)
+                if let value {
+                    Text(value)
+                        .font(AppFont.font(14, .regular))
+                        .foregroundStyle(AppColor.textSecondary)
+                }
             }
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -481,22 +508,24 @@ struct MenuRow<Items: View>: View {
             items
         } label: {
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(AppFont.fieldValue())
-                        .foregroundStyle(AppColor.textPrimary)
-                    if let detail {
-                        Text(detail)
-                            .font(AppFont.caption())
-                            .foregroundStyle(AppColor.textSecondary)
+                AdaptiveRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(AppFont.fieldValue())
+                            .foregroundStyle(AppColor.textPrimary)
+                        if let detail {
+                            Text(detail)
+                                .font(AppFont.caption())
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
                     }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Text(verbatim: value)
+                        .font(AppFont.font(14, .regular))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
                 }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                Text(verbatim: value)
-                    .font(AppFont.font(14, .regular))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(AppColor.textMuted)
@@ -551,7 +580,7 @@ struct StatCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .frame(minHeight: 64)
+        .frame(minHeight: 64, maxHeight: .infinity)
         .raisedSurface(radius: 16)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(L10n.text(label)), \(count)"))
@@ -825,9 +854,9 @@ struct SettingsToggleRow: View {
     var accessibilityIdentifier: String?
 
     var body: some View {
-        HStack(spacing: 12) {
+        AdaptiveRow(spacing: 12) {
             RowTitle(title: title, detail: detail)
-            Spacer()
+            Spacer(minLength: 0)
             Toggle(isOn: $isOn) {
                 Text(LocalizedStringKey(title))
             }

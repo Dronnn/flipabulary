@@ -299,7 +299,7 @@ struct PracticeSetupView: View {
     }
 
     private var wordsLabel: some View {
-        HStack {
+        AdaptiveRow {
             Group {
                 if picked != nil {
                     Text("Picked by hand: \(chosenModes.isEmpty ? picked?.count ?? 0 : count)")
@@ -331,9 +331,9 @@ struct PracticeSetupView: View {
 
     private var modeGrid: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            AdaptiveRow {
                 Text("Modes").sectionLabelStyle()
-                Spacer()
+                Spacer(minLength: 0)
                 if let fitting {
                     let selected = Text(verbatim: L10n.format("%lld modes selected", chosenModes.count))
                     Group {

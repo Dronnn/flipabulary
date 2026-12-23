@@ -7,6 +7,12 @@ struct PracticeModeTile: View {
     let isChosen: Bool
     let action: () -> Void
 
+    /// Two long words stand under each other, so that a word gets smaller before it is broken in the middle.
+    private var title: String {
+        let title = L10n.text(mode.title), words = title.split(separator: " ")
+        return words.count == 2 && title.count > 14 ? words.joined(separator: "\n") : title
+    }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
@@ -16,10 +22,11 @@ struct PracticeModeTile: View {
                     .frame(width: 22)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LocalizedStringKey(mode.title))
+                    Text(verbatim: title)
                         .font(AppFont.font(14, isChosen ? .bold : .semibold))
                         .foregroundStyle(isFitting ? AppColor.textPrimary : AppColor.textSecondary)
-                        .minimumScaleFactor(0.8)
+                        .lineLimit(title.split(whereSeparator: \.isWhitespace).count)
+                        .minimumScaleFactor(0.5)
                     if !isFitting {
                         Text(LocalizedStringKey(mode.needs))
                             .font(AppFont.font(11, .regular))

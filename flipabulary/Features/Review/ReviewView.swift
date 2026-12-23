@@ -239,11 +239,11 @@ struct ReviewView: View {
             let counter = session.progressCounter
             VStack(spacing: 1) {
                 Text("\(counter.position) of \(counter.total)")
-                    .font(AppFont.font(14, .semibold))
+                    .font(AppFont.font(14, .semibold, upTo: 22))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
                 Text("cards")
-                    .font(AppFont.font(9, .medium))
+                    .font(AppFont.font(9, .medium, upTo: 15))
                     .foregroundStyle(AppColor.textSecondary)
             }
         }

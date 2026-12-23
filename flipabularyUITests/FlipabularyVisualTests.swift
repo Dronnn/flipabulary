@@ -47,6 +47,33 @@ final class FlipabularyVisualTests: XCTestCase {
         attach("review-back", app)
     }
 
+    /// The main screens with the largest text: nothing that has to be read or tapped may be missing.
+    @MainActor
+    func testCaptureLargestText() throws {
+        let screens = [
+            ("words", "words.add", []),
+            ("review", "review.good", ["-DebugRoute", "review", "-DebugReveal"]),
+            ("cram", "practice.start", ["-DebugRoute", "practice"]),
+            ("quiz", "practice.dontKnow", ["-DebugRoute", "practice", "-DebugPracticeModes", "quiz"]),
+            ("letters", "practice.check", ["-DebugRoute", "practice", "-DebugPracticeModes", "letters"]),
+            ("stack", "stack.practice", ["-DebugRoute", "stackSettings"]),
+            ("settings", "settings.appearance.dark", ["-DebugRoute", "settings"])
+        ]
+        for (name, button, arguments) in screens {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences",
+                "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+            ] + arguments
+            app.launch()
+            let element = app.buttons[button]
+            XCTAssertTrue(element.waitForExistence(timeout: 8), name)
+            XCTAssertTrue(element.isHittable, name)
+            attach("largest-\(name)", app)
+        }
+    }
+
     @MainActor
     func testCaptureDarkAppearance() throws {
         let app = launch()
