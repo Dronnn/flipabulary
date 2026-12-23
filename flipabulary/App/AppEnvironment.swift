@@ -11,6 +11,7 @@ final class AppEnvironment {
     let services: AppServices
     let router = AppRouter()
     @ObservationIgnored private(set) lazy var onboarding = services.makeOnboarding()
+    @ObservationIgnored private var hasShownNews = false
     @ObservationIgnored private var ratingRequestTask: Task<Void, Never>?
     private(set) var ratingRequestTrigger = 0
 
@@ -170,13 +171,15 @@ final class AppEnvironment {
         guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil,
               !onboarding.isPresented, !router.isCovered, router.path.isEmpty else { return }
         WhatsNew.markSeen()
+        hasShownNews = true
         router.whatsNewVisible = true
     }
 
     /// Called when a finished review is closed from its summary. The rating prompt waits a moment and
     /// appears only on an uncovered main screen.
     func reviewSummaryDidClose(_ session: ReviewSession) {
-        guard session.goodCount > 0,
+        // One window by itself per start is enough.
+        guard !hasShownNews, session.goodCount > 0,
               session.status == .completed,
               session.queue().presentations.allSatisfy({ $0.gradedAt != nil }) else { return }
         ratingRequestTask?.cancel()

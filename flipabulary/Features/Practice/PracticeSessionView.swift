@@ -245,7 +245,8 @@ struct PracticeSessionView: View {
     }
 
     private func again(_ next: PracticeRun?) {
-        guard let next else { return onClose() }
+        // Its words were deleted meanwhile: the result stays.
+        guard let next else { return app.router.showToast("These words cannot be asked now. Choose other words or modes.") }
         guard !isStarting else { return }
         isStarting = true
         Task {

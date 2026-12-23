@@ -585,7 +585,7 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["purchase.retry"].waitForExistence(timeout: 5))
         shot(app, "purchase-offline")
         app.buttons["purchase.restore"].tap()
-        XCTAssertTrue(app.staticTexts["No earlier purchase of Cram was found."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No active purchase of Cram was found."].waitForExistence(timeout: 5))
     }
 
     @MainActor
