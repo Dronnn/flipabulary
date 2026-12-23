@@ -51,9 +51,13 @@ final class PracticeRun: Identifiable {
     /// The modes a word was missed in at the first try.
     @ObservationIgnored private var missed: [UUID: [PracticeMode]] = [:]
     @ObservationIgnored private var asked: Set<UUID> = []
-    /// First answers that the practice asks for, and those given. A round of Pairs asks for one of every word.
-    let total: Int
+    /// First answers given. A round of Pairs asks for one of every word.
     private(set) var answered = 0
+    /// First answers that the practice asks for. Less after a word was deleted in another window.
+    var total: Int {
+        answered + queue.openAnswers - (current?.repeatNumber == 0 ? answeredOnScreen : 0)
+    }
+    private var answeredOnScreen: Int { current?.wordIDs.count { results[$0] != nil } ?? 0 }
     @ObservationIgnored private var runningSince: Date?
     @ObservationIgnored private var elapsed: Double = 0
 
@@ -72,7 +76,6 @@ final class PracticeRun: Identifiable {
         self.generator = generator
         var known: Set<UUID> = []
         wordIDs = questions.flatMap(\.wordIDs).filter { known.insert($0).inserted }
-        total = questions.reduce(0) { $0 + $1.wordIDs.count }
         for question in questions {
             for id in question.wordIDs { modeOfWord[id] = question.mode }
         }
@@ -86,7 +89,7 @@ final class PracticeRun: Identifiable {
 
     /// Number of the first answer of this question, 1 for the first.
     var position: Int {
-        min(answered - (current?.repeatNumber == 0 ? results.count : 0) + 1, total)
+        min(answered - (current?.repeatNumber == 0 ? answeredOnScreen : 0) + 1, total)
     }
 
     func result(of wordID: UUID) -> PracticeResult? { results[wordID] }

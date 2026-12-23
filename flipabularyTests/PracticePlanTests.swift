@@ -368,6 +368,8 @@ final class PracticePlanTests: XCTestCase {
         let pool = PracticePool(words: [dog, hound], others: [word("dog", "гончая")])
         XCTAssertTrue(pool.collide(dog, hound))
         XCTAssertTrue(pool.collide(hound, dog))
+        XCTAssertTrue(pool.accepts(dog, translationOf: hound))
+        XCTAssertFalse(pool.accepts(hound, translationOf: dog), "nobody saved it like this")
     }
 
     func testFittingCountIsWhatAFullPracticeAsks() {

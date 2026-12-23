@@ -6,6 +6,12 @@ final class AnswerCheckTests: XCTestCase {
         AnswerCheck(typed: typed, accepted: [saved], otherAnswers: others, language: language).verdict
     }
 
+    func testTheSavedTextIsRightHoweverItsLinesAreTyped() {
+        for typed in ["red\nblue", "red blue", "red", "blue"] {
+            XCTAssertEqual(AnswerCheck(typed: typed, accepted: ["red\nblue"]).verdict, .right, typed)
+        }
+    }
+
     func testRight() {
         let table: [(typed: String, saved: String, language: String?)] = [
             ("dog", "dog", nil),

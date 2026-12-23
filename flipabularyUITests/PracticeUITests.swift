@@ -233,6 +233,45 @@ final class PracticeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["practice.mode.quiz"].isSelected)
     }
 
+    /// More tiles than fit on the screen: a swipe that starts on a tile scrolls as one beside them.
+    @MainActor
+    func testALongPhraseCanBeScrolledByItsTiles() throws {
+        continueAfterFailure = true
+        for mode in ["letters", "mixedLetters", "sentence"] {
+            let app = launch(mode, ["-DebugLongPhrase"])
+            let prompt = app.descendants(matching: .any)["practice.prompt"].firstMatch
+            let top = prompt.frame.minY
+            func swipe(from y: CGFloat, by distance: CGFloat) {
+                let start = app.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: y))
+                start.press(forDuration: 0.02, thenDragTo: start.withOffset(.init(dx: 0, dy: distance)))
+            }
+            swipe(from: 0.23, by: -120)
+            XCTAssertLessThan(prompt.frame.minY, top - 50, "\(mode), beside the tiles")
+            swipe(from: 0.45, by: 300)
+            XCTAssertEqual(prompt.frame.minY, top, accuracy: 2, "\(mode), back")
+            swipe(from: 0.7, by: -300)
+            XCTAssertLessThan(prompt.frame.minY, top - 100, "\(mode), on the tiles")
+            shot(app, "long-\(mode)-scrolled")
+            app.terminate()
+        }
+    }
+
+    /// Where the question scrolls, a letter is still swapped by two taps, and dragged after a short hold.
+    @MainActor
+    func testLettersOfALongPhraseAreTappedAndDragged() throws {
+        let app = launch("mixedLetters", ["-DebugLongPhrase"])
+        let places = (0..<30).map { app.descendants(matching: .any)["practice.place.\($0)"].firstMatch }
+        func letter(_ index: Int) -> String { places[index].value as? String ?? "" }
+        let first = letter(0)
+        let other = try XCTUnwrap((11..<30).first { letter($0) != first })
+        let second = letter(other)
+        places[0].tap()
+        places[other].tap()
+        XCTAssertEqual([letter(0), letter(other)], [second, first], "tapped")
+        places[0].press(forDuration: 0.5, thenDragTo: places[other])
+        XCTAssertEqual([letter(0), letter(other)], [first, second], "dragged")
+    }
+
     /// Four words and all ten modes: every mode comes to the screen, and the round comes to its end.
     @MainActor
     func testEveryChosenModeIsPlayedToTheEnd() throws {

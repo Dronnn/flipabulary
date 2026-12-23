@@ -146,7 +146,7 @@ struct PracticeSentenceView<Panel: View>: View {
             .opacity(dragged?.tile == tile ? 0.3 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames[tile] = $0 }
             .contentShape(Rectangle())
-            .gesture(gesture(tile))
+            .modifier(TileGesture(drag: gesture(tile)) { change { $0.tap(tile) } })
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: board.tiles[tile]))
             .accessibilityValue(isWrong ? Text("Wrong") : Text("Place \(place + 1)"))
@@ -169,7 +169,7 @@ struct PracticeSentenceView<Panel: View>: View {
                         }
                     }
                     .contentShape(Rectangle())
-                    .gesture(gesture(isUsed ? nil : tile))
+                    .modifier(TileGesture(drag: gesture(isUsed ? nil : tile)) { if !isUsed { change { $0.tap(tile) } } })
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: board.tiles[tile]))
                     .accessibilityAddTraits(.isButton)

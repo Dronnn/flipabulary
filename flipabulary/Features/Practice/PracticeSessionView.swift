@@ -204,7 +204,7 @@ struct PracticeSessionView: View {
                     result: result, word: word, given: given, match: match,
                     sentence: run.sentence?.answer.joined(separator: " "),
                     isRepeat: question.repeatNumber > 0,
-                    comesBack: result == .wrong && question.repeatNumber < PracticeQueue.maximumRepeats
+                    comesBack: result == .wrong && run.queue.canRepeat(id)
                 )
             }
             result.countsAsRight ? app.haptics.success() : app.haptics.error()
@@ -302,6 +302,23 @@ struct PracticeCaption: View {
 extension EnvironmentValues {
     /// The exercise shares the screen with something else, as in the onboarding.
     @Entry var isPracticeCompact = false
+    /// The question is higher than the screen.
+    @Entry fileprivate var practiceScrolls = false
+}
+
+/// A tile follows the finger at once. Where the question scrolls it takes a short hold, so that a swipe still scrolls.
+struct TileGesture<Drag: Gesture>: ViewModifier {
+    @Environment(\.practiceScrolls) private var scrolls
+    /// Takes a touch without movement as a tap.
+    let drag: Drag
+    let tap: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .gesture(drag, isEnabled: !scrolls)
+            .gesture(TapGesture().onEnded(tap), isEnabled: scrolls)
+            .gesture(LongPressGesture(minimumDuration: 0.2).sequenced(before: drag), isEnabled: scrolls)
+    }
 }
 
 /// The question as a card: its text, a label when it is not clear which side it is, the phonetic of the word.
@@ -346,6 +363,7 @@ struct PracticePrompt: View {
 struct PracticeLayout<Content: View, Bottom: View>: View {
     @ViewBuilder var content: Content
     @ViewBuilder var bottom: Bottom
+    @State private var height: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -354,6 +372,8 @@ struct PracticeLayout<Content: View, Bottom: View>: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 16)
                     .frame(minHeight: proxy.size.height, alignment: .top)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .environment(\.practiceScrolls, height > proxy.size.height + 1)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.never)

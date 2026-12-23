@@ -83,6 +83,13 @@ struct PracticePairsView: View {
             // Also when the last open word was deleted in another window.
             if isSolved { onSolved() }
         }
+        .onChange(of: voiceOverEnabled) {
+            // The button "Next" went away with VoiceOver.
+            if isSolved { onSolved() }
+        }
+        .onChange(of: question.wordIDs) { before, after in
+            for id in before where !after.contains(id) { giveBack(id) }
+        }
     }
 
     /// Words deleted in another window leave both columns.
@@ -142,7 +149,7 @@ struct PracticePairsView: View {
         guard let other = question.wordIDs.first(where: { owned(by: $0) == translation }) else { return false }
         func fits(_ word: UUID, _ translation: UUID) -> Bool {
             guard let word = run.pool.word(word), let other = run.pool.word(translation) else { return false }
-            return word.id == other.id || run.pool.collide(word, other)
+            return word.id == other.id || run.pool.accepts(word, translationOf: other)
         }
         return fits(word, translation) && fits(other, own)
     }
@@ -156,20 +163,31 @@ struct PracticePairsView: View {
         found.insert(word)
     }
 
+    /// A word was deleted: whoever needs its translation gets the one it had taken.
+    private func giveBack(_ id: UUID) {
+        let freed = owned(by: id)
+        if let heir = question.wordIDs.first(where: { owned(by: $0) == id }) { swapped[heir] = freed }
+        swapped[id] = nil
+        found.remove(id)
+    }
+
     private func choose(_ id: UUID, _ side: PracticeSide) {
         missed = nil
         if side == .word { word = word == id ? nil : id } else { translation = translation == id ? nil : id }
         app.haptics.selection()
         guard let word, let translation else { return }
         let isRight = matches(word, translation)
-        // The attempt belongs to the word. Later ones are not counted.
-        if run.result(of: word) == nil, case .failure(let message) = run.record(isRight ? .right : .wrong, for: word, in: question.id) {
-            self.word = nil
-            self.translation = nil
-            return onError(message)
-        }
         self.word = nil
         self.translation = nil
+        // The attempt belongs to the word. Later ones are not counted.
+        if run.result(of: word) == nil {
+            switch run.record(isRight ? .right : .wrong, for: word, in: question.id) {
+            case .saved: break
+            // The word was deleted in another window.
+            case .ignored: return
+            case .failure(let message): return onError(message)
+            }
+        }
         withAnimation(.easeOut(duration: 0.2)) {
             if isRight { take(translation, for: word) } else { missed = (word, translation) }
         }

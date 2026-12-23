@@ -130,7 +130,16 @@ final class AppEnvironment {
         case "practice":
             let modes = arguments.firstIndex(of: "-DebugPracticeModes").flatMap { arguments.dropFirst($0 + 1).first }
                 .map { Set($0.split(separator: ",").compactMap { PracticeMode(rawValue: String($0)) }) }
-            let ids = library.cards().map(\.id)
+            var ids = library.cards().map(\.id)
+            if arguments.contains("-DebugLongPhrase") {
+                var draft = CardDraft()
+                draft.stackID = library.cards().first?.stack?.id
+                draft.word = "I am writing to you because the parcel that I ordered three weeks ago has still not arrived, and nobody at the shop picks up the phone when I call them in the morning"
+                draft.translation = "Длинная фраза"
+                draft.sourceExample = draft.word
+                draft.translatedExample = "Перевод длинной фразы"
+                if case .success(let card) = library.saveCard(draft: draft, existing: nil, addAnyway: true) { ids = [card.id] }
+            }
             router.practice = PracticeLaunch(run: modes.flatMap { practice.start(wordIDs: ids, modes: $0, count: ids.count) })
         default:
             break

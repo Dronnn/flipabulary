@@ -268,13 +268,24 @@ struct PracticeQueue: Equatable, Sendable {
 
     var current: PracticeQuestion? { questions.indices.contains(position) ? questions[position] : nil }
 
+    /// First answers that are still to come, the question on the screen included.
+    var openAnswers: Int {
+        questions.dropFirst(position).reduce(0) { $0 + ($1.repeatNumber == 0 ? $1.wordIDs.count : 0) }
+    }
+
+    /// A word comes back at most twice in a practice, however many modes ask it.
+    func canRepeat(_ id: UUID) -> Bool { repeats(of: id) < Self.maximumRepeats }
+
+    private func repeats(of id: UUID) -> Int {
+        questions.count { $0.repeatNumber > 0 && $0.wordIDs.contains(id) }
+    }
+
     /// Goes to the next question. Words answered wrong come back at the end, at most twice, in the same mode.
     /// A word missed in Pairs comes back in Quiz, else in Typing, else not at all.
     mutating func advance(wrong: Set<UUID>, pool: PracticePool, using generator: inout some RandomNumberGenerator) {
         guard let current else { return }
         position += 1
-        guard current.repeatNumber < Self.maximumRepeats else { return }
-        for id in current.wordIDs where wrong.contains(id) {
+        for id in current.wordIDs where wrong.contains(id) && canRepeat(id) {
             guard let word = pool.word(id) else { continue }
             let mode: PracticeMode? = current.mode == .pairs
                 ? [.quiz, .typing].first { pool.fits(word, $0) }
@@ -285,7 +296,7 @@ struct PracticeQueue: Equatable, Sendable {
                 mode: mode,
                 wordIDs: [id],
                 side: current.side,
-                repeatNumber: current.repeatNumber + 1
+                repeatNumber: repeats(of: id) + 1
             ))
         }
     }

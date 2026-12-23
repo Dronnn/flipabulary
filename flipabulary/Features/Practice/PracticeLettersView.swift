@@ -178,7 +178,7 @@ struct PracticeLettersView<Panel: View>: View {
             .frame(height: isLong ? 42 : isCompact ? 48 : 56)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames[index] = $0 }
             .contentShape(Rectangle())
-            .gesture(gesture(tile))
+            .modifier(TileGesture(drag: gesture(tile)) { if let tile { tap(tile) } })
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Place \(index + 1)"))
             .accessibilityValue(placeValue(tile, isWrong: isWrong))
@@ -204,7 +204,7 @@ struct PracticeLettersView<Panel: View>: View {
                 }
             }
             .contentShape(Rectangle())
-            .gesture(gesture(board.place(of: tile) == nil ? tile : nil))
+            .modifier(TileGesture(drag: gesture(isUsed ? nil : tile)) { if !isUsed { tap(tile) } })
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: board.tiles[tile].spoken))
             .accessibilityAddTraits(.isButton)

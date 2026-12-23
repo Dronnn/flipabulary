@@ -395,6 +395,11 @@ struct PracticePool: Sendable {
             || !translations(of: second).isDisjoint(with: keys(first, .translation))
     }
 
+    /// The translation of `other` is right for `word` as well. Not always the other way round.
+    func accepts(_ word: PracticeWord, translationOf other: PracticeWord) -> Bool {
+        !translations(of: word).isDisjoint(with: keys(other, .translation))
+    }
+
     private func translations(of word: PracticeWord) -> Set<String> {
         sharing(.word, with: word).reduce(into: Set<String>()) { $0.formUnion(keys[$1]?.translation ?? []) }
     }
