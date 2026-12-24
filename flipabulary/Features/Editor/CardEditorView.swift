@@ -473,7 +473,10 @@ struct CardEditorView: View {
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(.ultraThinMaterial)
+        .background(AppColor.page)
+        .overlay(alignment: .top) {
+            Rectangle().fill(AppColor.divider).frame(height: 1)
+        }
     }
 
     @ViewBuilder

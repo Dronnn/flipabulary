@@ -18,41 +18,44 @@ struct WidgetWordSetEditorView: View {
 
     var body: some View {
         List {
-            Section {
-                HStack {
-                    Text("Name")
-                        .foregroundStyle(AppColor.textPrimary)
-                    Spacer()
-                    TextField("Word set", text: $name)
-                        .multilineTextAlignment(.trailing)
-                        .textInputAutocapitalization(.words)
-                        .submitLabel(.done)
-                        .onSubmit(persist)
+            Group {
+                Section {
+                    HStack {
+                        Text("Name")
+                            .foregroundStyle(AppColor.textPrimary)
+                        Spacer()
+                        TextField("Word set", text: $name)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.words)
+                            .submitLabel(.done)
+                            .onSubmit(persist)
+                    }
+                }
+                Section {
+                    if rows.isEmpty {
+                        Text("No words in this set yet.")
+                            .font(AppFont.body())
+                            .foregroundStyle(AppColor.textSecondary)
+                    } else {
+                        ForEach(rows) { $0 }
+                            .onMove { offsets, target in change { $0.move(fromOffsets: offsets, toOffset: target) } }
+                            .onDelete { offsets in change { $0.remove(atOffsets: offsets) } }
+                    }
+                } header: {
+                    Text("Words")
+                } footer: {
+                    Text("Drag words to reorder. Each widget can use a different set. Changes are saved at once.")
+                }
+                Section {
+                    Button("Add words", systemImage: "plus") { isPicking = true }
+                        .accessibilityIdentifier("widget.set.addWords")
+                }
+                Section {
+                    Button("Delete word set", role: .destructive) { asksToDelete = true }
+                        .accessibilityIdentifier("widget.set.delete")
                 }
             }
-            Section {
-                if rows.isEmpty {
-                    Text("No words in this set yet.")
-                        .font(AppFont.body())
-                        .foregroundStyle(AppColor.textSecondary)
-                } else {
-                    ForEach(rows) { $0 }
-                        .onMove { offsets, target in change { $0.move(fromOffsets: offsets, toOffset: target) } }
-                        .onDelete { offsets in change { $0.remove(atOffsets: offsets) } }
-                }
-            } header: {
-                Text("Words")
-            } footer: {
-                Text("Drag words to reorder. Each widget can use a different set. Changes are saved at once.")
-            }
-            Section {
-                Button("Add words", systemImage: "plus") { isPicking = true }
-                    .accessibilityIdentifier("widget.set.addWords")
-            }
-            Section {
-                Button("Delete word set", role: .destructive) { asksToDelete = true }
-                    .accessibilityIdentifier("widget.set.delete")
-            }
+            .listRowBackground(AppColor.surface)
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -188,20 +191,23 @@ struct WidgetWordPickerView: View {
     var body: some View {
         let shown = shown, chosen = Set(picked)
         List {
-            ForEach(shown, id: \.name) { stack in
-                Section(stack.name) {
-                    ForEach(stack.entries, id: \.card.id) { entry in
-                        let card = entry.card, isPicked = chosen.contains(card.id)
-                        Button {
-                            if isPicked { picked.removeAll { $0 == card.id } } else { picked.append(card.id) }
-                        } label: {
-                            WordSetRow(id: card.id, word: card.word, translation: card.translation, isPicked: isPicked)
+            Group {
+                ForEach(shown, id: \.name) { stack in
+                    Section(stack.name) {
+                        ForEach(stack.entries, id: \.card.id) { entry in
+                            let card = entry.card, isPicked = chosen.contains(card.id)
+                            Button {
+                                if isPicked { picked.removeAll { $0 == card.id } } else { picked.append(card.id) }
+                            } label: {
+                                WordSetRow(id: card.id, word: card.word, translation: card.translation, isPicked: isPicked)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isPicked ? .isSelected : [])
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(isPicked ? .isSelected : [])
                     }
                 }
             }
+            .listRowBackground(AppColor.surface)
         }
         .overlay {
             if stacks != nil, shown.isEmpty {

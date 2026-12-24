@@ -288,7 +288,7 @@ struct CompactToggleStyle: ToggleStyle {
                     .fill(configuration.isOn ? AppColor.accent : AppColor.divider)
                     .frame(width: 51, height: 31)
                 Circle()
-                    .fill(AppColor.surface)
+                    .fill(configuration.isOn ? AppColor.surface : AppColor.knobOff)
                     .frame(width: 27, height: 27)
                     .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
                     .offset(x: configuration.isOn ? 10 : -10)

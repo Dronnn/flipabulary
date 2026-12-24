@@ -53,6 +53,11 @@ enum AppColor {
     static let sand = Color(light: "#F1E2BC", dark: "#4A3F27")
     static let danger = Color(light: "#A5463B", dark: "#E58F82")
     static let success = Color(light: "#537A5C", dark: "#9AC4A3")
+    /// Short messages over a screen: dark in both appearances, so none of them flashes up in the dark one.
+    static let toast = Color(light: "#4A4843", dark: "#4D4539")
+    static let onToast = Color(light: "#FFFFFF", dark: "#F3EDE2")
+    /// The knob of a switch that is off: a dark one cannot be seen in the dark appearance.
+    static let knobOff = Color(light: "#FFFFFF", dark: "#948D80")
     static let shadow = Color(light: "#8A6A3A", dark: "#000000")
 
     static let initialPalette: [Color] = [peach, lavender, mint, blue, sand]

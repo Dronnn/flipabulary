@@ -9,6 +9,7 @@ struct ToastView: View {
             if let action = toast.action {
                 HStack(spacing: 14) {
                     texts
+                        .padding(.vertical, 10)
                     Button(LocalizedStringKey(action.title)) {
                         onTap()
                         action.perform()
@@ -29,10 +30,10 @@ struct ToastView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(AppColor.textPrimary.opacity(0.94))
+                .fill(AppColor.toast)
                 .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
         )
-        .foregroundStyle(AppColor.onAccent)
+        .foregroundStyle(AppColor.onToast)
         .multilineTextAlignment(.center)
         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .onTapGesture(perform: onTap)
