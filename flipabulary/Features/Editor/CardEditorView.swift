@@ -100,6 +100,10 @@ struct CardEditorView: View {
                         .accessibilityIdentifier("card.save.toolbar")
                 }
             }
+            .onChange(of: draft) {
+                // "Enter a word" goes away with the first letter.
+                if !validation.isValid { validation = app.library.validate(draft) }
+            }
             .alert("Word already saved", isPresented: $showDuplicateWarning) {
                 Button("Add anyway") { saveAndClose(addAnyway: true) }
                 Button("Edit existing", action: editDuplicate)

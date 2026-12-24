@@ -319,6 +319,8 @@ struct StacksView: View {
             .disabled(!canMerge)
             .accessibilityIdentifier("stacks.merge.action")
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(AppColor.page)

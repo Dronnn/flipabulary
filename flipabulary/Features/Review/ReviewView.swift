@@ -439,32 +439,17 @@ struct ReviewView: View {
         let next = session.queue().nextRetryAt ?? Date()
         return VStack(spacing: 0) {
             topBar(session)
-            Spacer()
             TimelineView(.periodic(from: Date(timeIntervalSinceReferenceDate: 0), by: 1)) { context in
-                let left = clockText(next.timeIntervalSince(context.date).rounded(.up))
-                VStack(spacing: 14) {
-                    Image(systemName: "clock.badge.checkmark")
-                        .font(.system(size: 34, weight: .light))
-                        .foregroundStyle(AppColor.accentStrong)
-                    Text("Almost ready")
-                        .font(AppFont.screenTitle())
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text(verbatim: left)
-                        .font(AppFont.font(34, .semibold))
-                        .foregroundStyle(AppColor.accentStrong)
-                        .monospacedDigit()
-                        .accessibilityLabel("Next review in \(left)")
-                    Text("This pause is on purpose. Right after an answer the word is still fresh in your memory. Take a short break: recalling it after a pause works better.")
-                        .font(AppFont.body())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                let text = waitingText(clockText(next.timeIntervalSince(context.date).rounded(.up)))
+                ViewThatFits(in: .vertical) {
+                    text
+                    ScrollView { text }
                 }
+                .frame(maxHeight: .infinity)
                 .onChange(of: context.date) { _, date in
                     if date >= next, app.review.advanceIfPossible(session) { self.card = app.review.currentCard(for: session) }
                 }
             }
-            Spacer()
             VStack(spacing: 8) {
                 PrimaryActionButton(title: "End session", action: end)
                     .accessibilityIdentifier("review.waiting.end")
@@ -475,6 +460,28 @@ struct ReviewView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
         }
+    }
+
+    private func waitingText(_ left: String) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: "clock.badge.checkmark")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(AppColor.accentStrong)
+            Text("Almost ready")
+                .font(AppFont.screenTitle())
+                .foregroundStyle(AppColor.textPrimary)
+            Text(verbatim: left)
+                .font(AppFont.font(34, .semibold))
+                .foregroundStyle(AppColor.accentStrong)
+                .monospacedDigit()
+                .accessibilityLabel("Next review in \(left)")
+            Text("This pause is on purpose. Right after an answer the word is still fresh in your memory. Take a short break: recalling it after a pause works better.")
+                .font(AppFont.body())
+                .foregroundStyle(AppColor.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func missingCardView(_ session: ReviewSession) -> some View {

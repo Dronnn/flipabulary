@@ -37,6 +37,7 @@ struct StackRow: View {
             Spacer()
             if showsSelection {
                 Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 17))
                     .foregroundStyle(AppColor.accentStrong)
             }
         }
@@ -54,6 +55,7 @@ struct StackRow: View {
             .font(AppFont.fieldValue())
             .foregroundStyle(AppColor.textPrimary)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 1)
         if isDefault {
             Text("DEFAULT")
                 .font(AppFont.font(8, .semibold))

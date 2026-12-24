@@ -3,6 +3,7 @@ import SwiftUI
 /// The end of a review: what was answered, the mistakes and where to go on.
 struct ReviewSummaryView: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: ReviewSession
     let undo: () -> Void
     let onClose: () -> Void
@@ -116,7 +117,8 @@ struct ReviewSummaryView: View {
                     .padding(.horizontal, 32)
             }
 
-            HStack(spacing: 10) {
+            let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+            tiles {
                 StatCard(count: app.review.totalReviewed(session), label: "Reviewed")
                     .accessibilityIdentifier("review.summary.reviewed")
                 StatCard(count: session.goodCount, label: "Good")

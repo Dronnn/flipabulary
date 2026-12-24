@@ -36,6 +36,9 @@ extension AppEnvironment {
             (cards.first { $0.word == "ephemeral" } ?? cards.first).map { router.presentEditor(.edit($0.id)) }
         case "donation": router.donationOffer = DonationOffer(learnedWords: 24)
         case "support": router.supportVisible = true
+        case "import":
+            router.push(.importExport)
+            router.fileToImport = DebugLaunch.value(of: "-DebugImport").map { URL(fileURLWithPath: $0) }
         case "review": startReview(scopeID: selectedScopeID(), singleCardID: DebugLaunch.has("-DebugLongPhrase") ? saveLongPhrase() : nil)
         case "practice": router.practice = PracticeLaunch(run: debugPractice())
         default: break

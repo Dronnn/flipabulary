@@ -8,7 +8,15 @@ struct StepsEditorView: View {
     enum Unit: String, CaseIterable, Identifiable {
         case minutes, hours, days, weeks
         var id: String { rawValue }
-        var title: String { rawValue.capitalized }
+        var title: String {
+            switch self {
+            case .minutes: "Minutes"
+            case .hours: "Hours"
+            // "Days" alone is translated as the days of the week.
+            case .days: "Days (unit of time)"
+            case .weeks: "Weeks"
+            }
+        }
         var seconds: TimeInterval {
             switch self {
             case .minutes: 60
@@ -52,40 +60,10 @@ struct StepsEditorView: View {
                         .foregroundStyle(AppColor.textSecondary)
 
                     GroupedSurface {
-                        ForEach($steps) { $step in
-                            let index = steps.firstIndex { $0.id == step.id } ?? 0
-                            HStack(spacing: 10) {
-                                Text("Step \(index + 1)")
-                                    .font(AppFont.font(13, .semibold))
-                                    .foregroundStyle(AppColor.textSecondary)
-                                Spacer()
-                                StepperCapsule(
-                                    label: L10n.format("Step %lld", index + 1),
-                                    value: $step.value,
-                                    range: 1...Self.maximumValue
-                                )
-                                Picker("Unit", selection: $step.unit) {
-                                    ForEach(Unit.allCases) { unit in
-                                        Text(LocalizedStringKey(unit.title)).tag(unit)
-                                    }
-                                }
-                                .pickerStyle(.menu)
-                                .tint(AppColor.accent)
-                                .frame(minWidth: 84)
-                                Button(role: .destructive) {
-                                    steps.removeAll { $0.id == step.id }
-                                } label: {
-                                    Image(systemName: "trash")
-                                        .foregroundStyle(AppColor.danger)
-                                        .frame(width: 40, height: 44)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Remove step \(index + 1)")
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 56)
-                            if index < steps.count - 1 { SettingsDivider(inset: 16) }
+                        // The words for minutes and hours are long in some languages. All rows look the same.
+                        ViewThatFits(in: .horizontal) {
+                            stepRows(inOneLine: true)
+                            stepRows(inOneLine: false)
                         }
                         SettingsDivider(inset: 16)
                         ActionRow(title: "Add step", systemImage: "plus") {
@@ -119,6 +97,58 @@ struct StepsEditorView: View {
                 steps = stack.steps.map(StepDraft.init(interval:))
             }
         }
+    }
+
+    private func stepRows(inOneLine: Bool) -> some View {
+        let layout = inOneLine ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        return VStack(spacing: 0) {
+            ForEach($steps) { $step in
+                let index = steps.firstIndex { $0.id == step.id } ?? 0
+                layout {
+                    Text("Step \(index + 1)")
+                        .font(AppFont.font(13, .semibold))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
+                    if inOneLine { Spacer(minLength: 0) }
+                    HStack(spacing: 4) { stepControls($step, index: index) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, inOneLine ? 0 : 8)
+                .frame(minHeight: 56)
+                if index < steps.count - 1 { SettingsDivider(inset: 16) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func stepControls(_ step: Binding<StepDraft>, index: Int) -> some View {
+        StepperCapsule(
+            label: L10n.format("Step %lld", index + 1),
+            value: step.value,
+            range: 1...Self.maximumValue
+        )
+        Picker("Unit", selection: step.unit) {
+            ForEach(Unit.allCases) { unit in
+                Text(LocalizedStringKey(unit.title)).tag(unit)
+            }
+        }
+        .pickerStyle(.menu)
+        .tint(AppColor.accent)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .fixedSize()
+        .frame(minWidth: 84)
+        Button(role: .destructive) {
+            steps.removeAll { $0.id == step.wrappedValue.id }
+        } label: {
+            Image(systemName: "trash")
+                .font(.system(size: 17))
+                .foregroundStyle(AppColor.danger)
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove step \(index + 1)")
     }
 
     /// Twice the last step, or nil when that is more than the steppers allow.

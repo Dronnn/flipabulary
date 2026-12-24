@@ -36,7 +36,8 @@ struct StackPickerView: View {
                                     }
                                 }
                                 .padding(.horizontal, 16)
-                                .frame(height: 60)
+                                .padding(.vertical, 8)
+                                .frame(minHeight: 60)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

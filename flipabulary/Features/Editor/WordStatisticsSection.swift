@@ -103,14 +103,15 @@ struct WordStatisticsSection: View {
     private func row(_ title: String, _ value: String, id: String, action: (() -> Void)? = nil) -> some View {
         divider
         let content = HStack(spacing: 12) {
-            Text(LocalizedStringKey(title))
-                .font(AppFont.fieldValue())
-                .foregroundStyle(AppColor.textPrimary)
-            Spacer(minLength: 8)
-            Text(verbatim: value)
-                .font(AppFont.font(14, .regular))
-                .foregroundStyle(AppColor.textSecondary)
-                .multilineTextAlignment(.trailing)
+            AdaptiveRow {
+                Text(LocalizedStringKey(title))
+                    .font(AppFont.fieldValue())
+                    .foregroundStyle(AppColor.textPrimary)
+                Spacer(minLength: 0)
+                Text(verbatim: value)
+                    .font(AppFont.font(14, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
             if action != nil {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
@@ -118,6 +119,7 @@ struct WordStatisticsSection: View {
             }
         }
         .padding(.horizontal, 16)
+        .padding(.vertical, 4)
         .frame(minHeight: 48)
         .contentShape(Rectangle())
         Group {
@@ -139,26 +141,28 @@ struct WordStatisticsSection: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(stats.isDifficult ? AppColor.accentStrong : AppColor.textMuted)
                 .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Difficult words")
-                    .font(AppFont.fieldValue())
-                    .foregroundStyle(AppColor.textPrimary)
-                Text(LocalizedStringKey(stats.isDifficult ? "In Difficult words" : "Not in Difficult words"))
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
+            AdaptiveRow {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Difficult words")
+                        .font(AppFont.fieldValue())
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text(LocalizedStringKey(stats.isDifficult ? "In Difficult words" : "Not in Difficult words"))
+                        .font(AppFont.caption())
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Button(LocalizedStringKey(stats.isDifficult ? "Remove from Difficult" : "Mark as Difficult")) {
+                    let marks = !stats.isDifficult
+                    report(
+                        app.library.setDifficult(cardID: cardID, isDifficult: marks),
+                        toast: marks ? "Word marked as difficult." : "Word removed from Difficult."
+                    )
+                }
+                .font(AppFont.font(12, .semibold))
+                .foregroundStyle(AppColor.accentStrong)
+                .buttonStyle(TapAreaStyle())
+                .accessibilityIdentifier("card.difficultToggle")
             }
-            Spacer(minLength: 8)
-            Button(LocalizedStringKey(stats.isDifficult ? "Remove from Difficult" : "Mark as Difficult")) {
-                let marks = !stats.isDifficult
-                report(
-                    app.library.setDifficult(cardID: cardID, isDifficult: marks),
-                    toast: marks ? "Word marked as difficult." : "Word removed from Difficult."
-                )
-            }
-            .font(AppFont.font(12, .semibold))
-            .foregroundStyle(AppColor.accentStrong)
-            .buttonStyle(TapAreaStyle())
-            .accessibilityIdentifier("card.difficultToggle")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)

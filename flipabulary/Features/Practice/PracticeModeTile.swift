@@ -25,7 +25,8 @@ struct PracticeModeTile: View {
                     Text(verbatim: title)
                         .font(AppFont.font(14, isChosen ? .bold : .semibold))
                         .foregroundStyle(isFitting ? AppColor.textPrimary : AppColor.textSecondary)
-                        .lineLimit(title.split(whereSeparator: \.isWhitespace).count)
+                        // A soft hyphen marks where a very long word may be divided.
+                        .lineLimit(title.split { $0.isWhitespace || $0 == "\u{AD}" }.count)
                         .minimumScaleFactor(0.4)
                     if !isFitting {
                         Text(LocalizedStringKey(mode.needs))
@@ -43,7 +44,7 @@ struct PracticeModeTile: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: 58)
+            .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity)
             .background(isChosen ? AppColor.accentSoft : AppColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)

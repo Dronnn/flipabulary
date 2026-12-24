@@ -333,6 +333,8 @@ struct StepperCapsule: View {
                 .font(AppFont.font(15, .semibold, upTo: 20))
                 .monospacedDigit()
                 .foregroundStyle(AppColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .frame(minWidth: 24)
                 .accessibilityHidden(true)
 
@@ -734,20 +736,22 @@ struct WordRow: View {
     private var content: some View {
         HStack(spacing: 12) {
             InitialTile(word: card.word, id: card.id)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(card.word)
-                    .font(AppFont.rowWord())
-                    .foregroundStyle(AppColor.textPrimary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(card.translation)
-                    .font(AppFont.rowTranslation())
-                    .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
+            AdaptiveRow {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(card.word)
+                        .font(AppFont.rowWord())
+                        .foregroundStyle(AppColor.textPrimary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(card.translation)
+                        .font(AppFont.rowTranslation())
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                WordProgressBadge(count: card.repeatCount, threshold: card.threshold)
             }
-            Spacer(minLength: 8)
-            WordProgressBadge(count: card.repeatCount, threshold: card.threshold)
             if showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))

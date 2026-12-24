@@ -96,7 +96,7 @@ struct SupportView: View {
                 InlineMessage(text: message, kind: .info)
             case .available:
                 LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
+                    columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: dynamicTypeSize.isAccessibilitySize ? 2 : 3),
                     spacing: 10
                 ) {
                     ForEach(model.slots) { slot in
@@ -143,8 +143,11 @@ struct SupportView: View {
                     .font(AppFont.font(12, .regular))
                     .foregroundStyle(selected ? AppColor.onAccent : AppColor.textSecondary)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 72)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 72)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(selected ? AppColor.accentStrong : AppColor.surface)

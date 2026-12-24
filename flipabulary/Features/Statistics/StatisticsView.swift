@@ -267,6 +267,9 @@ struct StatisticsView: View {
                 let reviewLabel = L10n.text("Review time")
                 let practiceLabel = L10n.text("Cram")
                 let hasPractice = stats.practice.seconds > 0
+                let labels: [String] = (stackID == nil ? [appLabel] : []) + [reviewLabel] + (hasPractice ? [practiceLabel] : [])
+                let appColor = AppColor.accent.opacity(0.4)
+                let colors: [Color] = (stackID == nil ? [appColor] : []) + [AppColor.accentStrong] + (hasPractice ? [AppColor.success] : [])
                 Chart(stats.days) { day in
                     if stackID == nil {
                         BarMark(
@@ -298,10 +301,11 @@ struct StatisticsView: View {
                     }
                 }
                 .chartForegroundStyleScale(
-                    domain: (stackID == nil ? [appLabel] : []) + [reviewLabel] + (hasPractice ? [practiceLabel] : []),
-                    range: (stackID == nil ? [AppColor.accentSoft] : []) + [AppColor.accentStrong] + (hasPractice ? [AppColor.success] : [])
+                    domain: labels,
+                    range: colors
                 )
                 .chartYAxisLabel("Minutes")
+                .chartTextSize()
                 .frame(height: 190)
                 .padding(16)
             }
@@ -334,6 +338,7 @@ struct StatisticsView: View {
                     goodLabel: AppColor.success,
                     againLabel: AppColor.danger
                 ])
+                .chartTextSize()
                 .frame(height: 190)
                 .padding(16)
             }
@@ -346,29 +351,28 @@ struct StatisticsView: View {
                 NavigationLink(value: AppRoute.statistics(stack.id, rangeDays: rangeDays)) {
                     HStack(spacing: 12) {
                         InitialTile(word: stack.name, id: stack.id, size: 38)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(stack.name)
-                                .font(AppFont.fieldValue())
-                                .foregroundStyle(AppColor.textPrimary)
-                                .lineLimit(1)
-                            HStack(spacing: 4) {
-                                Text(L10n.format("%lld reviews", stack.reviews))
-                                Text(verbatim: "·")
-                                Text(DurationFormatting.short(stack.reviewSeconds))
+                        AdaptiveRow {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(stack.name)
+                                    .font(AppFont.fieldValue())
+                                    .foregroundStyle(AppColor.textPrimary)
+                                    .lineLimit(isLargeText ? nil : 1)
+                                Text(verbatim: L10n.format("%lld reviews", stack.reviews) + " · " + DurationFormatting.short(stack.reviewSeconds))
+                                    .font(AppFont.caption())
+                                    .foregroundStyle(AppColor.textSecondary)
                             }
-                            .font(AppFont.caption())
-                            .foregroundStyle(AppColor.textSecondary)
+                            Spacer(minLength: 0)
+                            Text(verbatim: L10n.percent(stack.accuracy))
+                                .font(AppFont.font(13, .semibold))
+                                .foregroundStyle(AppColor.textSecondary)
+                                .monospacedDigit()
                         }
-                        Spacer(minLength: 8)
-                        Text(verbatim: L10n.percent(stack.accuracy))
-                            .font(AppFont.font(13, .semibold))
-                            .foregroundStyle(AppColor.textSecondary)
-                            .monospacedDigit()
                         Image(systemName: "chevron.right")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(AppColor.textMuted)
                     }
                     .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
                     .frame(minHeight: 58)
                     .contentShape(Rectangle())
                 }
@@ -379,6 +383,11 @@ struct StatisticsView: View {
             }
         }
     }
+}
+
+private extension View {
+    /// The numbers at the axes cover each other when they are larger. VoiceOver reads them.
+    func chartTextSize() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
 }
 
 /// Learned words at the end of each day. Also in the onboarding.
@@ -392,5 +401,6 @@ struct LearnedWordsChart: View {
                 .accessibilityLabel(Text(verbatim: L10n.day(day.date)))
                 .accessibilityValue(Text(verbatim: L10n.text("Learned words") + ": \(day.learned)"))
         }
+        .chartTextSize()
     }
 }
