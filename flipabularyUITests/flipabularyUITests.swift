@@ -206,6 +206,14 @@ final class FlipabularyUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Session complete"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Reviewed"].exists)
+        // The tiles are as high as their numbers, not as the free space.
+        let tile = app.descendants(matching: .any)["review.summary.reviewed"].firstMatch
+        XCTAssertTrue(tile.exists)
+        XCTAssertLessThan(tile.frame.height, 120)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "summary"
+        shot.lifetime = .keepAlways
+        add(shot)
         if app.buttons["review.done"].exists {
             app.buttons["review.done"].tap()
         } else {

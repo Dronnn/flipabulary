@@ -124,6 +124,7 @@ struct ReviewSummaryView: View {
                 StatCard(count: session.againCount, label: "Again")
                     .accessibilityIdentifier("review.summary.again")
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 20)
             .padding(.top, 24)
 
