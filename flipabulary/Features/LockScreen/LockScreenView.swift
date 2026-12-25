@@ -453,7 +453,7 @@ private struct LockWidgetSettingsView: View {
 
         GroupedSurface {
             ChoiceRow(
-                title: "Change", choices: LockScreenInterval.allCases, selection: settings.interval,
+                title: "Change word", choices: LockScreenInterval.allCases, selection: settings.interval,
                 name: { L10n.text($0.title) }, identifier: "lock.interval"
             ) { interval in
                 let shown = LockWordRotation.contents(snapshot: snapshot, settings: settings, dates: [Date()])[0]

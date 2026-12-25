@@ -54,7 +54,7 @@ struct LockSourceQuery: EntityQuery {
 enum LockIntervalOption: String, AppEnum, Sendable {
     case app, quarter, halfHour, hour, threeHours, day
 
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Change"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Change word"
     static let caseDisplayRepresentations: [LockIntervalOption: DisplayRepresentation] = [
         .app: "As in the app",
         .quarter: "Every 15 minutes",
@@ -81,7 +81,7 @@ struct LockWordIntent: WidgetConfigurationIntent {
     @Parameter(title: "Source")
     var source: LockSourceEntity?
 
-    @Parameter(title: "Change", default: .app)
+    @Parameter(title: "Change word", default: .app)
     var interval: LockIntervalOption
 
     @Parameter(title: "Show translation", default: .app)

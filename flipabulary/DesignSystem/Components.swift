@@ -551,7 +551,7 @@ struct MenuRow<Items: View>: View {
                     .foregroundStyle(AppColor.textMuted)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, detail == nil ? 0 : 8)
+            .padding(.vertical, 8)
             .frame(minHeight: detail == nil ? 52 : 60)
             .contentShape(Rectangle())
         }
