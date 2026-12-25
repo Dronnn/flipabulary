@@ -56,6 +56,24 @@ final class ReviewEntryTests: XCTestCase {
         XCTAssertEqual(toast.duration, 8)
     }
 
+    func testALinkToADeletedStackStartsNoReviewOfOtherWords() async throws {
+        let (services, app) = try makeEnvironment()
+        let stack = try services.library.createStack(named: "Kept").get()
+        services.modelContext.insert(VocabularyCard(word: "one", translation: "один", stack: stack))
+        try services.modelContext.save()
+        services.maintenance.refresh()
+        app.selectedStackID = stack.id
+
+        await app.handle(destination: .review(stackID: UUID()))
+
+        XCTAssertNil(app.router.reviewLaunch)
+        XCTAssertNil(app.selectedStackID)
+        XCTAssertEqual(app.router.toast?.text, "That stack is no longer available. Showing all stacks.")
+
+        await app.handle(destination: .review(stackID: stack.id))
+        XCTAssertNotNil(app.router.reviewLaunch)
+    }
+
     func testSingleWordReviewStartsFromTheChosenWord() throws {
         let (services, app) = try makeEnvironment()
         let stack = try services.library.createStack(named: "One word").get()

@@ -300,9 +300,10 @@ final class AppEnvironment {
             selectedStackID = stack.id
             router.presentEditor(.edit(card.id))
         case .review(let stackID):
-            let known = existing(stackID)
-            if stackID != nil { selectedStackID = known }
-            startReview(scopeID: known)
+            // The words of a deleted stack are gone; a review of all the others was not asked for.
+            if let stackID, library.stack(id: stackID) == nil { return showWords(stackID: existing(stackID)) }
+            if stackID != nil { selectedStackID = stackID }
+            startReview(scopeID: stackID)
         }
     }
 
