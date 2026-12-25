@@ -76,7 +76,10 @@ struct LockScreenDeck {
     mutating func place(after last: UUID?, at place: Place, count: Int) -> Place {
         let cards = cards(inRound: place.round)
         let next = cards.firstIndex { $0.id == last }.map { $0 + 1 } ?? (last == nil ? place.start : place.start + count)
-        return next < cards.count ? Place(round: place.round, start: next) : Place(round: place.round + 1, start: 0)
+        if next < cards.count { return Place(round: place.round, start: next) }
+        // A round that begins with the word just shown goes on with its second one: "Next" would seem to do nothing.
+        let repeats = count == 1 && total > 1 && self.cards(inRound: place.round + 1).first?.id == last
+        return Place(round: place.round + 1, start: repeats ? 1 : 0)
     }
 }
 

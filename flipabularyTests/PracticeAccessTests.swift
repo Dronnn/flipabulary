@@ -216,6 +216,8 @@ final class PracticeAccessTests: XCTestCase {
         XCTAssertEqual(owned, [])
 
         let access = PracticeAccess(store: store, defaults: defaults, clock: clock, calendar: { testCalendar() })
+        // Its listeners start in tasks of their own; the app under test finishes a purchase they came too late for.
+        try await Task.sleep(for: .milliseconds(300))
         _ = try await session.buyProduct(identifier: PracticeTariff.year.productID)
         for _ in 0..<50 where !access.isUnlocked { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertEqual(access.owned, [.year], "heard of from outside")

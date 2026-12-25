@@ -27,8 +27,21 @@ struct WidgetCardPosition: Codable, Equatable, Sendable {
         return round.first { $0.id == last } ?? deck.cards(at: place, count: 1).first ?? round.first
     }
 
+    /// The word to show. When another one had to take the place of a deleted or learned word, it shows its front.
+    mutating func settle(in deck: inout LockScreenDeck) -> WidgetCardSnapshot? {
+        let card = card(in: &deck)
+        if card?.id != last, showsBack { turns += 1 }
+        last = card?.id
+        return card
+    }
+
+    mutating func turn(in deck: inout LockScreenDeck) {
+        guard settle(in: &deck) != nil else { return }
+        turns += 1
+    }
+
     mutating func goOn(in deck: inout LockScreenDeck) {
-        place = deck.place(after: card(in: &deck)?.id, at: place, count: 1)
+        place = deck.place(after: settle(in: &deck)?.id, at: place, count: 1)
         last = deck.cards(at: place, count: 1).first?.id
         // The next word shows its front without turning back through the old one.
         turns += showsBack ? 1 : 0
@@ -66,6 +79,8 @@ struct TurnWidgetCardIntent: AppIntent {
         self.goesOn = goesOn
     }
 
+    /// On the main actor and without a pause: two quick taps never work on the same old place.
+    @MainActor
     func perform() async throws -> some IntentResult {
         guard let source = LockScreenSource(text: source), let snapshot = WidgetSnapshotStore.shared.load(),
               var deck = snapshot.cardDeck(source) else { return .result() }
@@ -73,8 +88,7 @@ struct TurnWidgetCardIntent: AppIntent {
         if goesOn {
             position.goOn(in: &deck)
         } else {
-            position.last = position.card(in: &deck)?.id
-            position.turns += 1
+            position.turn(in: &deck)
         }
         position.save(source)
         return .result()
@@ -112,7 +126,8 @@ struct CardProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: CardConfigurationIntent, in context: Context) async -> Timeline<WidgetCardEntry> {
-        Timeline(entries: [Self.entry(configuration)], policy: .never)
+        // Without a snapshot, like before the first unlock after a restart, nobody would call again.
+        Timeline(entries: [Self.entry(configuration)], policy: WidgetSnapshotStore.shared.load() == nil ? .after(.now.addingTimeInterval(900)) : .never)
     }
 
     private static func entry(_ configuration: CardConfigurationIntent) -> WidgetCardEntry {
@@ -122,9 +137,9 @@ struct CardProvider: AppIntentTimelineProvider {
     }
 
     static func entry(_ snapshot: WidgetSnapshot, source: LockScreenSource, position: WidgetCardPosition, look: WidgetLook) -> WidgetCardEntry {
-        var deck = snapshot.cardDeck(source)
+        var deck = snapshot.cardDeck(source), position = position
         let content: WidgetCardEntry.Content = if deck == nil { .sourceDeleted } else {
-            position.card(in: &deck!).map { .card($0, turns: position.turns) } ?? .noWords
+            position.settle(in: &deck!).map { .card($0, turns: position.turns) } ?? .noWords
         }
         return WidgetCardEntry(date: Date(), content: content, source: source, look: look, languageCode: snapshot.languageCode)
     }
@@ -180,8 +195,8 @@ struct CardWidgetView: View {
         let color = entry.look == .cards ? AppColor.initialColor(for: card.id) : AppColor.surface
         return GeometryReader { room in
             ZStack {
-                side(card, back: false, width: room.size.width).opacity(showsBack ? 0 : 1)
-                side(card, back: true, width: room.size.width).opacity(showsBack ? 1 : 0).rotation3DEffect(.degrees(180), axis: (0, 1, 0))
+                side(card, back: false, room: room.size).opacity(showsBack ? 0 : 1)
+                side(card, back: true, room: room.size).opacity(showsBack ? 1 : 0).rotation3DEffect(.degrees(180), axis: (0, 1, 0))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -195,18 +210,18 @@ struct CardWidgetView: View {
         .accessibilityLabel(Text(verbatim: showsBack ? "\(card.word), \(card.translation)" : card.word))
     }
 
-    private func side(_ card: WidgetCardSnapshot, back: Bool, width: CGFloat) -> some View {
-        let sizes = WidgetWordSizes(card.word, largest: isSmall ? 23 : 32, width: width - 20, lines: 2)
+    private func side(_ card: WidgetCardSnapshot, back: Bool, room: CGSize) -> some View {
+        let sizes = WidgetWordSizes(card, largest: isSmall ? 23 : 32, room: CGSize(width: room.width - 20, height: room.height - 15))
         return VStack(spacing: 3) {
             Text(verbatim: card.word)
                 .font(AppFont.font(sizes.word, .bold, upTo: sizes.word))
                 .foregroundStyle(AppColor.textPrimary)
-                .widgetLine(card.word, lines: 2)
+                .widgetLines(sizes.wordLines)
             if back {
                 Text(verbatim: card.translation)
                     .font(AppFont.font(sizes.translation, .medium, upTo: sizes.translation))
                     .foregroundStyle(AppColor.textPrimary.opacity(0.82))
-                    .widgetLine(card.translation, lines: 2)
+                    .widgetLines(sizes.translationLines)
             }
         }
         .multilineTextAlignment(.center)

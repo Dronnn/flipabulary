@@ -19,24 +19,58 @@ private struct WidgetFill: ViewModifier {
 extension View {
     func widgetFill(_ color: Color?, radius: CGFloat) -> some View { modifier(WidgetFill(color: color, radius: radius)) }
 
-    /// Shrinks before it is cut, and only a text of several words may take more lines: one word is never broken.
-    func widgetLine(_ text: String, lines: Int = 1) -> some View {
-        lineLimit(text.contains(" ") ? lines : 1).minimumScaleFactor(0.55)
-    }
+    /// Shrinks before it is cut.
+    func widgetLines(_ lines: Int) -> some View { lineLimit(lines).minimumScaleFactor(0.55) }
 }
 
-/// The sizes of a word and its translation: the word is shown whole, and the translation is never larger than the word.
+/// The sizes of a word and its translation: as large as the room allows, both whole, the translation never larger than the word.
 struct WidgetWordSizes {
-    let word, translation: CGFloat
+    private(set) var word, translation: CGFloat
+    let wordLines, translationLines: Int
 
-    init(_ word: String, largest: CGFloat, width: CGFloat, lines: Int) {
-        // Over several lines only the longest part has to fit.
-        let part = lines > 1 ? word.split(separator: " ").map(String.init).max { $0.count < $1.count } ?? word : word
-        let base = UIFont.systemFont(ofSize: largest, weight: .bold)
-        let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: largest) } ?? base
-        let needed = (part as NSString).size(withAttributes: [.font: font]).width
-        self.word = max(8, min(largest, largest * (width - 2) / max(needed, 1)))
-        translation = min(largest * 0.73, max(9, self.word * 0.9))
+    /// Side by side each text has the whole height, otherwise they share it.
+    init(_ card: WidgetCardSnapshot, largest: CGFloat, room: CGSize, sideBySide: Bool = false) {
+        let lines = max(1, min(3, Int(room.height / (sideBySide ? 19 : 26))))
+        (word, wordLines) = Self.fit(card.word, largest: largest, weight: .bold, width: room.width, lines: lines)
+        (translation, translationLines) = Self.fit(
+            card.translation, largest: min(largest * 0.73, max(9, word * 0.9)), weight: .medium, width: room.width, lines: lines
+        )
+        func height() -> CGFloat {
+            let heights = [
+                Self.height(card.word, Self.font(word, .bold), room.width), Self.height(card.translation, Self.font(translation, .medium), room.width)
+            ]
+            return sideBySide ? heights.max()! : heights.reduce(0, +)
+        }
+        while max(word, translation) > Self.smallest, height() > room.height {
+            word = max(Self.smallest, word * 0.94)
+            translation = max(Self.smallest, translation * 0.94)
+        }
+    }
+
+    private static let smallest: CGFloat = 8
+
+    private static func font(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
+        let base = UIFont.systemFont(ofSize: size, weight: weight)
+        return base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? base
+    }
+
+    private static func height(_ text: String, _ font: UIFont, _ width: CGFloat) -> CGFloat {
+        let room = CGSize(width: width - 2, height: .greatestFiniteMagnitude)
+        return (text as NSString).boundingRect(with: room, options: .usesLineFragmentOrigin, attributes: [.font: font], context: nil).height
+    }
+
+    /// One word is not broken as long as the smallest letters let it fit.
+    private static func fit(_ text: String, largest: CGFloat, weight: UIFont.Weight, width: CGFloat, lines: Int) -> (CGFloat, Int) {
+        let parts = text.split(separator: " ").map(String.init), longest = parts.max { $0.count < $1.count } ?? text
+        let lines = parts.count > 1 ? lines : 1
+        var size = largest
+        while size >= smallest {
+            let font = font(size, weight)
+            if (longest as NSString).size(withAttributes: [.font: font]).width <= width - 2,
+               height(text, font, width) < font.lineHeight * (CGFloat(lines) + 0.5) { return (size, lines) }
+            size -= 1
+        }
+        return (smallest, max(2, lines))
     }
 }
 
@@ -73,17 +107,18 @@ struct WidgetWordGrid: View {
     private func row(_ card: WidgetCardSnapshot, color: Int, size: CGSize) -> some View {
         let beside = showTranslations && size.width > 250 && size.height < 70
         let largest = min(size.width > 250 ? 32 : 25, max(12, size.height * (showTranslations ? 0.38 : 0.46)))
-        let lines = size.height > 75 ? 2 : 1
         let room = size.width - (look == .cards ? 24 : 12)
-        let sizes = WidgetWordSizes(card.word, largest: largest, width: beside ? (room - 8) / 2 : room, lines: lines)
+        let sizes = WidgetWordSizes(
+            card, largest: largest, room: CGSize(width: beside ? (room - 8) / 2 : room, height: size.height - (look == .cards ? 8 : 2)), sideBySide: beside
+        )
         let word = Text(verbatim: card.word)
             .font(AppFont.font(sizes.word, .bold, upTo: sizes.word))
             .foregroundStyle(AppColor.textPrimary)
-            .widgetLine(card.word, lines: lines)
+            .widgetLines(sizes.wordLines)
         let translation = Text(verbatim: card.translation)
             .font(AppFont.font(sizes.translation, .medium, upTo: sizes.translation))
             .foregroundStyle(look == .cards ? AppColor.textPrimary.opacity(0.82) : AppColor.textSecondary)
-            .widgetLine(card.translation, lines: beside && size.height > 34 ? 2 : lines)
+            .widgetLines(sizes.translationLines)
         return HStack(spacing: 8) {
             if look == .calm {
                 Capsule()
@@ -103,7 +138,7 @@ struct WidgetWordGrid: View {
         }
         .multilineTextAlignment(.leading)
         .padding(.horizontal, look == .cards ? 12 : 0)
-        .padding(.vertical, look == .cards ? 3 : 0)
+        .padding(.vertical, look == .cards ? 4 : 0)
         .frame(width: size.width, height: size.height)
         .widgetFill(look == .cards ? AppColor.initialPalette[color % AppColor.initialPalette.count] : nil, radius: 12)
         .accessibilityElement(children: .ignore)

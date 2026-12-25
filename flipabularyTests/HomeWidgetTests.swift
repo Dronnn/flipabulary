@@ -74,15 +74,29 @@ final class HomeWidgetTests: XCTestCase {
     }
 
     func testCountdownTimelineEndsExactlyAndStaysSmall() {
-        for (due, length) in [(3.0, CountdownLength.schedule), (400, .schedule), (3, .day), (3, .one)] {
+        for (due, length) in [(3.0, CountdownLength.schedule), (24.5, .schedule), (40.2, .schedule), (3, .day), (3, .one)] {
             let data = snapshot([stack([card("a", due: hours(due), reviewed: hours(-0.5))])])
             let dates = WidgetCountdown.dates(data, source: .all, length: length, now: now)
             guard case .running(_, let end) = countdown(data, length) else { return XCTFail("not running") }
             XCTAssertTrue(dates.contains(end))
             XCTAssertEqual(dates, dates.sorted())
             XCTAssertEqual(Set(dates).count, dates.count)
-            XCTAssertLessThan(dates.count, 100)
+            XCTAssertLessThan(dates.count, 120)
         }
+    }
+
+    func testDaysAndHoursChangeWithEveryHour() {
+        let data = snapshot([stack([card("a", due: hours(400.5), reviewed: hours(-1))])])
+        let dates = WidgetCountdown.dates(data, source: .all, length: .schedule, now: now)
+        XCTAssertEqual(dates.count, 49)
+        XCTAssertEqual(dates[1], hours(0.5))
+        for (one, next) in zip(dates.dropFirst(), dates.dropFirst(2)) { XCTAssertEqual(next.timeIntervalSince(one), 3_600) }
+    }
+
+    func testCountdownOfAWordSetOpensItsOwnWords() {
+        let id = UUID()
+        let entry = CountdownEntry(date: now, content: .due(2), source: .wordSet(id), languageCode: nil)
+        XCTAssertEqual(entry.url, AppLinks.words(stackID: nil, wordSetID: id))
     }
 
     // MARK: Card
@@ -93,7 +107,7 @@ final class HomeWidgetTests: XCTestCase {
         var deck = try XCTUnwrap(data.cardDeck(.all)), position = WidgetCardPosition(), seen: [UUID] = []
         for _ in 0..<4 {
             seen.append(try XCTUnwrap(position.card(in: &deck)?.id))
-            position.turns += 1
+            position.turn(in: &deck)
             XCTAssertTrue(position.showsBack)
             position.goOn(in: &deck)
             XCTAssertFalse(position.showsBack, "the next word shows its front")
@@ -125,6 +139,30 @@ final class HomeWidgetTests: XCTestCase {
         XCTAssertEqual(position.card(in: &deck), shown)
     }
 
+    func testNextNeverShowsTheSameWord() throws {
+        for count in 2...6 {
+            let data = snapshot([stack((0..<count).map { card("w\($0)") })])
+            var deck = try XCTUnwrap(data.cardDeck(.all)), position = WidgetCardPosition()
+            for _ in 0..<60 {
+                let shown = position.settle(in: &deck)?.id
+                position.goOn(in: &deck)
+                XCTAssertNotEqual(position.settle(in: &deck)?.id, shown, "\(count) words")
+            }
+        }
+    }
+
+    func testAnotherWordInPlaceOfADeletedOneShowsItsFront() throws {
+        let words = (0..<4).map { card("w\($0)") }
+        var data = snapshot([stack(words)]), position = WidgetCardPosition()
+        var deck = try XCTUnwrap(data.cardDeck(.all))
+        position.turn(in: &deck)
+        XCTAssertTrue(position.showsBack)
+        data.stacks[0].cards.removeAll { $0.id == position.last }
+        guard case .card(let card, let turns) = CardProvider.entry(data, source: .all, position: position, look: .cards).content else { return XCTFail("no card") }
+        XCTAssertNotEqual(card.id, position.last)
+        XCTAssertEqual(turns % 2, 0)
+    }
+
     func testCardWithoutWords() {
         XCTAssertEqual(CardProvider.entry(snapshot([]), source: .all, position: .init(), look: .calm).content, .noWords)
         XCTAssertEqual(CardProvider.entry(snapshot([]), source: .stack(UUID()), position: .init(), look: .calm).content, .sourceDeleted)
@@ -132,15 +170,29 @@ final class HomeWidgetTests: XCTestCase {
 
     // MARK: Sizes
 
+    private func sizes(_ word: String, _ translation: String, height: CGFloat = 51) -> WidgetWordSizes {
+        var card = card(word)
+        card.translation = translation
+        return WidgetWordSizes(card, largest: 23, room: CGSize(width: 124, height: height))
+    }
+
     func testLongWordsAreShownWhole() {
-        let short = WidgetWordSizes("cat", largest: 23, width: 124, lines: 1)
-        XCTAssertEqual(short.word, 23)
+        XCTAssertEqual(sizes("cat", "кот").word, 23)
         for word in ["Straßenbahnhaltestelle", "Geschwindigkeitsbegrenzung", "to put up with"] {
-            let sizes = WidgetWordSizes(word, largest: 23, width: 124, lines: 1)
-            XCTAssertLessThan(sizes.word, 23)
-            XCTAssertGreaterThanOrEqual(sizes.word, 8)
+            XCTAssertLessThan(sizes(word, "кот").word, 23)
+            XCTAssertGreaterThanOrEqual(sizes(word, "кот").word, 8)
         }
-        XCTAssertEqual(WidgetWordSizes("to put up with", largest: 23, width: 124, lines: 2).word, 23)
+        XCTAssertEqual(sizes("Straßenbahnhaltestelle", "кот").wordLines, 1, "one word is not broken")
+        XCTAssertEqual(sizes("to put up with", "кот", height: 90).word, 23, "takes two lines")
+    }
+
+    func testALongTranslationOfAShortWordIsShownWhole() {
+        let one = sizes("car", "Straßenbahnhaltestelle")
+        XCTAssertEqual(one.word, 23)
+        XCTAssertLessThan(one.translation, 15)
+        XCTAssertEqual(one.translationLines, 1)
+        XCTAssertEqual(sizes("car", "Kraftfahrzeughaftpflichtversicherung").translationLines, 2, "too long for one line in any size")
+        XCTAssertGreaterThan(sizes("to make a mountain out of a molehill", "делать из мухи слона", height: 130).word, 16, "a phrase uses the height")
     }
 
     func testOldSnapshotWithoutTheLastAnswerIsRead() throws {

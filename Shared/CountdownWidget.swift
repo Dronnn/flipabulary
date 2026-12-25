@@ -34,12 +34,16 @@ enum WidgetCountdown: Hashable, Sendable {
         }
     }
 
-    /// Now, every step of the ring and the moment it is over; afterwards the count follows the words.
+    /// Now, every step of what is shown and the moment it is over; afterwards the count follows the words.
     static func dates(_ snapshot: WidgetSnapshot, source: LockScreenSource, length: CountdownLength, now: Date) -> [Date] {
         let changes = WidgetData.changes(of: snapshot, now: now)
         guard case .running(let start, let end) = WidgetCountdown(snapshot, source: source, length: length, at: now) else { return changes }
-        let step = max(60, end.timeIntervalSince(start) / 60)
-        let steps = stride(from: now.timeIntervalSinceReferenceDate + step, to: end.timeIntervalSinceReferenceDate, by: step)
+        // Days and hours change with every full hour; two days of them are enough, then iOS asks again.
+        let hours = stride(from: (end.timeIntervalSince(now) / 3_600).rounded(.up) - 1, through: 24, by: -1).map { end.addingTimeInterval($0 * -3_600) }
+        if hours.count > 48 { return [now] + hours.prefix(48) }
+        // The last day counts by itself, only the ring needs its steps.
+        let lastDay = hours.last ?? now, step = max(60, end.timeIntervalSince(start) / 60)
+        let steps = hours + stride(from: lastDay.timeIntervalSinceReferenceDate + step, to: end.timeIntervalSinceReferenceDate, by: step)
             .map(Date.init(timeIntervalSinceReferenceDate:))
         return [now] + steps + [end] + changes.filter { $0 > end }.prefix(30)
     }
@@ -60,11 +64,17 @@ struct CountdownEntry: TimelineEntry {
     let languageCode: String?
 
     var locale: Locale { languageCode.map(Locale.init(identifier:)) ?? .current }
+    var isWordSet: Bool { if case .wordSet = source { true } else { false } }
 
     var url: URL {
         switch content {
         case .due(let count) where count > 0:
-            if case .stack(let id) = source { AppLinks.review(stackID: id) } else { AppLinks.review(stackID: nil) }
+            switch source {
+            case .all: AppLinks.review(stackID: nil)
+            case .stack(let id): AppLinks.review(stackID: id)
+            // A review goes through stacks: the set opens with its own words.
+            case .wordSet(let id): AppLinks.words(stackID: nil, wordSetID: id)
+            }
         case .noWords: AppLinks.newWord
         case .due, .running, .nothing, .sourceDeleted:
             switch source {
@@ -86,8 +96,13 @@ struct CountdownProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: CountdownConfigurationIntent, in context: Context) async -> Timeline<CountdownEntry> {
         let snapshot = WidgetSnapshotStore.shared.load() ?? .empty, source = snapshot.source(configuration.source), now = Date()
-        return Timeline(entries: WidgetCountdown.dates(snapshot, source: source, length: configuration.length, now: now).map {
-            Self.entry(snapshot, source: source, length: configuration.length, at: $0)
+        let first = Self.entry(snapshot, source: source, length: configuration.length, at: now)
+        return Timeline(entries: WidgetCountdown.dates(snapshot, source: source, length: configuration.length, now: now).map { date in
+            // Until it is over nothing changes but the time: no need to go through all words again.
+            if case .running(_, let end) = first.content, date < end {
+                return CountdownEntry(date: date, content: first.content, source: source, languageCode: first.languageCode)
+            }
+            return Self.entry(snapshot, source: source, length: configuration.length, at: date)
         }, policy: .atEnd)
     }
 
@@ -215,7 +230,7 @@ struct CountdownWidgetView: View {
                     .multilineTextAlignment(.center)
             }
             Spacer(minLength: 0)
-            Text(count > 0 ? "Review" : "Open")
+            Text(count > 0 && !entry.isWordSet ? "Review" : "Open")
                 .widgetButtonText()
                 .frame(maxWidth: .infinity)
                 .frame(height: 36)

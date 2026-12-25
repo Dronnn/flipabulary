@@ -124,7 +124,8 @@ final class LockScreenTests: XCTestCase {
             place = deck.place(after: shown.last?.id, at: place, count: 1)
         }
         XCTAssertEqual(Set(seen).count, 5)
-        XCTAssertEqual(place, .init(round: 1, start: 0))
+        XCTAssertEqual(place.round, 1)
+        XCTAssertNotEqual(deck.cards(at: place, count: 1).first?.id, seen.last, "no word twice in a row")
 
         // The first word was learned meanwhile: nothing is skipped.
         var smaller = try XCTUnwrap(LockScreenDeck(
