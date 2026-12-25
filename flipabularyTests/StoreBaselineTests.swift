@@ -5,15 +5,20 @@ import SwiftData
 /// Opens a frozen copy of a library written by the shipped 1.5 (40) schema. Every future schema change
 /// must keep this test green through a SwiftData migration, so existing users never lose data.
 ///
-/// The fixture lives in `flipabularyTests/Fixtures/Store-1.5-40`. To regenerate it (only when intentionally
-/// re-baselining the shipped schema), run `testWriteBaselineFixture` with the environment variable
-/// `FLIPABULARY_WRITE_STORE_FIXTURE` set to an output directory (for xcodebuild prefix it with `TEST_RUNNER_`).
+/// `Fixtures/Store-1.7-60` is what the shipped 1.7 (60) left on a device: library, settings, typed text, words for
+/// the widgets. Both were written by the code of their version and may not be written again by a newer one. For the
+/// next version check out the tag of the shipped one and run `testWriteBaselineFixture` there with the environment
+/// variable `FLIPABULARY_WRITE_STORE_FIXTURE` set to an output directory (for xcodebuild prefix it with `TEST_RUNNER_`).
 @MainActor
 final class StoreBaselineTests: XCTestCase {
-    private static let fixtureDirectory = URL(fileURLWithPath: #filePath)
+    private static let fixtures = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
-        .appendingPathComponent("Fixtures/Store-1.5-40", isDirectory: true)
+        .appendingPathComponent("Fixtures", isDirectory: true)
+    private static let fixtureDirectory = fixtures.appendingPathComponent("Store-1.5-40", isDirectory: true)
+    private static let fixture17 = fixtures.appendingPathComponent("Store-1.7-60", isDirectory: true)
     private static let storeName = "default.store"
+    /// Every file of the test bundle needs its own name.
+    private static let store17 = "library-1.7.store"
 
     private enum ID {
         static let stack = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
@@ -24,6 +29,11 @@ final class StoreBaselineTests: XCTestCase {
         static let session = UUID(uuidString: "66666666-6666-6666-6666-666666666666")!
         static let event = UUID(uuidString: "77777777-7777-7777-7777-777777777777")!
         static let presentation = UUID(uuidString: "88888888-8888-8888-8888-888888888888")!
+        static let practice = UUID(uuidString: "99999999-9999-9999-9999-999999999999")!
+        static let answer = UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")!
+        static let wordSet = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
+        static let time = UUID(uuidString: "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC")!
+        static let unsaved = UUID(uuidString: "DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD")!
     }
 
     private static let created = testDate("2026-11-10T08:00:00Z")
@@ -119,17 +129,128 @@ final class StoreBaselineTests: XCTestCase {
         try context.save()
     }
 
-    func testWriteBaselineFixture() throws {
+    /// What came with 1.7: own voice, language of a stack, Cram.
+    private func populate17(_ context: ModelContext) throws {
+        try populate(context)
+        let card = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyCard>()).first { $0.id == ID.learnedCard })
+        card.recording = Data(repeating: 7, count: 5_000)
+        card.stack?.wordLanguageCode = "hy"
+        let practice = PracticeSession(id: ID.practice, startedAt: Self.graded, modes: [.quiz, .typing], plannedWords: 10)
+        practice.endedAt = Self.graded.addingTimeInterval(60)
+        context.insert(practice)
+        context.insert(PracticeAnswer(
+            id: ID.answer, sessionID: ID.practice, mode: .typing, result: .almost,
+            isRepeat: false, seconds: 3, timestamp: Self.graded, card: card
+        ))
+        try context.save()
+    }
+
+    /// Nothing here is a default, so a lost value is seen.
+    private var settings17: AppPreferences {
+        var settings = AppPreferences()
+        settings.appearance = .dark
+        settings.selectedStackID = ID.stack
+        settings.filter = .learning
+        settings.rules.steps = [120, 900, 7_200]
+        settings.widgetWordSets = [WidgetWordSet(id: ID.wordSet, name: "В дорогу", cardIDs: [ID.newCard, ID.learnedCard])]
+        settings.widgetDefaults = WidgetDefaults(stackID: ID.stack, wordSetID: ID.wordSet, sort: .manual, showTranslations: true)
+        settings.reminders.enabled = true
+        settings.reminders.weekdays = [2, 4]
+        settings.reminders.stackID = ID.stack
+        settings.reminders.soundEnabled = false
+        settings.reminders.times = [ReminderTime(id: ID.time, hour: 7, minute: 45)]
+        settings.language = .russian
+        settings.hapticsEnabled = false
+        settings.playsRecordings = true
+        settings.lastRatingRequest = RatingRequestRecord(date: Self.graded, version: "1.7")
+        settings.lastDonationOffer = Self.due
+        settings.practiceModes = [.typing, .letters]
+        settings.practiceSkipsLearned = false
+        return settings
+    }
+
+    private var unsaved17: UnsavedWord {
+        var draft = CardDraft()
+        draft.word = "գիրք"
+        draft.translation = "книга"
+        draft.stackID = ID.stack
+        return UnsavedWord(id: ID.unsaved, cardID: nil, opened: CardDraft(), draft: draft, date: Self.graded)
+    }
+
+    private func fresh(_ name: String) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID())", isDirectory: true)
+    }
+
+    func testWriteBaselineFixture() async throws {
         guard let output = ProcessInfo.processInfo.environment["FLIPABULARY_WRITE_STORE_FIXTURE"] else {
-            throw XCTSkip("Set FLIPABULARY_WRITE_STORE_FIXTURE to regenerate the shipped-schema fixture.")
+            throw XCTSkip("Set FLIPABULARY_WRITE_STORE_FIXTURE to write the fixture of a shipped version.")
         }
         let directory = URL(fileURLWithPath: output, isDirectory: true)
         try? FileManager.default.removeItem(at: directory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let configuration = ModelConfiguration(schema: FlipabularySchema.schema, url: directory.appendingPathComponent(Self.storeName))
-        var container: ModelContainer? = try ModelContainer(for: FlipabularySchema.schema, configurations: [configuration])
-        try populate(try XCTUnwrap(container?.mainContext))
-        container = nil
+        let configuration = ModelConfiguration(schema: FlipabularySchema.schema, url: directory.appendingPathComponent(Self.store17))
+        let container = try ModelContainer(for: FlipabularySchema.schema, configurations: [configuration])
+        try populate17(container.mainContext)
+        try JSONEncoder().encode(settings17).write(to: directory.appendingPathComponent("preferences-1.7.json"))
+        try JSONEncoder().encode([unsaved17]).write(to: directory.appendingPathComponent("unsaved-1.7.json"))
+        let card = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<VocabularyCard>()).first { $0.id == ID.learnedCard })
+        let word = WidgetCardSnapshot(
+            id: card.id, word: card.word, translation: card.translation, lifecycle: "learned", repeatCount: 3,
+            threshold: 3, dueAt: Self.due, createdAt: Self.created
+        )
+        try WidgetSnapshotStore(fileURL: directory.appendingPathComponent("widget-snapshot-1.7.json")).save(WidgetSnapshot(
+            schemaVersion: WidgetSnapshot.currentSchemaVersion, generatedAt: Self.graded, stacks: [], defaultStackID: nil,
+            defaultSort: .manual, defaultShowTranslations: true, languageCode: "ru",
+            wordSets: [WidgetWordSetSnapshot(
+                id: ID.wordSet, name: "В дорогу", cards: [word], savedCount: 1, dueCount: 0, learnedCount: 1, learningCount: 0, newCount: 0
+            )], defaultWordSetID: ID.wordSet
+        ))
+    }
+
+    /// The whole app starts on what 1.7 left: every word, answer and setting is there, also after a second start.
+    func testTheAppStartsOnWhat17Left() async throws {
+        let directory = fresh("update")
+        try FileManager.default.copyItem(at: Self.fixture17, to: directory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = "update.tests.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for (file, key) in [("preferences-1.7.json", PreferencesStore.storageKey), ("unsaved-1.7.json", DraftStore.storageKey)] {
+            defaults.set(try Data(contentsOf: directory.appendingPathComponent(file)), forKey: key)
+        }
+        for start in ["first", "second"] {
+            let container = try PersistenceContainer.openStore(at: directory.appendingPathComponent(Self.store17))
+            let services = AppServices(container: container, defaults: defaults)
+            services.maintenance.refresh()
+            services.preferences.reconcile(validStackIDs: Set(services.maintenance.stacks().map(\.id)))
+            let context = container.mainContext
+            // The word was due long ago: the rules take one repeat, as in 1.7, and the second start takes no more.
+            try checkEveryValue(in: context, repeats: 2, milestones: [0, 1, 2])
+
+            let card = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyCard>()).first { $0.id == ID.learnedCard }, start)
+            XCTAssertEqual(card.recording, Data(repeating: 7, count: 5_000), start)
+            XCTAssertEqual(card.stack?.wordLanguageCode, "hy", start)
+            let answer = try XCTUnwrap(card.practiceAnswers.first, start)
+            XCTAssertEqual([answer.id, answer.sessionID], [ID.answer, ID.practice], start)
+            XCTAssertEqual(answer.mode, .typing, start)
+            XCTAssertEqual(answer.result, .almost, start)
+            XCTAssertEqual(try context.fetch(FetchDescriptor<PracticeSession>()).map(\.modes), [[.quiz, .typing]], start)
+
+            XCTAssertEqual(services.preferences.preferences, settings17, start)
+            XCTAssertNil(defaults.data(forKey: PreferencesStore.backupKey), start)
+            XCTAssertEqual(services.drafts.latest, unsaved17, start)
+            services.preferences.preferences.schemaVersion = 1 // Written again by this version.
+        }
+    }
+
+    /// After an update the widgets run before the app is opened.
+    func testTheWidgetsReadTheWordsOf17() throws {
+        let file = Self.fixture17.appendingPathComponent("widget-snapshot-1.7.json")
+        let snapshot = try XCTUnwrap(WidgetSnapshotStore(fileURL: file).load())
+        XCTAssertEqual(snapshot.wordSets.first?.cards.map(\.word), ["սովորել"])
+        XCTAssertEqual(snapshot.defaultWordSetID, ID.wordSet)
+        XCTAssertEqual(snapshot.languageCode, "ru")
+        XCTAssertEqual(snapshot.lockScreen, LockScreenSettings()) // 1.8
     }
 
     func testCurrentSchemaIsTheLatestVersionedSchema() {
@@ -143,7 +264,7 @@ final class StoreBaselineTests: XCTestCase {
     func testShippedStoreOpensWithEveryValueIntact() throws {
         let files = try FileManager.default.contentsOfDirectory(at: Self.fixtureDirectory, includingPropertiesForKeys: nil)
         XCTAssertTrue(files.contains { $0.lastPathComponent == Self.storeName }, "Fixture store is missing")
-        let workDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("baseline-\(UUID())", isDirectory: true)
+        let workDirectory = fresh("baseline")
         try FileManager.default.createDirectory(at: workDirectory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: workDirectory) }
         for file in files where file.lastPathComponent.hasPrefix(Self.storeName) {
@@ -227,7 +348,7 @@ final class StoreBaselineTests: XCTestCase {
         try context.save()
     }
 
-    private func checkEveryValue(in context: ModelContext) throws {
+    private func checkEveryValue(in context: ModelContext, repeats: Int = 3, milestones: Set<Int> = [0, 1]) throws {
         let stacks = try context.fetch(FetchDescriptor<VocabularyStack>(sortBy: [SortDescriptor(\.sortOrder)]))
         XCTAssertEqual(stacks.map(\.id), [ID.stack, ID.defaultStack])
         let stack = stacks[0]
@@ -257,13 +378,13 @@ final class StoreBaselineTests: XCTestCase {
 
         let state = try XCTUnwrap(card.learningState)
         XCTAssertEqual(state.snapshot, LearningSnapshot(
-            repeatCount: 3,
+            repeatCount: repeats,
             lifecycle: .learned,
             stepIndex: 3,
             nextDueAt: Self.due,
             lastGradedAt: Self.graded,
             learnedAnchor: Self.graded,
-            appliedMilestones: [0, 1],
+            appliedMilestones: milestones,
             mistakeReturn: false,
             reviewStageIndex: 2
         ))
