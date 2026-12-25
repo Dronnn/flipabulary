@@ -364,6 +364,14 @@ final class OnboardingUITests: XCTestCase {
         app.launch()
         let button = app.buttons["whatsNew.continue"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
+        app.swipeUp()
+        let widgets = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'New widgets'")).firstMatch
+        XCTAssertTrue(widgets.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(widgets.frame.maxY, button.frame.minY, "the last item can be read whole")
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = "whats-new-end"
+        picture.lifetime = .keepAlways
+        add(picture)
         button.tap()
         XCTAssertTrue(button.waitForNonExistence(timeout: 5))
     }

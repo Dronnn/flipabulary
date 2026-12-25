@@ -29,9 +29,9 @@ enum WhatsNew {
             text: "A large card on the Lock Screen. The button “Next” shows the next word."
         ),
         Item(
-            icon: "bookmark",
-            title: "A word set for each widget",
-            text: "For example, German on the left and English on the right."
+            icon: "square.grid.2x2",
+            title: "New widgets",
+            text: "A card that turns over and a countdown to your next review. Each widget has its own words."
         )
     ]
 
