@@ -306,7 +306,7 @@ struct LiveWordsCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Group {
-                    if let name = state.sourceName { Text(verbatim: name) } else { Text("All words") }
+                    if let name = state.sourceName { Text(verbatim: name).privacySensitive() } else { Text("All words") }
                 }
                 .fontWeight(.bold)
                 Spacer(minLength: 0)
@@ -552,10 +552,9 @@ struct LiveWordsWidget: Widget {
 
     private var sign: some View {
         Text(verbatim: "F")
-            .font(AppFont.font(14, .bold, upTo: 14))
-            .foregroundStyle(AppColor.islandInk)
+            .font(AppFont.font(18, .bold, upTo: 18))
+            .foregroundStyle(LiveWordsPalette.dark.button)
             .frame(width: 23, height: 23)
-            .background(LiveWordsPalette.dark.button, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .accessibilityLabel(Text(verbatim: "Flipabulary"))
     }
 }

@@ -116,6 +116,16 @@ final class AppEnvironment {
         router.whatsNewVisible = true
     }
 
+    /// Never in the way of another window: only over the uncovered main screen.
+    func askForAgeSignal() {
+        guard !DebugLaunch.has("-UITestInMemory"), !DebugLaunch.hostsUnitTests, isActive, isMainScreenFree else { return }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let root = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow?.rootViewController,
+              root.presentedViewController == nil else { return }
+        // Its own task: the window of the system makes the app inactive, which must not stop the question.
+        Task { await services.ageSignal.askIfRequired(in: root) }
+    }
+
     /// Called when a finished review is closed from its summary. The rating prompt waits a moment and
     /// appears only on an uncovered main screen.
     func reviewSummaryDidClose(_ session: ReviewSession) {
@@ -132,7 +142,7 @@ final class AppEnvironment {
     }
 
     /// Nothing covers the words, and no other screen is open.
-    private var isMainScreenFree: Bool {
+    var isMainScreenFree: Bool {
         !onboarding.isPresented && !router.isCovered && router.path.isEmpty
     }
 

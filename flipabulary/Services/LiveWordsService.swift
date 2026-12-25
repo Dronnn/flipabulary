@@ -146,7 +146,8 @@ final class LiveWordsService {
 
         var accepted = 0
         for (start, state) in zip(wanted, states) {
-            let time = L10n.format("%@, until %@", state.sourceName ?? L10n.text("All words"), L10n.time(state.endsAt))
+            // No name of a stack: the alert shows on a locked device.
+            let time = L10n.format("Until %@", L10n.time(state.endsAt))
             let alert = AlertConfiguration(
                 title: LocalizedStringResource(stringLiteral: L10n.text("Live words")),
                 body: LocalizedStringResource(stringLiteral: time), sound: .default

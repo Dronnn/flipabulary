@@ -19,6 +19,7 @@ final class AppServices {
     let reminders: ReminderService
     let liveWords: LiveWordsService
     let purchasing: SupportPurchasing
+    let ageSignal = AgeSignal()
 
     private var didBootstrap = false
     private weak var firstOnboarding: OnboardingStore?
