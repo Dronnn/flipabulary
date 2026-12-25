@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 struct WidgetSettingsView: View {
     @Environment(AppEnvironment.self) private var app
@@ -33,19 +34,19 @@ struct WidgetSettingsView: View {
 
                     if mode == .duo && !dynamicTypeSize.isAccessibilitySize {
                         HStack(alignment: .top, spacing: 20) {
-                            preview(mode: mode)
+                            preview
                                 .frame(width: 280)
                             settingsColumn
                                 .frame(width: 286)
                         }
                     } else if mode == .pad && !dynamicTypeSize.isAccessibilitySize {
                         HStack(alignment: .top, spacing: mode.gap) {
-                            preview(mode: mode)
+                            preview
                                 .frame(width: 360)
                             settingsColumn
                         }
                     } else {
-                        preview(mode: .compact)
+                        preview
                         settingsColumn
                     }
                 }
@@ -131,8 +132,8 @@ struct WidgetSettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 (Text("Small") + Text(verbatim: " 3  ·  ")
                     + Text("Medium") + Text(verbatim: " 6  ·  ")
-                    + Text("Large") + Text(verbatim: " 10  ·  ")
-                    + Text("Extra Large") + Text(verbatim: " 16"))
+                    + Text("Large") + Text(verbatim: " 14  ·  ")
+                    + Text("Extra Large") + Text(verbatim: " 18"))
                     .font(AppFont.caption().weight(.medium))
                     .foregroundStyle(AppColor.textSecondary)
                 Text("Entry counts are fixed by the Home Screen size. Larger text may show fewer rows so labels stay legible.")
@@ -155,8 +156,8 @@ struct WidgetSettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 12) {
-                        exampleWidget(number: 1, tint: AppColor.peach, rows: 3)
-                        exampleWidget(number: 2, tint: AppColor.blue, rows: 3)
+                        exampleWidget(number: 1, first: 0)
+                        exampleWidget(number: 2, first: 3)
                     }
                     .accessibilityHidden(true)
 
@@ -186,41 +187,24 @@ struct WidgetSettingsView: View {
         }
     }
 
-    private func exampleWidget(number: Int, tint: Color, rows: Int) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                WidgetWordmark()
-                Spacer()
-                Text("\(rows) due")
-                    .font(AppFont.font(8, .medium))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .monospacedDigit()
-            }
+    private func exampleWidget(number: Int, first: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             (Text("Word set") + Text(verbatim: " \(number)"))
-                .font(AppFont.font(13, .semibold))
-                .foregroundStyle(AppColor.textPrimary)
+                .font(AppFont.font(12, .semibold))
+                .foregroundStyle(AppColor.textSecondary)
                 .lineLimit(1)
-            Divider().overlay(AppColor.divider)
-            VStack(spacing: 5) {
-                ForEach(0..<rows, id: \.self) { index in
-                    HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(tint.opacity(0.85))
-                            .frame(width: 18, height: 18)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Capsule()
-                                .fill(AppColor.textMuted.opacity(0.55))
-                                .frame(width: 54 - CGFloat(index * 7), height: 3)
-                            Capsule()
-                                .fill(AppColor.divider)
-                                .frame(width: 38, height: 2)
-                        }
-                        Spacer(minLength: 0)
-                        Text(verbatim: "0/5")
-                            .font(AppFont.font(7, .medium))
-                            .foregroundStyle(AppColor.textMuted)
-                    }
+                .minimumScaleFactor(0.7)
+            ForEach(0..<3, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 4) {
+                    Capsule().fill(AppColor.textPrimary.opacity(0.6)).frame(width: 58 - CGFloat(index * 7), height: 4)
+                    Capsule().fill(AppColor.textPrimary.opacity(0.3)).frame(width: 40, height: 3)
                 }
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                .background(
+                    AppColor.initialPalette[(first + index) % AppColor.initialPalette.count],
+                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                )
             }
         }
         .padding(10)
@@ -248,54 +232,31 @@ struct WidgetSettingsView: View {
         .padding(16)
     }
 
-    private func preview(mode: AppMetrics.LayoutMode) -> some View {
-        let rows = mode == .compact ? 4 : (mode == .duo ? 5 : 7)
-        let projection = snapshot ?? .empty
-        let stackID = defaults.wordSetID == nil ? projection.stack(id: defaults.stackID)?.id : nil
-        let wordSetID = defaults.wordSetID.flatMap { projection.wordSet(id: $0)?.id }
-        let cards = Array(projection.projectedCards(stackID: stackID, wordSetID: wordSetID, sort: defaults.sort).prefix(rows))
-        let summary = projection.summary(stackID: stackID, wordSetID: wordSetID)
-        return VStack(alignment: .leading, spacing: 14) {
+    private var preview: some View {
+        VStack(alignment: .leading, spacing: 14) {
             SectionHeader(title: "Preview")
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    WidgetWordmark()
-                    Spacer()
-                    Text("\(summary.due) due")
-                        .font(AppFont.font(10, .medium))
-                        .foregroundStyle(AppColor.textSecondary)
-                }
-                Text(sourceName)
-                    .font(AppFont.font(18, .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                Divider().overlay(AppColor.divider)
-                if cards.isEmpty {
-                    Text(snapshot == nil ? "" : "No words to show yet.")
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 80)
+            Group {
+                if let snapshot {
+                    ListWidgetView(entry: entry(snapshot), familyOverride: .systemMedium)
                 } else {
-                    VStack(spacing: 8) {
-                        ForEach(cards) { card in
-                            WidgetListRow(card: card, showTranslation: defaults.showTranslations)
-                        }
-                    }
+                    Color.clear
                 }
-                Spacer(minLength: 0)
-                HStack {
-                    Text(sourceName)
-                    Spacer()
-                    Text("\(summary.saved) words")
-                }
-                .font(AppFont.font(9, .medium))
-                .foregroundStyle(AppColor.textMuted)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 260, alignment: .topLeading)
+            .frame(maxWidth: .infinity)
+            .frame(height: 164)
             .raisedSurface(radius: 22)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("widget.preview")
         }
+    }
+
+    /// The widget with the choice made here.
+    private func entry(_ snapshot: WidgetSnapshot) -> FlipWidgetEntry {
+        let wordSetID = defaults.wordSetID.flatMap { snapshot.wordSet(id: $0)?.id }
+        return FlipWidgetEntry(
+            date: snapshot.generatedAt, snapshot: snapshot, stackID: wordSetID == nil ? snapshot.stack(id: defaults.stackID)?.id : nil,
+            wordSetID: wordSetID, sort: defaults.sort, showTranslations: true, missingConfiguredStack: false, missingConfiguredWordSet: false
+        )
     }
 
     /// The order of a set is lost with the set.

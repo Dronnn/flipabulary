@@ -77,7 +77,7 @@ final class WidgetProjectionTests: XCTestCase {
         )
     }
 
-    func testListCapacitiesAreFixedAtThreeSixTenAndSixteen() {
+    func testListCapacitiesAreFixed() {
         let cards = (0..<20).map { card("w\($0)", due: now, created: now.addingTimeInterval(TimeInterval($0))) }
         let stack = WidgetStackSnapshot(
             id: UUID(),
@@ -99,12 +99,12 @@ final class WidgetProjectionTests: XCTestCase {
         )
         XCTAssertEqual(snapshot.listCards(stackID: stack.id, sort: .dueFirst, size: .small).count, 3)
         XCTAssertEqual(snapshot.listCards(stackID: stack.id, sort: .dueFirst, size: .medium).count, 6)
-        XCTAssertEqual(snapshot.listCards(stackID: stack.id, sort: .dueFirst, size: .large).count, 10)
-        XCTAssertEqual(snapshot.listCards(stackID: stack.id, sort: .dueFirst, size: .extraLarge).count, 16)
+        XCTAssertEqual(snapshot.listCards(stackID: stack.id, sort: .dueFirst, size: .large).count, 14)
+        XCTAssertEqual(snapshot.listCards(stackID: stack.id, sort: .dueFirst, size: .extraLarge).count, 18)
         XCTAssertEqual(WidgetSizeClass.small.entryCapacity, 3)
         XCTAssertEqual(WidgetSizeClass.medium.entryCapacity, 6)
-        XCTAssertEqual(WidgetSizeClass.large.entryCapacity, 10)
-        XCTAssertEqual(WidgetSizeClass.extraLarge.entryCapacity, 16)
+        XCTAssertEqual(WidgetSizeClass.large.entryCapacity, 14)
+        XCTAssertEqual(WidgetSizeClass.extraLarge.entryCapacity, 18)
     }
 
     func testPerWidgetSourceSortAndTranslationsAreAlwaysUsed() {
@@ -341,7 +341,7 @@ final class WidgetProjectionTests: XCTestCase {
         print("TIMELINE seconds", Date().timeIntervalSince(began))
         XCTAssertEqual(timeline.entries.count, 49)
         XCTAssertEqual(timeline.entries.last?.date, start.addingTimeInterval(48 * 60), "new entries are requested before the 49th change")
-        XCTAssertTrue(timeline.entries.allSatisfy { $0.cards.count <= 16 && $0.summary.cards.count <= 16 && $0.summary.saved == 10_000 })
+        XCTAssertTrue(timeline.entries.allSatisfy { $0.cards.count <= 18 && $0.summary.cards.count <= 18 && $0.summary.saved == 10_000 })
     }
 
     func testTimelineIncludesLaterCardDatesWithinTheSameStack() {

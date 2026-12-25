@@ -49,8 +49,16 @@ struct SummaryWidgetView: View {
     var familyOverride: WidgetFamily?
 
     var body: some View {
-        Group {
-            switch familyOverride ?? family {
+        let family = familyOverride ?? family
+        VStack(alignment: .leading, spacing: 6) {
+            if family != .systemSmall, let notice = entry.notice {
+                notice
+                    .font(AppFont.font(10, .medium, upTo: 12))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            switch family {
             case .systemSmall: small
             case .systemLarge: large
             case .systemExtraLarge: extraLarge
@@ -63,272 +71,146 @@ struct SummaryWidgetView: View {
 
     private var summary: WidgetSummary { entry.summary }
 
-    private var empty: Bool { summary.saved == 0 }
+    private var isEmpty: Bool { summary.saved == 0 }
 
-    private func dueRing(size: CGFloat, lineWidth: CGFloat, number: CGFloat, label: CGFloat, saysEmpty: Bool = false) -> some View {
-        ZStack {
-            ProgressRing(
-                progress: summary.learnedProgress, lineWidth: lineWidth, size: size,
-                label: "\(summary.learned) of \(summary.saved) words learned"
-            )
-            if saysEmpty, empty {
-                Text("No words yet")
-                    .font(AppFont.font(13, .semibold))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.8)
-            } else {
-                VStack(spacing: 0) {
-                    Text("\(summary.due)")
-                        .font(AppFont.font(number, .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                        .monospacedDigit()
-                        .widgetAccentable()
-                    Text("due")
-                        .font(AppFont.font(label, .medium))
-                        .foregroundStyle(AppColor.textSecondary)
-                }
-            }
-        }
-    }
+    private var words: [WidgetCardSnapshot] { summary.upcomingCards }
 
-    // MARK: Small
+    // MARK: Sizes
 
     private var small: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                WidgetWordmark()
-                Spacer()
-                if entry.isStale {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(AppColor.textMuted)
-                        .accessibilityLabel("Open Flipabulary to refresh")
+        VStack(alignment: .leading, spacing: 0) {
+            if isEmpty { noWords } else {
+                HStack(alignment: .top) {
+                    dueCount(size: 40)
+                    Spacer(minLength: 8)
+                    WidgetRing(progress: summary.learnedProgress, size: 38, lineWidth: 6) { EmptyView() }
+                        .accessibilityElement()
+                        .accessibilityLabel("\(summary.learned) of \(summary.saved) words learned")
                 }
+                dueLabel(size: 13)
+                Spacer(minLength: 6)
+                list(1, columns: 1).frame(height: 46)
             }
-            Spacer(minLength: 2)
-            dueRing(size: 110, lineWidth: 8, number: 32, label: 10, saysEmpty: true)
-            .frame(maxWidth: .infinity)
-            Spacer(minLength: 0)
         }
-        .padding(14)
-        .accessibilityLabel(empty ? Text("No words yet") : Text("\(summary.due) due, \(summary.saved) saved, \(summary.learned) learned"))
     }
-
-    // MARK: Medium
 
     private var medium: some View {
-        HStack(spacing: 14) {
-            VStack(spacing: 4) {
-                dueRing(size: 104, lineWidth: 9, number: 28, label: 9)
-                Text(entry.scopeName)
-                    .font(AppFont.font(9, .medium))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .lineLimit(1)
-            }
-            .frame(width: 130)
-
-            Rectangle()
-                .fill(AppColor.divider)
-                .frame(width: 1)
-                .padding(.vertical, 8)
-
-            VStack(alignment: .leading, spacing: 6) {
-                if entry.missingConfiguredStack {
-                    Text("Stack unavailable · showing \(entry.scopeName)")
-                        .font(AppFont.font(9, .medium))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(1)
+        HStack(spacing: 16) {
+            if isEmpty { noWords } else {
+                learned(size: 100).frame(width: 116)
+                VStack(alignment: .leading, spacing: 6) {
+                    dueLine
+                    list(2, columns: 1)
                 }
-                if empty {
-                    WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.")
-                } else if let next = summary.nextCard {
-                    Text("NEXT UP")
-                        .font(AppFont.font(9, .semibold))
-                        .tracking(1.6)
-                        .foregroundStyle(AppColor.accentStrong)
-                    Link(destination: AppLinks.card(id: next.id)) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(next.word)
-                                .font(AppFont.font(21, .semibold))
-                                .foregroundStyle(AppColor.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            Text(next.translation)
-                                .font(AppFont.font(12, .regular))
-                                .foregroundStyle(AppColor.textSecondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
-                    HStack(spacing: 7) {
-                        RepeatBars(count: next.repeatCount, threshold: next.threshold, barWidth: 3, height: 12)
-                        Text("\(next.repeatCount) / \(next.threshold)")
-                            .font(AppFont.font(9, .medium))
-                            .foregroundStyle(AppColor.textSecondary)
-                            .monospacedDigit()
-                    }
-                } else {
-                    Text("All caught up")
-                        .font(AppFont.font(18, .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text("Open Flipabulary to add more words.")
-                        .font(AppFont.font(10, .regular))
-                        .foregroundStyle(AppColor.textSecondary)
-                }
-                Spacer(minLength: 0)
             }
         }
-        .padding(16)
-        .accessibilityLabel("\(entry.scopeName), \(summary.due) due, \(summary.saved) saved")
     }
-
-    // MARK: Large
 
     private var large: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Words")
-                        .font(AppFont.font(22, .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text(entry.localizedDate)
-                        .font(AppFont.font(10, .regular))
-                        .foregroundStyle(AppColor.textSecondary)
+        VStack(alignment: .leading, spacing: 14) {
+            if isEmpty { noWords } else {
+                HStack(spacing: 20) {
+                    learned(size: 104).frame(width: 120)
+                    stats
                 }
-                Spacer()
-                Text(entry.scopeName)
-                    .font(AppFont.font(10, .medium))
-                    .foregroundStyle(AppColor.textSecondary)
-            }
-
-            HStack(alignment: .center, spacing: 18) {
-                dueRing(size: 140, lineWidth: 11, number: 38, label: 10)
-                VStack(alignment: .leading, spacing: 9) {
-                    summaryStat("Words", summary.saved)
-                    summaryStat("Learned", summary.learned)
-                    summaryStat("Learning", summary.learning)
-                }
-            }
-
-            Divider().overlay(AppColor.divider)
-
-            if empty {
-                WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.")
-            } else {
-                VStack(spacing: 8) {
-                    ForEach(Array(summary.upcomingCards.prefix(3))) { card in
-                        Link(destination: AppLinks.card(id: card.id)) {
-                            HStack(spacing: 8) {
-                                InitialTile(word: card.word, id: card.id, size: 28)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(card.word)
-                                        .font(AppFont.font(13, .semibold))
-                                        .foregroundStyle(AppColor.textPrimary)
-                                        .lineLimit(1)
-                                    Text(card.translation)
-                                        .font(AppFont.font(10, .regular))
-                                        .foregroundStyle(AppColor.textSecondary)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 4)
-                                RepeatBars(count: card.repeatCount, threshold: card.threshold, barWidth: 2.5, height: 10)
-                                Text("\(card.repeatCount)/\(card.threshold)")
-                                    .font(AppFont.font(8.5, .medium))
-                                    .foregroundStyle(AppColor.textSecondary)
-                                    .monospacedDigit()
-                            }
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
+                .frame(height: 128)
+                list(4, columns: 1)
             }
         }
-        .padding(18)
     }
 
-    private func summaryStat(_ title: String, _ value: Int) -> some View {
-        HStack(spacing: 8) {
-            Text(LocalizedStringKey(title))
-                .font(AppFont.font(11, .medium))
+    private var extraLarge: some View {
+        HStack(spacing: 28) {
+            if isEmpty { noWords } else {
+                VStack(spacing: 18) {
+                    learned(size: 124)
+                    stats
+                }
+                .frame(width: 210)
+                list(10, columns: 2)
+            }
+        }
+    }
+
+    // MARK: Pieces
+
+    private var noWords: some View { WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.") }
+
+    private func dueCount(size: CGFloat) -> some View {
+        Text(verbatim: "\(summary.due)")
+            .font(AppFont.font(size, .bold, upTo: size))
+            .foregroundStyle(AppColor.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .widgetAccentable()
+    }
+
+    private func dueLabel(size: CGFloat) -> some View {
+        Text("to review")
+            .font(AppFont.font(size, .semibold, upTo: size))
+            .foregroundStyle(AppColor.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+
+    private var dueLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            dueCount(size: 26)
+            dueLabel(size: 14)
+        }
+    }
+
+    /// The ring and its number say the same: how much is learned.
+    private func learned(size: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            WidgetRing(progress: summary.learnedProgress, size: size, lineWidth: 9) {
+                Text(verbatim: "\(summary.learned)")
+                    .font(AppFont.font(size * 0.34, .bold, upTo: size * 0.34))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .monospacedDigit()
+            }
+            Text("of \(summary.saved) learned")
+                .font(AppFont.font(12, .semibold, upTo: 12))
                 .foregroundStyle(AppColor.textSecondary)
-                .frame(width: 58, alignment: .leading)
-            Text("\(value)")
-                .font(AppFont.font(18, .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(summary.learned) of \(summary.saved) words learned")
+    }
+
+    private var stats: some View {
+        VStack(spacing: 10) {
+            stat("To review", summary.due)
+            stat("Learning", summary.learning)
+            stat("New", summary.new)
+        }
+    }
+
+    private func stat(_ title: LocalizedStringKey, _ value: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title)
+                .font(AppFont.font(14, .semibold, upTo: 14))
+                .foregroundStyle(AppColor.textSecondary)
+                .minimumScaleFactor(0.6)
+            Spacer(minLength: 4)
+            Text(verbatim: "\(value)")
+                .font(AppFont.font(19, .bold, upTo: 19))
                 .foregroundStyle(AppColor.textPrimary)
                 .monospacedDigit()
         }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: Extra large
-
-    private var extraLarge: some View {
-        HStack(alignment: .top, spacing: 26) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Words")
-                    .font(AppFont.font(30, .semibold))
-                    .foregroundStyle(AppColor.textPrimary)
-                Text("\(summary.saved) saved · \(summary.due) due · \(entry.scopeName)")
-                    .font(AppFont.font(13, .regular))
-                    .foregroundStyle(AppColor.textSecondary)
-                dueRing(size: 180, lineWidth: 14, number: 46, label: 12)
-                .padding(.vertical, 2)
-                HStack(spacing: 20) {
-                    summaryStat("Words", summary.saved)
-                    summaryStat("Learned", summary.learned)
-                    summaryStat("Learning", summary.learning)
-                }
-                if entry.missingConfiguredStack {
-                    Text("Configured stack unavailable. Showing \(entry.scopeName).")
-                        .font(AppFont.font(10, .medium))
-                        .foregroundStyle(AppColor.textSecondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(width: 330, alignment: .leading)
-
-            Rectangle()
-                .fill(AppColor.divider)
-                .frame(width: 1)
-                .padding(.vertical, 8)
-
-            if empty {
-                WidgetEmptyState(title: "No words yet", message: "Open Flipabulary to add words.")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private func list(_ count: Int, columns: Int) -> some View {
+        Group {
+            if words.isEmpty {
+                WidgetEmptyState(title: "All caught up", message: "Nothing due right now.")
             } else {
-                let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-                LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(Array(summary.upcomingCards.prefix(4))) { card in
-                        Link(destination: AppLinks.card(id: card.id)) {
-                            VStack(alignment: .leading, spacing: 5) {
-                                WidgetCardTile(card: card, showTranslation: true)
-                                Spacer(minLength: 0)
-                                HStack {
-                                    Text(LocalizedStringKey(card.lifecycle.capitalized))
-                                        .font(AppFont.font(8, .medium))
-                                        .foregroundStyle(AppColor.textSecondary)
-                                    Spacer()
-                                    Group {
-                                        if let dueAt = card.dueAt {
-                                            Text(dueAt, format: Date.FormatStyle(date: .abbreviated, time: .omitted))
-                                        } else {
-                                            Text("New")
-                                        }
-                                    }
-                                        .font(AppFont.font(8, .medium))
-                                        .foregroundStyle(AppColor.textSecondary)
-                                }
-                            }
-                            .padding(12)
-                            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-                            .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
-                        }
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
+                let shown = Array(words.prefix(count))
+                WidgetWordGrid(cards: shown, showTranslations: true, look: .calm, columns: shown.count > count / 2 ? columns : 1)
             }
         }
-        .padding(22)
     }
 }

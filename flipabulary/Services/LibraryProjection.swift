@@ -118,7 +118,8 @@ enum LibraryProjection {
             threshold: ladder.count,
             dueAt: state.nextDueAt,
             createdAt: card.createdAt,
-            phonetic: card.phonetic
+            phonetic: card.phonetic,
+            reviewedAt: state.lastGradedAt
         )
     }
 }

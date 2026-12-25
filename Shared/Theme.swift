@@ -64,6 +64,14 @@ enum AppColor {
 
     static let initialPalette: [Color] = [peach, lavender, mint, blue, sand]
 
+    private static let bars: [Color] = [
+        Color(light: "#EFA686", dark: "#C98A6E"), Color(light: "#B99AE0", dark: "#A58BCB"), Color(light: "#8CC7A0", dark: "#7FB395"),
+        Color(light: "#74B7E0", dark: "#7FA9CC"), Color(light: "#D9BC6C", dark: "#C9AC66")
+    ]
+
+    /// The bar beside a word in a calm widget: the colors of the tiles, strong enough for a narrow line.
+    static func widgetBar(_ index: Int) -> Color { bars[index % bars.count] }
+
     static func initialColor(for id: UUID) -> Color {
         let byte = id.uuidString.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % initialPalette.count }
         return initialPalette[byte]

@@ -159,6 +159,49 @@ enum WidgetSortOption: String, AppEnum, Sendable {
     }
 }
 
+// MARK: - Look
+
+/// How the words of a widget look.
+enum WidgetLook: String, AppEnum, Sendable {
+    case cards, calm
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Look"
+    static let caseDisplayRepresentations: [WidgetLook: DisplayRepresentation] = [
+        .cards: DisplayRepresentation(title: "Color cards"),
+        .calm: DisplayRepresentation(title: "Calm")
+    ]
+}
+
+// MARK: - Countdown
+
+enum CountdownLength: String, AppEnum, Sendable {
+    case schedule, one, two, three, six, twelve, day
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Remind me"
+    static let caseDisplayRepresentations: [CountdownLength: DisplayRepresentation] = [
+        .schedule: DisplayRepresentation(title: "When words are due"),
+        .one: DisplayRepresentation(title: "After 1 hour"),
+        .two: DisplayRepresentation(title: "After 2 hours"),
+        .three: DisplayRepresentation(title: "After 3 hours"),
+        .six: DisplayRepresentation(title: "After 6 hours"),
+        .twelve: DisplayRepresentation(title: "After 12 hours"),
+        .day: DisplayRepresentation(title: "After 24 hours")
+    ]
+
+    /// Nil: as the words become due.
+    var hours: Int? {
+        switch self {
+        case .schedule: nil
+        case .one: 1
+        case .two: 2
+        case .three: 3
+        case .six: 6
+        case .twelve: 12
+        case .day: 24
+        }
+    }
+}
+
 // MARK: - Intents
 
 struct SummaryConfigurationIntent: WidgetConfigurationIntent {
@@ -171,7 +214,7 @@ struct SummaryConfigurationIntent: WidgetConfigurationIntent {
 
 struct ListConfigurationIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Word list"
-    static let description = IntentDescription("Choose a stack or a custom word set, then pick the order.")
+    static let description = IntentDescription("Choose a stack or a custom word set, then pick the order and the look.")
 
     @Parameter(title: "Source")
     var source: WidgetSourceEntity?
@@ -179,6 +222,31 @@ struct ListConfigurationIntent: WidgetConfigurationIntent {
     @Parameter(title: "Sort", default: .manual)
     var sort: WidgetSortOption
 
-    @Parameter(title: "Show translations", default: false)
+    @Parameter(title: "Show translations", default: true)
     var showTranslations: Bool
+
+    @Parameter(title: "Look", default: .cards)
+    var look: WidgetLook
+}
+
+struct CardConfigurationIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Word card"
+    static let description = IntentDescription("Choose the words of the card.")
+
+    @Parameter(title: "Source")
+    var source: WidgetSourceEntity?
+
+    @Parameter(title: "Look", default: .cards)
+    var look: WidgetLook
+}
+
+struct CountdownConfigurationIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Next review"
+    static let description = IntentDescription("Choose the words and when to come back.")
+
+    @Parameter(title: "Source")
+    var source: WidgetSourceEntity?
+
+    @Parameter(title: "Remind me", default: .schedule)
+    var length: CountdownLength
 }

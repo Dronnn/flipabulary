@@ -15,6 +15,7 @@ struct FlipWidgetEntry: TimelineEntry {
     let wordSetID: UUID?
     let sort: WidgetSort
     var showTranslations: Bool
+    var look = WidgetLook.cards
     let missingConfiguredStack: Bool
     let missingConfiguredWordSet: Bool
 
@@ -52,19 +53,18 @@ struct FlipWidgetEntry: TimelineEntry {
         AppLinks.words(stackID: stackID, wordSetID: wordSetID)
     }
 
+    /// What the learner has to know before the words, in one line.
+    var notice: Text? {
+        if missingConfiguredWordSet { return Text("Configured word set unavailable. Showing \(scopeName).") }
+        if missingConfiguredStack { return Text("Configured stack unavailable. Showing \(scopeName).") }
+        return isStale ? Text("Open Flipabulary to refresh this snapshot.") : nil
+    }
+
     var locale: Locale {
         if let languageCode {
             return Locale(identifier: languageCode)
         }
         return Locale.current
-    }
-
-    var localizedDate: String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.dateStyle = .full
-        formatter.timeStyle = .none
-        return formatter.string(from: date)
     }
 
     var isStale: Bool {

@@ -31,6 +31,8 @@ struct WidgetCardSnapshot: Codable, Hashable, Identifiable, Sendable {
     var createdAt: Date
     /// Typed by the learner.
     var phonetic: String? = nil
+    /// The last answer in a review.
+    var reviewedAt: Date? = nil
 
     /// Due first, new words last.
     func comes(before other: WidgetCardSnapshot) -> Bool {
@@ -270,8 +272,18 @@ enum WidgetSizeClass: String, CaseIterable, Sendable {
         switch self {
         case .small: 3
         case .medium: 6
-        case .large: 10
-        case .extraLarge: 16
+        case .large: 14
+        case .extraLarge: 18
+        }
+    }
+
+    /// Few words stand in one column and are larger there.
+    func columns(for count: Int) -> Int {
+        switch self {
+        case .small: 1
+        case .medium: count > 3 ? 2 : 1
+        case .large: count > 7 ? 2 : 1
+        case .extraLarge: count > 12 ? 3 : (count > 4 ? 2 : 1)
         }
     }
 

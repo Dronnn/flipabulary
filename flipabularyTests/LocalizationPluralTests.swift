@@ -45,7 +45,10 @@ final class LocalizationPluralTests: XCTestCase {
         XCTAssertEqual(text("%lld of %lld words at the first try", .italian, 1, 5), "1 parola su 5 al primo tentativo")
         XCTAssertEqual(text("%lld letters", .ukrainian, 9), "9 букв")
         XCTAssertEqual(text("%lld / %lld repeats", .russian, 2, 3), "2 / 3 повтора")
-        XCTAssertEqual(text("%@, %lld words shown, %lld due", .russian, "Испанский", 1, 4), "Испанский, 1 слово показано, 4 к повторению")
+        XCTAssertEqual(text("%lld words are waiting", .english, 1), "1 word is waiting")
+        XCTAssertEqual(text("%lld words are waiting", .russian, 1), "1 слово ждёт")
+        XCTAssertEqual(text("%lld words are waiting", .russian, 23), "23 слова ждут")
+        XCTAssertEqual(text("%lld words are waiting", .polish, 5), "5 słów czeka")
     }
 
     /// Words that only agree with the count in translation ("1 guardada", "5 zapisanych", "1 відповідь").
@@ -58,6 +61,5 @@ final class LocalizationPluralTests: XCTestCase {
         XCTAssertEqual(text("%lld answered · %lld in session", .ukrainian, 1, 4), "1 відповідь · 4 за сеанс")
         XCTAssertEqual(text("%lld answered · %lld in session", .ukrainian, 5, 9), "5 відповідей · 9 за сеанс")
         XCTAssertEqual(text("%@, %lld due, %lld saved", .italian, "Mazzo", 2, 1), "Mazzo, 2 in scadenza, 1 salvata")
-        XCTAssertEqual(text("%lld due, %lld saved, %lld learned", .french, 3, 1, 2), "3 à revoir, 1 enregistré, 2 appris")
     }
 }
