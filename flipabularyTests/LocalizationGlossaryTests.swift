@@ -82,7 +82,7 @@ final class LocalizationGlossaryTests: XCTestCase {
             // Anki "decks" are a third idea; their sentences mention stacks and sets loosely.
             guard !english.contains("deck") else { continue }
             let mentionsStack = matches(#"\bstacks?\b"#, english)
-            let mentionsWordSet = matches(#"\bword ?sets?\b|\bsets?\b"#, english)
+            let mentionsWordSet = matches(#"\bword ?sets?\b|\bsets?\b(?! up)"#, english)
             guard mentionsStack || mentionsWordSet else { continue }
             for (language, localization) in localizations {
                 guard let stackStems = Self.stack[language], let setStems = Self.wordSet[language] else { continue }

@@ -303,7 +303,7 @@ struct LockScreenHelpView: View {
             "Touch and hold the Lock Screen, then tap Customize.",
             UIDevice.current.userInterfaceIdiom == .pad
                 ? "Tap Add Widgets. They stand left of the clock when the iPad lies on its side, and under it when it stands upright."
-                : "Tap the place under the clock, or the date above it.",
+                : "Tap Add Widgets under the clock, or the date above it.",
             "Find Flipabulary and choose a widget.",
             "Close the list and tap Done."
         ]
