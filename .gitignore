@@ -1,5 +1,8 @@
 docs/
 logs/
+tasks/
+AppStore/
+scripts/
 .DS_Store
 build/
 DerivedData/
