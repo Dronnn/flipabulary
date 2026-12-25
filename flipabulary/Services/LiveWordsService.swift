@@ -100,7 +100,7 @@ final class LiveWordsService {
         for card in LiveWords.cards {
             let state = card.content.state.refreshed(
                 snapshot: snapshot, settings: snapshot.lockScreen.live, startsAt: card.attributes.startsAt, now: now
-            )
+            )?.inSystemAppearance()
             if let state, state.endsAt > now {
                 if state != card.content.state { await card.update(LiveWords.content(state)) }
             } else {
@@ -122,7 +122,7 @@ final class LiveWordsService {
         for start in wanted {
             guard let state = LiveWordsState(
                 snapshot: snapshot, settings: settings, after: position.last, place: position.place, startsAt: start, now: now
-            ) else { break }
+            )?.inSystemAppearance() else { break }
             states.append(state)
             position = LiveWordsPosition(state)
         }

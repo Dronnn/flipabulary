@@ -11,7 +11,10 @@ final class LockScreenUITests: XCTestCase {
 
     /// A failed test must not leave the next one behind the Lock Screen.
     override func tearDown() async throws {
-        await MainActor.run { app?.activate() }
+        await MainActor.run {
+            XCUIDevice.shared.appearance = .light
+            app?.activate()
+        }
     }
 
     @MainActor
@@ -118,6 +121,7 @@ final class LockScreenUITests: XCTestCase {
         for _ in 0..<4 where !mint.isHittable { app.swipeUp(velocity: .slow) }
         mint.tap()
         Thread.sleep(forTimeInterval: 2)
+        shot("color-pairs")
 
         lock()
         XCTAssertTrue(springboard.staticTexts["1–4 of 4"].waitForExistence(timeout: 5))
@@ -127,6 +131,18 @@ final class LockScreenUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertTrue(springboard.buttons["Hide"].exists, "nothing covers the translations again")
         shot("lock-4-open")
+        // Every color has a dark half. iOS does not tell the card its appearance. The buttons bring it along where
+        // iOS tells the app in the background (seen on iPhone 18 Pro, not on iPhone 17), else the next opening of the app does.
+        for (appearance, name) in [(XCUIDevice.Appearance.dark, "lock-4-dark"), (.light, "lock-4-light-again")] {
+            XCUIDevice.shared.appearance = appearance
+            Thread.sleep(forTimeInterval: 1.5)
+            springboard.buttons["Next"].firstMatch.tap()
+            XCTAssertTrue(springboard.buttons["Show all translations"].waitForExistence(timeout: 4))
+            Thread.sleep(forTimeInterval: 1)
+            shot(name)
+            springboard.buttons["Show all translations"].firstMatch.tap()
+            XCTAssertTrue(springboard.buttons["Hide"].waitForExistence(timeout: 4))
+        }
 
         unlock()
         for _ in 0..<4 where !end.isHittable { app.swipeDown() }

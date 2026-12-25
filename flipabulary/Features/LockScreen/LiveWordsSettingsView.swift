@@ -124,14 +124,9 @@ struct LiveWordsSettingsView: View {
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 ForEach(LiveWordsColor.allCases, id: \.self) { color in
-                    let isChosen = color == settings.color, palette = LiveWordsPalette(color)
+                    let isChosen = color == settings.color
                     Button { change { $0.color = color } } label: {
-                        Circle()
-                            .fill(palette.background)
-                            .overlay(Circle().stroke(palette.soft, lineWidth: 1))
-                            .overlay {
-                                if isChosen { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(palette.button) }
-                            }
+                        LiveWordsColorPair(color: color)
                             .frame(width: 30, height: 30)
                             .padding(4)
                             .overlay(Circle().stroke(isChosen ? AppColor.accentStrong : .clear, lineWidth: 2))
@@ -150,6 +145,20 @@ struct LiveWordsSettingsView: View {
 
     private func change(_ edit: (inout LiveWordsSettings) -> Void) {
         app.changeLockScreen { edit(&$0.live) }
+    }
+}
+
+/// Both halves of a color: for the light and for the dark appearance.
+private struct LiveWordsColorPair: View {
+    let color: LiveWordsColor
+
+    var body: some View {
+        let light = Color(uiColor: UIColor(hex: LiveWordsPalette.light(color)[0])), dark = Color(uiColor: UIColor(hex: LiveWordsPalette.dark(color)[0]))
+        Circle()
+            .fill(LinearGradient(
+                stops: [.init(color: light, location: 0.5), .init(color: dark, location: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing
+            ))
+            .overlay(Circle().stroke(AppColor.divider, lineWidth: 1))
     }
 }
 

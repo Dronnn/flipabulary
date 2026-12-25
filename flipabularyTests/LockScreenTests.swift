@@ -135,6 +135,31 @@ final class LockScreenTests: XCTestCase {
         XCTAssertEqual(smaller.cards(at: next, count: 1).first?.id, seen[2])
     }
 
+    // MARK: Colors
+
+    func testEveryColorCanBeReadInBothAppearances() {
+        func light(_ hex: String) -> Double {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+            UIColor(hex: hex).getRed(&red, green: &green, blue: &blue, alpha: nil)
+            let linear = [red, green, blue].map { $0 <= 0.03928 ? Double($0) / 12.92 : pow((Double($0) + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        func contrast(_ a: String, _ b: String) -> Double {
+            let pair = [light(a), light(b)].sorted()
+            return (pair[1] + 0.05) / (pair[0] + 0.05)
+        }
+        for color in LiveWordsColor.allCases {
+            for (name, tones) in [("light", LiveWordsPalette.light(color)), ("dark", LiveWordsPalette.dark(color))] {
+                XCTAssertEqual(tones.count, 6)
+                XCTAssertGreaterThanOrEqual(contrast(tones[1], tones[0]), 7, "word, \(color) \(name)")
+                XCTAssertGreaterThanOrEqual(contrast(tones[2], tones[0]), 4.3, "small text, \(color) \(name)")
+                XCTAssertGreaterThanOrEqual(contrast(tones[5], tones[3]), 4.5, "Next, \(color) \(name)")
+                XCTAssertGreaterThanOrEqual(contrast(tones[3], tones[4]), 3.5, "Show translation, \(color) \(name)")
+            }
+            XCTAssertGreaterThan(light(LiveWordsPalette.light(color)[0]), light(LiveWordsPalette.dark(color)[0]))
+        }
+    }
+
     // MARK: Schedule
 
     func testScheduleNamesTheNextDaysOnly() {

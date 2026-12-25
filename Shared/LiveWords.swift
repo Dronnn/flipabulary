@@ -33,6 +33,9 @@ struct LiveWordsState: Codable, Hashable, Sendable {
     var color: LiveWordsColor
     var isRevealed = false
     var languageCode: String?
+    /// The appearance of iOS when the card was changed last. The card cannot ask itself: on the Lock Screen iOS says
+    /// "dark" in both appearances, also to colors of the asset catalog (iOS 26 and 27).
+    var isDark: Bool?
 
     var showsSecond: Bool { translation == .shown || (translation == .byTap && isRevealed) }
     var locale: Locale { languageCode.map(Locale.init(identifier:)) ?? .current }
@@ -96,6 +99,15 @@ extension LiveWordsState {
     }
 }
 
+extension LiveWordsState {
+    @MainActor
+    func inSystemAppearance() -> Self {
+        var state = self
+        state.isDark = LiveWords.isSystemDark
+        return state
+    }
+}
+
 /// Where the learner stopped, so that the next card goes on from there.
 struct LiveWordsPosition: Codable, Equatable, Sendable {
     var last: UUID?
@@ -139,6 +151,10 @@ enum LiveWords {
         if #available(iOS 26, *) { card.activityState == .pending } else { false }
     }
 
+    /// The appearance of iOS, not the one chosen in the app: the Lock Screen belongs to iOS.
+    @MainActor
+    static var isSystemDark: Bool { UIScreen.main.traitCollection.userInterfaceStyle == .dark }
+
     static func content(_ state: LiveWordsState) -> ActivityContent<LiveWordsState> {
         ActivityContent(state: state, staleDate: state.endsAt)
     }
@@ -170,7 +186,7 @@ enum LiveWords {
         let now = Date(), position = LiveWordsPosition.load()
         guard let snapshot = WidgetSnapshotStore.shared.load(), let state = LiveWordsState(
             snapshot: snapshot, settings: snapshot.lockScreen.live, after: position.last, place: position.place, startsAt: now, now: now
-        ) else { return .noWords }
+        )?.inSystemAppearance() else { return .noWords }
         func request() -> Card? {
             try? Card.request(attributes: LiveWordsAttributes(startsAt: now), content: content(state))
         }
@@ -205,7 +221,7 @@ enum LiveWords {
             guard let snapshot = WidgetSnapshotStore.shared.load(), let state = LiveWordsState(
                 snapshot: snapshot, settings: snapshot.lockScreen.live,
                 after: shown.words.last?.id, place: shown.place, startsAt: card.attributes.startsAt, now: Date()
-            ) else { return }
+            )?.inSystemAppearance() else { return }
             LiveWordsPosition(state).save()
             LockScreenUsage.recordNow()
             await card.update(content(state))
@@ -215,7 +231,7 @@ enum LiveWords {
     static func toggleTranslation() async {
         await inTurn {
             guard let card = running else { return await endCards() }
-            var state = card.content.state
+            var state = card.content.state.inSystemAppearance()
             state.isRevealed.toggle()
             await card.update(content(state))
         }
@@ -256,33 +272,51 @@ struct StartLiveWordsIntent: LiveActivityIntent {
 // MARK: - The card
 
 struct LiveWordsPalette {
-    let background, text, secondary, button, soft: Color
+    /// Background, text, secondary text, button, soft button, text on the button.
+    typealias Tones = [String]
 
-    init(_ color: LiveWordsColor) {
-        let hex: [String] = switch color {
-        case .cream: ["#FBF3E4", "#4A4843", "#75715F", "#8A6A3A", "#EADBC1"]
-        case .mint: ["#CDE8D5", "#2F4A39", "#4A6656", "#2F6B49", "#B3D8BF"]
-        case .blue: ["#BFDDF3", "#28425A", "#46617A", "#2B628F", "#A2CAE8"]
-        case .sand: ["#F4E3B5", "#4E4220", "#6C5C36", "#7A5E14", "#E6CF92"]
-        case .lavender: ["#DDD6F3", "#3F3660", "#605781", "#5B4A9C", "#C7BDE9"]
+    let background, text, secondary, button, soft, onButton: Color
+
+    /// A color is a pair: the dark one belongs to the dark appearance of iOS.
+    init(_ color: LiveWordsColor, isDark: Bool) {
+        self.init(isDark ? Self.dark(color) : Self.light(color))
+    }
+
+    init(_ state: LiveWordsState) {
+        self.init(state.color, isDark: state.isDark ?? false)
+    }
+
+    static func light(_ color: LiveWordsColor) -> Tones {
+        switch color {
+        case .cream: ["#FBF3E4", "#4A4843", "#75715F", "#8A6A3A", "#EADBC1", "#FFFFFF"]
+        case .mint: ["#CDE8D5", "#2F4A39", "#4A6656", "#2F6B49", "#B3D8BF", "#FFFFFF"]
+        case .blue: ["#BFDDF3", "#28425A", "#46617A", "#2B628F", "#A2CAE8", "#FFFFFF"]
+        case .sand: ["#F4E3B5", "#4E4220", "#6C5C36", "#7A5E14", "#E6CF92", "#FFFFFF"]
+        case .lavender: ["#DDD6F3", "#3F3660", "#605781", "#5B4A9C", "#C7BDE9", "#FFFFFF"]
         }
-        let colors = hex.map { Color(light: $0, dark: $0) }
+    }
+
+    static func dark(_ color: LiveWordsColor) -> Tones {
+        switch color {
+        case .cream: ["#1C1915", "#F3EDE2", "#B9AE98", "#D3A96D", "#383127", "#1C1915"]
+        case .mint: ["#1D3328", "#E6F3EA", "#A5C4B1", "#8CCBA3", "#2F4D3D", "#1D3328"]
+        case .blue: ["#182F45", "#E4F0FA", "#9FBDD6", "#86BFEB", "#284963", "#182F45"]
+        case .sand: ["#3D3113", "#F8EDD0", "#D0BD8C", "#E5C264", "#594920", "#3D3113"]
+        case .lavender: ["#2C2444", "#ECE7FA", "#B6ABD6", "#B9A6F0", "#433863", "#2C2444"]
+        }
+    }
+
+    /// The Dynamic Island is always black, and so is the screen when it is dimmed.
+    static let dark = LiveWordsPalette(["#15130F", "#F3EDE2", "#B9AE98", "#D3A96D", "#2F2A22", "#1E1B17"])
+
+    private init(_ tones: Tones) {
+        let colors = tones.map { Color(uiColor: UIColor(hex: $0)) }
         background = colors[0]
         text = colors[1]
         secondary = colors[2]
         button = colors[3]
         soft = colors[4]
-    }
-
-    /// The Dynamic Island is always black, and so is the screen when it is dimmed.
-    static let dark = LiveWordsPalette(background: "#15130F", text: "#F3EDE2", secondary: "#B9AE98", button: "#D3A96D", soft: "#2F2A22")
-
-    private init(background: String, text: String, secondary: String, button: String, soft: String) {
-        self.background = Color(light: background, dark: background)
-        self.text = Color(light: text, dark: text)
-        self.secondary = Color(light: secondary, dark: secondary)
-        self.button = Color(light: button, dark: button)
-        self.soft = Color(light: soft, dark: soft)
+        onButton = colors[5]
     }
 }
 
@@ -426,7 +460,7 @@ struct LiveWordsCard: View {
                 Spacer(minLength: 0)
             }
             button(NextLiveWordsIntent(), actions?.next) {
-                label(palette.button, isIsland ? AppColor.islandInk : .white) {
+                label(palette.button, palette.onButton) {
                     Text("Next")
                     Image(systemName: "arrow.right")
                 }
@@ -524,7 +558,7 @@ private struct LiveWordsLockScreen: View {
     let context: ActivityViewContext<LiveWordsAttributes>
 
     var body: some View {
-        let palette = isDimmed ? .dark : LiveWordsPalette(context.state.color)
+        let palette = isDimmed ? .dark : LiveWordsPalette(context.state)
         Group {
             if context.isStale {
                 LiveWordsEnded(palette: palette)
@@ -538,8 +572,8 @@ private struct LiveWordsLockScreen: View {
         .padding(.vertical, 11)
         // iOS changes its tint later than the texts, so the dark background of the dimmed screen is drawn here.
         .background(palette.background)
-        .activityBackgroundTint(LiveWordsPalette(context.state.color).background)
-        .activitySystemActionForegroundColor(LiveWordsPalette(context.state.color).text)
+        .activityBackgroundTint(LiveWordsPalette(context.state).background)
+        .activitySystemActionForegroundColor(LiveWordsPalette(context.state).text)
         .widgetURL(context.url)
     }
 }

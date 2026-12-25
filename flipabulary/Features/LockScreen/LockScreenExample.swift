@@ -44,13 +44,16 @@ struct LiveWordsExample: View {
     let settings: LiveWordsSettings
     var used: () -> Void = {}
 
+    @Environment(\.colorScheme) private var scheme
     @State private var state: LiveWordsState?
+
+    private var palette: LiveWordsPalette { LiveWordsPalette(settings.color, isDark: scheme == .dark) }
 
     var body: some View {
         // Not a Group: an empty one never appears, and the first words would not be read.
         ZStack {
             if let state {
-                LiveWordsCard(state: state, palette: LiveWordsPalette(settings.color), actions: .init(
+                LiveWordsCard(state: state, palette: palette, actions: .init(
                     reveal: {
                         used()
                         self.state?.isRevealed.toggle()
@@ -65,7 +68,7 @@ struct LiveWordsExample: View {
         .frame(height: settings.count == 1 ? 128 : settings.count == 2 ? 104 : 138)
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(LiveWordsPalette(settings.color).background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(palette.background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .onChange(of: settings, initial: true) {
             state = state?.refreshed(snapshot: snapshot, settings: settings, startsAt: Date(), now: Date()) ?? next(after: nil)
         }
