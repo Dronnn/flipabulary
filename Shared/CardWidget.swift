@@ -172,8 +172,6 @@ struct CardWidgetView: View {
     let entry: WidgetCardEntry
     var familyOverride: WidgetFamily?
 
-    private static let turnDuration = 0.6
-
     private var isSmall: Bool { (familyOverride ?? family) == .systemSmall }
 
     var body: some View {
@@ -197,16 +195,16 @@ struct CardWidgetView: View {
         let color = entry.look == .cards ? AppColor.initialColor(for: card.id) : AppColor.surface
         return GeometryReader { room in
             ZStack {
-                side(card, back: false, room: room.size).opacity(showsBack ? 0 : 1)
-                side(card, back: true, room: room.size).opacity(showsBack ? 1 : 0).rotation3DEffect(.degrees(180), axis: (0, 1, 0))
+                // Far beyond 0 and 1, so the sides change while the card stands on its edge and never show through.
+                // An animation of their own would take the words off the turning card in a widget.
+                side(card, back: false, room: room.size).opacity(showsBack ? -9 : 10)
+                side(card, back: true, room: room.size).opacity(showsBack ? 10 : -9).rotation3DEffect(.degrees(180), axis: (0, 1, 0))
             }
-            // The sides change at once, in the moment the card stands on its edge.
-            .animation(.linear(duration: 0.01).delay(Self.turnDuration / 2), value: turns)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .widgetFill(color, radius: 16)
         .rotation3DEffect(.degrees(Double(turns) * 180), axis: (0, 1, 0), perspective: 0.4)
-        .animation(.easeInOut(duration: Self.turnDuration), value: turns)
+        .animation(.easeInOut(duration: 0.6), value: turns)
         // The next word comes in from the side.
         .id(card.id)
         .transition(.push(from: .trailing))
