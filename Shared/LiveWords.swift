@@ -304,18 +304,15 @@ struct LiveWordsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Group {
-                    if let name = state.sourceName { Text(verbatim: name).privacySensitive() } else { Text("All words") }
+            // In the Dynamic Island both stand beside the camera.
+            if !isIsland {
+                HStack(spacing: 8) {
+                    LiveWordsSource(state: state, palette: palette)
+                    Spacer(minLength: 0)
+                    LiveWordsPlace(state: state, palette: palette)
                 }
-                .fontWeight(.bold)
-                Spacer(minLength: 0)
-                position.monospacedDigit()
+                .padding(.horizontal, 4)
             }
-            .font(AppFont.font(12, .medium, upTo: 13))
-            .foregroundStyle(palette.secondary)
-            .lineLimit(1)
-            .padding(.horizontal, 4)
 
             if isSingle { single } else { several }
             Spacer(minLength: 4)
@@ -328,16 +325,13 @@ struct LiveWordsCard: View {
         .environment(\.locale, state.locale)
     }
 
-    private var position: Text {
-        let first = state.place.start + 1, last = state.place.start + state.words.count
-        return first == last ? Text("\(first) of \(state.total)") : Text("\(first)–\(last) of \(state.total)")
-    }
+    private var secondSize: CGFloat { isIsland ? 12 : 13 }
 
     private func first(_ word: LiveWordsState.Word) -> String { state.translationFirst ? word.translation : word.word }
 
     private func second(_ word: LiveWordsState.Word) -> some View {
         Text(verbatim: state.translationFirst ? word.word : word.translation)
-            .font(AppFont.font(isSingle ? 19 : 13, .medium, upTo: isSingle ? 21 : 14))
+            .font(AppFont.font(isSingle ? 19 : secondSize, .medium, upTo: isSingle ? (isIsland ? 19 : 21) : (isIsland ? 12 : 14)))
             .foregroundStyle(palette.secondary)
             .lineLimit(isSingle ? 2 : 1)
             .minimumScaleFactor(0.7)
@@ -368,7 +362,7 @@ struct LiveWordsCard: View {
     private var several: some View {
         // Always the same height, so "Next" stays under the finger.
         let rows = state.count > 2 ? 2 : 1
-        return VStack(spacing: 4) {
+        return VStack(spacing: isIsland ? 1 : 4) {
             ForEach(0..<rows, id: \.self) { row in
                 HStack(spacing: 12) {
                     ForEach(0..<2, id: \.self) { column in
@@ -378,20 +372,20 @@ struct LiveWordsCard: View {
             }
         }
         .padding(.horizontal, 4)
-        .padding(.top, 3)
+        .padding(.top, isIsland ? 0 : 3)
     }
 
     private func cell(_ index: Int) -> some View {
         let word = index < state.words.count ? state.words[index] : nil
         return VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: word.map(first) ?? " ")
-                .font(AppFont.font(17, .bold, upTo: 18))
+                .font(AppFont.font(isIsland ? 16 : 17, .bold, upTo: isIsland ? 16 : 18))
                 .foregroundStyle(palette.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .privacySensitive()
             ZStack(alignment: .leading) {
-                Text(verbatim: " ").font(AppFont.font(13, .medium, upTo: 14))
+                Text(verbatim: " ").font(AppFont.font(secondSize, .medium, upTo: isIsland ? 12 : 14))
                 if let word {
                     if state.showsSecond {
                         second(word)
@@ -439,7 +433,7 @@ struct LiveWordsCard: View {
                 .frame(width: 130)
             }
         }
-        .frame(height: isSingle ? 44 : 36)
+        .frame(height: isSingle ? (isIsland ? 40 : 44) : isIsland && state.count > 2 ? 32 : 36)
     }
 
     @ViewBuilder
@@ -466,6 +460,37 @@ struct LiveWordsCard: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
+    }
+}
+
+/// Where the words come from.
+private struct LiveWordsSource: View {
+    let state: LiveWordsState
+    let palette: LiveWordsPalette
+
+    var body: some View {
+        Group {
+            if let name = state.sourceName { Text(verbatim: name).privacySensitive() } else { Text("All words") }
+        }
+        .font(AppFont.font(12, .bold, upTo: 13))
+        .foregroundStyle(palette.secondary)
+        .lineLimit(1)
+        .environment(\.locale, state.locale)
+    }
+}
+
+private struct LiveWordsPlace: View {
+    let state: LiveWordsState
+    let palette: LiveWordsPalette
+
+    var body: some View {
+        let first = state.place.start + 1, last = state.place.start + state.words.count
+        (first == last ? Text("\(first) of \(state.total)") : Text("\(first)–\(last) of \(state.total)"))
+            .monospacedDigit()
+            .font(AppFont.font(12, .medium, upTo: 13))
+            .foregroundStyle(palette.secondary)
+            .lineLimit(1)
+            .environment(\.locale, state.locale)
     }
 }
 
@@ -526,12 +551,20 @@ struct LiveWordsWidget: Widget {
         } dynamicIsland: { context in
             let word = context.isStale ? nil : context.state.words.first
             return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    if !context.isStale { LiveWordsSource(state: context.state, palette: .dark).padding(.leading, 10) }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if !context.isStale { LiveWordsPlace(state: context.state, palette: .dark).padding(.trailing, 10) }
+                }
                 DynamicIslandExpandedRegion(.bottom) {
                     if context.isStale {
                         LiveWordsEnded(palette: .dark).environment(\.locale, context.state.locale)
                     } else {
                         LiveWordsCard(state: context.state, palette: .dark, isIsland: true)
-                            .frame(height: context.state.count > 2 ? 134 : 122)
+                            // iOS cuts the whole island at 160 points, about 105 are left under the camera.
+                            .frame(height: context.state.count > 2 ? 104 : context.state.count == 2 ? 84 : 96)
+                            .padding(.horizontal, 6)
                     }
                 }
             } compactLeading: {

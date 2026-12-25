@@ -56,6 +56,16 @@ final class LockScreenUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2.5)
     }
 
+    /// iOS closes the island by itself after some seconds.
+    @MainActor
+    private func openIsland() {
+        let next = springboard.buttons["Next"].firstMatch
+        guard !next.exists else { return }
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: -75, dy: 32)).press(forDuration: 1.2)
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
     /// A tap during the way back to the app would be lost.
     @MainActor
     private func unlock() {
@@ -119,6 +129,39 @@ final class LockScreenUITests: XCTestCase {
         shot("lock-4-open")
 
         unlock()
+        for _ in 0..<4 where !end.isHittable { app.swipeDown() }
+        end.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+    }
+
+    /// iOS cuts off what is lower than 160 points in the opened Dynamic Island.
+    @MainActor
+    func testDynamicIslandShowsEverything() {
+        open("-DebugRoute", "lockLive")
+        let end = app.buttons["lock.live.end"], start = app.buttons["lock.live.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8) || end.exists)
+        if !end.exists { start.tap() }
+        XCTAssertTrue(end.waitForExistence(timeout: 8))
+        for (count, reveal) in [("1", "Show translation"), ("2", "Show all translations"), ("4", "Show all translations")] {
+            choose("lock.count", count)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 1.5)
+            openIsland()
+            let next = springboard.buttons["Next"].firstMatch, eye = springboard.buttons[reveal].firstMatch
+            shot("island-\(count)-covered")
+            // The island begins 14 points below the edge; its lower corners need some room too.
+            XCTAssertLessThanOrEqual(next.frame.maxY, 14 + 160 - 10, "\(count) words")
+            eye.tap()
+            XCTAssertTrue(eye.waitForNonExistence(timeout: 5), "the translation is there")
+            openIsland()
+            shot("island-\(count)-open")
+            next.tap()
+            Thread.sleep(forTimeInterval: 1)
+            openIsland()
+            XCTAssertTrue(eye.exists, "the next word is covered")
+            unlock()
+        }
         for _ in 0..<4 where !end.isHittable { app.swipeDown() }
         end.tap()
         XCTAssertTrue(start.waitForExistence(timeout: 5))
