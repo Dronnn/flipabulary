@@ -80,4 +80,29 @@ final class HomeWidgetUITests: XCTestCase {
         sleep(3)
         picture("home")
     }
+
+    /// What a long press on the widget lets the learner choose.
+    @MainActor
+    func testWidgetsAreSetUpOnTheHomeScreen() {
+        continueAfterFailure = false
+        openLibrary()
+        for (name, choices) in [("Next review", ["Source", "Remind me"]), ("Word card", ["Source", "Look"]), ("Word list", ["Source", "Look"])] {
+            addWidget(named: name, size: 0)
+            // The newest widget stands first.
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.17)).press(forDuration: 1.5)
+            let edit = springboard.buttons["Edit Widget"].firstMatch
+            XCTAssertTrue(edit.waitForExistence(timeout: 5))
+            edit.tap()
+            for choice in choices {
+                XCTAssertTrue(
+                    springboard.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", choice)).firstMatch.waitForExistence(timeout: 5),
+                    "\(name): \(choice)"
+                )
+            }
+            sleep(1)
+            picture("edit \(name)")
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+        }
+    }
 }

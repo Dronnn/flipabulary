@@ -28,7 +28,7 @@ struct WidgetSettingsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Home Screen")
                         .sectionLabelStyle()
-                    Text("Choose the default source for new List widgets. Each widget can still choose its own source, sort, translations, and word set in Edit Widget.")
+                    Text("Choose where new widgets take their words from. In Edit Widget each one can have its own words and look.")
                         .font(AppFont.body())
                         .foregroundStyle(AppColor.textSecondary)
 
@@ -123,7 +123,7 @@ struct WidgetSettingsView: View {
                     ActionRow(title: "New word set", systemImage: "plus") { editor = app.newWordSet() }
                         .accessibilityIdentifier("widget.newSet")
                 }
-                Text("Each List widget can choose its own set in Edit Widget. Sets can mix words from any stack.")
+                Text("Each widget can choose its own set in Edit Widget. Sets can mix words from any stack.")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -150,7 +150,7 @@ struct WidgetSettingsView: View {
         VStack(alignment: .leading, spacing: 16) {
             TitledGroup(title: "Multiple widgets") {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("You can add more than one Word list widget to the Home Screen. Each widget can show a different word set, stack, sort, and translation setting, even on different Home Screen pages.")
+                    Text("Word list, Word card, Next review and Vocabulary summary: add as many widgets as you like. Each one lives by its own words.")
                         .font(AppFont.body())
                         .foregroundStyle(AppColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

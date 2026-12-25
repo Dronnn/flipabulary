@@ -53063,100 +53063,6 @@
         }
       }
     },
-    "Choose the default source for new List widgets. Each widget can still choose its own source, sort, translations, and word set in Edit Widget." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle die Standardquelle für neue Listen-Widgets. Jedes Widget kann unter „Widget bearbeiten“ weiterhin eigene Quelle, Sortierung, Übersetzungen und Wörterset wählen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige la fuente predeterminada para los nuevos widgets de lista. Cada widget puede seguir eligiendo su propia fuente, orden, traducciones y conjunto de palabras en Editar widget."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez la source par défaut des nouveaux widgets Liste. Chaque widget peut toujours choisir sa propre source, son tri, ses traductions et son ensemble de mots dans « Modifier le widget »."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pilih sumber default untuk widget Daftar baru. Setiap widget tetap dapat memilih sumber, urutan, terjemahan, dan set katanya sendiri di Edit Widget."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scegli la fonte predefinita per i nuovi widget Elenco. Ogni widget può comunque scegliere la propria fonte, l’ordinamento, le traduzioni e il set di parole in Modifica widget."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新規のリストウィジェットのデフォルトのソースを選択します。各ウィジェットでは、「ウィジェットを編集」でソース、並べ替え、翻訳、単語セットを個別に選択できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새 목록 위젯의 기본 소스를 선택하세요. 각 위젯에서는 '위젯 편집'에서 소스, 정렬, 번역 및 단어 세트를 개별적으로 선택할 수 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies de standaardbron voor nieuwe lijstwidgets. Elke widget kan in ‘Wijzig widget’ nog steeds een eigen bron, sortering, vertalingen en woordenset kiezen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wybierz domyślne źródło dla nowych widżetów listy. Każdy widżet może nadal wybrać własne źródło, sortowanie, tłumaczenia i zbiór słów w opcji Edytuj widżet."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha a fonte padrão para novos widgets de lista. Cada widget ainda pode escolher sua própria fonte, ordenação, traduções e conjunto de palavras em Editar widget."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите источник по умолчанию для новых виджетов «Список». В каждом виджете по-прежнему можно выбрать свой источник, сортировку, переводы и набор слов в разделе «Изменить виджет»."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni Liste araç takımları için varsayılan kaynağı seçin. Her araç takımı, Araç Takımını Düzenle bölümünde kendi kaynağını, sıralamasını, çevirilerini ve kelime setini seçmeye devam edebilir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Виберіть джерело за замовчуванням для нових віджетів «Список». Кожен віджет і далі може вибрати власне джерело, сортування, переклади та набір слів у розділі «Редагувати віджет»."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn nguồn mặc định cho tiện ích Danh sách mới. Mỗi tiện ích vẫn có thể chọn nguồn, cách sắp xếp, bản dịch và bộ từ riêng trong Sửa tiện ích."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择新列表小组件的默认来源。每个小组件仍可在“编辑小组件”中选择自己的来源、排序、翻译和单词集。"
-          }
-        }
-      }
-    },
     "Choose which side appears first." : {
       "localizations" : {
         "de" : {
@@ -58101,100 +58007,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每个间隔都从上一次正确回答后开始计算。"
-          }
-        }
-      }
-    },
-    "Each List widget can choose its own set in Edit Widget. Sets can mix words from any stack." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jedes Listen-Widget kann in „Widget bearbeiten“ ein eigenes Wörterset wählen. Wörtersets können Wörter aus jedem Stapel mischen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada widget de lista puede elegir su propio conjunto en «Editar widget». Los conjuntos pueden mezclar palabras de cualquier mazo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque widget de liste peut choisir son propre ensemble dans « Modifier le widget ». Les ensembles peuvent mélanger des mots de n'importe quel paquet."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setiap widget Daftar dapat memilih set kata sendiri di Edit Widget. Set kata dapat mencampur kata dari tumpukan mana pun."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ogni widget elenco può scegliere il proprio set in «Modifica widget». I set possono mescolare parole di qualsiasi mazzo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各リストウィジェットは「ウィジェットを編集」で独自のセットを選択できます。セットにはどのスタックの単語も混ぜられます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "각 목록 위젯은 '위젯 편집'에서 자체 세트를 선택할 수 있습니다. 세트에는 모든 스택의 단어를 섞을 수 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elke lijstwidget kan in ‘Wijzig widget’ een eigen set kiezen. Woordensets kunnen woorden uit elke stapel combineren."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Każdy widżet listy może wybrać własny zbiór w menu Edytuj widżet. Zbiory mogą łączyć słowa z dowolnego zestawu."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cada widget de lista pode escolher seu próprio conjunto em “Editar widget”. Os conjuntos podem misturar palavras de qualquer baralho."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Каждый виджет-список может выбрать свой набор в меню «Изменить виджет». В наборах можно смешивать слова из любых колод."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her Liste araç takımı, Araç Takımını Düzenle bölümünde kendi setini seçebilir. Setler farklı destelerden kelimeleri karıştırabilir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кожен віджет-список може вибрати власний набір у меню «Редагувати віджет». У наборах можна змішувати слова з будь-яких колод."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mỗi tiện ích Danh sách có thể chọn bộ từ riêng trong mục Sửa tiện ích. Bộ từ có thể trộn từ của bất kỳ bộ thẻ nào."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每个列表小组件可在“编辑小组件”中选择自己的单词集。单词集可以混合任意单词本中的单词。"
           }
         }
       }
@@ -90700,100 +90512,6 @@
         }
       }
     },
-    "You can add more than one Word list widget to the Home Screen. Each widget can show a different word set, stack, sort, and translation setting, even on different Home Screen pages." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du kannst mehr als ein Wortliste-Widget zum Home-Bildschirm hinzufügen. Jedes Widget kann ein anderes Wörterset, einen anderen Stapel, eine andere Sortierung und eine andere Übersetzungseinstellung anzeigen, sogar auf verschiedenen Seiten des Home-Bildschirms."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes añadir más de un widget de Lista de palabras a la Pantalla de inicio. Cada widget puede mostrar un conjunto de palabras, un mazo, un orden y un ajuste de traducción diferentes, incluso en páginas distintas de la Pantalla de inicio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pouvez ajouter plusieurs widgets Liste de mots à l'écran d'accueil. Chaque widget peut afficher un ensemble de mots, un paquet, un tri et un réglage de traduction différents, même sur des pages différentes de l'écran d'accueil."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anda dapat menambahkan lebih dari satu widget Daftar kata ke Layar Utama. Setiap widget dapat menampilkan set kata, tumpukan, urutan, dan pengaturan terjemahan yang berbeda, bahkan di halaman Layar Utama yang berbeda."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puoi aggiungere più di un widget Elenco parole alla Schermata Home. Ogni widget può mostrare un set di parole, un mazzo, un ordinamento e un'impostazione di traduzione diversi, anche su pagine diverse della Schermata Home."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ホーム画面には「単語リスト」ウィジェットを複数追加できます。各ウィジェットでは、単語セット、スタック、並べ替え、翻訳の表示設定をそれぞれ変えられ、異なるホーム画面ページに置くこともできます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "홈 화면에 단어 목록 위젯을 여러 개 추가할 수 있습니다. 각 위젯은 서로 다른 단어 세트, 스택, 정렬, 번역 설정을 표시할 수 있으며, 다른 홈 화면 페이지에 배치할 수도 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je kunt meer dan één widget Woordenlijst aan het Beginscherm toevoegen. Elke widget kan een andere woordenset, stapel, sortering en vertaalinstelling tonen, zelfs op verschillende pagina's van het Beginscherm."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na ekranie początkowym możesz dodać więcej niż jeden widżet Lista słów. Każdy widżet może pokazywać inny zbiór słów, zestaw, sortowanie i ustawienie tłumaczeń, nawet na różnych stronach ekranu początkowego."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você pode adicionar mais de um widget de Lista de palavras à Tela de Início. Cada widget pode mostrar um conjunto de palavras, baralho, ordenação e ajuste de tradução diferentes, até mesmo em páginas diferentes da Tela de Início."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы можете добавить на экран «Домой» несколько виджетов «Список слов». Каждый виджет может показывать свой набор слов, колоду, сортировку и настройку переводов, в том числе на разных страницах экрана «Домой»."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ana Ekran’a birden fazla Kelime listesi araç takımı ekleyebilirsiniz. Her araç takımı farklı bir kelime seti, deste, sıralama ve çeviri ayarı gösterebilir; farklı Ana Ekran sayfalarında bile."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На початковий екран можна додати більше ніж один віджет «Список слів». Кожен віджет може показувати інший набір слів, колоду, сортування й налаштування перекладів, навіть на різних сторінках початкового екрана."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn có thể thêm nhiều tiện ích Danh sách từ vào Màn hình chính. Mỗi tiện ích có thể hiển thị một bộ từ, bộ thẻ, cách sắp xếp và cài đặt bản dịch khác nhau, kể cả trên các trang Màn hình chính khác nhau."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你可以将多个“单词列表”小组件添加到主屏幕。每个小组件都可以显示不同的单词集、单词本、排序和翻译设置，甚至可以在不同的主屏幕页面上。"
-          }
-        }
-      }
-    },
     "You can finish now. Ratings already saved are kept." : {
       "localizations" : {
         "de" : {
@@ -96681,6 +96399,288 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复习"
+          }
+        }
+      }
+    },
+    "Choose where new widgets take their words from. In Edit Widget each one can have its own words and look." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, woher neue Widgets ihre Wörter nehmen. Unter „Widget bearbeiten“ kann jedes eigene Wörter und eine eigene Darstellung haben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige de dónde toman las palabras los nuevos widgets. En «Editar widget», cada uno puede tener sus propias palabras y apariencia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez d’où les nouveaux widgets prennent leurs mots. Dans « Modifier le widget », chacun peut avoir ses propres mots et sa propre apparence."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih dari mana widget baru mengambil kata. Di Edit Widget, setiap widget dapat memiliki kata dan tampilannya sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli da dove i nuovi widget prendono le parole. In «Modifica widget» ognuno può avere parole e aspetto propri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいウィジェットに表示する単語の元を選択します。「ウィジェットを編集」で、ウィジェットごとに単語と外観を変えられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 위젯이 단어를 가져올 곳을 선택하세요. '위젯 편집'에서 위젯마다 단어와 화면 스타일을 따로 정할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies waar nieuwe widgets hun woorden vandaan halen. In ‘Wijzig widget’ kan elke widget eigen woorden en een eigen weergave krijgen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz, skąd nowe widżety biorą słowa. W menu Edytuj widżet każdy może mieć własne słowa i wygląd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha de onde os novos widgets tiram as palavras. Em “Editar widget”, cada um pode ter suas próprias palavras e aparência."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите, откуда новые виджеты берут слова. В меню «Изменить виджет» у каждого могут быть свои слова и своё оформление."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni araç takımlarının kelimeleri nereden alacağını seçin. Araç Takımını Düzenle bölümünde her birinin kendi kelimeleri ve görünümü olabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть, звідки нові віджети беруть слова. У меню «Редагувати віджет» кожен може мати власні слова й вигляд."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn nơi tiện ích mới lấy từ. Trong Sửa tiện ích, mỗi tiện ích có thể có từ và giao diện riêng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择新小组件从哪里获取单词。在“编辑小组件”中，每个小组件都可以有自己的单词和外观。"
+          }
+        }
+      }
+    },
+    "Each widget can choose its own set in Edit Widget. Sets can mix words from any stack." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Widget kann in „Widget bearbeiten“ ein eigenes Wörterset wählen. Wörtersets können Wörter aus jedem Stapel mischen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada widget puede elegir su propio conjunto en «Editar widget». Los conjuntos pueden mezclar palabras de cualquier mazo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque widget peut choisir son propre ensemble dans « Modifier le widget ». Les ensembles peuvent mélanger des mots de n'importe quel paquet."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setiap widget dapat memilih set kata sendiri di Edit Widget. Set kata dapat mencampur kata dari tumpukan mana pun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni widget può scegliere il proprio set in «Modifica widget». I set possono mescolare parole di qualsiasi mazzo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各ウィジェットは「ウィジェットを編集」で独自のセットを選択できます。セットにはどのスタックの単語も混ぜられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 위젯은 '위젯 편집'에서 자체 세트를 선택할 수 있습니다. 세트에는 모든 스택의 단어를 섞을 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke widget kan in ‘Wijzig widget’ een eigen set kiezen. Woordensets kunnen woorden uit elke stapel combineren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każdy widżet może wybrać własny zbiór w menu Edytuj widżet. Zbiory mogą łączyć słowa z dowolnego zestawu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada widget pode escolher seu próprio conjunto em “Editar widget”. Os conjuntos podem misturar palavras de qualquer baralho."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый виджет может выбрать свой набор в меню «Изменить виджет». В наборах можно смешивать слова из любых колод."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her araç takımı, Araç Takımını Düzenle bölümünde kendi setini seçebilir. Setler farklı destelerden kelimeleri karıştırabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кожен віджет може вибрати власний набір у меню «Редагувати віджет». У наборах можна змішувати слова з будь-яких колод."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi tiện ích có thể chọn bộ từ riêng trong mục Sửa tiện ích. Bộ từ có thể trộn từ của bất kỳ bộ thẻ nào."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个小组件可在“编辑小组件”中选择自己的单词集。单词集可以混合任意单词本中的单词。"
+          }
+        }
+      }
+    },
+    "Word list, Word card, Next review and Vocabulary summary: add as many widgets as you like. Each one lives by its own words." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wortliste, Wortkarte, Nächste Wiederholung und Vokabelübersicht: Füge so viele Widgets hinzu, wie du möchtest. Jedes hat seine eigenen Wörter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista de palabras, Tarjeta de palabra, Próximo repaso y Resumen de vocabulario: añade todos los widgets que quieras. Cada uno tiene sus propias palabras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste de mots, Carte de mot, Prochaine révision et Résumé du vocabulaire : ajoutez autant de widgets que vous voulez. Chacun a ses propres mots."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daftar kata, Kartu kata, Ulasan berikutnya, dan Ringkasan kosakata: tambahkan widget sebanyak yang Anda mau. Masing-masing punya katanya sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenco parole, Carta con parola, Prossimo ripasso e Riepilogo vocabolario: aggiungi tutti i widget che vuoi. Ognuno ha le proprie parole."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「単語リスト」「単語カード」「次回の復習」「単語の概要」をいくつでも追加できます。ウィジェットごとに別の単語を使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어 목록, 단어 카드, 다음 복습, 단어 요약: 위젯을 원하는 만큼 추가하세요. 위젯마다 다른 단어를 사용할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woordenlijst, Woordkaart, Volgende herhaling en Woordenschatoverzicht: voeg zoveel widgets toe als je wilt. Elke widget heeft eigen woorden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista słów, Karta ze słowem, Następna powtórka i Podsumowanie słownictwa: dodaj tyle widżetów, ile chcesz. Każdy ma własne słowa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista de palavras, Cartão de palavra, Próxima revisão e Resumo de vocabulário: adicione quantos widgets quiser. Cada um tem suas próprias palavras."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Список слов», «Карточка слова», «Следующий повтор» и «Сводка по словам»: добавляйте сколько угодно виджетов. У каждого свои слова."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelime listesi, Kelime kartı, Sonraki tekrar ve Kelime özeti: istediğiniz kadar araç takımı ekleyin. Her birinin kendi kelimeleri olur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Список слів», «Картка слова», «Наступний повтор» і «Підсумок за словами»: додавайте скільки завгодно віджетів. У кожного свої слова."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danh sách từ, Thẻ từ, Lần ôn tập tiếp theo và Tóm tắt từ vựng: thêm bao nhiêu tiện ích tùy thích. Mỗi tiện ích có từ riêng."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“单词列表”“单词卡”“下次复习”“词汇摘要”：想添加多少小组件都可以。每个小组件都有自己的单词。"
           }
         }
       }
