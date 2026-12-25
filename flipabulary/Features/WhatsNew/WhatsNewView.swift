@@ -3,7 +3,7 @@ import SwiftUI
 /// Decides who sees the "What's New" screen: learners who used an earlier version, once.
 enum WhatsNew {
     /// Raise it together with the items below when a version brings something to show.
-    static let version = "1.7"
+    static let version = "1.8"
     static let seenKey = "flipabulary.whatsNew.seen"
 
     struct Item: Identifiable {
@@ -11,47 +11,27 @@ enum WhatsNew {
         let title: LocalizedStringKey
         let text: LocalizedStringKey
         /// Can be tried at once.
-        var opensPractice = false
+        var opensLockScreen = false
 
         var id: String { icon }
     }
 
     static let items = [
         Item(
-            icon: "bolt.fill",
-            title: "Cram",
-            text: "Quizzes, pairs, letters, typing and more. The first three days are free, and the cards stay free.",
-            opensPractice: true
+            icon: "lock.iphone",
+            title: "Your words on the Lock Screen",
+            text: "Under the clock, above it, or as a number of words to review. Free.",
+            opensLockScreen: true
+        ),
+        Item(
+            icon: "rectangle.on.rectangle",
+            title: "Live words",
+            text: "A large card on the Lock Screen. The button “Next” shows the next word."
         ),
         Item(
             icon: "bookmark",
-            title: "Word sets",
-            text: "Collect words from any stacks into a set of your own: for Cram and for widgets. Find them in Stacks."
-        ),
-        Item(
-            icon: "mic",
-            title: "Your own voice",
-            text: "Record how a word sounds and listen to it on the cards."
-        ),
-        Item(
-            icon: "stairs",
-            title: "Ladder of repeats",
-            text: "The statistics of a word show how far it has come. Tap a bar to move it."
-        ),
-        Item(
-            icon: "chart.bar",
-            title: "Learned words",
-            text: "A chart in Statistics shows how many words you learn each day."
-        ),
-        Item(
-            icon: "exclamationmark.circle",
-            title: "Missed words",
-            text: "After a review you see the words you missed and can practice them right away."
-        ),
-        Item(
-            icon: "hand.tap",
-            title: "Press and hold",
-            text: "Hold a word in the list to review just this one."
+            title: "A word set for each widget",
+            text: "For example, German on the left and English on the right."
         )
     ]
 
@@ -72,7 +52,7 @@ enum WhatsNew {
 
 struct WhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
-    let tryPractice: () -> Void
+    let setUpLockScreen: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,6 +63,10 @@ struct WhatsNewView: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.bottom, 4)
+                    LockScreenDemo()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .frame(maxWidth: .infinity)
                     ForEach(WhatsNew.items, content: row)
                 }
                 .frame(maxWidth: 480, alignment: .leading)
@@ -118,15 +102,15 @@ struct WhatsNewView: View {
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if item.opensPractice {
-                    TextLinkButton(title: "Try it now") {
-                        tryPractice()
+                if item.opensLockScreen {
+                    TextLinkButton(title: "Set up") {
+                        setUpLockScreen()
                         dismiss()
                     }
-                    .accessibilityIdentifier("whatsNew.practice")
+                    .accessibilityIdentifier("whatsNew.lockScreen")
                 }
             }
         }
-        .accessibilityElement(children: item.opensPractice ? .contain : .combine)
+        .accessibilityElement(children: item.opensLockScreen ? .contain : .combine)
     }
 }

@@ -330,6 +330,17 @@ enum AppLinks {
     }
 }
 
+extension URL {
+    private static let lockScreenMark = URLQueryItem(name: "from", value: "lock")
+
+    /// Tells the app that a tap came from the Lock Screen.
+    var fromLockScreen: URL { appending(queryItems: [Self.lockScreenMark]) }
+
+    var isFromLockScreen: Bool {
+        URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems?.contains(Self.lockScreenMark) == true
+    }
+}
+
 enum AppDestination: Hashable, Sendable {
     case words(stackID: UUID?, wordSetID: UUID? = nil)
     case review(stackID: UUID?)

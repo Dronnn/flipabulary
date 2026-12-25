@@ -95,7 +95,7 @@ struct LockWordRectangle: View {
         case .words(let cards) where settings.shownCount == 2:
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(cards) { card in
-                    Link(destination: AppLinks.card(id: card.id)) {
+                    Link(destination: AppLinks.card(id: card.id).fromLockScreen) {
                         Text(verbatim: LockWordTexts(card, settings).line)
                             .font(AppFont.font(14, .semibold, upTo: 16))
                             .lineLimit(1)
@@ -186,7 +186,7 @@ struct LockWordUnderClockWidget: Widget {
         ) { entry in
             LockWordRectangle(content: entry.content, settings: entry.settings)
                 .environment(\.locale, entry.locale)
-                .widgetURL(entry.content.url)
+                .widgetURL(entry.content.url.fromLockScreen)
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Word under the clock")
@@ -205,7 +205,7 @@ struct LockWordAboveClockWidget: Widget {
         ) { entry in
             LockWordLine(content: entry.content, settings: entry.settings)
                 .environment(\.locale, entry.locale)
-                .widgetURL(entry.content.url)
+                .widgetURL(entry.content.url.fromLockScreen)
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Line above the clock")
@@ -317,7 +317,7 @@ struct LockDueWidget: Widget {
         AppIntentConfiguration(kind: Self.kind, intent: LockDueIntent.self, provider: LockDueProvider()) { entry in
             LockDueCircle(content: entry.content)
                 .environment(\.locale, entry.locale)
-                .widgetURL(entry.url)
+                .widgetURL(entry.url.fromLockScreen)
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Words to review")

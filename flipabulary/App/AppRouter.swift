@@ -45,7 +45,8 @@ struct PracticeLaunch: Identifiable {
 
 struct DonationOffer: Identifiable {
     let id = UUID()
-    let learnedWords: Int
+    /// Nil when the words on the Lock Screen are the reason.
+    let learnedWords: Int?
 }
 
 struct ScopePickerState: Identifiable, Hashable {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Seven steps, each with something to do. Nothing here touches the library before the last one.
+/// Eight steps, each with something to do. Nothing here touches the library before the last one.
 struct OnboardingView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -15,6 +15,7 @@ struct OnboardingView: View {
     @State private var isAsking = false
     @State private var problem: String?
     @State private var showsWidgetHelp = false
+    @State private var wasLockScreenUsed = false
 
     private var store: OnboardingStore { app.onboarding }
 
@@ -164,6 +165,10 @@ struct OnboardingView: View {
             ) {
                 OnboardingWidgetsStep(showsHelp: $showsWidgetHelp)
             }
+        case .lockScreen:
+            OnboardingPage(title: "Words on the Lock Screen", text: "Look at your phone and recall a word. There is no need to open the app.") {
+                OnboardingLockScreenStep(wasUsed: $wasLockScreenUsed)
+            }
         case .practice:
             if let practice {
                 OnboardingPracticeStep(practice: practice, isKeyboardUp: isKeyboardUp)
@@ -219,6 +224,7 @@ struct OnboardingView: View {
         switch store.step {
         case .words: store.words.isEmpty
         case .cards: cards.lastGrade == nil
+        case .lockScreen: !wasLockScreenUsed
         case .practice: practice?.tried.isEmpty ?? false
         default: false
         }

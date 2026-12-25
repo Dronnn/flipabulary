@@ -7,6 +7,7 @@ enum OnboardingStep: Int, CaseIterable, Codable, Sendable {
     case words
     case cards
     case widgets
+    case lockScreen
     case practice
     case progress
     case ready
@@ -54,8 +55,8 @@ struct OnboardingWord: Codable, Equatable, Identifiable {
 @Observable
 final class OnboardingStore {
     nonisolated static let completedKey = "flipabulary.onboarding.completed.v1"
-    /// The steps of version 1 had other numbers.
-    static let stepKey = "flipabulary.onboarding.step.v2"
+    /// The steps had other numbers before.
+    static let stepKey = "flipabulary.onboarding.step.v3"
     static let wordsKey = "flipabulary.onboarding.words.v1"
     static let declinedKey = "flipabulary.onboarding.declinesWords.v1"
 

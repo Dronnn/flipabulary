@@ -43,6 +43,7 @@ extension AppEnvironment {
         case "editorEdit":
             let cards = library.cards()
             (cards.first { $0.word == "ephemeral" } ?? cards.first).map { router.presentEditor(.edit($0.id)) }
+        case "donationLock": router.donationOffer = DonationOffer(learnedWords: nil)
         case "donation": router.donationOffer = DonationOffer(learnedWords: 24)
         case "support": router.supportVisible = true
         case "import":

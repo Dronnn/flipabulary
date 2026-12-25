@@ -47,7 +47,8 @@ struct LiveWordsExample: View {
     @State private var state: LiveWordsState?
 
     var body: some View {
-        Group {
+        // Not a Group: an empty one never appears, and the first words would not be read.
+        ZStack {
             if let state {
                 LiveWordsCard(state: state, palette: LiveWordsPalette(settings.color), actions: .init(
                     reveal: {

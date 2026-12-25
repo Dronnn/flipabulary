@@ -43,7 +43,7 @@ final class OnboardingUITests: XCTestCase {
     @MainActor
     private func assertStep(_ app: XCUIApplication, _ number: Int, file: StaticString = #filePath, line: UInt = #line) {
         let steps = app.descendants(matching: .any)["onboarding.steps"].firstMatch
-        let isThere = expectation(for: NSPredicate(format: "label == %@", "Step \(number) of 7"), evaluatedWith: steps)
+        let isThere = expectation(for: NSPredicate(format: "label == %@", "Step \(number) of 8"), evaluatedWith: steps)
         XCTAssertEqual(XCTWaiter().wait(for: [isThere], timeout: 5), .completed, "step \(number)", file: file, line: line)
     }
 
@@ -104,30 +104,41 @@ final class OnboardingUITests: XCTestCase {
 
         tapNext(app)
         assertStep(app, 5)
+        app.buttons["Show translation"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Show translation"].firstMatch.waitForNonExistence(timeout: 3))
+        attach("on-5-lock", app)
+        app.buttons["Next"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["2 of 5"].waitForExistence(timeout: 3))
+        app.buttons["onboarding.widgets.help"].tap()
+        XCTAssertTrue(app.staticTexts["Find Flipabulary and choose a widget."].waitForExistence(timeout: 3))
+        attach("on-5-lock-help", app)
+
+        tapNext(app)
+        assertStep(app, 6)
         XCTAssertTrue(app.staticTexts["Tried 0 of 10"].waitForExistence(timeout: 5))
-        attach("on-5", app)
+        attach("on-6", app)
         app.buttons["practice.choice.right"].tap()
         XCTAssertTrue(app.staticTexts["Tried 1 of 10"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["onboarding.mode.reverseQuiz"].isSelected, "the next one")
         app.buttons["onboarding.mode.pairs"].tap()
         settle()
-        attach("on-5-pairs", app)
+        attach("on-6-pairs", app)
         app.buttons["onboarding.mode.letters"].tap()
         settle()
-        attach("on-5-letters", app)
-
-        tapNext(app)
-        assertStep(app, 6)
-        attach("on-6", app)
-        app.buttons["onboarding.time"].tap()
-        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 3))
-        attach("on-6-time", app)
+        attach("on-6-letters", app)
 
         tapNext(app)
         assertStep(app, 7)
+        attach("on-7", app)
+        app.buttons["onboarding.time"].tap()
+        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 3))
+        attach("on-7-time", app)
+
+        tapNext(app)
+        assertStep(app, 8)
         XCTAssertFalse(app.buttons["onboarding.skip"].exists)
         XCTAssertTrue(app.staticTexts["efímeros - short-lived"].exists)
-        attach("on-7", app)
+        attach("on-8", app)
         XCTAssertEqual(app.buttons["onboarding.start"].label, "Start learning")
         app.buttons["onboarding.start"].tap()
 
@@ -233,26 +244,26 @@ final class OnboardingUITests: XCTestCase {
     @MainActor
     func testLettersAreDraggedWithoutTurningThePage() throws {
         let app = launchOnboarding()
-        go(to: 5, app)
+        go(to: 6, app)
         drag(app, y: 0.22, from: 0.9, to: 0.1)
         app.buttons["onboarding.mode.mixedLetters"].tap()
         XCTAssertTrue(app.staticTexts["Put the letters in order"].waitForExistence(timeout: 3))
         for y in [0.38, 0.42, 0.46, 0.5] { drag(app, y: y, from: 0.15, to: 0.6) }
-        assertStep(app, 5)
+        assertStep(app, 6)
         attach("on-5-mixed", app)
     }
 
     @MainActor
     func testTheLastStepLeadsToTheEditorAndTheImport() throws {
         var app = launchOnboarding()
-        go(to: 7, app)
+        go(to: 8, app)
         XCTAssertEqual(app.buttons["onboarding.start"].label, "Add my first word")
         app.buttons["onboarding.start"].tap()
         XCTAssertTrue(app.buttons["card.save"].waitForExistence(timeout: 5))
         app.terminate()
 
         app = launchOnboarding()
-        go(to: 7, app)
+        go(to: 8, app)
         app.buttons["onboarding.import"].tap()
         XCTAssertTrue(app.navigationBars["Import & Export"].waitForExistence(timeout: 5))
     }
@@ -319,16 +330,16 @@ final class OnboardingUITests: XCTestCase {
     @MainActor
     private func auditEveryStep(_ app: XCUIApplication, prefix: String? = nil) throws {
         assertStep(app, 1)
-        for number in 1...7 {
+        for number in 1...8 {
             settle()
             if let prefix { attach(prefix + "\(number)", app) }
             // Contrast of small labels on tinted cards trips the heuristic; in step 4 the system draws the handles,
-            // and the widgets are pictures of a fixed size.
+            // and the widgets are pictures of a fixed size, as is the Lock Screen in step 5.
             // In step 2 a tap anywhere in the row of a field works, the audit sees only the line of text.
-            try app.performAccessibilityAudit(for: number == 4 ? [.sufficientElementDescription]
+            try app.performAccessibilityAudit(for: number == 4 || number == 5 ? [.sufficientElementDescription]
                 : number == 2 ? [.sufficientElementDescription, .textClipped]
                 : [.hitRegion, .sufficientElementDescription, .textClipped])
-            guard number < 7 else { return }
+            guard number < 8 else { return }
             tapNext(app)
             assertStep(app, number + 1)
         }

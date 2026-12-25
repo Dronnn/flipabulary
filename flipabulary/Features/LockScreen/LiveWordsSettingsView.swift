@@ -298,17 +298,20 @@ struct LockScreenSteps: View {
 }
 
 struct LockScreenHelpView: View {
-    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    static var steps: [String] {
+        [
+            "Touch and hold the Lock Screen, then tap Customize.",
+            UIDevice.current.userInterfaceIdiom == .pad
+                ? "Tap Add Widgets. They stand left of the clock when the iPad lies on its side, and under it when it stands upright."
+                : "Tap the place under the clock, or the date above it.",
+            "Find Flipabulary and choose a widget.",
+            "Close the list and tap Done."
+        ]
+    }
 
     var body: some View {
         LockScreenPageBody(title: "How to add it") { _ in
-            LockScreenSteps(steps: [
-                "Touch and hold the Lock Screen, then tap Customize.",
-                isPad ? "Tap Add Widgets. They stand left of the clock when the iPad lies on its side, and under it when it stands upright."
-                    : "Tap the place under the clock, or the date above it.",
-                "Find Flipabulary and choose a widget.",
-                "Close the list and tap Done."
-            ])
+            LockScreenSteps(steps: Self.steps)
             TitledGroup(title: "Good to know") {
                 note("No room left", "Remove a widget you do not need: tap the minus on it.")
                 SettingsDivider()

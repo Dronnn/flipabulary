@@ -168,6 +168,7 @@ enum LiveWords {
             after: shown.words.last?.id, place: shown.place, startsAt: card.attributes.startsAt, now: Date()
         ) else { return }
         LiveWordsPosition(state).save()
+        LockScreenUsage.recordNow()
         await card.update(content(state))
     }
 
@@ -451,9 +452,11 @@ private struct LiveWordsLockScreen: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .activityBackgroundTint(palette.background)
-        .activitySystemActionForegroundColor(palette.text)
-        .widgetURL(context.isStale ? AppLinks.words(stackID: nil) : context.state.words.first.map { AppLinks.card(id: $0.id) })
+        // iOS changes its tint later than the texts, so the dark background of the dimmed screen is drawn here.
+        .background(palette.background)
+        .activityBackgroundTint(LiveWordsPalette(context.state.color).background)
+        .activitySystemActionForegroundColor(LiveWordsPalette(context.state.color).text)
+        .widgetURL(context.isStale ? AppLinks.words(stackID: nil) : context.state.words.first.map { AppLinks.card(id: $0.id).fromLockScreen })
     }
 }
 
@@ -480,7 +483,7 @@ struct LiveWordsWidget: Widget {
             } minimal: {
                 sign
             }
-            .widgetURL(word.map { AppLinks.card(id: $0.id) })
+            .widgetURL(word.map { AppLinks.card(id: $0.id).fromLockScreen })
         }
     }
 

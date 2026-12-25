@@ -127,56 +127,17 @@ struct OnboardingWidgetsStep: View {
     }
 
     private var help: some View {
-        VStack(spacing: 12) {
-            Button {
-                app.haptics.selection()
-                withAnimation(animation) { showsHelp.toggle() }
-            } label: {
-                HStack(spacing: 12) {
-                    OnboardingIcon(systemName: "plus")
-                    Text("How to add a widget")
-                        .font(AppFont.font(15.5, .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 8)
-                    Image(systemName: showsHelp ? "chevron.up" : "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppColor.textMuted)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .raisedSurface()
-            .accessibilityIdentifier("onboarding.widgets.help")
-            if showsHelp {
-                VStack(spacing: 0) {
-                    instruction(1, "Touch and hold an empty area of the Home Screen.")
-                    SettingsDivider(inset: 52)
-                    instruction(2, "Tap Edit or Add Widget, search for Flipabulary, and choose Word list.")
-                }
-                .raisedSurface()
-            }
+        OnboardingHelp(
+            title: "How to add a widget",
+            steps: [
+                "Touch and hold an empty area of the Home Screen.",
+                "Tap Edit or Add Widget, search for Flipabulary, and choose Word list."
+            ],
+            isOpen: showsHelp
+        ) {
+            app.haptics.selection()
+            withAnimation(animation) { showsHelp.toggle() }
         }
-    }
-
-    private func instruction(_ number: Int, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(verbatim: "\(number)")
-                .font(AppFont.font(12, .bold, upTo: 16))
-                .foregroundStyle(AppColor.onAccent)
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(AppColor.accentStrong))
-            Text(LocalizedStringKey(text))
-                .font(AppFont.body())
-                .foregroundStyle(AppColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
     }
 
     private var animation: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.22) }
@@ -266,7 +227,66 @@ private struct OnboardingWidgetPreview: View {
     }
 }
 
-// MARK: - 5 Practice
+/// A row that opens numbered instructions.
+struct OnboardingHelp: View {
+    let title: LocalizedStringKey
+    let steps: [String]
+    let isOpen: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Button(action: toggle) {
+                HStack(spacing: 12) {
+                    OnboardingIcon(systemName: "plus")
+                    Text(title)
+                        .font(AppFont.font(15.5, .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Image(systemName: isOpen ? "chevron.up" : "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppColor.textMuted)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .raisedSurface()
+            .accessibilityIdentifier("onboarding.widgets.help")
+            if isOpen {
+                VStack(spacing: 0) {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                        if index > 0 { SettingsDivider(inset: 52) }
+                        instruction(index + 1, step)
+                    }
+                }
+                .raisedSurface()
+            }
+        }
+    }
+
+    private func instruction(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(verbatim: "\(number)")
+                .font(AppFont.font(12, .bold, upTo: 16))
+                .foregroundStyle(AppColor.onAccent)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(AppColor.accentStrong))
+            Text(LocalizedStringKey(text))
+                .font(AppFont.body())
+                .foregroundStyle(AppColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - 6 Practice
 
 struct OnboardingPracticeStep: View {
     @Environment(AppEnvironment.self) private var app
@@ -389,7 +409,7 @@ struct OnboardingPracticeStep: View {
     }
 }
 
-// MARK: - 6 Reminders and progress
+// MARK: - 7 Reminders and progress
 
 struct OnboardingProgressStep: View {
     @Environment(AppEnvironment.self) private var app
@@ -553,7 +573,7 @@ struct OnboardingProgressStep: View {
     }
 }
 
-// MARK: - 7 Ready
+// MARK: - 8 Ready
 
 struct OnboardingReadyStep: View {
     let words: [OnboardingWord]

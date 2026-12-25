@@ -28,12 +28,12 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(store.hasCompleted)
         XCTAssertEqual(store.step, .welcome)
         XCTAssertEqual(store.stepNumber, 1)
-        XCTAssertEqual(store.stepCount, 7)
+        XCTAssertEqual(store.stepCount, 8)
     }
 
     func testStepsForwardAndBack() {
         let store = makeStore()
-        let steps: [OnboardingStep] = [.welcome, .words, .cards, .widgets, .practice, .progress, .ready]
+        let steps: [OnboardingStep] = [.welcome, .words, .cards, .widgets, .lockScreen, .practice, .progress, .ready]
         for step in steps {
             XCTAssertEqual(store.step, step)
             XCTAssertEqual(store.isLastStep, step == .ready)

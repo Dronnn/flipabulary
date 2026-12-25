@@ -105,7 +105,7 @@ struct RootView: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $router.whatsNewVisible, onDismiss: router.openNext) {
-            WhatsNewView { router.afterClosing = { app.startPractice() } }
+            WhatsNewView { router.afterClosing = { router.push(.lockScreen(.overview)) } }
                 .environment(app)
         }
         .sheet(item: $router.donationOffer, onDismiss: router.openNext) { offer in
@@ -131,6 +131,7 @@ struct RootView: View {
         }
         .showsToasts(at: .bottom)
         .onOpenURL { url in
+            if url.isFromLockScreen { LockScreenUsage.recordNow() }
             Task { await app.handle(url: url) }
         }
         .task {

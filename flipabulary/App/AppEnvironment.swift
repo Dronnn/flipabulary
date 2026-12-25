@@ -163,12 +163,14 @@ final class AppEnvironment {
     private func offerDonationIfAppropriate() async {
         // Asked once: skip reading the library and the purchases ever after.
         guard isActive, isMainScreenFree, preferences.preferences.lastDonationOffer == nil else { return }
-        let learned = await library.learnedWordCount(limit: .max)
-        guard learned >= DonationOfferRule.minimumLearnedWords else { return }
-        let hasPaid = await purchasing.hasPaid()
         let now = maintenance.clock.now
+        let usesLockScreen = DonationOfferRule.usesLockScreen(.load(), now: now, calendar: maintenance.calendar)
+        let learned = await library.learnedWordCount(limit: .max)
+        guard usesLockScreen || learned >= DonationOfferRule.minimumLearnedWords else { return }
+        let hasPaid = await purchasing.hasPaid()
         guard isActive, isMainScreenFree, DonationOfferRule.shouldOffer(
             learnedWords: learned,
+            usesLockScreen: usesLockScreen,
             hasPaid: hasPaid || services.practiceAccess.isUnlocked,
             lastOffer: preferences.preferences.lastDonationOffer,
             lastRatingRequest: preferences.preferences.lastRatingRequest?.date,
@@ -176,7 +178,7 @@ final class AppEnvironment {
             calendar: maintenance.calendar
         ) else { return }
         preferences.preferences.lastDonationOffer = now
-        router.donationOffer = DonationOffer(learnedWords: learned)
+        router.donationOffer = DonationOffer(learnedWords: usesLockScreen ? nil : learned)
     }
 
     private func becomeActive() {

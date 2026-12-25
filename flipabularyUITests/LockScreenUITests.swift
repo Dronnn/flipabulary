@@ -1,0 +1,135 @@
+import XCTest
+
+/// Live words on the real Lock Screen of the simulator, and the way there through the app.
+final class LockScreenUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    private func open(_ arguments: String...) {
+        app = XCUIApplication()
+        app.launchArguments = [
+            "-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+        ] + arguments
+        app.launch()
+        // With a card on the Lock Screen iOS may start a newly installed app itself, without these arguments.
+        if !app.buttons["lock.live"].exists, app.buttons["onboarding.skip"].waitForExistence(timeout: 2) { app.launch() }
+    }
+
+    @MainActor
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func choose(_ row: String, _ value: String) {
+        let menu = app.buttons[row].firstMatch
+        for _ in 0..<4 where !menu.isHittable { app.swipeUp(velocity: .slow) }
+        menu.tap()
+        app.buttons[value].firstMatch.tap()
+    }
+
+    /// The first press turns the screen off, the second one shows the Lock Screen.
+    @MainActor
+    private func lock() {
+        let press = NSSelectorFromString("pressLockButton")
+        XCUIDevice.shared.perform(press)
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("dimmed")
+        XCUIDevice.shared.perform(press)
+        Thread.sleep(forTimeInterval: 2.5)
+    }
+
+    /// A tap during the way back to the app would be lost.
+    @MainActor
+    private func unlock() {
+        app.activate()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// Next and the translation work on the Lock Screen, and the end takes the card away.
+    @MainActor
+    func testLiveWordsOnTheLockScreen() {
+        open("-DebugRoute", "lockLive")
+        let end = app.buttons["lock.live.end"], start = app.buttons["lock.live.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8) || end.exists)
+        if end.exists { end.tap() }
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 8))
+        shot("live-running")
+
+        lock()
+        shot("lock-1-covered")
+        let next = springboard.buttons["Next"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        let place = springboard.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' of 4'")).firstMatch
+        let first = place.label
+        springboard.buttons["Show translation"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("lock-1-open")
+        next.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertNotEqual(place.label, first)
+        shot("lock-1-next")
+
+        unlock()
+        XCTAssertTrue(end.waitForExistence(timeout: 8))
+        end.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+    }
+
+    /// A change in the app reaches the card at once.
+    @MainActor
+    func testFourWordsAndColor() {
+        open("-DebugRoute", "lockLive")
+        let end = app.buttons["lock.live.end"], start = app.buttons["lock.live.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8) || end.exists)
+        if !end.exists { start.tap() }
+        XCTAssertTrue(end.waitForExistence(timeout: 8))
+        choose("lock.count", "4")
+        let mint = app.buttons["Mint"].firstMatch
+        for _ in 0..<4 where !mint.isHittable { app.swipeUp(velocity: .slow) }
+        mint.tap()
+        Thread.sleep(forTimeInterval: 2)
+
+        lock()
+        XCTAssertTrue(springboard.staticTexts["1–4 of 4"].waitForExistence(timeout: 5))
+        shot("lock-4-covered")
+        springboard.buttons["Show all translations"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("lock-4-open")
+
+        unlock()
+        for _ in 0..<4 where !end.isHittable { app.swipeDown() }
+        end.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testWayThroughTheMenu() {
+        open()
+        app.buttons["words.more"].firstMatch.tap()
+        shot("menu")
+        app.buttons["Lock Screen"].firstMatch.tap()
+        app.buttons["lock.underClock"].firstMatch.tap()
+        choose("lock.interval", "Never")
+        XCTAssertTrue(app.buttons["lock.word"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["lock.count"].exists)
+        app.buttons["lock.word"].firstMatch.tap()
+        app.textFields["lock.word.search"].firstMatch.tap()
+        app.typeText("ubiq")
+        shot("word-choice")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'ubiquitous'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["lock.word"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["lock.word"].firstMatch.label.contains("ubiquitous"))
+        shot("word-stays")
+    }
+}
