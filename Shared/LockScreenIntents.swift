@@ -90,9 +90,9 @@ struct LockWordIntent: WidgetConfigurationIntent {
     /// What this widget shows: its own choices on top of the settings of the app.
     func settings(over app: LockWordSettings) -> LockWordSettings {
         var settings = app
-        if let own = source?.source, own != app.source {
+        if let own = source?.source {
             settings.source = own
-            // The word chosen in the app belongs to other words.
+            // The fixed word is a choice of the app, not of this widget.
             settings.cardID = nil
             if settings.interval == .never { settings.interval = .halfHour }
         }

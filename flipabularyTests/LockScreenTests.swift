@@ -250,14 +250,14 @@ final class LockScreenTests: XCTestCase {
     }
 
     func testTheCardFitsIntoFourKilobytes() throws {
-        let long = String(repeating: "Ж", count: 400)
-        let cards = (0..<4).map { _ in
-            WidgetCardSnapshot(
-                id: UUID(), word: long, translation: long, lifecycle: "new", repeatCount: 0, threshold: 5, dueAt: nil,
-                createdAt: now, phonetic: long
-            )
-        }
-        for count in [1, 4] {
+        for (letter, count) in ["Ж", "漢", "👨‍👩‍👧‍👦"].flatMap({ [($0, 1), ($0, 4)] }) {
+            let long = String(repeating: letter, count: 400)
+            let cards = (0..<4).map { _ in
+                WidgetCardSnapshot(
+                    id: UUID(), word: long, translation: long, lifecycle: "new", repeatCount: 0, threshold: 5, dueAt: nil,
+                    createdAt: now, phonetic: long
+                )
+            }
             var settings = LiveWordsSettings()
             settings.count = count
             settings.showsTranscription = true
@@ -284,8 +284,35 @@ final class LockScreenTests: XCTestCase {
         XCTAssertNil(own.cardID, "the fixed word belongs to other words")
         XCTAssertEqual(own.interval, .halfHour)
         XCTAssertFalse(own.showsTranslation)
+        app.source = set
+        XCTAssertNil(intent.settings(over: app).cardID, "also when the app has the same source")
         intent.interval = .day
         XCTAssertEqual(intent.settings(over: app).interval, .day)
+    }
+
+    func testTheClockPutForwardMovesNoWord() {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        for evening in ["2027-03-27T21:10:00Z", "2027-10-30T21:10:00Z"] {
+            let dates = LockWordRotation.dates(from: testDate(evening), interval: .threeHours, calendar: berlin)
+            XCTAssertEqual(dates.dropFirst().map { berlin.component(.hour, from: $0) }, [0, 3, 6, 9, 12, 15, 18, 21])
+            for date in dates.dropFirst() {
+                XCTAssertEqual(
+                    LockWordRotation.turn(at: date, interval: .threeHours, calendar: berlin),
+                    LockWordRotation.turn(at: date.addingTimeInterval(-1), interval: .threeHours, calendar: berlin) + 1
+                )
+            }
+        }
+    }
+
+    func testAMergeKeepsTheFixedWord() {
+        let old = UUID(), new = UUID(), other = UUID()
+        var settings = LockScreenSettings()
+        settings.underClock.cardID = old
+        settings.aboveClock.cardID = other
+        settings.replaceCards([old: new])
+        XCTAssertEqual(settings.underClock.cardID, new)
+        XCTAssertEqual(settings.aboveClock.cardID, other)
     }
 
     func testATapOnTheLockScreenIsKnown() {

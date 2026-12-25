@@ -124,6 +124,21 @@ final class LockScreenUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 5))
     }
 
+    /// iOS takes the chosen days, and switching the schedule off takes them back.
+    @MainActor
+    func testSchedule() throws {
+        guard #available(iOS 26, *) else { throw XCTSkip("iOS 18 starts through the Shortcuts app") }
+        open("-DebugRoute", "lockSchedule")
+        let toggle = app.switches["lock.schedule.on"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 8))
+        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+        let planned = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Planned'")).firstMatch
+        XCTAssertTrue(planned.waitForExistence(timeout: 8))
+        shot("schedule-on")
+        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+        XCTAssertTrue(planned.waitForNonExistence(timeout: 8))
+    }
+
     @MainActor
     func testWayThroughTheMenu() {
         open()

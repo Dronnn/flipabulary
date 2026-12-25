@@ -52,6 +52,11 @@ final class DonationOfferTests: XCTestCase {
             DonationOfferRule.usesLockScreen(usage(days: days), now: date, calendar: calendar)
         }
         XCTAssertEqual(usage(days: 7).days, 7, "a day counts once")
+        var traveller = usage(days: 1), away = calendar
+        away.timeZone = TimeZone(secondsFromGMT: -3 * 3_600)!
+        traveller.record(start.addingTimeInterval(3_600), calendar: away)
+        traveller.record(start.addingTimeInterval(7_200), calendar: calendar)
+        XCTAssertEqual(traveller.days, 1, "one day in two time zones")
         XCTAssertTrue(isHabit(7, at: now))
         XCTAssertFalse(isHabit(6, at: now))
         XCTAssertFalse(isHabit(7, at: now.addingTimeInterval(-3_600)), "two weeks have not passed")

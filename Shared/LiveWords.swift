@@ -39,8 +39,8 @@ struct LiveWordsState: Codable, Hashable, Sendable {
 }
 
 extension LiveWordsState {
-    /// All of it has to fit into 4 KB.
-    private static let longestText = 90
+    /// All of it has to fit into 4 KB, in any script: one emoji can take 25 bytes.
+    private static let longestText = 90, mostBytes = 300
 
     /// Nil when there is nothing to show.
     init?(
@@ -73,7 +73,10 @@ extension LiveWordsState {
         deck: inout LockScreenDeck, place: LockScreenDeck.Place, snapshot: WidgetSnapshot, settings: LiveWordsSettings, startsAt: Date
     ) {
         func short(_ text: String) -> String {
-            text.count > Self.longestText ? text.prefix(Self.longestText - 1) + "…" : text
+            guard text.count > Self.longestText || text.utf8.count > Self.mostBytes else { return text }
+            var short = String(text.prefix(Self.longestText - 1))
+            while short.utf8.count > Self.mostBytes { short.removeLast() }
+            return short + "…"
         }
         endsAt = startsAt.addingTimeInterval(Double(settings.hours) * 3_600)
         words = deck.cards(at: place, count: settings.count).map { card in
@@ -140,45 +143,82 @@ enum LiveWords {
         ActivityContent(state: state, staleDate: state.endsAt)
     }
 
-    /// One card at a time: a new start replaces the old card and the planned ones it would overlap.
+    @MainActor private static var last: Task<Void, Never>?
+
+    /// The buttons, a start and a refresh of the app change the card one after the other: each one builds on what
+    /// the one before has left.
+    @MainActor
+    static func inTurn<Result: Sendable>(_ work: @escaping @MainActor () async -> Result) async -> Result {
+        let before = last
+        let task = Task { @MainActor in
+            await before?.value
+            return await work()
+        }
+        last = Task { _ = await task.value }
+        return await task.value
+    }
+
+    /// One card at a time: a new start replaces the old card and the planned ones it would overlap. When iOS refuses,
+    /// the old card stays.
     static func start() async throws(Problem) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw .switchedOff }
+        if let problem = await inTurn({ await startCard() }) { throw problem }
+    }
+
+    @MainActor
+    private static func startCard() async -> Problem? {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return .switchedOff }
         let now = Date(), position = LiveWordsPosition.load()
         guard let snapshot = WidgetSnapshotStore.shared.load(), let state = LiveWordsState(
             snapshot: snapshot, settings: snapshot.lockScreen.live, after: position.last, place: position.place, startsAt: now, now: now
-        ) else { throw .noWords }
-        await end()
-        for card in Card.activities where card.attributes.startsAt < state.endsAt { await card.end(nil, dismissalPolicy: .immediate) }
-        do {
-            _ = try Card.request(attributes: LiveWordsAttributes(startsAt: now), content: content(state))
-        } catch {
-            throw .refused
+        ) else { return .noWords }
+        func request() -> Card? {
+            try? Card.request(attributes: LiveWordsAttributes(startsAt: now), content: content(state))
+        }
+        var card = request()
+        if card == nil {
+            // The planned ones may take all the room. The app plans them again.
+            for planned in Card.activities where isPlanned(planned) { await planned.end(nil, dismissalPolicy: .immediate) }
+            card = request()
+        }
+        guard let card else { return .refused }
+        for other in Card.activities where other.id != card.id && (!isPlanned(other) || other.attributes.startsAt < state.endsAt) {
+            await other.end(nil, dismissalPolicy: .immediate)
         }
         LiveWordsPosition(state).save()
+        return nil
     }
 
     /// Planned ones stay.
     static func end() async {
+        await inTurn { await endCards() }
+    }
+
+    @MainActor
+    private static func endCards() async {
         for card in cards { await card.end(nil, dismissalPolicy: .immediate) }
     }
 
     static func next() async {
-        guard let card = running else { return await end() }
-        let shown = card.content.state
-        guard let snapshot = WidgetSnapshotStore.shared.load(), let state = LiveWordsState(
-            snapshot: snapshot, settings: snapshot.lockScreen.live,
-            after: shown.words.last?.id, place: shown.place, startsAt: card.attributes.startsAt, now: Date()
-        ) else { return }
-        LiveWordsPosition(state).save()
-        LockScreenUsage.recordNow()
-        await card.update(content(state))
+        await inTurn {
+            guard let card = running else { return await endCards() }
+            let shown = card.content.state
+            guard let snapshot = WidgetSnapshotStore.shared.load(), let state = LiveWordsState(
+                snapshot: snapshot, settings: snapshot.lockScreen.live,
+                after: shown.words.last?.id, place: shown.place, startsAt: card.attributes.startsAt, now: Date()
+            ) else { return }
+            LiveWordsPosition(state).save()
+            LockScreenUsage.recordNow()
+            await card.update(content(state))
+        }
     }
 
     static func toggleTranslation() async {
-        guard let card = running else { return await end() }
-        var state = card.content.state
-        state.isRevealed.toggle()
-        await card.update(content(state))
+        await inTurn {
+            guard let card = running else { return await endCards() }
+            var state = card.content.state
+            state.isRevealed.toggle()
+            await card.update(content(state))
+        }
     }
 }
 
@@ -429,6 +469,31 @@ struct LiveWordsCard: View {
     }
 }
 
+/// The time is over, and nobody has taken the card away yet.
+private struct LiveWordsEnded: View {
+    let palette: LiveWordsPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Live words have ended")
+                .font(AppFont.font(18, .bold, upTo: 20))
+                .foregroundStyle(palette.text)
+            Text("Tap to open Flipabulary")
+                .font(AppFont.font(14, .medium, upTo: 16))
+                .foregroundStyle(palette.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(4)
+    }
+}
+
+private extension ActivityViewContext<LiveWordsAttributes> {
+    /// The word on the card. After the end the list of words.
+    var url: URL? {
+        (isStale ? AppLinks.words(stackID: nil) : state.words.first.map { AppLinks.card(id: $0.id) })?.fromLockScreen
+    }
+}
+
 private struct LiveWordsLockScreen: View {
     @Environment(\.isLuminanceReduced) private var isDimmed
     let context: ActivityViewContext<LiveWordsAttributes>
@@ -437,17 +502,8 @@ private struct LiveWordsLockScreen: View {
         let palette = isDimmed ? .dark : LiveWordsPalette(context.state.color)
         Group {
             if context.isStale {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Live words have ended")
-                        .font(AppFont.font(18, .bold, upTo: 20))
-                        .foregroundStyle(palette.text)
-                    Text("Tap to open Flipabulary")
-                        .font(AppFont.font(14, .medium, upTo: 16))
-                        .foregroundStyle(palette.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(4)
-                .environment(\.locale, context.state.locale)
+                LiveWordsEnded(palette: palette)
+                    .environment(\.locale, context.state.locale)
             } else {
                 LiveWordsCard(state: context.state, palette: palette, hidesButtons: isDimmed)
                     .frame(height: context.state.count == 1 ? 128 : context.state.count == 2 ? 104 : 138)
@@ -459,7 +515,7 @@ private struct LiveWordsLockScreen: View {
         .background(palette.background)
         .activityBackgroundTint(LiveWordsPalette(context.state.color).background)
         .activitySystemActionForegroundColor(LiveWordsPalette(context.state.color).text)
-        .widgetURL(context.isStale ? AppLinks.words(stackID: nil) : context.state.words.first.map { AppLinks.card(id: $0.id).fromLockScreen })
+        .widgetURL(context.url)
     }
 }
 
@@ -468,11 +524,15 @@ struct LiveWordsWidget: Widget {
         ActivityConfiguration(for: LiveWordsAttributes.self) { context in
             LiveWordsLockScreen(context: context)
         } dynamicIsland: { context in
-            let word = context.state.words.first
+            let word = context.isStale ? nil : context.state.words.first
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    LiveWordsCard(state: context.state, palette: .dark, isIsland: true)
-                        .frame(height: context.state.count > 2 ? 134 : 122)
+                    if context.isStale {
+                        LiveWordsEnded(palette: .dark).environment(\.locale, context.state.locale)
+                    } else {
+                        LiveWordsCard(state: context.state, palette: .dark, isIsland: true)
+                            .frame(height: context.state.count > 2 ? 134 : 122)
+                    }
                 }
             } compactLeading: {
                 sign
@@ -486,7 +546,7 @@ struct LiveWordsWidget: Widget {
             } minimal: {
                 sign
             }
-            .widgetURL(word.map { AppLinks.card(id: $0.id).fromLockScreen })
+            .widgetURL(context.url)
         }
     }
 

@@ -132,9 +132,14 @@ enum LockWordRotation {
             let today = calendar.startOfDay(for: now)
             return [now] + (1...7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
         }
-        let offset = Double(calendar.timeZone.secondsFromGMT(for: now))
-        let next = Double(turn(at: now, interval: interval, calendar: calendar) + 1) * Double(seconds) - offset
-        return [now] + (0..<(86_400 / seconds)).map { Date(timeIntervalSinceReferenceDate: next + Double($0 * seconds)) }
+        let current = turn(at: now, interval: interval, calendar: calendar)
+        let changes = (1...(86_400 / seconds)).map { step in
+            let local = Double((current + step) * seconds)
+            // The clock may be put forward or back in between.
+            let guess = Date(timeIntervalSinceReferenceDate: local - Double(calendar.timeZone.secondsFromGMT(for: now)))
+            return Date(timeIntervalSinceReferenceDate: local - Double(calendar.timeZone.secondsFromGMT(for: guess)))
+        }
+        return changes.reduce(into: [now]) { dates, date in if date > dates[dates.count - 1] { dates.append(date) } }
     }
 
     static func contents(

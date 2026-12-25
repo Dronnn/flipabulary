@@ -578,15 +578,18 @@ private struct LockSourceView: View {
                         SettingsDivider()
                     }
                     ActionRow(title: "New word set", systemImage: "plus") {
-                        let new = app.newWordSet()
-                        app.changeLockScreen { $0.setSource(.wordSet(new.set.id), of: kind) }
-                        editor = new
+                        editor = app.newWordSet()
                     }
                     .accessibilityIdentifier("lock.newSet")
                 }
             }
         }
         .wordSetEditor($editor, app: app)
+        .onChange(of: editor?.id) { closed, _ in
+            // Closed without a word, the new set is not kept, and the source stays.
+            guard editor == nil, let closed, app.preferences.preferences.widgetWordSet(id: closed)?.cardIDs.isEmpty == false else { return }
+            app.changeLockScreen { $0.setSource(.wordSet(closed), of: kind) }
+        }
     }
 
     private func row(_ source: LockScreenSource, name: String, count: Int) -> some View {

@@ -25,6 +25,7 @@ final class LiveWordsService {
     @ObservationIgnored private let maintenance: MaintenanceService
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     @ObservationIgnored private var needsRefresh = false
+    @ObservationIgnored private var waiting: Task<Void, Never>?
     /// How many days iOS took when it did not take all of them.
     @ObservationIgnored private var acceptedDays: Int?
 
@@ -68,6 +69,22 @@ final class LiveWordsService {
     }
 
     private func update() async {
+        await LiveWords.inTurn { [self] in await updateAll() }
+        waitForNextChange()
+    }
+
+    /// A planned card starts and a running one ends without the app being asked.
+    private func waitForNextChange() {
+        waiting?.cancel()
+        let now = maintenance.clock.now
+        guard let next = (planned + [runningUntil].compactMap(\.self)).filter({ $0 > now }).min() else { return }
+        waiting = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(next.timeIntervalSince(now) + 2))
+            if !Task.isCancelled { await self?.refresh() }
+        }
+    }
+
+    private func updateAll() async {
         isAllowed = ActivityAuthorizationInfo().areActivitiesEnabled
         let store = maintenance.snapshotStore, now = maintenance.clock.now
         // Unreadable words are no reason to take the card away.
@@ -90,6 +107,8 @@ final class LiveWordsService {
                 await card.end(nil, dismissalPolicy: .immediate)
             }
         }
+        // Also a planned card moves the learner on.
+        if let state = LiveWords.running?.content.state, LiveWordsPosition(state) != .load() { LiveWordsPosition(state).save() }
     }
 
     @available(iOS 26, *)
@@ -98,25 +117,35 @@ final class LiveWordsService {
         // While one card is up, no second one comes.
         let free = max(now, LiveWords.running?.content.state.endsAt ?? now)
         let wanted = settings.schedule.starts(after: free, count: Self.plannedDays, calendar: maintenance.calendar)
-        let waiting = LiveWords.Card.activities.filter(LiveWords.isPlanned)
-            .sorted { $0.attributes.startsAt < $1.attributes.startsAt }
-        let isCurrent = waiting.map(\.attributes.startsAt) == Array(wanted.prefix(acceptedDays ?? wanted.count))
-            && waiting.allSatisfy {
-                $0.content.state == $0.content.state.refreshed(
-                    snapshot: snapshot, settings: settings, startsAt: $0.attributes.startsAt, now: now
-                )
-            }
-        if isCurrent, !(waiting.isEmpty && !wanted.isEmpty) { return planWasRefused = false }
-        // iOS plans only for an app in use.
-        guard wanted.isEmpty || UIApplication.shared.applicationState == .active else { return }
-        for card in waiting { await card.end(nil, dismissalPolicy: .immediate) }
-        guard !wanted.isEmpty, isAllowed else { return planWasRefused = false }
-
-        var position = LiveWordsPosition.load(), accepted = 0
+        // Every day begins with other words, the first one where the learner is now.
+        var position = LiveWordsPosition.load(), states: [LiveWordsState] = []
         for start in wanted {
             guard let state = LiveWordsState(
                 snapshot: snapshot, settings: settings, after: position.last, place: position.place, startsAt: start, now: now
             ) else { break }
+            states.append(state)
+            position = LiveWordsPosition(state)
+        }
+        let waiting = LiveWords.Card.activities.filter(LiveWords.isPlanned)
+            .sorted { $0.attributes.startsAt < $1.attributes.startsAt }
+        let expected = Array(zip(wanted, states).prefix(acceptedDays ?? wanted.count))
+        let isCurrent = waiting.count == expected.count && zip(waiting, expected).allSatisfy {
+            $0.attributes.startsAt == $1.0 && $0.content.state == $1.1
+        }
+        if isCurrent, !waiting.isEmpty || states.isEmpty { return planWasRefused = false }
+        // iOS plans only for an app in use. Until then days with words that are gone must not come.
+        guard states.isEmpty || UIApplication.shared.applicationState == .active else {
+            let known = Set(snapshot.cards(of: settings.source)?.map(\.id) ?? [])
+            for card in waiting where !known.isSuperset(of: card.content.state.words.map(\.id)) {
+                await card.end(nil, dismissalPolicy: .immediate)
+            }
+            return
+        }
+        for card in waiting { await card.end(nil, dismissalPolicy: .immediate) }
+        guard !states.isEmpty, isAllowed else { return planWasRefused = false }
+
+        var accepted = 0
+        for (start, state) in zip(wanted, states) {
             let time = L10n.format("%@, until %@", state.sourceName ?? L10n.text("All words"), L10n.time(state.endsAt))
             let alert = AlertConfiguration(
                 title: LocalizedStringResource(stringLiteral: L10n.text("Live words")),
@@ -131,10 +160,8 @@ final class LiveWordsService {
                 break
             }
             accepted += 1
-            // Every day begins with other words.
-            position = LiveWordsPosition(state)
         }
-        acceptedDays = accepted < wanted.count ? accepted : nil
+        acceptedDays = accepted < states.count ? accepted : nil
         planWasRefused = accepted == 0
     }
 }

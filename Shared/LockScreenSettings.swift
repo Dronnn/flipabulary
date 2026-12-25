@@ -235,6 +235,12 @@ struct LockScreenSettings: Codable, Equatable, Hashable, Sendable {
         replace(&dueSource)
         replace(&live.source)
     }
+
+    /// A merge keeps one of two equal words.
+    mutating func replaceCards(_ map: [UUID: UUID]) {
+        underClock.cardID = underClock.cardID.map { map[$0] ?? $0 }
+        aboveClock.cardID = aboveClock.cardID.map { map[$0] ?? $0 }
+    }
 }
 
 extension LockScreenSettings {

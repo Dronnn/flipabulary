@@ -32,6 +32,13 @@ extension AppEnvironment {
         case "lockLive": router.push(.lockScreen(.settings(.live)))
         case "lockSource": router.push(.lockScreen(.source(.underClock)))
         case "lockSchedule": router.push(.lockScreen(.schedule))
+        case "lockSoon":
+            // The schedule starts at the next minute but one, every day.
+            let start = Calendar.current.dateComponents([.hour, .minute], from: Date().addingTimeInterval(120))
+            changeLockScreen {
+                $0.live.schedule = LiveWordsSchedule(isOn: true, weekdays: Set(1...7), hour: start.hour!, minute: start.minute!)
+            }
+            router.push(.lockScreen(.schedule))
         case "lockHelp": router.push(.lockScreen(.help))
         case "reminders": router.push(.reminders)
         case "stacks": router.push(.stacks)
