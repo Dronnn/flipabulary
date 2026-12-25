@@ -101,7 +101,8 @@ enum LibraryProjection {
             defaultShowTranslations: defaults.showTranslations,
             languageCode: preferences.language.flatMap { $0.isSystem ? nil : $0.rawValue },
             wordSets: wordSets,
-            defaultWordSetID: wordSets.first { $0.id == defaults.wordSetID }?.id
+            defaultWordSetID: wordSets.first { $0.id == defaults.wordSetID }?.id,
+            lockScreen: preferences.lockScreen
         ).projected(at: now, calendar: calendar)
     }
 
@@ -116,7 +117,8 @@ enum LibraryProjection {
             repeatCount: ladder.reached,
             threshold: ladder.count,
             dueAt: state.nextDueAt,
-            createdAt: card.createdAt
+            createdAt: card.createdAt,
+            phonetic: card.phonetic
         )
     }
 }

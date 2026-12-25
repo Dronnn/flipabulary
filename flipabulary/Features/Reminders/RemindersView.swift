@@ -26,7 +26,7 @@ struct RemindersView: View {
                         ActionRow(title: "Add reminder time", systemImage: "plus") { change { $0.addTime() } }
                             .accessibilityIdentifier("reminders.addTime")
                         SettingsDivider(inset: 16)
-                        days
+                        WeekdayPicker(weekdays: prefs.weekdays) { days in change { $0.weekdays = days } }
                         SettingsDivider(inset: 16)
                         scopeRow
                         SettingsDivider(inset: 16)
@@ -137,39 +137,6 @@ struct RemindersView: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 56)
-    }
-
-    private var days: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Days")
-                .font(AppFont.fieldValue())
-                .foregroundStyle(AppColor.textPrimary)
-            HStack(spacing: 6) {
-                ForEach(L10n.weekdays, id: \.self) { weekday in
-                    let isChosen = prefs.weekdays.contains(weekday)
-                    Button {
-                        // Without any day there would be no reminders, and that is what the switch above is for.
-                        guard !isChosen || prefs.weekdays.count > 1 else { return app.haptics.selection() }
-                        change { $0.weekdays.formSymmetricDifference([weekday]) }
-                    } label: {
-                        Text(verbatim: L10n.calendar.veryShortWeekdaySymbols[weekday - 1])
-                            .font(AppFont.font(11, .semibold))
-                            .foregroundStyle(isChosen ? AppColor.onAccent : AppColor.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 44)
-                            .background {
-                                Circle()
-                                    .fill(isChosen ? AppColor.accentStrong : AppColor.accentSoft)
-                                    .frame(width: 36, height: 36)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.calendar.weekdaySymbols[weekday - 1])
-                    .accessibilityAddTraits(isChosen ? .isSelected : [])
-                }
-            }
-        }
-        .padding(16)
     }
 
     private var scopeRow: some View {

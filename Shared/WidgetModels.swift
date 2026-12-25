@@ -29,6 +29,8 @@ struct WidgetCardSnapshot: Codable, Hashable, Identifiable, Sendable {
     var threshold: Int
     var dueAt: Date?
     var createdAt: Date
+    /// Typed by the learner.
+    var phonetic: String? = nil
 
     /// Due first, new words last.
     func comes(before other: WidgetCardSnapshot) -> Bool {
@@ -62,7 +64,7 @@ struct WidgetWordSetSnapshot: Codable, Hashable, Identifiable, Sendable {
 }
 
 struct WidgetSnapshot: Codable, Hashable, Sendable {
-    static let currentSchemaVersion = 2
+    static let currentSchemaVersion = 3
 
     var schemaVersion: Int
     var generatedAt: Date
@@ -73,6 +75,7 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
     var languageCode: String? = nil
     var wordSets: [WidgetWordSetSnapshot] = []
     var defaultWordSetID: UUID? = nil
+    var lockScreen = LockScreenSettings()
 
     static let empty = WidgetSnapshot(
         schemaVersion: currentSchemaVersion,
@@ -239,6 +242,7 @@ extension WidgetSnapshot {
         case languageCode
         case wordSets
         case defaultWordSetID
+        case lockScreen
     }
 
     init(from decoder: Decoder) throws {
@@ -252,6 +256,7 @@ extension WidgetSnapshot {
         languageCode = try container.decodeIfPresent(String.self, forKey: .languageCode)
         wordSets = try container.decodeIfPresent([WidgetWordSetSnapshot].self, forKey: .wordSets) ?? []
         defaultWordSetID = try container.decodeIfPresent(UUID.self, forKey: .defaultWordSetID)
+        container.read(.lockScreen, into: &lockScreen)
     }
 }
 
@@ -316,6 +321,8 @@ enum AppLinks {
     }
 
     static func review(stackID: UUID?) -> URL { url("review", "stack", stackID) }
+    static let lockScreen = url("lockscreen", "", nil)
+    static let newWord = url("new", "", nil)
     static func card(id: UUID) -> URL { url("card", "id", id) }
 
     private static func url(_ host: String, _ name: String, _ id: UUID?) -> URL {
@@ -329,6 +336,8 @@ enum AppDestination: Hashable, Sendable {
     case card(id: UUID)
     case settings
     case widgets
+    case lockScreen
+    case newWord
     case reminders
     /// A deck or word list opened from Files, Mail or another app.
     case importFile(URL)
@@ -352,6 +361,10 @@ enum AppDestination: Hashable, Sendable {
             return .settings
         case "widgets":
             return .widgets
+        case "lockscreen":
+            return .lockScreen
+        case "new":
+            return .newWord
         case "reminders":
             return .reminders
         default:

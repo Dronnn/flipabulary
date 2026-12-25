@@ -59,6 +59,8 @@ enum AppColor {
     /// The knob of a switch that is off: a dark one cannot be seen in the dark appearance.
     static let knobOff = Color(light: "#FFFFFF", dark: "#948D80")
     static let shadow = Color(light: "#8A6A3A", dark: "#000000")
+    /// Text on the accent in the Dynamic Island, which is black in both appearances.
+    static let islandInk = Color(light: "#1E1B17", dark: "#1E1B17")
 
     static let initialPalette: [Color] = [peach, lavender, mint, blue, sand]
 

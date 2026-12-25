@@ -180,6 +180,8 @@ struct RootView: View {
             SettingsView()
         case .widgets:
             WidgetSettingsView()
+        case .lockScreen(let page):
+            LockScreenView(page: page)
         case .reminders:
             RemindersView()
         case .importExport:

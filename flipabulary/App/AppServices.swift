@@ -17,6 +17,7 @@ final class AppServices {
     let practice: PracticeService
     let practiceAccess: PracticeAccess
     let reminders: ReminderService
+    let liveWords: LiveWordsService
     let purchasing: SupportPurchasing
 
     private var didBootstrap = false
@@ -67,6 +68,7 @@ final class AppServices {
         )
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
         reminders = ReminderService(preferences: preferences, maintenance: maintenance)
+        liveWords = LiveWordsService(maintenance: maintenance)
         purchasing = Self.supportStore()
 
         maintenance.lastError = SeedService.prepare(context: modelContext, preferences: preferences)
@@ -76,6 +78,7 @@ final class AppServices {
             guard let self else { return }
             Task.finishingInBackground {
                 await self.reminders.reconcile()
+                await self.liveWords.refresh()
             }
         }
     }

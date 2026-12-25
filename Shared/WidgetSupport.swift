@@ -129,6 +129,11 @@ enum WidgetData {
         now: Date,
         makeEntry: (Date) -> FlipWidgetEntry
     ) -> Timeline<FlipWidgetEntry> {
+        Timeline(entries: changes(of: snapshot, now: now).map(makeEntry), policy: .atEnd)
+    }
+
+    /// Now, every moment today when a word becomes due, and midnight.
+    static func changes(of snapshot: WidgetSnapshot, now: Date) -> [Date] {
         let calendar = Calendar.current
         let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86_400)
         let changes = Set(snapshot.stacks.flatMap(\.cards).compactMap(\.dueAt))
@@ -136,8 +141,7 @@ enum WidgetData {
             .union([midnight])
             .sorted()
         // When the day has more changes than fit, the widget asks for new entries after the last one here.
-        let entries = ([now] + changes.prefix(maxChanges)).map(makeEntry)
-        return Timeline(entries: entries, policy: .atEnd)
+        return [now] + changes.prefix(maxChanges)
     }
 }
 

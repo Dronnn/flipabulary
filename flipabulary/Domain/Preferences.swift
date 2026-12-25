@@ -191,6 +191,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
     var filter = CardFilter.all
     var rules = LearningRules.default
     var widgetDefaults = WidgetDefaults()
+    var lockScreen = LockScreenSettings()
     var reminders = ReminderPreferences()
     var language: AppLanguage? = .system
     var widgetWordSets: [WidgetWordSet] = []
@@ -228,6 +229,7 @@ extension AppPreferences {
         saved.read(.filter, into: &filter)
         saved.read(.rules, into: &rules)
         saved.read(.widgetDefaults, into: &widgetDefaults)
+        saved.read(.lockScreen, into: &lockScreen)
         saved.read(.reminders, into: &reminders)
         saved.read(.language, into: &language)
         widgetWordSets = saved.readList(.widgetWordSets) ?? widgetWordSets
@@ -305,25 +307,5 @@ final class PreferencesStore {
         } catch {
             storageError = L10n.format("Preferences could not be saved: %@", error.localizedDescription)
         }
-    }
-}
-
-private extension KeyedDecodingContainer {
-    /// Leaves the value as it is when the key is missing or cannot be read.
-    func read<T: Decodable>(_ key: Key, into value: inout T) {
-        if let saved = try? decode(T.self, forKey: key) { value = saved }
-    }
-
-    /// Drops only the elements that cannot be read. Nil without a readable list.
-    func readList<T: Decodable>(_ key: Key) -> [T]? {
-        try? decode([LossyElement<T>].self, forKey: key).compactMap(\.value)
-    }
-}
-
-private struct LossyElement<T: Decodable>: Decodable {
-    let value: T?
-
-    init(from decoder: Decoder) throws {
-        value = try? T(from: decoder)
     }
 }

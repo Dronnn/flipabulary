@@ -25,6 +25,15 @@ extension AppEnvironment {
         switch DebugLaunch.value(of: "-DebugRoute") {
         case "settings": router.push(.settings)
         case "widgets": router.push(.widgets)
+        case "lock": router.push(.lockScreen(.overview))
+        case "lockWord": router.push(.lockScreen(.settings(.underClock)))
+        case "lockLine": router.push(.lockScreen(.settings(.aboveClock)))
+        case "lockDue": router.push(.lockScreen(.settings(.due)))
+        case "lockLive": router.push(.lockScreen(.settings(.live)))
+        case "lockSource": router.push(.lockScreen(.source(.underClock)))
+        case "lockSchedule": router.push(.lockScreen(.schedule))
+        case "lockHelp": router.push(.lockScreen(.help))
+        case "whatsnew": router.whatsNewVisible = true
         case "reminders": router.push(.reminders)
         case "stacks": router.push(.stacks)
         case "statistics": router.push(.statistics(nil))

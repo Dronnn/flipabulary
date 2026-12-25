@@ -74,6 +74,7 @@ final class AppEnvironment {
     var review: ReviewService { services.review }
     var practice: PracticeService { services.practice }
     var reminders: ReminderService { services.reminders }
+    var liveWords: LiveWordsService { services.liveWords }
     var purchasing: SupportPurchasing { services.purchasing }
 
     init(services: AppServices) {
@@ -199,6 +200,7 @@ final class AppEnvironment {
             review.resume(session)
         }
         await reminders.reconcile()
+        await liveWords.refresh()
     }
 
     func didBecomeInactive() {
@@ -212,6 +214,7 @@ final class AppEnvironment {
     func handleTimeChange() async {
         maintenance.refresh()
         await reminders.reconcile()
+        await liveWords.refresh()
     }
 
     func handle(url: URL) async {
@@ -270,6 +273,10 @@ final class AppEnvironment {
         switch destination {
         case .settings: router.path = [.settings]
         case .widgets: router.path = [.widgets]
+        case .lockScreen: router.path = [.lockScreen(.overview)]
+        case .newWord:
+            router.popToRoot()
+            router.presentEditor(.new(stackID: library.defaultStack()?.id))
         case .reminders: router.path = [.reminders]
         case .importFile(let url):
             router.fileToImport = url

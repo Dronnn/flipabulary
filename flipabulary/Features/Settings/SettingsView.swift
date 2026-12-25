@@ -138,11 +138,6 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.statistics")
                     SettingsDivider(inset: 16)
-                    SettingsRow(title: "Widgets", detail: "Create sets and show a different one in each widget.") {
-                        app.router.push(.widgets)
-                    }
-                    .accessibilityIdentifier("settings.widgets")
-                    SettingsDivider(inset: 16)
                     SettingsRow(title: "Import & Export", detail: "Bring in decks or export your words.") {
                         app.router.push(.importExport)
                     }

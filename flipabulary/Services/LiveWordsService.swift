@@ -1,0 +1,176 @@
+import ActivityKit
+import Foundation
+import Observation
+import UIKit
+import WidgetKit
+
+/// Live words as the app sees them: what is up, what is planned, and why something did not work.
+@MainActor
+@Observable
+final class LiveWordsService {
+    /// iOS does not tell how many cards may wait. It takes as many of these as it likes.
+    static let plannedDays = 5
+
+    private(set) var isAllowed = true
+    private(set) var runningUntil: Date?
+    private(set) var planned: [Date] = []
+    /// iOS took none of the chosen days.
+    private(set) var planWasRefused = false
+    private(set) var isWorking = false
+    /// Set by the last start.
+    private(set) var problem: LiveWords.Problem?
+
+    static var canPlan: Bool { if #available(iOS 26, *) { true } else { false } }
+
+    @ObservationIgnored private let maintenance: MaintenanceService
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
+    @ObservationIgnored private var needsRefresh = false
+    /// How many days iOS took when it did not take all of them.
+    @ObservationIgnored private var acceptedDays: Int?
+
+    init(maintenance: MaintenanceService) {
+        self.maintenance = maintenance
+    }
+
+    func start() async {
+        guard !isWorking else { return }
+        isWorking = true
+        await maintenance.waitForPublication()
+        do {
+            try await LiveWords.start()
+            problem = nil
+        } catch {
+            problem = error
+        }
+        await refresh()
+        isWorking = false
+    }
+
+    func end() async {
+        await LiveWords.end()
+        await refresh()
+    }
+
+    /// Brings the card and the planned days in line with the settings and the words. One pass at a time; a request
+    /// made during a pass starts one more.
+    func refresh() async {
+        needsRefresh = true
+        if refreshing == nil {
+            refreshing = Task {
+                while needsRefresh {
+                    needsRefresh = false
+                    await update()
+                }
+                refreshing = nil
+            }
+        }
+        await refreshing?.value
+    }
+
+    private func update() async {
+        isAllowed = ActivityAuthorizationInfo().areActivitiesEnabled
+        let store = maintenance.snapshotStore, now = maintenance.clock.now
+        // Unreadable words are no reason to take the card away.
+        if let snapshot = await Task.detached(priority: .utility, operation: { store.load() }).value {
+            await updateCards(snapshot, now: now)
+            if #available(iOS 26, *) { await plan(snapshot, now: now) }
+        }
+        runningUntil = LiveWords.running?.content.state.endsAt
+        planned = LiveWords.Card.activities.filter(LiveWords.isPlanned).map(\.attributes.startsAt).sorted()
+    }
+
+    private func updateCards(_ snapshot: WidgetSnapshot, now: Date) async {
+        for card in LiveWords.cards {
+            let state = card.content.state.refreshed(
+                snapshot: snapshot, settings: snapshot.lockScreen.live, startsAt: card.attributes.startsAt, now: now
+            )
+            if let state, state.endsAt > now {
+                if state != card.content.state { await card.update(LiveWords.content(state)) }
+            } else {
+                await card.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
+    @available(iOS 26, *)
+    private func plan(_ snapshot: WidgetSnapshot, now: Date) async {
+        let settings = snapshot.lockScreen.live
+        // While one card is up, no second one comes.
+        let free = max(now, LiveWords.running?.content.state.endsAt ?? now)
+        let wanted = settings.schedule.starts(after: free, count: Self.plannedDays, calendar: maintenance.calendar)
+        let waiting = LiveWords.Card.activities.filter(LiveWords.isPlanned)
+            .sorted { $0.attributes.startsAt < $1.attributes.startsAt }
+        let isCurrent = waiting.map(\.attributes.startsAt) == Array(wanted.prefix(acceptedDays ?? wanted.count))
+            && waiting.allSatisfy {
+                $0.content.state == $0.content.state.refreshed(
+                    snapshot: snapshot, settings: settings, startsAt: $0.attributes.startsAt, now: now
+                )
+            }
+        if isCurrent, !(waiting.isEmpty && !wanted.isEmpty) { return planWasRefused = false }
+        // iOS plans only for an app in use.
+        guard wanted.isEmpty || UIApplication.shared.applicationState == .active else { return }
+        for card in waiting { await card.end(nil, dismissalPolicy: .immediate) }
+        guard !wanted.isEmpty, isAllowed else { return planWasRefused = false }
+
+        var position = LiveWordsPosition.load(), accepted = 0
+        for start in wanted {
+            guard let state = LiveWordsState(
+                snapshot: snapshot, settings: settings, after: position.last, place: position.place, startsAt: start, now: now
+            ) else { break }
+            let time = L10n.format("%@, until %@", state.sourceName ?? L10n.text("All words"), L10n.time(state.endsAt))
+            let alert = AlertConfiguration(
+                title: LocalizedStringResource(stringLiteral: L10n.text("Live words")),
+                body: LocalizedStringResource(stringLiteral: time), sound: .default
+            )
+            do {
+                _ = try LiveWords.Card.request(
+                    attributes: LiveWordsAttributes(startsAt: start), content: LiveWords.content(state),
+                    pushType: nil, style: .standard, alertConfiguration: alert, start: start
+                )
+            } catch {
+                break
+            }
+            accepted += 1
+            // Every day begins with other words.
+            position = LiveWordsPosition(state)
+        }
+        acceptedDays = accepted < wanted.count ? accepted : nil
+        planWasRefused = accepted == 0
+    }
+}
+
+/// Which widgets of the Lock Screen the learner has placed. iOS tells the kinds and their settings, not the place.
+struct PlacedLockWidgets: Equatable, Sendable {
+    /// How many there are, and whether each follows the source chosen in the app.
+    struct Kind: Equatable, Sendable {
+        var count = 0
+        var hasOwnSource = false
+    }
+
+    var underClock = Kind(), aboveClock = Kind(), due = Kind()
+
+    var isEmpty: Bool { underClock.count + aboveClock.count + due.count == 0 }
+
+    static func current() async -> PlacedLockWidgets {
+        let infos = await withCheckedContinuation { continuation in
+            WidgetCenter.shared.getCurrentConfigurations { continuation.resume(returning: (try? $0.get()) ?? []) }
+        }
+        var placed = PlacedLockWidgets()
+        func add(_ source: LockSourceEntity?, to kind: inout Kind) {
+            kind.count += 1
+            if source?.source != nil { kind.hasOwnSource = true }
+        }
+        for info in infos {
+            switch info.kind {
+            case LockWordUnderClockWidget.kind:
+                add(info.widgetConfigurationIntent(of: LockWordIntent.self)?.source, to: &placed.underClock)
+            case LockWordAboveClockWidget.kind:
+                add(info.widgetConfigurationIntent(of: LockWordIntent.self)?.source, to: &placed.aboveClock)
+            case LockDueWidget.kind:
+                add(info.widgetConfigurationIntent(of: LockDueIntent.self)?.source, to: &placed.due)
+            default: break
+            }
+        }
+        return placed
+    }
+}

@@ -898,3 +898,42 @@ extension Binding {
         Binding<Bool>(get: { wrappedValue != nil }, set: { if !$0 { wrappedValue = nil } })
     }
 }
+
+/// Seven round days. One always stays: switching everything off has a switch of its own.
+struct WeekdayPicker: View {
+    @Environment(AppEnvironment.self) private var app
+    let weekdays: Set<Int>
+    let choose: (Set<Int>) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Days")
+                .font(AppFont.fieldValue())
+                .foregroundStyle(AppColor.textPrimary)
+            HStack(spacing: 6) {
+                ForEach(L10n.weekdays, id: \.self) { weekday in
+                    let isChosen = weekdays.contains(weekday)
+                    Button {
+                        guard !isChosen || weekdays.count > 1 else { return app.haptics.selection() }
+                        choose(weekdays.symmetricDifference([weekday]))
+                    } label: {
+                        Text(verbatim: L10n.calendar.veryShortWeekdaySymbols[weekday - 1])
+                            .font(AppFont.font(11, .semibold))
+                            .foregroundStyle(isChosen ? AppColor.onAccent : AppColor.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background {
+                                Circle()
+                                    .fill(isChosen ? AppColor.accentStrong : AppColor.accentSoft)
+                                    .frame(width: 36, height: 36)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.calendar.weekdaySymbols[weekday - 1])
+                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                }
+            }
+        }
+        .padding(16)
+    }
+}

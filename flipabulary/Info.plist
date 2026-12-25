@@ -46,6 +46,8 @@
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>To record words in your own voice and listen to them on the cards.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>SKIncludeConsumableInAppPurchaseHistory</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

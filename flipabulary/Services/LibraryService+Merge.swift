@@ -90,6 +90,7 @@ extension LibraryService {
                removedStackIDs.contains(widgetStackID) {
                 updatedPreferences.widgetDefaults.stackID = merged.id
             }
+            updatedPreferences.lockScreen.replaceStacks(Set(removedStackIDs), with: merged.id)
             if let reminderStackID = updatedPreferences.reminders.stackID,
                removedStackIDs.contains(reminderStackID) {
                 updatedPreferences.reminders.stackID = merged.id

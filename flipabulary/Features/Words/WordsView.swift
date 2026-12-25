@@ -193,10 +193,14 @@ struct WordsView: View {
                     app.startReview(scopeID: app.selectedStackID)
                 }
                 if hasWords { Button("Cram") { app.startPractice() } }
+                Divider()
                 Button("Stacks") { app.router.push(.stacks) }
                 Button("Statistics") { app.router.push(.statistics(nil)) }
-                Button("Settings") { app.router.push(.settings) }
+                Divider()
                 Button("Widgets") { app.router.push(.widgets) }
+                Button("Lock Screen") { app.router.push(.lockScreen(.overview)) }
+                Divider()
+                Button("Settings") { app.router.push(.settings) }
                 Button("Import & Export") { app.router.push(.importExport) }
                 Button("Support") { app.router.supportVisible = true }
             } label: {

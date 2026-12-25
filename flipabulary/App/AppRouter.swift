@@ -8,6 +8,7 @@ enum AppRoute: Hashable {
     case stackRules(UUID)
     case settings
     case widgets
+    case lockScreen(LockScreenPage)
     case reminders
     case importExport
     case statistics(UUID?, rangeDays: Int = 30)

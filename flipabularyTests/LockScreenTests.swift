@@ -1,0 +1,200 @@
+import XCTest
+@testable import flipabulary
+
+final class LockScreenTests: XCTestCase {
+    private let now = testDate("2026-11-07T10:07:00Z")
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 4 * 3_600)!
+        return calendar
+    }()
+
+    private func card(_ word: String, _ lifecycle: String = "learning", due: TimeInterval? = nil) -> WidgetCardSnapshot {
+        WidgetCardSnapshot(
+            id: UUID(), word: word, translation: "t-\(word)", lifecycle: lifecycle, repeatCount: 0, threshold: 5,
+            dueAt: due.map(now.addingTimeInterval), createdAt: now
+        )
+    }
+
+    private func snapshot(_ cards: [WidgetCardSnapshot], set: [WidgetCardSnapshot] = [], setID: UUID = UUID()) -> WidgetSnapshot {
+        var snapshot = WidgetSnapshot.empty
+        snapshot.stacks = [WidgetStackSnapshot(
+            id: UUID(), name: "Stack", savedCount: cards.count, dueCount: 0, learnedCount: 0, learningCount: 0, newCount: 0, cards: cards
+        )]
+        snapshot.wordSets = [WidgetWordSetSnapshot(
+            id: setID, name: "Set", cards: set, savedCount: set.count, dueCount: 0, learnedCount: 0, learningCount: 0, newCount: 0
+        )]
+        return snapshot
+    }
+
+    private func words(_ contents: [LockWordContent]) -> [[String]] {
+        contents.map { if case .words(let cards) = $0 { cards.map(\.word) } else { [] } }
+    }
+
+    // MARK: Which words
+
+    func testChoiceOfWordsFallsBackInsteadOfShowingNothing() throws {
+        let learned = card("learned", "learned", due: 9_000), new = card("new", "new"), due = card("due", due: -5)
+        func pool(_ words: LockScreenWords, _ cards: [WidgetCardSnapshot]) throws -> [String] {
+            var deck = try XCTUnwrap(LockScreenDeck(snapshot: snapshot(cards), source: .all, words: words, at: now))
+            return deck.cards(at: .init(), count: 99).map(\.word)
+        }
+        XCTAssertEqual(try pool(.all, [learned, new, due]), ["learned", "new", "due"])
+        XCTAssertEqual(try pool(.unlearned, [learned, new, due]), ["new", "due"])
+        XCTAssertEqual(try pool(.unlearned, [learned]), ["learned"])
+        XCTAssertEqual(try pool(.due, [learned, new, due]), ["due"])
+        XCTAssertEqual(try pool(.due, [learned, new]), ["learned"], "nothing is due: what comes next")
+        XCTAssertEqual(try pool(.due, [new]), ["new"])
+    }
+
+    func testDeletedSourceNeverShowsOtherWords() {
+        let snapshot = snapshot([card("private")])
+        for source in [LockScreenSource.stack(UUID()), .wordSet(UUID())] {
+            let settings = LockWordSettings(source: source)
+            XCTAssertEqual(LockWordRotation.contents(snapshot: snapshot, settings: settings, dates: [now]), [.sourceDeleted])
+            XCTAssertNil(snapshot.dueCount(of: source))
+        }
+        XCTAssertEqual(LockWordRotation.contents(snapshot: .empty, settings: .init(), dates: [now]), [.noWords])
+    }
+
+    // MARK: Changing with the clock
+
+    func testEveryIntervalChangesOnTheClock() {
+        for interval in LockScreenInterval.allCases {
+            let dates = LockWordRotation.dates(from: now, interval: interval, calendar: calendar)
+            XCTAssertEqual(dates.first, now)
+            XCTAssertEqual(dates, dates.sorted())
+            guard interval != .never else { XCTAssertEqual(dates.count, 1); continue }
+            for (index, date) in dates.enumerated().dropFirst() {
+                let turn = LockWordRotation.turn(at: date, interval: interval, calendar: calendar)
+                XCTAssertEqual(turn, LockWordRotation.turn(at: now, interval: interval, calendar: calendar) + index)
+                XCTAssertEqual(LockWordRotation.turn(at: date.addingTimeInterval(-1), interval: interval, calendar: calendar), turn - 1)
+            }
+        }
+        let quarter = LockWordRotation.dates(from: now, interval: .quarter, calendar: calendar)
+        XCTAssertEqual(quarter.count, 97)
+        XCTAssertEqual(quarter[1], testDate("2026-11-07T10:15:00Z"))
+        XCTAssertEqual(LockWordRotation.dates(from: now, interval: .day, calendar: calendar)[1], testDate("2026-11-07T20:00:00Z"))
+        XCTAssertEqual(LockWordRotation.dates(from: now, interval: .threeHours, calendar: calendar)[1], testDate("2026-11-07T11:00:00Z"))
+    }
+
+    func testLoadingAgainKeepsTheWordAndARoundShowsEveryWordOnce() {
+        let snapshot = snapshot((0..<7).map { card("w\($0)") })
+        let settings = LockWordSettings(interval: .quarter)
+        let dates = LockWordRotation.dates(from: now, interval: .quarter, calendar: calendar)
+        let shown = words(LockWordRotation.contents(snapshot: snapshot, settings: settings, dates: dates, calendar: calendar)).flatMap(\.self)
+        let later = words(LockWordRotation.contents(
+            snapshot: snapshot, settings: settings, dates: [now.addingTimeInterval(60), dates[3].addingTimeInterval(5)], calendar: calendar
+        )).flatMap(\.self)
+        XCTAssertEqual(later, [shown[0], shown[3]])
+        let pages = LockWordRotation.turn(at: now, interval: .quarter, calendar: calendar) % 7
+        let round = shown.dropFirst(7 - pages).prefix(7)
+        XCTAssertEqual(Set(round).count, 7)
+        XCTAssertNotEqual(Array(round), Array(shown.dropFirst(14 - pages).prefix(7)), "the next round is shuffled anew")
+    }
+
+    func testTwoWordsInTheOrderOfTheSet() {
+        let cards = ["a", "b", "c"].map { card($0) }, setID = UUID()
+        let snapshot = snapshot(cards, set: [cards[2], cards[0], cards[1]], setID: setID)
+        let settings = LockWordSettings(source: .wordSet(setID), order: .inOrder, interval: .hour, count: 2)
+        let dates = LockWordRotation.dates(from: now, interval: .hour, calendar: calendar)
+        let shown = words(LockWordRotation.contents(snapshot: snapshot, settings: settings, dates: dates, calendar: calendar))
+        XCTAssertEqual(Set(shown), [["c", "a"], ["b"]])
+        XCTAssertNotEqual(shown[0], shown[1])
+    }
+
+    func testPinnedWordStays() {
+        let cards = ["a", "b", "c"].map { card($0) }
+        var settings = LockWordSettings(interval: .never)
+        settings.cardID = cards[1].id
+        XCTAssertEqual(words(LockWordRotation.contents(snapshot: snapshot(cards), settings: settings, dates: [now])), [["b"]])
+        settings.cardID = UUID()
+        XCTAssertEqual(words(LockWordRotation.contents(snapshot: snapshot(cards), settings: settings, dates: [now])).first?.count, 1)
+    }
+
+    // MARK: Button "Next"
+
+    func testNextGoesThroughAllWordsAlsoWhenTheLibraryChanges() throws {
+        let cards = (0..<5).map { card("w\($0)") }
+        var deck = try XCTUnwrap(LockScreenDeck(snapshot: snapshot(cards), source: .all, order: .shuffled, at: now))
+        var place = LockScreenDeck.Place(), seen: [UUID] = []
+        for _ in 0..<5 {
+            let shown = deck.cards(at: place, count: 1)
+            seen += shown.map(\.id)
+            place = deck.place(after: shown.last?.id, at: place, count: 1)
+        }
+        XCTAssertEqual(Set(seen).count, 5)
+        XCTAssertEqual(place, .init(round: 1, start: 0))
+
+        // The first word was learned meanwhile: nothing is skipped.
+        var smaller = try XCTUnwrap(LockScreenDeck(
+            snapshot: snapshot(cards.filter { $0.id != seen[0] }), source: .all, order: .shuffled, at: now
+        ))
+        let next = smaller.place(after: seen[1], at: .init(round: 0, start: 1), count: 1)
+        XCTAssertEqual(smaller.cards(at: next, count: 1).first?.id, seen[2])
+    }
+
+    // MARK: Schedule
+
+    func testScheduleNamesTheNextDaysOnly() {
+        var schedule = LiveWordsSchedule(isOn: true, weekdays: [2, 6], hour: 9, minute: 30)
+        // Saturday, 14:07 local time.
+        XCTAssertEqual(schedule.starts(after: now, count: 3, calendar: calendar), [
+            testDate("2026-11-09T05:30:00Z"), testDate("2026-11-13T05:30:00Z"), testDate("2026-11-16T05:30:00Z")
+        ])
+        schedule.weekdays = [7]
+        XCTAssertEqual(schedule.starts(after: now, count: 1, calendar: calendar), [testDate("2026-11-14T05:30:00Z")])
+        schedule.isOn = false
+        XCTAssertEqual(schedule.starts(after: now, count: 3, calendar: calendar), [])
+    }
+
+    // MARK: Saved settings
+
+    func testOneUnknownValueResetsOnlyItself() throws {
+        let id = UUID()
+        let json = """
+        {"lockScreen": {"underClock": {"source": "stack:\(id.uuidString)", "interval": "yearly", "count": 9},
+        "aboveClock": 5, "live": {"hours": 40, "count": 3, "color": "mint", "translation": "?"}}}
+        """
+        let settings = try JSONDecoder().decode(AppPreferences.self, from: Data(json.utf8)).lockScreen
+        XCTAssertEqual(settings.underClock, LockWordSettings(source: .stack(id), count: 2))
+        XCTAssertEqual(settings.aboveClock, LockWordSettings())
+        XCTAssertEqual(settings.live, LiveWordsSettings(count: 3, color: .mint, hours: 8))
+        XCTAssertEqual(try JSONDecoder().decode(AppPreferences.self, from: Data("{}".utf8)).lockScreen, LockScreenSettings())
+    }
+
+    func testSettingsAndSnapshotSurviveSaving() throws {
+        var preferences = AppPreferences()
+        preferences.lockScreen.underClock = LockWordSettings(source: .wordSet(UUID()), words: .due, order: .inOrder, interval: .never, cardID: UUID())
+        preferences.lockScreen.live.schedule = LiveWordsSchedule(isOn: true, weekdays: [1], hour: 7, minute: 15)
+        XCTAssertEqual(try JSONDecoder().decode(AppPreferences.self, from: JSONEncoder().encode(preferences)), preferences)
+
+        var snapshot = snapshot([card("a")])
+        snapshot.lockScreen = preferences.lockScreen
+        let store = WidgetSnapshotStore(fileURL: FileManager.default.temporaryDirectory.appending(path: "\(UUID()).json"))
+        try store.save(snapshot)
+        XCTAssertEqual(store.load()?.lockScreen, preferences.lockScreen)
+
+        // As version 1.7 wrote it.
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: store.fileURL!)) as? [String: Any])
+        old["schemaVersion"] = 2
+        old["lockScreen"] = nil
+        try JSONSerialization.data(withJSONObject: old).write(to: store.fileURL!)
+        XCTAssertEqual(store.load()?.stacks.first?.cards.first?.word, "a")
+        XCTAssertEqual(store.load()?.lockScreen, LockScreenSettings())
+    }
+
+    func testMergedStackKeepsItsPlaceOnTheLockScreen() {
+        let old = UUID(), new = UUID(), other = UUID()
+        var settings = LockScreenSettings()
+        settings.underClock.source = .stack(old)
+        settings.aboveClock.source = .wordSet(old)
+        settings.dueSource = .stack(other)
+        settings.live.source = .stack(old)
+        settings.replaceStacks([old], with: new)
+        XCTAssertEqual(settings.underClock.source, .stack(new))
+        XCTAssertEqual(settings.aboveClock.source, .wordSet(old))
+        XCTAssertEqual(settings.dueSource, .stack(other))
+        XCTAssertEqual(settings.live.source, .stack(new))
+    }
+}
