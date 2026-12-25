@@ -9,6 +9,11 @@ final class LockScreenUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// A failed test must not leave the next one behind the Lock Screen.
+    override func tearDown() async throws {
+        await MainActor.run { app?.activate() }
+    }
+
     @MainActor
     private func open(_ arguments: String...) {
         app = XCUIApplication()
@@ -17,7 +22,11 @@ final class LockScreenUITests: XCTestCase {
         ] + arguments
         app.launch()
         // With a card on the Lock Screen iOS may start a newly installed app itself, without these arguments.
-        if !app.buttons["lock.live"].exists, app.buttons["onboarding.skip"].waitForExistence(timeout: 2) { app.launch() }
+        if !app.buttons["lock.live"].exists, app.buttons["onboarding.skip"].waitForExistence(timeout: 2) {
+            app.terminate()
+            Thread.sleep(forTimeInterval: 2)
+            app.launch()
+        }
     }
 
     @MainActor
@@ -104,7 +113,9 @@ final class LockScreenUITests: XCTestCase {
         XCTAssertTrue(springboard.staticTexts["1–4 of 4"].waitForExistence(timeout: 5))
         shot("lock-4-covered")
         springboard.buttons["Show all translations"].firstMatch.tap()
+        XCTAssertTrue(springboard.buttons["Hide"].waitForExistence(timeout: 4))
         Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(springboard.buttons["Hide"].exists, "nothing covers the translations again")
         shot("lock-4-open")
 
         unlock()

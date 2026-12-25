@@ -216,6 +216,22 @@ final class ScreensUITests: XCTestCase {
         shots("import", pages: 3)
     }
 
+    @MainActor
+    func testLockScreen() {
+        open("-DebugRoute", "lock")
+        shots("lock", pages: 2)
+        open("-DebugRoute", "lock", demo: false)
+        shot("lock-no-words")
+        for (route, pages) in [("lockWord", 2), ("lockLine", 2), ("lockDue", 1), ("lockLive", 3), ("lockSource", 1), ("lockSchedule", 1), ("lockHelp", 2)] {
+            open("-DebugRoute", route)
+            shots(route, pages: pages)
+        }
+        open("-UITestWhatsNew")
+        shots("whatsnew", pages: 2)
+        open("-DebugRoute", "donationLock")
+        shot("donation-lock")
+    }
+
     /// On a simulator that has not been asked yet: the explanation, the question and the switched on reminders.
     @MainActor
     func testRemindersOn() {

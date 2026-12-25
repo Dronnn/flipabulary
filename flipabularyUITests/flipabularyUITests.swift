@@ -272,8 +272,8 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testWidgetConfigurationScreenAndToggle() throws {
         let app = launch()
-        openSettings(app)
-        app.staticTexts["Widgets"].tap()
+        app.buttons["words.more"].tap()
+        app.buttons["Widgets"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.descendants(matching: .any)["widget.preview"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["widget.source"].exists)

@@ -148,6 +148,12 @@ final class FlipabularyVisualTests: XCTestCase {
         }
         XCTAssertTrue(app.buttons["words.add"].waitForExistence(timeout: 5))
 
+        app.buttons["words.more"].tap()
+        app.buttons["Widgets"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
+        attach("widget-config", app)
+        back(app)
+
         openSettings(app)
         app.staticTexts["Stack settings"].tap()
         XCTAssertTrue(app.navigationBars["Stack"].waitForExistence(timeout: 3))
@@ -157,11 +163,6 @@ final class FlipabularyVisualTests: XCTestCase {
         app.staticTexts["Learning rules"].tap()
         XCTAssertTrue(app.navigationBars["Learning rules"].waitForExistence(timeout: 3))
         attach("learning-rules", app)
-        back(app)
-
-        app.staticTexts["Widgets"].tap()
-        XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
-        attach("widget-config", app)
         back(app)
 
         app.staticTexts["Support Flipabulary"].tap()
@@ -182,6 +183,12 @@ final class FlipabularyVisualTests: XCTestCase {
         attach("editor", app)
         app.buttons["card.close"].tap()
 
+        app.buttons["words.more"].tap()
+        app.buttons["Widgets"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
+        attach("widget-config", app)
+        back(app)
+
         openSettings(app)
         attach("settings", app)
 
@@ -193,11 +200,6 @@ final class FlipabularyVisualTests: XCTestCase {
         app.staticTexts["Stack settings"].tap()
         XCTAssertTrue(app.navigationBars["Stack"].waitForExistence(timeout: 3))
         attach("stack-settings", app)
-        back(app)
-
-        app.staticTexts["Widgets"].tap()
-        XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 3))
-        attach("widget-config", app)
         back(app)
 
         app.staticTexts["Import & Export"].tap()

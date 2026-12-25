@@ -59,7 +59,9 @@ extension LiveWordsState {
             snapshot: snapshot, source: settings.source, words: settings.words, order: settings.order, at: now
         ), deck.total > 0 else { return nil }
         let round = deck.cards(at: .init(round: place.round), count: .max)
-        let start = round.firstIndex { $0.id == words.first?.id } ?? (place.start < round.count ? place.start : 0)
+        var start = round.firstIndex { $0.id == words.first?.id } ?? (place.start < round.count ? place.start : 0)
+        // Room for more words is filled, also near the end of the round.
+        if settings.count != count { start = min(start, max(0, round.count - settings.count)) }
         var state = LiveWordsState(
             deck: &deck, place: .init(round: place.round, start: start), snapshot: snapshot, settings: settings, startsAt: startsAt
         )
@@ -360,6 +362,7 @@ struct LiveWordsCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHidden(word == nil)
     }
 
     private var buttons: some View {

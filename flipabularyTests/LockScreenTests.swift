@@ -197,4 +197,103 @@ final class LockScreenTests: XCTestCase {
         XCTAssertEqual(settings.dueSource, .stack(other))
         XCTAssertEqual(settings.live.source, .stack(new))
     }
+
+    // MARK: Live words
+
+    private func live(_ snapshot: WidgetSnapshot, _ settings: LiveWordsSettings, after last: LiveWordsState? = nil) throws -> LiveWordsState {
+        try XCTUnwrap(LiveWordsState(
+            snapshot: snapshot, settings: settings, after: last?.words.last?.id, place: last?.place ?? .init(), startsAt: now, now: now
+        ))
+    }
+
+    func testNextGoesThroughTheRoundAndStartsAgain() throws {
+        let snapshot = snapshot(["a", "b", "c", "d", "e"].map { card($0) })
+        var settings = LiveWordsSettings()
+        settings.order = .inOrder
+        settings.count = 2
+        settings.hours = 3
+        var state = try live(snapshot, settings), pages = [state.words.map(\.word)]
+        XCTAssertEqual(state.endsAt, now.addingTimeInterval(10_800))
+        for _ in 0..<3 {
+            state = try live(snapshot, settings, after: state)
+            pages.append(state.words.map(\.word))
+        }
+        XCTAssertEqual(pages, [["a", "b"], ["c", "d"], ["e"], ["a", "b"]])
+        XCTAssertNil(LiveWordsState(snapshot: .empty, settings: settings, after: nil, place: .init(), startsAt: now, now: now))
+    }
+
+    func testChangedSettingsKeepTheWordsOnTheCard() throws {
+        let cards = ["a", "b", "c", "d"].map { card($0) }
+        var snapshot = snapshot(cards), settings = LiveWordsSettings()
+        settings.order = .inOrder
+        var state = try live(snapshot, settings)
+        state = try live(snapshot, settings, after: state)
+        state.isRevealed = true
+        func refreshed() throws -> LiveWordsState {
+            try XCTUnwrap(state.refreshed(snapshot: snapshot, settings: settings, startsAt: now, now: now))
+        }
+        XCTAssertEqual(try refreshed(), state, "nothing has changed")
+        settings.color = .mint
+        settings.hours = 1
+        XCTAssertEqual(try refreshed().words.map(\.word), ["b"])
+        XCTAssertTrue(try refreshed().isRevealed)
+        XCTAssertEqual(try refreshed().color, .mint)
+        XCTAssertEqual(try refreshed().endsAt, now.addingTimeInterval(3_600), "counted from the start")
+        settings.count = 4
+        XCTAssertEqual(try refreshed().words.map(\.word), ["a", "b", "c", "d"], "no empty places")
+        XCTAssertFalse(try refreshed().isRevealed)
+        settings.count = 1
+        snapshot.stacks[0].cards.remove(at: 1)
+        XCTAssertEqual(try refreshed().words.map(\.word), ["c"], "a deleted word gives way to the next one")
+        snapshot.stacks[0].cards = []
+        XCTAssertNil(state.refreshed(snapshot: snapshot, settings: settings, startsAt: now, now: now))
+    }
+
+    func testTheCardFitsIntoFourKilobytes() throws {
+        let long = String(repeating: "Ж", count: 400)
+        let cards = (0..<4).map { _ in
+            WidgetCardSnapshot(
+                id: UUID(), word: long, translation: long, lifecycle: "new", repeatCount: 0, threshold: 5, dueAt: nil,
+                createdAt: now, phonetic: long
+            )
+        }
+        for count in [1, 4] {
+            var settings = LiveWordsSettings()
+            settings.count = count
+            settings.showsTranscription = true
+            let size = try JSONEncoder().encode(live(snapshot(cards), settings)).count
+            XCTAssertLessThan(size, 3_600)
+        }
+    }
+
+    // MARK: One widget
+
+    func testAWidgetFollowsTheAppUntilItHasItsOwnChoice() {
+        var app = LockWordSettings()
+        app.interval = .never
+        app.cardID = UUID()
+        let intent = LockWordIntent()
+        XCTAssertEqual(intent.settings(over: app), app)
+        intent.source = .app
+        XCTAssertEqual(intent.settings(over: app), app)
+        let set = LockScreenSource.wordSet(UUID())
+        intent.source = LockSourceEntity(id: set.text, name: "Trip")
+        intent.translation = .off
+        let own = intent.settings(over: app)
+        XCTAssertEqual(own.source, set)
+        XCTAssertNil(own.cardID, "the fixed word belongs to other words")
+        XCTAssertEqual(own.interval, .halfHour)
+        XCTAssertFalse(own.showsTranslation)
+        intent.interval = .day
+        XCTAssertEqual(intent.settings(over: app).interval, .day)
+    }
+
+    func testATapOnTheLockScreenIsKnown() {
+        let id = UUID(), url = AppLinks.card(id: id).fromLockScreen
+        XCTAssertTrue(url.isFromLockScreen)
+        XCTAssertEqual(AppDestination.parse(url), .card(id: id))
+        XCTAssertFalse(AppLinks.card(id: id).isFromLockScreen)
+        XCTAssertEqual(AppDestination.parse(AppLinks.lockScreen.fromLockScreen), .lockScreen)
+        XCTAssertEqual(AppDestination.parse(AppLinks.newWord), .newWord)
+    }
 }
