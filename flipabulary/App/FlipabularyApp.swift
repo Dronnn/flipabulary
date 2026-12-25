@@ -141,11 +141,7 @@ struct RootView: View {
             app.reopenUnsavedWord()
             app.services.startDeliveringNotifications()
         }
-        .task(id: scenePhase == .active && app.isMainScreenFree) {
-            // What's New and links come first.
-            guard (try? await Task.sleep(for: .seconds(2))) != nil else { return }
-            app.askForAgeSignal()
-        }
+        .asksForAgeSignal()
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:

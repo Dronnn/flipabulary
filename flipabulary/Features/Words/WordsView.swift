@@ -90,6 +90,7 @@ struct WordsView: View {
         } message: { card in
             Text(verbatim: card.word + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
         }
+        .onChange(of: pendingDeletion != nil || pendingEndSession != nil) { _, asks in app.router.listAsks = asks }
         .task(id: isOutOfSight ? shownInput : listInput) { await reload() }
         .task {
             while !Task.isCancelled {

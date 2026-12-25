@@ -1,4 +1,4 @@
-import UIKit
+import SwiftUI
 #if canImport(DeclaredAgeRange)
 import DeclaredAgeRange
 #endif
@@ -7,39 +7,43 @@ import DeclaredAgeRange
 /// Nothing in Flipabulary depends on age: the answer is neither read, kept nor sent.
 @MainActor
 final class AgeSignal {
-    static let askedKey = "flipabulary.ageSignal.asked"
-
-    private let defaults: UserDefaults
+    private let marker: URL
     private let isRequired: () async throws -> Bool
-    private let request: (UIViewController) async throws -> Void
     private var isAsking = false
 
+    /// The marker stays out of backups: the law speaks of every device.
     init(
-        defaults: UserDefaults = .standard,
-        isRequired: @escaping () async throws -> Bool = AgeSignal.systemRequires,
-        request: @escaping (UIViewController) async throws -> Void = AgeSignal.askSystem
+        marker: URL = .applicationSupportDirectory.appending(path: "AgeSignalAsked"),
+        isRequired: @escaping () async throws -> Bool = AgeSignal.systemRequires
     ) {
-        self.defaults = defaults
+        self.marker = marker
         self.isRequired = isRequired
-        self.request = request
     }
 
-    /// Asks at most once on an installation. A failure is silent and never keeps anybody from the app.
-    func askIfRequired(in viewController: UIViewController) async {
-        guard !isAsking, !defaults.bool(forKey: Self.askedKey) else { return }
+    var wasAsked: Bool { FileManager.default.fileExists(atPath: marker.path) }
+
+    /// Asks at most once on a device. A failure is silent and never keeps anybody from the app.
+    func askIfRequired(mayAsk: () -> Bool, request: () async throws -> Void) async {
+        guard !isAsking, !wasAsked else { return }
         isAsking = true
         defer { isAsking = false }
+        // Another screen may have opened while the system was looking up the region.
+        guard (try? await isRequired()) == true, mayAsk() else { return }
         do {
-            guard try await isRequired() else { return }
-        } catch {
-            return
-        }
-        do {
-            try await request(viewController)
+            try await request()
         } catch {
             guard Self.isAnswer(error) else { return }
         }
-        defaults.set(true, forKey: Self.askedKey)
+        remember()
+    }
+
+    private func remember() {
+        try? FileManager.default.createDirectory(at: marker.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data().write(to: marker)
+        var url = marker
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
     }
 
     nonisolated static func systemRequires() async throws -> Bool {
@@ -54,15 +58,8 @@ final class AgeSignal {
         #endif
     }
 
-    static func askSystem(in viewController: UIViewController) async throws {
-        #if canImport(DeclaredAgeRange)
-        guard #available(iOS 26.0, *) else { return }
-        _ = try await AgeRangeService.shared.requestAgeRange(ageGates: 13, 16, 18, in: viewController)
-        #endif
-    }
-
-    /// The system reports a refusal as an error too. Any other error leaves the question for the next launch.
-    static func isAnswer(_ error: any Error) -> Bool {
+    /// The system reports a refusal as an error too. Any other error leaves the question for later.
+    nonisolated static func isAnswer(_ error: any Error) -> Bool {
         #if canImport(DeclaredAgeRange)
         guard #available(iOS 26.0, *), let error = error as? AgeRangeService.Error else { return false }
         if #available(iOS 27.0, *), error == .declinedOnboarding { return true }
@@ -72,3 +69,38 @@ final class AgeSignal {
         #endif
     }
 }
+
+extension View {
+    /// The question comes over the uncovered main screen of this window, never in the way of another screen.
+    @ViewBuilder
+    func asksForAgeSignal() -> some View {
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 26.4, *) { modifier(AgeSignalQuestion()) } else { self }
+        #else
+        self
+        #endif
+    }
+}
+
+#if canImport(DeclaredAgeRange)
+@available(iOS 26.4, *)
+private struct AgeSignalQuestion: ViewModifier {
+    @Environment(AppEnvironment.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestAgeRange) private var requestAgeRange
+
+    func body(content: Content) -> some View {
+        content.task(id: scenePhase == .active && app.isMainScreenFree) {
+            guard !DebugLaunch.has("-UITestInMemory"), !DebugLaunch.hostsUnitTests else { return }
+            // What's New and links come first.
+            guard (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            // Its own task: the window of the system makes the app inactive, which must not stop the question.
+            Task {
+                await app.services.ageSignal.askIfRequired(mayAsk: { app.isActive && app.isMainScreenFree }) {
+                    _ = try await requestAgeRange(ageGates: 13, 16, 18)
+                }
+            }
+        }
+    }
+}
+#endif

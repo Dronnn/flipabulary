@@ -75,6 +75,8 @@ final class AppRouter {
     var editorTarget: EditorTarget?
     var supportVisible = false
     var whatsNewVisible = false
+    /// A question of the word list itself is open.
+    var listAsks = false
     var donationOffer: DonationOffer?
     /// What a closing sheet or review asked to open next: two covers cannot change places at once.
     var afterClosing: (@MainActor () -> Void)?
