@@ -59,13 +59,19 @@ final class LockScreenUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 2.5)
     }
 
+    /// Our widgets on the Home Screen have a button "Next" too; the one of the island begins higher.
+    @MainActor
+    private var islandNext: XCUIElement? {
+        springboard.buttons.matching(identifier: "Next").allElementsBoundByIndex.first { $0.exists && $0.frame.minY < 14 + 160 }
+    }
+
     /// iOS closes the island by itself after some seconds.
     @MainActor
     private func openIsland() {
-        let next = springboard.buttons["Next"].firstMatch
-        guard !next.exists else { return }
+        guard islandNext == nil else { return }
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: -75, dy: 32)).press(forDuration: 1.2)
-        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        let isOpen = NSPredicate { [self] _, _ in MainActor.assumeIsolated { islandNext != nil } }
+        wait(for: [expectation(for: isOpen, evaluatedWith: nil)], timeout: 5)
         Thread.sleep(forTimeInterval: 0.6)
     }
 
@@ -98,8 +104,9 @@ final class LockScreenUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         shot("lock-1-open")
         next.tap()
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertNotEqual(place.label, first)
+        // iOS needs a moment to wake the app, on a busy Mac more than a second.
+        let isNext = expectation(for: NSPredicate(format: "label != %@", first), evaluatedWith: place)
+        wait(for: [isNext], timeout: 8)
         shot("lock-1-next")
 
         unlock()
@@ -152,7 +159,7 @@ final class LockScreenUITests: XCTestCase {
 
     /// iOS cuts off what is lower than 160 points in the opened Dynamic Island.
     @MainActor
-    func testDynamicIslandShowsEverything() {
+    func testDynamicIslandShowsEverything() throws {
         open("-DebugRoute", "lockLive")
         let end = app.buttons["lock.live.end"], start = app.buttons["lock.live.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 8) || end.exists)
@@ -164,18 +171,19 @@ final class LockScreenUITests: XCTestCase {
             XCUIDevice.shared.press(.home)
             Thread.sleep(forTimeInterval: 1.5)
             openIsland()
-            let next = springboard.buttons["Next"].firstMatch, eye = springboard.buttons[reveal].firstMatch
+            let eye = springboard.buttons[reveal].firstMatch
             shot("island-\(count)-covered")
             // The island begins 14 points below the edge; its lower corners need some room too.
-            XCTAssertLessThanOrEqual(next.frame.maxY, 14 + 160 - 10, "\(count) words")
+            XCTAssertLessThanOrEqual(try XCTUnwrap(islandNext).frame.maxY, 14 + 160 - 10, "\(count) words")
             eye.tap()
             XCTAssertTrue(eye.waitForNonExistence(timeout: 5), "the translation is there")
             openIsland()
             shot("island-\(count)-open")
-            next.tap()
+            try XCTUnwrap(islandNext).tap()
             Thread.sleep(forTimeInterval: 1)
             openIsland()
-            XCTAssertTrue(eye.exists, "the next word is covered")
+            if !eye.waitForExistence(timeout: 4) { openIsland() }
+            XCTAssertTrue(eye.waitForExistence(timeout: 4), "the next word is covered")
             unlock()
         }
         for _ in 0..<4 where !end.isHittable { app.swipeDown() }
@@ -202,7 +210,9 @@ final class LockScreenUITests: XCTestCase {
     @MainActor
     func testEmptyStackAndColorsOfTheSystem() {
         open("-DebugRoute", "lockLive", "-DebugDark")
-        let start = app.buttons["lock.live.start"]
+        let start = app.buttons["lock.live.start"], end = app.buttons["lock.live.end"]
+        // A card of an earlier test may still run.
+        if end.waitForExistence(timeout: 2) { end.tap() }
         XCTAssertTrue(start.waitForExistence(timeout: 8))
         shot("app-dark-ios-light")
         let source = app.buttons["lock.source"].firstMatch
