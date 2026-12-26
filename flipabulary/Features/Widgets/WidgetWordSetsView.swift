@@ -163,6 +163,7 @@ private struct WordSetRow: View, Identifiable {
             }
         }
         .padding(.vertical, 2)
+        .contentShape(Rectangle())
     }
 }
 

@@ -86,6 +86,7 @@ struct ImportPreviewView: View {
                 .foregroundStyle(AppColor.textSecondary)
             }
             .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

@@ -399,8 +399,8 @@ final class JourneyUITests: XCTestCase {
         for word in ["resilient", "ephemeral"] {
             let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 8))
-            // On the word itself: the empty middle of the row does not take a tap.
-            row.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.35)).tap()
+            // The middle of the row, where nothing is drawn.
+            row.tap()
             wait(row, "isSelected == true")
         }
         shot("set-1-words")
