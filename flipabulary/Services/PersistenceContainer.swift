@@ -7,6 +7,13 @@ enum PersistenceContainer {
     static func make(at url: URL? = nil) -> ModelContainer? {
         let schema = FlipabularySchema.schema
         if DebugLaunch.has("-UITestInMemory") {
+            // A test that closes the app and opens it again keeps its words in a library of its own.
+            let folder = URL.temporaryDirectory.appending(path: "UITestStore")
+            if DebugLaunch.has("-UITestResetPreferences") { try? FileManager.default.removeItem(at: folder) }
+            if DebugLaunch.has("-UITestKeepStore") {
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                return try? openStore(at: folder.appending(path: "library.store"))
+            }
             return try? ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         }
         if DebugLaunch.has("-DebugStorageFailure") { return nil }
