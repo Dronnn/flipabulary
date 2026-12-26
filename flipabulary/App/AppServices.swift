@@ -27,7 +27,15 @@ final class AppServices {
     private weak var firstOnboarding: OnboardingStore?
     private let usageTracker = AppUsageTracker()
 
-    init(container: ModelContainer, defaults: UserDefaults = .standard) {
+    init(
+        container: ModelContainer,
+        defaults: UserDefaults = .standard,
+        clock: DateProviding = SystemClock(),
+        calendar: Calendar = .autoupdatingCurrent,
+        snapshotStore: WidgetSnapshotStore = .shared,
+        notifications: NotificationCenterAdapter? = nil,
+        practiceStore: PracticePurchasing? = nil
+    ) {
         self.container = container
         modelContext = container.mainContext
 
@@ -55,22 +63,28 @@ final class AppServices {
         }
         haptics = HapticsService(preferences: preferences)
         sound = WordSoundService(device: Self.soundDevice())
-        maintenance = MaintenanceService(modelContext: modelContext, preferences: preferences)
+        maintenance = MaintenanceService(
+            modelContext: modelContext, preferences: preferences, clock: clock, calendar: calendar, snapshotStore: snapshotStore
+        )
         WidgetSnapshotStore.removeOldCopy()
-        library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance)
+        library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance, clock: clock)
         review = ReviewService(
             modelContext: modelContext,
             preferences: preferences,
             library: library,
-            maintenance: maintenance
+            maintenance: maintenance,
+            clock: clock,
+            calendar: calendar
         )
-        practice = PracticeService(modelContext: modelContext)
+        practice = PracticeService(modelContext: modelContext, clock: clock)
         let maintenance = maintenance
         practiceAccess = PracticeAccess(
-            store: Self.practiceStore(), defaults: defaults, calendar: { maintenance.calendar }, reset: resetPreferences
+            store: practiceStore ?? Self.practiceStore(), defaults: defaults, clock: clock, calendar: { maintenance.calendar }, reset: resetPreferences
         )
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
-        reminders = ReminderService(preferences: preferences, maintenance: maintenance)
+        reminders = ReminderService(
+            preferences: preferences, maintenance: maintenance, notifications: notifications, clock: clock, calendar: calendar
+        )
         liveWords = LiveWordsService(maintenance: maintenance)
         purchasing = Self.supportStore()
 
