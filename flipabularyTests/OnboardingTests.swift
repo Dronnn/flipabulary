@@ -100,6 +100,16 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(store.ownWords.map(\.word), ["sunrise"])
     }
 
+    func testSkippingAfterGoingBackKeepsTheTypedWord() {
+        let store = makeStore()
+        store.advance()
+        type("sunrise", "dawn", into: store)
+        store.goBack()
+        store.skip()
+        XCTAssertEqual(store.step, .ready)
+        XCTAssertEqual(store.ownWords.map(\.word), ["sunrise"])
+    }
+
     func testAChangedSampleIsAnOwnWord() {
         let store = makeStore()
         store.advance()

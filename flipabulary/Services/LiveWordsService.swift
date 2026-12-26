@@ -36,12 +36,16 @@ final class LiveWordsService {
     func start() async {
         guard !isWorking else { return }
         isWorking = true
-        await maintenance.waitForPublication()
-        do {
-            try await LiveWords.start()
-            problem = nil
-        } catch {
-            problem = error
+        // Never with older words: some of them may have been deleted or left out since.
+        if await maintenance.isPublished() {
+            do {
+                try await LiveWords.start()
+                problem = nil
+            } catch {
+                problem = error
+            }
+        } else {
+            problem = .refused
         }
         await refresh()
         isWorking = false
@@ -121,7 +125,7 @@ final class LiveWordsService {
         var position = LiveWordsPosition.load(), states: [LiveWordsState] = []
         for start in wanted {
             guard let state = LiveWordsState(
-                snapshot: snapshot, settings: settings, after: position.last, place: position.place, startsAt: start, now: now
+                snapshot: snapshot, settings: settings, after: position.last, place: position.place, startsAt: start, now: start
             )?.inSystemAppearance() else { break }
             states.append(state)
             position = LiveWordsPosition(state)

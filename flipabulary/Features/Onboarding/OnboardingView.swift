@@ -270,17 +270,19 @@ struct OnboardingView: View {
                     if let recording = word.recording, let card = app.library.duplicateInLibrary(of: draft), card.recording == nil {
                         var draft = CardDraft(card: card)
                         draft.recording = recording
-                        _ = app.library.saveCard(draft: draft, existing: card)
+                        if case .failure = app.library.saveCard(draft: draft, existing: card) { return couldNotSave() }
                     }
-                case .failure:
-                    // The words stay here; the ones already saved are found as duplicates next time.
-                    app.haptics.error()
-                    problem = "The word could not be saved. Try again."
-                    return
+                case .failure: return couldNotSave()
                 }
             }
         }
         store.complete(exit)
+    }
+
+    /// The words stay here; the ones already saved are found as duplicates next time.
+    private func couldNotSave() {
+        app.haptics.error()
+        problem = "The word could not be saved. Try again."
     }
 }
 

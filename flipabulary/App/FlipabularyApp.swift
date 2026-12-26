@@ -31,11 +31,20 @@ private struct WindowView: View {
     }
 
     var body: some View {
-        RootView()
+        content
             .environment(app)
             .modelContainer(app.container)
             .environment(\.locale, app.preferences.preferences.language?.locale ?? Locale.current)
             .preferredColorScheme(app.preferences.preferences.appearance.colorScheme)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        #if DEBUG
+        if let stage = DebugLaunch.value(of: "-StoreStage") { StoreStage(name: stage) } else { RootView() }
+        #else
+        RootView()
+        #endif
     }
 }
 

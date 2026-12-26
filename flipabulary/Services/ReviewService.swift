@@ -381,6 +381,8 @@ final class ReviewService {
             guard let card = try library.findCard(id: presentation.cardID), belongs(card, to: session) else { return false }
             return !wasAnsweredElsewhere(card, session: session, queue: queue)
                 && !wasPutOff(card, session: session, queue: queue)
+                // Its place was changed by hand after the mistake: there is nothing to repeat any more.
+                && !(presentation.isRetry && presentation.gradedAt == nil && !card.snapshot.mistakeReturn)
         } catch {
             // A word that cannot be read right now stays in the review.
             return true
@@ -396,7 +398,8 @@ final class ReviewService {
 
     /// Answered since the start of this review in another one: the word has a new date from there.
     private func wasAnsweredElsewhere(_ card: VocabularyCard, session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
-        guard let answeredAt = card.snapshot.lastGradedAt, answeredAt > session.startedAt else { return false }
+        // An answer in the future was given before the clock was set back.
+        guard let answeredAt = card.snapshot.lastGradedAt, answeredAt > session.startedAt, answeredAt <= clock.now else { return false }
         return !queue.presentations.contains { presentation in
             presentation.cardID == card.id
                 && presentation.gradedAt.map { abs($0.timeIntervalSince(answeredAt)) < 0.001 } == true
@@ -407,6 +410,12 @@ final class ReviewService {
     func isCurrentAvailable(in session: ReviewSession) -> Bool {
         guard let presentation = session.currentPresentation() else { return true }
         return isAvailable(presentation, in: session, queue: session.queue())
+    }
+
+    /// While the learner waits for a word, it can be deleted or moved in another window.
+    func waitsForLostWord(_ session: ReviewSession) -> Bool {
+        var queue = session.queue()
+        return session.status == .active && session.currentPresentationID == nil && removeUnavailable(from: &queue, in: session)
     }
 
     /// Words that left the review also leave its counters and its list of what comes next.
@@ -445,7 +454,9 @@ final class ReviewService {
         guard saveSilently() else {
             return .failure("The session could not be updated.")
         }
-        return result(in: session, queue: queue) ?? .skipped(reason)
+        let ended = result(in: session, queue: queue)
+        // Why an answer was not taken is told also when nothing comes after it.
+        return reason == nil ? ended ?? .skipped(nil) : .skipped(reason)
     }
 
     private func selectNext(in session: ReviewSession, queue: inout ReviewQueueEnvelope, now: Date) {

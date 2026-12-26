@@ -14,6 +14,18 @@ final class PracticePlanTests: XCTestCase {
         )
     }
 
+    func testBracketsTellTwoQuestionsApart() {
+        let money = word("bank (financial institution)", "банк"), river = word("bank (river)", "берег"), any = word("bank", "отмель")
+        let pool = PracticePool(words: [money, river, any])
+        XCTAssertEqual(Set(pool.rightAnswers(for: river, side: .translation)), ["берег", "отмель"])
+        XCTAssertEqual(Set(pool.rightAnswers(for: any, side: .translation)), ["банк", "берег", "отмель"])
+    }
+
+    func testAnAnswerOnSeveralLinesIsNoWrongOptionForItself() {
+        let lines = word("Eis", "ice\ncream")
+        XCTAssertFalse(PracticePool(words: [lines], others: [word("Rahmeis", "ice cream")]).fits(lines, .quiz))
+    }
+
     /// Different words without spaces: "waaa", "waab", ...
     private func words(_ count: Int) -> [PracticeWord] {
         let letters = Array("abcdefghij")

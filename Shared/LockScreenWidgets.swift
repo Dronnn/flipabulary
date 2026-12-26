@@ -135,7 +135,7 @@ struct LockWordRectangle: View {
                 .privacySensitive()
             }
         case .noWords: message("No words", "Add them in Flipabulary")
-        case .sourceDeleted: message("Word set deleted", "Choose another one")
+        case .sourceDeleted: message("Source not found", "Choose another one")
         case .unavailable: message("Flipabulary", "Open the app once")
         }
     }
@@ -160,7 +160,7 @@ struct LockWordLine: View {
         case .words(let cards):
             Text(verbatim: cards.first.map { LockWordTexts($0, settings).line } ?? "").privacySensitive()
         case .noWords: Text("Add words")
-        case .sourceDeleted: Text("Word set deleted")
+        case .sourceDeleted: Text("Source not found")
         case .unavailable: Text(verbatim: "Flipabulary")
         }
     }

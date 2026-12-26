@@ -47,11 +47,13 @@ struct AnswerCheck: Equatable {
                 self.init(verdict: .right, match: variant.text)
                 return
             }
-            // Several meanings typed at once, in any order.
-            if parts.count > 1, parts.allSatisfy({ part in variants.contains { $0.keys.contains(part) } }) {
-                self.init(verdict: .right, match: text)
-                return
-            }
+        }
+        // Several meanings typed at once, in any order, also those of another word with the same question.
+        if parts.count > 1, parts.allSatisfy({ part in
+            candidates.contains { $0.variants.contains { $0.keys.contains(part) } }
+        }) {
+            self.init(verdict: .right, match: first)
+            return
         }
 
         let typedArticle = AnswerText.splitArticle(key, articles: articles).article
@@ -103,6 +105,8 @@ enum AnswerText {
             case "‐", "‑", "‒", "–", "—", "−", "－": result.append("-")
             // Armenian question, exclamation and stress marks stand inside the word.
             case "՞", "՜", "՛": break
+            // Without this both become "ss", and "Maße" is not "Masse".
+            case "ß", "ẞ": result.append(sharpS)
             default: result.append(character.isWhitespace ? " " : withoutStress(character))
             }
         }
@@ -110,6 +114,7 @@ enum AnswerText {
             .folding(options: [.caseInsensitive, .widthInsensitive], locale: language.map(Locale.init(identifier:)))
             .precomposedStringWithCanonicalMapping
             .replacingOccurrences(of: "ё", with: "е")
+            .replacingOccurrences(of: sharpS, with: "ß")
             .split(separator: " ")
             .joined(separator: " ")
         let edges = CharacterSet(charactersIn: ".!?…。｡¡¿:;,؟؛،۔։।、 ")
@@ -117,6 +122,9 @@ enum AnswerText {
         // "?" or "..." saved as a word stays what it is.
         return trimmed.isEmpty ? result.trimmingCharacters(in: .whitespaces) : trimmed
     }
+
+    /// Stands for "ß" while the case is folded.
+    private static let sharpS = "\u{E0DF}"
 
     /// The full form, then the form without its article.
     static func keys(ofVariant variant: String, articles: [String], language: String?) -> [String] {
@@ -154,6 +162,17 @@ enum AnswerText {
                 let words = form.split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 if !words.isEmpty, !result.contains(words) { result.append(words) }
             }
+        }
+        return result
+    }
+
+    static func inBrackets(_ text: String) -> String {
+        var result = ""
+        var depth = 0
+        for character in text {
+            if ")）]".contains(character) { depth = max(0, depth - 1) }
+            if depth > 0 { result.append(character) }
+            if "(（[".contains(character) { depth += 1 }
         }
         return result
     }
@@ -198,13 +217,17 @@ enum AnswerText {
 
     /// Only accents differ, or there is one typo in a word of 5 letters or more.
     static func isAlmost(_ typed: String, _ saved: String) -> Bool {
-        if withoutAccents(typed) == withoutAccents(saved) { return true }
+        func loose(_ text: String) -> String { withoutAccents(text).replacingOccurrences(of: "ß", with: "ss") }
+        if loose(typed) == loose(saved) { return true }
         let typedWords = typed.split(separator: " ")
         let savedWords = saved.split(separator: " ")
         guard typedWords.count == savedWords.count else { return false }
         let different = zip(typedWords, savedWords).filter { $0 != $1 }
         guard different.count == 1, let (typedWord, savedWord) = different.first else { return false }
-        return savedWord.count >= 5 && isOneTypo(Array(typedWord), Array(savedWord))
+        // Another digit is another number, and a formula has no typos.
+        return savedWord.count >= 5 && savedWord.contains(where: \.isLetter)
+            && typedWord.filter(\.isNumber) == savedWord.filter(\.isNumber)
+            && isOneTypo(Array(typedWord), Array(savedWord))
     }
 
     /// Latin and Greek accents only. In other scripts such marks make another letter: "и" and "й", "か" and "が".

@@ -45,7 +45,8 @@ final class MaintenanceService {
     let widgetReloader: WidgetReloading
 
     var lastError: String?
-    var onSnapshotPublished: (() -> Void)?
+    private var publicationFailed = false
+    var onPublicationEnded: (() -> Void)?
     private var publicationTask: Task<Void, Never>?
     private var needsPublication = false
 
@@ -202,6 +203,15 @@ final class MaintenanceService {
         await publicationTask?.value
     }
 
+    /// False when the file still holds older words and settings. One more attempt is made.
+    func isPublished() async -> Bool {
+        await waitForPublication()
+        guard publicationFailed else { return true }
+        publishSnapshot()
+        await waitForPublication()
+        return !publicationFailed
+    }
+
     /// The widget data for the saved library, built in the background.
     func buildSnapshot() async -> Result<WidgetSnapshot, Error> {
         let container = container
@@ -236,12 +246,15 @@ final class MaintenanceService {
         }.value
         switch result {
         case .success:
+            publicationFailed = false
             widgetReloader.reloadAll()
             lastError = nil
-            onSnapshotPublished?()
         case .failure(let error):
+            publicationFailed = true
             lastError = L10n.format("Widget data could not be published: %@", error.localizedDescription)
         }
+        // Also after a failure: the library has changed, and reminders are read from it.
+        onPublicationEnded?()
     }
 
     /// When something will be waiting again, asked while nothing is: the nearest scheduled word, or midnight

@@ -76,6 +76,12 @@ struct WidgetWordSet: Codable, Equatable, Identifiable, Sendable {
         guard latest != base else { return edited }
         let known = Set(base).union(edited)
         let removed = Set(base).subtracting(latest)
+        let left = Set(edited)
+        if edited.filter(Set(base).contains) == base.filter(left.contains) {
+            // Only added or removed here: the order of the other window stays.
+            let there = Set(latest).union(base)
+            return latest.filter { !base.contains($0) || left.contains($0) } + edited.filter { !there.contains($0) }
+        }
         return edited.filter { !removed.contains($0) } + latest.filter { !known.contains($0) }
     }
 }

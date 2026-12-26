@@ -154,14 +154,19 @@ struct CardEditorView: View {
         }
         // Outside the stack: opening the answer history must not count as closing the editor.
         .onChange(of: isDirty) { _, isDirty in
-            app.router.hasUnsavedText = isDirty
             if !isDirty { app.drafts.remove(draftID) }
+        }
+        // A running recording waits for "Save" as typed text does.
+        .onChange(of: isDirty || app.sound.isRecording(soundOwner)) { _, isUnsaved in
+            app.router.hasUnsavedText = isUnsaved
         }
         .task(id: draft) {
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
             keepUnsavedText()
         }
         .onChange(of: scenePhase) { _, phase in
+            // The recording goes into the draft before the draft is kept.
+            if phase == .background { app.sound.stop(owner: soundOwner) }
             if phase != .active { keepUnsavedText() } else { app.sound.refreshMicrophoneAccess() }
         }
         .onDisappear {
@@ -690,7 +695,7 @@ struct CardEditorView: View {
     private func editDuplicate() {
         // It may have been deleted in another window meanwhile.
         guard let duplicate = duplicateID.flatMap(app.library.card) else { return }
-        let typed = draft
+        let typed = draft.changes(since: initialDraft)
         existingCard = duplicate
         initialDraft = CardDraft(card: duplicate)
         draft = initialDraft.filled(from: typed)

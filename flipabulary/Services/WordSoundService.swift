@@ -271,7 +271,10 @@ final class SystemWordSoundDevice: WordSoundDevice {
             AVEncoderBitRateKey: 32_000
         ])
         recorder.isMeteringEnabled = true
-        guard recorder.record(forDuration: limit) else { throw Failure() }
+        guard recorder.record(forDuration: limit) else {
+            try? FileManager.default.removeItem(at: url)
+            throw Failure()
+        }
         self.recorder = recorder
     }
 
@@ -291,7 +294,9 @@ final class SystemWordSoundDevice: WordSoundDevice {
         self.recorder = nil
         recorder.stop()
         defer { try? FileManager.default.removeItem(at: recorder.url) }
-        return try? Data(contentsOf: recorder.url)
+        // A file that broke off, for example on a full device, must not replace a good recording.
+        guard let data = try? Data(contentsOf: recorder.url), let sound = try? AVAudioPlayer(data: data), sound.duration > 0 else { return nil }
+        return data
     }
 
     func startPlaying(_ data: Data) async throws {

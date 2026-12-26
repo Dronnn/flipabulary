@@ -4,6 +4,7 @@ import SwiftUI
 struct PracticeMissingLettersView<Panel: View>: View {
     let word: PracticeWord
     let letters: MissingLetters
+    let others: [String]
     let feedback: PracticeFeedback?
     let submit: PracticeSubmit
     @ViewBuilder var panel: Panel
@@ -98,7 +99,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
         guard !isAnswered else { return }
         guard letters.canBeChecked(text) else { return isFocused = true }
         isFocused = false
-        switch letters.verdict(typed: text, language: word.wordLanguage) {
+        switch letters.verdict(typed: text, language: word.wordLanguage, others: others) {
         case .right: submit(usedHint ? .helped : .right, nil, nil)
         case .almost: submit(usedHint ? .helped : .almost, letters.text(typed: text), word.word)
         case .wrong: submit(.wrong, letters.text(typed: text), nil)

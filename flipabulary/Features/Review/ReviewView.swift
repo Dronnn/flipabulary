@@ -83,7 +83,13 @@ struct ReviewView: View {
         }
         .onLibraryChange {
             // The word on screen was deleted, moved or answered in another window: go on with the next one.
-            guard let session, let card, session.status == .active else { return }
+            guard let session, session.status == .active else { return }
+            guard let card else {
+                if app.review.waitsForLostWord(session), app.review.advanceIfPossible(session) {
+                    self.card = app.review.currentCard(for: session)
+                }
+                return
+            }
             guard card.modelContext == nil || !app.review.isCurrentAvailable(in: session) else {
                 // The words still to come change as well.
                 if app.isReviewOpenInAnotherWindow { app.review.repair(session) }

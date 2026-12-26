@@ -141,7 +141,8 @@ struct PracticePairsView: View {
         guard let other = question.wordIDs.first(where: { owned(by: $0) == translation }) else { return false }
         func fits(_ word: UUID, _ translation: UUID) -> Bool {
             guard let word = run.pool.word(word), let other = run.pool.word(translation) else { return false }
-            return word.id == other.id || run.pool.accepts(word, translationOf: other)
+            // Two cells with the same text cannot be told apart, also when their words are from different stacks.
+            return word.word == other.word || run.pool.accepts(word, translationOf: other)
         }
         return fits(word, translation) && fits(other, own)
     }

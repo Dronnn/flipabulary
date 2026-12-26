@@ -12,6 +12,27 @@ final class AnswerCheckTests: XCTestCase {
         }
     }
 
+    func testSharpSAndNumbers() {
+        XCTAssertEqual(verdict("Masse", "Maße", others: ["Masse"], language: "de"), .wrong)
+        XCTAssertEqual(verdict("MAẞE", "Maße", language: "de"), .right)
+        XCTAssertEqual(verdict("Strasse", "Straße", language: "de"), .almost)
+        XCTAssertEqual(verdict("10001", "10000"), .wrong)
+        XCTAssertEqual(verdict("2+2=5", "2+2=4"), .wrong)
+        XCTAssertEqual(verdict("2-2=4", "2+2=4"), .wrong)
+        XCTAssertEqual(verdict("vitamim B12", "vitamin B12"), .almost)
+    }
+
+    func testMeaningsOfTwoCardsTypedTogether() {
+        XCTAssertEqual(AnswerCheck(typed: "собака, пёс", accepted: ["собака", "пёс"]).verdict, .right)
+        XCTAssertEqual(AnswerCheck(typed: "собака, кот", accepted: ["собака", "пёс"]).verdict, .wrong)
+    }
+
+    func testAnotherWordIsNoMissingAccent() {
+        let letters = MissingLetters(letters: Array("má"), hidden: [1])
+        XCTAssertEqual(letters.verdict(typed: "a", language: "vi", others: ["mà"]), .almost)
+        XCTAssertEqual(letters.verdict(typed: "à", language: "vi", others: ["mà"]), .wrong)
+    }
+
     func testRight() {
         let table: [(typed: String, saved: String, language: String?)] = [
             ("dog", "dog", nil),

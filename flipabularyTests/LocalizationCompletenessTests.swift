@@ -69,6 +69,25 @@ final class LocalizationCompletenessTests: XCTestCase {
     /// (`"\\(n) due"` -> `"%lld due"`), so they are matched with any format specifier in place of each
     /// interpolation. App sources need the app catalog; `Shared` sources run in the app and in the widgets,
     /// so they need both catalogs.
+    /// "%@で%lld枚" for "%lld … %@" would read a number as a text and crash. Another order needs "%1$lld" and "%2$@".
+    func testValuesKeepTheirOrderInEveryLanguage() throws {
+        let value = /%(\d+\$)?(l{0,2}d|@)/
+        for path in Self.catalogPaths {
+            for (key, entry) in try catalog(path) {
+                let kinds = key.matches(of: value).map { String($0.output.2) }
+                guard Set(kinds).count > 1, let languages = (entry as? [String: Any])?["localizations"] as? [String: Any] else { continue }
+                for (language, translation) in languages {
+                    guard let unit = (translation as? [String: Any])?["stringUnit"] as? [String: Any],
+                          let text = unit["value"] as? String else { continue }
+                    let found = text.matches(of: value)
+                    if found.allSatisfy({ $0.output.1 == nil }), !text.contains("$#@") {
+                        XCTAssertEqual(found.map { String($0.output.2) }, kinds, "\(language): \(key)")
+                    }
+                }
+            }
+        }
+    }
+
     func testUserFacingLiteralsExistInTheCatalogs() throws {
         let appKeys = Set(try catalog(Self.catalogPaths[0]).keys)
         let widgetKeys = Set(try catalog(Self.catalogPaths[1]).keys)

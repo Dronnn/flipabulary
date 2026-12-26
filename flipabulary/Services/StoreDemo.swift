@@ -68,7 +68,7 @@ enum StoreDemo {
                     partOfSpeech: item.partOfSpeech,
                     stack: target,
                     tags: [tag],
-                    createdAt: now.addingTimeInterval(-Double(300 - offset * 100 - index) * 3_600)
+                    createdAt: now.addingTimeInterval(-Double(1_300 - offset * 100 - index) * 3_600)
                 )
                 if item.word == "ephemeral" { card.recording = Data("voice".utf8) }
                 context.insert(card)
@@ -89,6 +89,11 @@ enum StoreDemo {
     /// A month of short daily reviews.
     private static func seedHistory(context: ModelContext, cards: [VocabularyCard], now: Date, calendar: Calendar) {
         var random = SeededGenerator(seed: 16)
+        // The learned words were learned one after the other, so the chart climbs.
+        let learned = cards.filter { $0.learningState?.lifecycle == .learned }
+        func lifecycle(_ card: VocabularyCard, _ day: Int) -> CardLifecycle {
+            learned.firstIndex { $0.id == card.id }.map { day <= 25 - $0 * 7 } == true ? .learned : .learning
+        }
         for day in 0..<30 where day % 9 != 4 {
             guard let date = calendar.date(byAdding: .day, value: -day, to: now) else { continue }
             let answers = Int.random(in: 14...34, using: &random)
@@ -103,8 +108,8 @@ enum StoreDemo {
                     timestamp: date.addingTimeInterval(-Double(index) * 12),
                     beforeRepeatCount: 1,
                     afterRepeatCount: 2,
-                    beforeLifecycle: .learning,
-                    afterLifecycle: .learning,
+                    beforeLifecycle: lifecycle(card, day),
+                    afterLifecycle: lifecycle(card, day),
                     rulesVersion: LearningRules.default.version,
                     card: card,
                     frontSeconds: Double.random(in: 4...9, using: &random),

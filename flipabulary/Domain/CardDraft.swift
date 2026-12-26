@@ -59,6 +59,17 @@ struct CardDraft: Codable, Equatable, Sendable {
         return result
     }
 
+    /// Only what was typed or recorded since the editor opened. The rest belongs to the word it showed.
+    func changes(since opened: CardDraft) -> CardDraft {
+        var result = self
+        for field in [\CardDraft.sourceExample, \.translatedExample, \.phonetic, \.partOfSpeech]
+        where self[keyPath: field] == opened[keyPath: field] {
+            result[keyPath: field] = ""
+        }
+        if recording == opened.recording { result.recording = nil }
+        return result
+    }
+
     /// Keeps what this draft has and takes the rest from another draft of the same word.
     func filled(from other: CardDraft) -> CardDraft {
         func pick(_ own: String, _ typed: String) -> String {

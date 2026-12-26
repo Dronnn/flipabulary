@@ -18,6 +18,8 @@ final class ReviewEntryTests: XCTestCase {
             defaults: try XCTUnwrap(UserDefaults(suiteName: suite))
         )
         let app = AppEnvironment(services: services)
+        // These learners have the onboarding behind them.
+        app.onboarding.isPresented = false
         services.windowDidOpen(app)
         return (services, app)
     }
@@ -72,6 +74,21 @@ final class ReviewEntryTests: XCTestCase {
 
         await app.handle(destination: .review(stackID: stack.id))
         XCTAssertNotNil(app.router.reviewLaunch)
+    }
+
+    func testALinkWaitsForTheOnboarding() async throws {
+        let (services, app) = try makeEnvironment()
+        let stack = try services.library.createStack(named: "Kept").get()
+        let card = VocabularyCard(word: "one", translation: "один", stack: stack)
+        services.modelContext.insert(card)
+        try services.modelContext.save()
+        app.onboarding.isPresented = true
+        await app.handle(destination: .card(id: card.id))
+        XCTAssertNil(app.router.editorTarget)
+        app.onboarding.isPresented = false
+        app.onboardingDidClose()
+        try await Task.sleep(for: .milliseconds(900))
+        XCTAssertNotNil(app.router.editorTarget)
     }
 
     func testSingleWordReviewStartsFromTheChosenWord() throws {

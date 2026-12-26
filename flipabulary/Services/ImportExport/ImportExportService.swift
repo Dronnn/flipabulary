@@ -7,7 +7,9 @@ enum ImportExportService {
         guard let text = decodeText(data) else {
             throw ImportExportError.unreadableFile
         }
-        let table = CSVParser.parse(text)
+        // Our own file is known by its first line: many tags hold more ";" than there are commas.
+        let isOwnFile = CSVParser.stripBOM(text).hasPrefix(exportHeader.joined(separator: ","))
+        let table = CSVParser.parse(text, delimiter: isOwnFile ? .comma : nil)
         guard !table.rows.isEmpty else {
             throw ImportExportError.invalidCSV
         }
@@ -40,13 +42,10 @@ enum ImportExportService {
 
         // Short names stay as they are: equal ones mean the same stack on purpose. Only a name that has to be
         // shortened could become equal to another by accident.
-        var usedNames = Set<String>()
+        var usedNames = Set(order.filter { $0.count <= 60 }.map(SearchNormalizer.normalize))
         let importedDecks = order.compactMap { name -> ImportedDeck? in
             guard let cards = decks[name], !cards.isEmpty else { return nil }
-            guard name.count > 60 else {
-                usedNames.insert(SearchNormalizer.normalize(name))
-                return ImportedDeck(name: name, cards: cards)
-            }
+            guard name.count > 60 else { return ImportedDeck(name: name, cards: cards) }
             return ImportedDeck(name: ImportedDeck.stackName(for: name, avoiding: &usedNames), cards: cards)
         }
         guard !importedDecks.isEmpty else {
@@ -158,7 +157,7 @@ enum ImportExportService {
             example: value(.example),
             translatedExample: value(.translatedExample),
             phonetic: value(.phonetic).map { String($0.prefix(200)) },
-            partOfSpeech: value(.partOfSpeech).map { String($0.prefix(60)) },
+            partOfSpeech: value(.partOfSpeech).map { String($0.prefix(80)) },
             tags: ImportedCard.cleanTags(tags)
         )
         return card.fitsCardLimits ? card : nil

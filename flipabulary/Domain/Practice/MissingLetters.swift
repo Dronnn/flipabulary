@@ -27,12 +27,14 @@ struct MissingLetters: Equatable {
     }
 
     /// There are too few letters to forgive a typo; only accents are, as in Typing.
-    func verdict(typed: String, language: String?) -> AnswerCheck.Verdict {
+    /// - Parameter others: other words of the stack. One of them is another word, not a missing accent.
+    func verdict(typed: String, language: String?, others: [String] = []) -> AnswerCheck.Verdict {
         // The spaces are shown and need not be typed.
         let answer = AnswerText.key(String(Self.entered(String(letters))), language: language)
         let given = AnswerText.key(String(Self.entered(text(typed: typed))), language: language)
         if given == answer { return .right }
-        return AnswerText.withoutAccents(given) == AnswerText.withoutAccents(answer) ? .almost : .wrong
+        guard AnswerText.withoutAccents(given) == AnswerText.withoutAccents(answer) else { return .wrong }
+        return others.contains { AnswerText.key(String(Self.entered($0)), language: language) == given } ? .wrong : .almost
     }
 
     func isRight(at place: Int, typed: String, language: String?) -> Bool {

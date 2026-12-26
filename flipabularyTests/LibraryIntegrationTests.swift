@@ -348,6 +348,37 @@ final class LibraryIntegrationTests: XCTestCase {
         }
     }
 
+    func testMovingAWordToAStackThatHasItWarns() throws {
+        let first = harness.makeStack(name: "First")
+        let second = harness.makeStack(name: "Second", isDefault: false)
+        let card = harness.makeCard(word: "ephemeral", translation: "мимолетный", stack: first)
+        let there = harness.makeCard(word: "ephemeral", translation: "мимолетный", stack: second)
+        try harness.save()
+        var draft = CardDraft(card: card)
+        draft.stackID = second.id
+        XCTAssertEqual(harness.library.duplicateWarning(for: draft, existing: card)?.id, there.id)
+        guard case .failure(.duplicate(let id)) = harness.library.saveCard(draft: draft, existing: card) else { return XCTFail("moved without a word") }
+        XCTAssertEqual(id, there.id)
+        XCTAssertNoThrow(try harness.library.saveCard(draft: draft, existing: card, addAnyway: true).get())
+    }
+
+    /// "cat" was changed into "dog", which is there already: the voice that says "cat" stays with its word.
+    func testTheVoiceOfAnotherWordIsNotTakenOver() {
+        var cat = CardDraft()
+        cat.word = "cat"
+        cat.recording = Data("cat".utf8)
+        cat.sourceExample = "A cat."
+        var typed = cat
+        typed.word = "dog"
+        typed.phonetic = "dɒɡ"
+        let dog = CardDraft().filled(from: typed.changes(since: cat))
+        XCTAssertNil(dog.recording)
+        XCTAssertEqual(dog.sourceExample, "")
+        XCTAssertEqual(dog.phonetic, "dɒɡ")
+        typed.recording = Data("dog".utf8)
+        XCTAssertEqual(typed.changes(since: cat).recording, typed.recording)
+    }
+
     func testSaveCardStillChecksStackDuplicateWhenPairChanges() throws {
         let stack = harness.makeStack()
         let card = harness.makeCard(word: "ephemeral", translation: "мимолетный", stack: stack)

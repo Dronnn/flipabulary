@@ -61,6 +61,8 @@ extension LibraryService {
                 for card in group where card.id != winner.id && !isProtected(card, protectedStackIDs: protectedStackIDs) {
                     removedCardIDMap[card.id] = mergedCard.id
                     moveAnswers(from: card, to: mergedCard)
+                    // The chart of learned words begins with the word.
+                    mergedCard.createdAt = min(mergedCard.createdAt, card.createdAt)
                     duplicates.append(card)
                 }
             }
@@ -159,17 +161,20 @@ private extension LibraryService {
         return pair.joined(separator: "\u{1f}")
     }
 
-    /// The one that is farthest on its ladder, then the one answered most and last, then the older one.
+    /// The one that waits for the longest interval, then the one answered most and last, then the older one.
+    /// Not the number of the step: the stacks can have different steps.
     func bestCard(in group: [VocabularyCard]) -> VocabularyCard? {
-        func progress(_ card: VocabularyCard) -> (Int, Int, Int, Int, Date) {
-            guard let state = card.learningState else { return (0, 0, 0, 0, .distantPast) }
+        func progress(_ card: VocabularyCard) -> (Int, Double, Int, Int, Int, Date) {
+            guard let state = card.learningState else { return (0, 0, 0, 0, 0, .distantPast) }
             let part = switch state.lifecycle {
             case .new: 0
             case .learning: 1
             case .learned: 2
             }
+            let steps = card.stack?.steps ?? []
+            let interval = state.lifecycle == .learning && steps.indices.contains(state.stepIndex) ? steps[state.stepIndex] : 0
             let stage = state.lifecycle == .learned ? state.reviewStageIndex : state.stepIndex
-            return (part, stage, state.totalGrades, state.repeatCount, state.lastGradedAt ?? .distantPast)
+            return (part, interval, stage, state.totalGrades, state.repeatCount, state.lastGradedAt ?? .distantPast)
         }
         return group.min { lhs, rhs in
             let left = progress(lhs), right = progress(rhs)

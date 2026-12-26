@@ -21,6 +21,8 @@ final class AppServices {
     let purchasing: SupportPurchasing
     let ageSignal = AgeSignal()
 
+    /// In any window: one screen by itself per start is enough.
+    var hasShownNews = false
     private var didBootstrap = false
     private weak var firstOnboarding: OnboardingStore?
     private let usageTracker = AppUsageTracker()
@@ -75,7 +77,7 @@ final class AppServices {
         maintenance.lastError = SeedService.prepare(context: modelContext, preferences: preferences)
         if DebugLaunch.has("-DebugDark") { preferences.preferences.appearance = .dark }
 
-        maintenance.onSnapshotPublished = { [weak self] in
+        maintenance.onPublicationEnded = { [weak self] in
             guard let self else { return }
             Task.finishingInBackground {
                 await self.reminders.reconcile()
@@ -87,6 +89,8 @@ final class AppServices {
     /// The onboarding of a new install comes in one window only: two would write over each other's words.
     func makeOnboarding() -> OnboardingStore {
         let store = OnboardingStore()
+        // Asked before the onboarding can be skipped: after that a new learner looks like one who updated.
+        if store.isPresented { _ = WhatsNew.shouldShow() }
         if firstOnboarding?.isPresented == true { store.isPresented = false } else { firstOnboarding = store }
         return store
     }

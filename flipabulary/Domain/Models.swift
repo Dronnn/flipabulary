@@ -408,6 +408,18 @@ final class ReviewSession {
         configData = data
     }
 
+    /// Words answered "Again" come back when they are due, also after a change of the steps.
+    func moveRetries(to dueDates: [UUID: Date]) {
+        var queue = queue()
+        for index in queue.presentations.indices where queue.presentations[index].isRetry && queue.presentations[index].gradedAt == nil {
+            if let date = dueDates[queue.presentations[index].cardID] { queue.presentations[index].availableAt = date }
+        }
+        if queue.nextRetryAt != nil {
+            queue.nextRetryAt = queue.presentations.filter { $0.isRetry && $0.gradedAt == nil }.map(\.availableAt).min()
+        }
+        store(queue: queue)
+    }
+
     func queue() -> ReviewQueueEnvelope {
         queueData.decoded()
             ?? ReviewQueueEnvelope(presentations: [], admittedCardIDs: [], retryCounts: [:], nextRetryAt: nil)

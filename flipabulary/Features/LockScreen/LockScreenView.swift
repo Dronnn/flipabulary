@@ -392,7 +392,7 @@ private struct LockWidgetSettingsView: View {
             example(snapshot)
             if app.isMissing(source) {
                 LockScreenProblem(
-                    title: "These words were deleted", text: "Choose where the words come from.", button: "Choose source"
+                    title: "Source not found", text: "Choose where the words come from.", button: "Choose source"
                 ) { app.open(.source(kind)) }
             } else if kind == .due {
                 GroupedSurface { LockSourceRow(kind: .due) }

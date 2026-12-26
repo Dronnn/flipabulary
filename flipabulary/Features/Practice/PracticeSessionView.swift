@@ -145,7 +145,13 @@ struct PracticeSessionView: View {
                 ) { panel }
             case .missingLetters:
                 if let letters = run.missingLetters {
-                    PracticeMissingLettersView(word: word, letters: letters, feedback: feedback, submit: submit(to: question.id)) { panel }
+                    PracticeMissingLettersView(
+                        word: word,
+                        letters: letters,
+                        others: run.pool.otherAnswers(than: word, side: .word),
+                        feedback: feedback,
+                        submit: submit(to: question.id)
+                    ) { panel }
                 }
             case .sentence:
                 if let sentence = run.sentence {

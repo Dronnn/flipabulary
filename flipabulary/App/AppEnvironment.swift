@@ -11,7 +11,6 @@ final class AppEnvironment {
     let services: AppServices
     let router = AppRouter()
     @ObservationIgnored private(set) lazy var onboarding = services.makeOnboarding()
-    @ObservationIgnored private var hasShownNews = false
     @ObservationIgnored private var ratingRequestTask: Task<Void, Never>?
     private(set) var ratingRequestTrigger = 0
 
@@ -98,9 +97,12 @@ final class AppEnvironment {
     /// The next cover can open only after the onboarding has gone.
     func onboardingDidClose() {
         switch onboarding.exit {
-        case .look: break
+        case .look: openPostponedLink()
+        // The link opens when the editor closes.
         case .addWord: router.presentEditor(.new(stackID: library.defaultStack()?.id))
-        case .importList: router.path = [.importExport]
+        case .importList:
+            postponedLink = nil
+            router.path = [.importExport]
         }
     }
 
@@ -112,7 +114,7 @@ final class AppEnvironment {
         }
         guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil, isMainScreenFree else { return }
         WhatsNew.markSeen()
-        hasShownNews = true
+        services.hasShownNews = true
         router.whatsNewVisible = true
     }
 
@@ -120,7 +122,7 @@ final class AppEnvironment {
     /// appears only on an uncovered main screen.
     func reviewSummaryDidClose(_ session: ReviewSession) {
         // One window by itself per start is enough.
-        guard !hasShownNews, session.goodCount > 0,
+        guard !services.hasShownNews, session.goodCount > 0,
               session.status == .completed,
               session.queue().presentations.allSatisfy({ $0.gradedAt != nil }) else { return }
         ratingRequestTask?.cancel()
@@ -250,7 +252,7 @@ final class AppEnvironment {
             // The next cover can open only after the editor is gone.
             try? await Task.sleep(for: .milliseconds(600))
             // A newer link wins. While something else is open, like the review of the saved word, it waits on.
-            guard number == linkNumber, !router.keepsLinksWaiting else { return }
+            guard number == linkNumber, !router.keepsLinksWaiting, !onboarding.isPresented else { return }
             await handle(destination: destination)
         }
     }
@@ -259,6 +261,8 @@ final class AppEnvironment {
         linkNumber += 1
         let number = linkNumber
         postponedLink = nil
+        // Nothing opens under the onboarding.
+        guard !onboarding.isPresented else { return postponedLink = destination }
         // Typed text comes first: the learner stays in the editor, the link opens when the editor closes.
         guard !router.hasUnsavedText else {
             postponedLink = destination

@@ -22,9 +22,9 @@ struct CSVTable: Equatable, Sendable {
 }
 
 enum CSVParser {
-    static func parse(_ text: String) -> CSVTable {
+    static func parse(_ text: String, delimiter known: CSVDelimiter? = nil) -> CSVTable {
         let cleaned = stripBOM(text)
-        let delimiter = detectDelimiter(in: cleaned)
+        let delimiter = known ?? detectDelimiter(in: cleaned)
         return CSVTable(rows: parseRows(cleaned, delimiter: delimiter.rawValue), delimiter: delimiter)
     }
 
@@ -34,6 +34,8 @@ enum CSVParser {
 
     static func detectDelimiter(in text: String) -> CSVDelimiter {
         let lines = text.split(whereSeparator: \.isNewline).prefix(8)
+        // A tab is never part of a text, commas are: "Hund<tab>dog, hound, pooch".
+        if !lines.isEmpty, lines.allSatisfy({ countDelimiter("\t", in: String($0)) > 0 }) { return .tab }
         var best = (delimiter: CSVDelimiter.comma, count: 0)
         for candidate in CSVDelimiter.allCases {
             let count = lines.reduce(0) { $0 + countDelimiter(candidate.rawValue, in: String($1)) }

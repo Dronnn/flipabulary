@@ -10,7 +10,7 @@ struct LiveWordsSettingsView: View {
         LockScreenPageBody(title: "Live words") { snapshot in
             if app.isMissing(settings.source) {
                 LockScreenProblem(
-                    title: "These words were deleted", text: "Choose where the words come from.", button: "Choose source"
+                    title: "Source not found", text: "Choose where the words come from.", button: "Choose source"
                 ) { app.open(.source(.live)) }
             } else if snapshot.cards(of: settings.source)?.isEmpty == true {
                 LockScreenProblem(

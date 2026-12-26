@@ -42,7 +42,7 @@ struct SupportView: View {
     private var compact: some View {
         VStack(alignment: .leading, spacing: 18) {
             intro
-            options
+            options(withFinePrint: true)
         }
         .padding(20)
     }
@@ -54,7 +54,7 @@ struct SupportView: View {
                 finePrint
             }
             .frame(width: mode == .duo ? 230 : 300)
-            options
+            options(withFinePrint: false)
         }
         .padding(.top, 20)
         .padding(.bottom, 28)
@@ -80,7 +80,7 @@ struct SupportView: View {
         }
     }
 
-    private var options: some View {
+    private func options(withFinePrint: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             switch model.catalogState {
             case .loading:
@@ -122,7 +122,7 @@ struct SupportView: View {
                 }
                 .accessibilityIdentifier("support.donate")
 
-                if dynamicTypeSize.isAccessibilitySize || UIDevice.current.userInterfaceIdiom == .phone {
+                if withFinePrint {
                     finePrint
                 }
             }

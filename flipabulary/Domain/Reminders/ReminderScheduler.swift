@@ -51,6 +51,8 @@ struct ReminderRequest: Equatable, Sendable {
 
 enum ReminderScheduler {
     static let horizonDays = 7
+    /// iOS keeps 64 waiting notifications of an app. The test reminder needs one of them.
+    static let mostRequests = 60
 
     static func desiredRequests(
         preferences: ReminderPreferences,
@@ -88,7 +90,7 @@ enum ReminderScheduler {
                 )
             }
         }
-        return requests.sorted { $0.fireDate < $1.fireDate }
+        return Array(requests.sorted { $0.fireDate < $1.fireDate }.prefix(mostRequests))
     }
 
     static func hasWork(scopeID: UUID?, at date: Date, isToday: Bool, work: [ReminderStackWork]) -> Bool {

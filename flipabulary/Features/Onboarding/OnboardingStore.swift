@@ -191,7 +191,8 @@ final class OnboardingStore {
 
     /// A word typed by hand is not lost: the last step offers to keep it.
     func skip() {
-        addTypedEntry()
+        // Also after going back from the step where it was typed.
+        if typed != nil { addEntry() }
         if step != .ready, !ownWords.isEmpty { select(.ready) } else { complete() }
     }
 

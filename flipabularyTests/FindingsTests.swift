@@ -119,8 +119,132 @@ final class FindingsTests: XCTestCase {
         try harness.save()
         harness.maintenance.dailyRecord(stackID: stack.id).cardIDs.insert(other.id)
         try harness.save()
-        XCTAssertEqual(harness.review.grade(open, grade: .good, allowUnrevealed: true), .completed)
+        guard case .skipped(let reason) = harness.review.grade(open, grade: .good, allowUnrevealed: true) else {
+            return XCTFail("the learner must be told why the answer was not taken")
+        }
+        XCTAssertNotNil(reason)
         XCTAssertEqual(open.status, .completed)
         XCTAssertEqual(open.goodCount, 0)
+    }
+
+    // MARK: Words that wait for a second try
+
+    func testAWordMarkedAsLearnedAfterItsMistakeDoesNotComeBack() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "a", stack: stack)
+        try harness.save()
+        let open = try start(stack)
+        guard case .waiting = harness.review.grade(open, grade: .again, allowUnrevealed: true) else { return XCTFail("no second try") }
+        XCTAssertFalse(harness.review.waitsForLostWord(open))
+        _ = try harness.library.setFullyLearned(cardID: card.id, mastered: true).get()
+        let learned = card.snapshot
+        XCTAssertTrue(harness.review.waitsForLostWord(open))
+        XCTAssertTrue(harness.review.advanceIfPossible(open))
+        XCTAssertEqual(open.status, .completed)
+        XCTAssertEqual(card.snapshot, learned)
+    }
+
+    func testASecondTryComesBackBySoonerOrLaterSteps() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "a", stack: stack)
+        try harness.save()
+        let open = try start(stack)
+        guard case .waiting = harness.review.grade(open, grade: .again, allowUnrevealed: true) else { return XCTFail("no second try") }
+        _ = try harness.library.saveSteps([86_400, 604_800], for: stack).get()
+        XCTAssertEqual(open.queue().nextRetryAt, card.snapshot.nextDueAt)
+        harness.clock.advance(by: 3_600)
+        XCTAssertFalse(harness.review.advanceIfPossible(open))
+        harness.clock.advance(by: 86_400)
+        XCTAssertTrue(harness.review.advanceIfPossible(open))
+        XCTAssertEqual(harness.review.grade(open, grade: .good, allowUnrevealed: true), .completed)
+        XCTAssertEqual(card.snapshot.stepIndex, 1, "the answer counts")
+    }
+
+    func testOneWordCanBeReviewedAfterTheClockWasSetBack() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "a", stack: stack)
+        try harness.save()
+        let first = try start(nil, card: card)
+        XCTAssertEqual(harness.review.grade(first, grade: .good, allowUnrevealed: true), .completed)
+        harness.clock.advance(by: -3_600)
+        let second = try start(nil, card: card)
+        XCTAssertTrue(harness.review.isCurrentAvailable(in: second))
+    }
+
+    // MARK: Merging, files, sets
+
+    /// The third of long steps is farther than the fourth of short ones.
+    func testMergingKeepsTheLongerInterval() throws {
+        let long = harness.makeStack(name: "Long"), short = harness.makeStack(name: "Short", isDefault: false)
+        let spare = harness.makeStack(name: "Spare", isDefault: false)
+        long.isDefault = false
+        spare.isDefault = true
+        long.steps = [60, 3_600, 86_400]
+        short.steps = [60, 300, 600, 1_800]
+        let now = harness.clock.now
+        let better = harness.makeCard(word: "dog", stack: long, lifecycle: .learning, repeatCount: 3, nextDueAt: now.addingTimeInterval(86_400))
+        let worse = harness.makeCard(word: "dog", stack: short, lifecycle: .learning, repeatCount: 4, nextDueAt: now.addingTimeInterval(1_800))
+        better.translation = "собака"
+        worse.translation = "собака"
+        better.learningState?.stepIndex = 2
+        worse.learningState?.stepIndex = 3
+        worse.createdAt = now.addingTimeInterval(-864_000)
+        try harness.save()
+        let merged = try harness.library.mergeStacks([long.id, short.id], named: "Both", deleteOriginals: true).get().stack
+        let kept = try XCTUnwrap(merged.cards.first)
+        XCTAssertEqual(merged.cards.count, 1)
+        XCTAssertEqual(kept.id, better.id)
+        XCTAssertEqual(kept.createdAt, now.addingTimeInterval(-864_000), "its history begins with the older word")
+    }
+
+    func testOwnFileWithManyTagsAndTabsAreRead() throws {
+        let stack = harness.makeStack()
+        for index in 0..<7 {
+            harness.makeCard(word: "word \(index)", translation: "слово \(index)", stack: stack, tags: (0..<7).map { "t\($0)" })
+        }
+        try harness.save()
+        let plan = try ImportExportService.parseCSV(data: ImportExportService.exportCSV(stack: stack), fileName: "own.csv")
+        XCTAssertEqual(plan.totalCards, 7)
+        XCTAssertEqual(plan.decks.first?.cards.first?.tags.count, 7)
+        XCTAssertTrue(plan.decks.first?.cards.contains { $0.word == "word 3" && $0.translation == "слово 3" } == true)
+
+        let tabs = try ImportExportService.parseCSV(data: Data("Hund\tdog, hound, pooch\nKatze\tcat, kitty, puss".utf8), fileName: "t.txt")
+        XCTAssertEqual(tabs.decks.first?.cards.map(\.word), ["Hund", "Katze"])
+        XCTAssertEqual(tabs.decks.first?.cards.first?.translation, "dog, hound, pooch")
+    }
+
+    func testAShortenedStackNameNeverMeetsAnotherOne() throws {
+        let tail = String(repeating: "x", count: 59)
+        let plan = try ImportExportService.parseCSV(
+            data: Data("Word,Translation,Stack\na,b,long \(tail)\nc,d,…\(tail)".utf8), fileName: "n.csv"
+        )
+        XCTAssertEqual(Set(plan.decks.map(\.name)).count, 2)
+    }
+
+    func testAddingAWordKeepsTheOrderOfTheOtherWindow() {
+        let (a, b, c, d) = (UUID(), UUID(), UUID(), UUID())
+        XCTAssertEqual(WidgetWordSet.merge(edited: [a, b, c, d], base: [a, b, c], latest: [c, a, b]), [c, a, b, d])
+        XCTAssertEqual(WidgetWordSet.merge(edited: [a, c], base: [a, b, c], latest: [c, a, b, d]), [c, a, d])
+    }
+
+    // MARK: Live words
+
+    /// Words that could not be written for the Lock Screen are old ones: deleted words may be among them.
+    func testWordsThatCouldNotBeWrittenAreNoticed() async throws {
+        harness.makeCard(word: "a", stack: harness.makeStack())
+        try harness.save()
+        harness.maintenance.publishSnapshot()
+        let isPublished = await harness.maintenance.isPublished()
+        XCTAssertTrue(isPublished)
+        let file = try XCTUnwrap(harness.snapshotStore.fileURL)
+        let folder = file.deletingLastPathComponent()
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        harness.maintenance.publishSnapshot()
+        let isStillPublished = await harness.maintenance.isPublished()
+        XCTAssertFalse(isStillPublished)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        let isPublishedAgain = await harness.maintenance.isPublished()
+        XCTAssertTrue(isPublishedAgain, "one more attempt is made")
     }
 }

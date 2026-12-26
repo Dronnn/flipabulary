@@ -39,8 +39,8 @@ struct PracticePool: Sendable {
         func of(_ side: PracticeSide) -> Set<String> { side == .word ? word : translation }
 
         private static func keys(of text: String, language: String?) -> Set<String> {
-            // With their articles: "der See" and "die See" are two words.
-            Set(AnswerText.variants(of: text).map { AnswerText.key($0, language: language) })
+            // With their articles: "der See" and "die See" are two words. The whole text too: Typing takes it as well.
+            Set((AnswerText.variants(of: text) + [text]).map { AnswerText.key($0, language: language) }).subtracting([""])
         }
     }
 
@@ -324,8 +324,15 @@ struct PracticePool: Sendable {
 
     /// Words of the same stack with the same text on this side, the word itself included.
     private func sharing(_ side: PracticeSide, with word: PracticeWord) -> Set<UUID> {
-        keys(word, side).reduce(into: [word.id]) { result, key in
+        let qualifier = AnswerText.key(AnswerText.inBrackets(word.text(side)), language: nil)
+        let same = keys(word, side).reduce(into: Set([word.id])) { result, key in
             result.formUnion(index[Form(stackID: word.stackID, side: side, key: key)] ?? [])
+        }
+        return same.filter { id in
+            // "bank (river)" and "bank (money)" ask for different words, "bank" alone for both.
+            guard !qualifier.isEmpty, id != word.id, let other = byID[id] else { return true }
+            let its = AnswerText.key(AnswerText.inBrackets(other.text(side)), language: nil)
+            return its.isEmpty || its == qualifier
         }
     }
 

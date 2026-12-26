@@ -60,15 +60,17 @@ struct StatisticsView: View {
     }
 
     private func load() async {
+        let range = rangeDays
         let live = stackID == nil ? app.services.currentAppUsageInterval() : nil
         let result = await app.library.libraryStatistics(
             stackID: stackID,
-            rangeDays: rangeDays,
+            rangeDays: range,
             now: Date(),
             calendar: app.maintenance.calendar,
             liveAppUsage: live
         )
-        guard !Task.isCancelled else { return }
+        // Another range was chosen meanwhile: its numbers must stay.
+        guard !Task.isCancelled, range == rangeDays else { return }
         statistics = result
     }
 

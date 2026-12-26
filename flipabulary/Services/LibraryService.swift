@@ -184,7 +184,10 @@ final class LibraryService {
     }
 
     func duplicateWarning(for draft: CardDraft, existing: VocabularyCard?) -> VocabularyCard? {
-        guard pairChanged(draft: draft, from: existing) else { return nil }
+        guard pairChanged(draft: draft, from: existing) else {
+            // Moved to a stack that has this word already.
+            return existing?.stack?.id == draft.stackID ? nil : duplicate(of: draft, excluding: existing?.id)
+        }
         return duplicateInLibrary(of: draft, excluding: existing?.id)
     }
 
@@ -211,7 +214,8 @@ final class LibraryService {
         guard let stackID = draft.stackID, let stack = stack(id: stackID) else {
             return .failure(.missingStack)
         }
-        if !addAnyway, pairChanged(draft: draft, from: existing), let duplicate = duplicate(of: draft, excluding: existing?.id) {
+        if !addAnyway, pairChanged(draft: draft, from: existing) || existing?.stack?.id != stackID,
+           let duplicate = duplicate(of: draft, excluding: existing?.id) {
             return .failure(.duplicate(duplicate.id))
         }
 
@@ -439,8 +443,12 @@ final class LibraryService {
         let sessions = try? modelContext.fetch(
             FetchDescriptor<ReviewSession>(predicate: #Predicate { $0.stackID == stackID && $0.statusRaw == active })
         )
+        let dueDates = Dictionary(
+            stack.cards.compactMap { card in card.learningState?.nextDueAt.map { (card.id, $0) } }, uniquingKeysWith: { first, _ in first }
+        )
         for session in sessions ?? [] {
             session.setSteps(new)
+            if old != new { session.moveRetries(to: dueDates) }
         }
         return saveStackSettings(stack)
     }

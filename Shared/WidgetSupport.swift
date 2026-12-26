@@ -103,6 +103,7 @@ enum WidgetData {
             wordSetID = wordSetID ?? defaultSetID
         case nil:
             if let requestedStack {
+                missingStack = !requestedStack.isAllStacks && snapshot.stack(id: requestedStack.stackID) == nil
                 stackID = requestedStack.isAllStacks ? nil : snapshot.resolvedStackID(requestedStack.stackID)
             } else {
                 wordSetID = defaultSetID
