@@ -262,12 +262,13 @@ struct ReviewView: View {
         }
         .overlay {
             let counter = session.progressCounter
+            let lines = L10n.format("%lld of %lld\ncards", counter.position, counter.total).components(separatedBy: "\n")
             VStack(spacing: 1) {
-                Text("\(counter.position) of \(counter.total)")
+                Text(verbatim: lines[0])
                     .font(AppFont.font(14, .semibold, upTo: 22))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
-                Text("cards")
+                Text(verbatim: lines.last ?? "")
                     .font(AppFont.font(9, .medium, upTo: 15))
                     .foregroundStyle(AppColor.textSecondary)
             }

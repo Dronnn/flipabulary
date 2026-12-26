@@ -84,17 +84,18 @@ struct PracticeSummaryView: View {
     }
 
     private var ring: some View {
-        ZStack {
+        let lines = L10n.format("%lld of %lld\nwords", summary.right, summary.words).components(separatedBy: "\n")
+        return ZStack {
             ProgressRing(progress: share, lineWidth: 12, size: 132, label: "Right at the first try", color: AppColor.accentStrong)
             VStack(spacing: 2) {
-                Text("\(summary.right) of \(summary.words)")
+                Text(verbatim: lines[0])
                     .font(AppFont.font(26, .bold, relativeTo: .title2))
                     .foregroundStyle(AppColor.textPrimary)
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 if summary.words > 1 {
-                    Text("words")
+                    Text(verbatim: lines.last ?? "")
                         .font(AppFont.font(12.5, .medium))
                         .foregroundStyle(AppColor.textSecondary)
                         .minimumScaleFactor(0.5)

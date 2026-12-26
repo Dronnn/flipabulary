@@ -70,6 +70,21 @@ final class HomeWidgetUITests: XCTestCase {
         picture("card next")
     }
 
+    /// A widget drawn for the first time with the translation open: no turn has run yet, only the picture tells whether one side shows through.
+    @MainActor
+    func testANewCardStartsWithTheOpenSide() {
+        continueAfterFailure = false
+        openLibrary()
+        addWidget(named: "Word card", size: 1)
+        let turn = springboard.buttons["Turn over"].firstMatch
+        XCTAssertTrue(turn.waitForExistence(timeout: 8))
+        turn.tap()
+        sleep(2)
+        addWidget(named: "Word card", size: 0)
+        sleep(2)
+        picture("card new back")
+    }
+
     @MainActor
     func testListCountdownAndSummary() {
         continueAfterFailure = false

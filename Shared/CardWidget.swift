@@ -195,10 +195,9 @@ struct CardWidgetView: View {
         let color = entry.look == .cards ? AppColor.initialColor(for: card.id) : AppColor.surface
         return GeometryReader { room in
             ZStack {
-                // Far beyond 0 and 1, so the sides change while the card stands on its edge and never show through.
-                // An animation of their own would take the words off the turning card in a widget.
-                side(card, back: false, room: room.size).opacity(showsBack ? -9 : 10)
-                side(card, back: true, room: room.size).opacity(showsBack ? 10 : -9).rotation3DEffect(.degrees(180), axis: (0, 1, 0))
+                side(card, back: false, room: room.size).mask { window(isOpen: !showsBack, room: room.size) }
+                side(card, back: true, room: room.size).mask { window(isOpen: showsBack, room: room.size) }
+                    .rotation3DEffect(.degrees(180), axis: (0, 1, 0))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -210,6 +209,14 @@ struct CardWidgetView: View {
         .transition(.push(from: .trailing))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: showsBack ? "\(card.word), \(card.translation)" : card.word))
+    }
+
+    /// Twenty cards wide, so its end passes the words only while the card stands on its edge, and the sides never show through.
+    /// It moves with the turn: an animation of its own would take the words off the card in a widget. Opacity from 10 to -9
+    /// does the same in the app, but a widget multiplies the color with it, and dark words turn white.
+    private func window(isOpen: Bool, room: CGSize) -> some View {
+        let width = room.width * 20
+        return Color.black.frame(width: width, height: room.height).offset(x: isOpen ? 0 : width)
     }
 
     private func side(_ card: WidgetCardSnapshot, back: Bool, room: CGSize) -> some View {
