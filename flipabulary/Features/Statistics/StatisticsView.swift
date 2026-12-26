@@ -65,7 +65,7 @@ struct StatisticsView: View {
         let result = await app.library.libraryStatistics(
             stackID: stackID,
             rangeDays: range,
-            now: Date(),
+            now: app.maintenance.clock.now,
             calendar: app.maintenance.calendar,
             liveAppUsage: live
         )

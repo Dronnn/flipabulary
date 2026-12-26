@@ -95,7 +95,11 @@ struct CountdownProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: CountdownConfigurationIntent, in context: Context) async -> Timeline<CountdownEntry> {
-        let snapshot = WidgetSnapshotStore.shared.load() ?? .empty, source = snapshot.source(configuration.source), now = Date()
+        timeline(for: configuration)
+    }
+
+    func timeline(for configuration: CountdownConfigurationIntent, now: Date = Date()) -> Timeline<CountdownEntry> {
+        let snapshot = WidgetSnapshotStore.shared.load() ?? .empty, source = snapshot.source(configuration.source)
         let first = Self.entry(snapshot, source: source, length: configuration.length, at: now)
         return Timeline(entries: WidgetCountdown.dates(snapshot, source: source, length: configuration.length, now: now).map { date in
             // Until it is over nothing changes but the time: no need to go through all words again.

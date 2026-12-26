@@ -25,9 +25,29 @@ final class AppServices {
     var hasShownNews = false
     private var didBootstrap = false
     private weak var firstOnboarding: OnboardingStore?
-    private let usageTracker = AppUsageTracker()
+    private let usageTracker: AppUsageTracker
+    /// The window of Apple cannot be shown everywhere.
+    let asksForRating: Bool
+    let inbox: NotificationInbox
+    let lockScreenUsage: () -> LockScreenUsage
 
-    init(container: ModelContainer, defaults: UserDefaults = .standard) {
+    init(
+        container: ModelContainer,
+        defaults: UserDefaults = .standard,
+        clock: DateProviding = SystemClock(),
+        calendar: Calendar = .autoupdatingCurrent,
+        snapshotStore: WidgetSnapshotStore = .shared,
+        notifications: NotificationCenterAdapter? = nil,
+        purchasing: SupportPurchasing? = nil,
+        practiceStore: PracticePurchasing? = nil,
+        asksForRating: Bool = !DebugLaunch.has("-UITestInMemory") && !DebugLaunch.hostsUnitTests,
+        inbox: NotificationInbox = .shared,
+        lockScreenUsage: @escaping () -> LockScreenUsage = { .load() }
+    ) {
+        self.inbox = inbox
+        self.lockScreenUsage = lockScreenUsage
+        self.asksForRating = asksForRating
+        usageTracker = AppUsageTracker(clock: clock)
         self.container = container
         modelContext = container.mainContext
 
@@ -55,24 +75,30 @@ final class AppServices {
         }
         haptics = HapticsService(preferences: preferences)
         sound = WordSoundService(device: Self.soundDevice())
-        maintenance = MaintenanceService(modelContext: modelContext, preferences: preferences)
+        maintenance = MaintenanceService(
+            modelContext: modelContext, preferences: preferences, clock: clock, calendar: calendar, snapshotStore: snapshotStore
+        )
         WidgetSnapshotStore.removeOldCopy()
-        library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance)
+        library = LibraryService(modelContext: modelContext, preferences: preferences, maintenance: maintenance, clock: clock)
         review = ReviewService(
             modelContext: modelContext,
             preferences: preferences,
             library: library,
-            maintenance: maintenance
+            maintenance: maintenance,
+            clock: clock,
+            calendar: calendar
         )
-        practice = PracticeService(modelContext: modelContext)
+        practice = PracticeService(modelContext: modelContext, clock: clock)
         let maintenance = maintenance
         practiceAccess = PracticeAccess(
-            store: Self.practiceStore(), defaults: defaults, calendar: { maintenance.calendar }, reset: resetPreferences
+            store: practiceStore ?? Self.practiceStore(), defaults: defaults, clock: clock, calendar: { maintenance.calendar }, reset: resetPreferences
         )
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
-        reminders = ReminderService(preferences: preferences, maintenance: maintenance)
+        reminders = ReminderService(
+            preferences: preferences, maintenance: maintenance, notifications: notifications, clock: clock, calendar: calendar
+        )
         liveWords = LiveWordsService(maintenance: maintenance)
-        purchasing = Self.supportStore()
+        self.purchasing = purchasing ?? Self.supportStore()
 
         maintenance.lastError = SeedService.prepare(context: modelContext, preferences: preferences)
         if DebugLaunch.has("-DebugDark") { preferences.preferences.appearance = .dark }
@@ -179,7 +205,7 @@ final class AppServices {
 
     /// A tapped notification opens in the window used last.
     func startDeliveringNotifications() {
-        NotificationInbox.shared.startDelivering { [weak self] destination in
+        inbox.startDelivering { [weak self] destination in
             guard let window = self?.frontWindow ?? self?.windows.last else { return }
             Task { await window.handle(destination: destination) }
         }

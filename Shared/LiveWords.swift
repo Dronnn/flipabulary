@@ -216,6 +216,19 @@ enum LiveWords {
         for card in cards { await card.end(nil, dismissalPolicy: .immediate) }
     }
 
+    /// iOS takes an update over a moment after the call has returned. Until then the card still tells its old state, and
+    /// the next change would build on that. False when the card never shows it, like one that was swiped away.
+    @MainActor @discardableResult
+    static func change(_ card: Card, to state: LiveWordsState) async -> Bool {
+        await card.update(content(state))
+        for _ in 0..<50 {
+            if card.activityState == .ended || card.activityState == .dismissed { return false }
+            if card.content.state == state { return true }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return false
+    }
+
     static func next() async {
         await inTurn {
             guard let card = running else { return await endCards() }
@@ -224,9 +237,9 @@ enum LiveWords {
                 snapshot: snapshot, settings: snapshot.lockScreen.live,
                 after: shown.words.last?.id, place: shown.place, startsAt: card.attributes.startsAt, now: Date()
             )?.inSystemAppearance() else { return }
-            LiveWordsPosition(state).save()
             LockScreenUsage.recordNow()
-            await card.update(content(state))
+            // A word nobody saw comes again.
+            if await change(card, to: state) { LiveWordsPosition(state).save() }
         }
     }
 
@@ -235,7 +248,7 @@ enum LiveWords {
             guard let card = running else { return await endCards() }
             var state = card.content.state.inSystemAppearance()
             state.isRevealed.toggle()
-            await card.update(content(state))
+            await change(card, to: state)
         }
     }
 }

@@ -264,6 +264,7 @@ struct CardEditorView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: 820, alignment: .center)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, mode.inset)
         .padding(.top, 12)
         .padding(.bottom, 24)
@@ -627,7 +628,7 @@ struct CardEditorView: View {
         statsTask = Task { @MainActor in
             let stats = await app.library.wordStatistics(
                 cardID: cardID,
-                now: Date(),
+                now: app.maintenance.clock.now,
                 calendar: calendar
             )
             guard !Task.isCancelled else { return }

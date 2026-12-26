@@ -52,6 +52,7 @@ final class WordSoundService {
     @ObservationIgnored private let device: WordSoundDevice
     @ObservationIgnored private var onRecorded: ((Data) -> Void)?
     @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private(set) var releasing: Task<Void, Never>?
     /// The newest request wins when the audio system answers late.
     @ObservationIgnored private var request = 0
     @ObservationIgnored nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
@@ -189,7 +190,7 @@ final class WordSoundService {
         playedShare = 0
         levels = []
         let request = request
-        Task {
+        releasing = Task {
             // The next card may speak right away.
             try? await Task.sleep(for: .milliseconds(400))
             guard request == self.request else { return }

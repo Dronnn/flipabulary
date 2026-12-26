@@ -93,26 +93,29 @@ final class LiveWordsService {
         let store = maintenance.snapshotStore, now = maintenance.clock.now
         // Unreadable words are no reason to take the card away.
         if let snapshot = await Task.detached(priority: .utility, operation: { store.load() }).value {
-            await updateCards(snapshot, now: now)
-            if #available(iOS 26, *) { await plan(snapshot, now: now) }
+            let isCurrent = await updateCards(snapshot, now: now)
+            if isCurrent, #available(iOS 26, *) { await plan(snapshot, now: now) }
         }
         runningUntil = LiveWords.running?.content.state.endsAt
         planned = LiveWords.Card.activities.filter(LiveWords.isPlanned).map(\.attributes.startsAt).sorted()
     }
 
-    private func updateCards(_ snapshot: WidgetSnapshot, now: Date) async {
+    /// False when a running card has not taken its change over: nothing can be planned around it then.
+    private func updateCards(_ snapshot: WidgetSnapshot, now: Date) async -> Bool {
+        var isCurrent = true
         for card in LiveWords.cards {
             let state = card.content.state.refreshed(
                 snapshot: snapshot, settings: snapshot.lockScreen.live, startsAt: card.attributes.startsAt, now: now
             )?.inSystemAppearance()
             if let state, state.endsAt > now {
-                if state != card.content.state { await card.update(LiveWords.content(state)) }
+                if state != card.content.state, await !LiveWords.change(card, to: state), card.activityState == .active { isCurrent = false }
             } else {
                 await card.end(nil, dismissalPolicy: .immediate)
             }
         }
         // Also a planned card moves the learner on.
         if let state = LiveWords.running?.content.state, LiveWordsPosition(state) != .load() { LiveWordsPosition(state).save() }
+        return isCurrent
     }
 
     @available(iOS 26, *)
@@ -141,12 +144,13 @@ final class LiveWordsService {
         // the card that is up.
         guard states.isEmpty || UIApplication.shared.applicationState == .active else {
             let known = Set(snapshot.cards(of: settings.source)?.map(\.id) ?? [])
-            for card in waiting where card.attributes.startsAt < free || !known.isSuperset(of: card.content.state.words.map(\.id)) {
+            for card in waiting where LiveWords.isPlanned(card) && (card.attributes.startsAt < free || !known.isSuperset(of: card.content.state.words.map(\.id))) {
                 await card.end(nil, dismissalPolicy: .immediate)
             }
             return
         }
-        for card in waiting { await card.end(nil, dismissalPolicy: .immediate) }
+        // One of them may have begun meanwhile.
+        for card in waiting where LiveWords.isPlanned(card) { await card.end(nil, dismissalPolicy: .immediate) }
         guard !states.isEmpty, isAllowed else { return planWasRefused = false }
 
         var accepted = 0
