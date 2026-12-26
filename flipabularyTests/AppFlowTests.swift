@@ -526,6 +526,35 @@ final class AppFlowTests: XCTestCase {
         XCTAssertTrue(old.isDisjoint(with: notifications.fireDates), "no reminder stays at the hour of the old place")
     }
 
+    func testFlyingBackOverMidnightDoesNotGiveTheNewWordsOfADayTwice() async throws {
+        let stack = try XCTUnwrap(app.library.defaultStack())
+        stack.newCardsPerDay = 1
+        stack.steps = [365 * 86_400]
+        for word in ["one", "two", "three"] { try addWord(word) }
+        await app.didBecomeActive()
+        func fly(to timeZone: String) async {
+            services.maintenance.calendar = testCalendar(timeZone: timeZone)
+            services.review.calendar = services.maintenance.calendar
+            services.reminders.calendar = services.maintenance.calendar
+            await app.handleTimeChange()
+        }
+        func learnTheWordsOfToday() throws {
+            let session = try openReview()
+            while case .advanced = services.review.grade(session, grade: .good, allowUnrevealed: true) {}
+            app.router.reviewLaunch = nil
+        }
+        clock.now = testDate("2026-11-07T15:30:00Z")
+        try learnTheWordsOfToday()
+        XCTAssertEqual(services.maintenance.dueCount(scopeID: nil), 0)
+
+        await fly(to: "Asia/Tokyo")
+        XCTAssertEqual(services.maintenance.dueCount(scopeID: nil), 1, "it is tomorrow there")
+        try learnTheWordsOfToday()
+
+        await fly(to: "UTC")
+        XCTAssertEqual(services.maintenance.dueCount(scopeID: nil), 0, "this day had its word")
+    }
+
     // MARK: Word sets and language
 
     func testWidgetsAndLiveWordsFollowAWordSet() async throws {

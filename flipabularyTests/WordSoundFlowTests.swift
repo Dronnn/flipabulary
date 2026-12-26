@@ -23,7 +23,7 @@ final class WordSoundFlowTests: XCTestCase {
         private var waiting: [CheckedContinuation<Void, Never>] = []
         var waitingCount: Int { waiting.count }
 
-        func answerFirst() { waiting.removeFirst().resume() }
+        func answer(_ index: Int = 0) { waiting.remove(at: index).resume() }
 
         private func begin() async throws {
             if isSlow { await withCheckedContinuation { waiting.append($0) } }
@@ -145,7 +145,7 @@ final class WordSoundFlowTests: XCTestCase {
         let start = Task { await record() }
         await eventually("the audio system is asked") { device.waitingCount == 1 }
         sound.stop()
-        device.answerFirst()
+        device.answer()
         let isFine = await start.value
         XCTAssertTrue(isFine, "no error for what the learner stopped")
         XCTAssertFalse(device.isRecording, "the microphone does not stay on")
@@ -160,10 +160,10 @@ final class WordSoundFlowTests: XCTestCase {
         let other = UUID()
         let second = Task { await sound.play(Data([2]), owner: other) }
         await eventually("the second word is asked for") { device.waitingCount == 2 }
-        device.answerFirst()
-        _ = await first.value
-        device.answerFirst()
+        device.answer(1)
         _ = await second.value
+        device.answer()
+        _ = await first.value
         XCTAssertTrue(sound.isPlaying(other))
         XCTAssertTrue(device.isPlaying)
     }
