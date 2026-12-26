@@ -264,6 +264,7 @@ struct CardEditorView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: 820, alignment: .center)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, mode.inset)
         .padding(.top, 12)
         .padding(.bottom, 24)

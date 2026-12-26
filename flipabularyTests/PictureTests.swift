@@ -122,6 +122,12 @@ final class PictureTests: XCTestCase {
         }
     }
 
+    func testWideEditorShowsThePreviewBesideTheForm() async throws {
+        for (name, size) in Self.wideSizes {
+            try await checkCover("wide-editor-\(name)", size: size) { CardEditorView(target: .edit($0.cards[0].id)) }
+        }
+    }
+
     private static let wideSizes = [("pad", Picture.pad), ("duo", Picture.duo)]
 
     // MARK: Home Screen widgets
