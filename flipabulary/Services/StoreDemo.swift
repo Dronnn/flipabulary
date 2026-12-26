@@ -121,4 +121,16 @@ enum StoreDemo {
         }
     }
 }
+
+/// Allows everything and sends nothing.
+@MainActor
+final class StoreNotificationCenter: NotificationCenterAdapter {
+    func requestAuthorization() async -> Bool { true }
+    func authorizationState() async -> ReminderAuthorization { .authorized }
+    func add(_ request: ReminderRequest) async throws {}
+    func pendingFeatureRequests() async -> [String] { [] }
+    func deliveredFeatureRequests() async -> [String] { [] }
+    func removePending(identifiers: [String]) async {}
+    func removeDelivered(identifiers: [String]) async {}
+}
 #endif

@@ -41,6 +41,14 @@ extension AppEnvironment {
             router.push(.lockScreen(.schedule))
         case "lockHelp": router.push(.lockScreen(.help))
         case "reminders": router.push(.reminders)
+        case "remindersOn":
+            var prefs = ReminderPreferences()
+            prefs.addTime()
+            prefs.setTime(prefs.allTimes[0].id, hour: 8, minute: 30)
+            prefs.enabled = true
+            reminders.prefs = prefs
+            Task { await reminders.reconcile() }
+            router.push(.reminders)
         case "stacks": router.push(.stacks)
         case "statistics": router.push(.statistics(nil))
         case "rules": selectedStack().map { router.push(.stackRules($0.id)) }

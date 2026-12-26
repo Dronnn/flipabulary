@@ -116,7 +116,11 @@ final class ReminderService {
     ) {
         self.preferences = preferences
         self.maintenance = maintenance
+        #if DEBUG
+        self.notifications = notifications ?? (StoreDemo.file == nil ? UserNotificationCenterAdapter() : StoreNotificationCenter())
+        #else
         self.notifications = notifications ?? UserNotificationCenterAdapter()
+        #endif
         self.clock = clock
         self.calendar = calendar
     }
