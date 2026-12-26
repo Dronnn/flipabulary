@@ -52,7 +52,10 @@ final class PurchaseFlowTests: XCTestCase {
         defaults.set(usedDays, forKey: "flipabulary.practice.freeDays.v1")
         let access = PracticeAccess(store: StoreKitPracticeStore(), defaults: defaults, clock: clock, calendar: { testCalendar() })
         await access.refresh()
-        if loadsOffers { _ = try await access.store.offers() }
+        if loadsOffers {
+            try await settle()
+            _ = try await access.store.offers()
+        }
         return access
     }
 
@@ -74,9 +77,10 @@ final class PurchaseFlowTests: XCTestCase {
         }
     }
 
-    /// Between two events: the simulated store loses one that comes while it still works on the last.
-    /// It also forgets that a subscription was finished milliseconds after it was bought; the next start of the app
-    /// finishes it then, so subscriptions are checked after a start.
+    /// Between two events: the simulated store loses one that comes while it still works on the last, or in the
+    /// moment the app began to listen.
+    /// After this it lists finished subscriptions as unfinished again. The next start of the app finishes them, so
+    /// subscriptions are checked after a start.
     private func settle() async throws { try await AppStore.sync() }
 
     // MARK: Cram
@@ -299,16 +303,17 @@ final class PurchaseFlowTests: XCTestCase {
 
     // MARK: Tips
 
-    private func openSupport() async -> (StoreKitSupportService, SupportViewModel) {
+    private func openSupport() async throws -> (StoreKitSupportService, SupportViewModel) {
         let service = StoreKitSupportService(), model = SupportViewModel(purchasing: service)
         await model.load()
+        try await settle()
         XCTAssertTrue(model.canPurchase)
         return (service, model)
     }
 
     func testTheSameTipTwiceIsThankedTwiceAndOpensNoCram() async throws {
         let access = try await launch()
-        let (service, model) = await openSupport()
+        let (service, model) = try await openSupport()
         var hasPaid = await service.hasPaid()
         XCTAssertFalse(hasPaid)
         for count in 1...2 {
@@ -327,7 +332,7 @@ final class PurchaseFlowTests: XCTestCase {
     }
 
     func testATipThatWasNotPaidIsNotThanked() async throws {
-        let (service, model) = await openSupport()
+        let (service, model) = try await openSupport()
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
         await model.purchase()
         XCTAssertEqual(model.message, .info("Purchase cancelled. Nothing was charged."))
@@ -341,7 +346,7 @@ final class PurchaseFlowTests: XCTestCase {
     }
 
     func testATipWithAWrongSignatureIsNotThanked() async throws {
-        let (service, model) = await openSupport()
+        let (service, model) = try await openSupport()
         try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
         await model.purchase()
         XCTAssertEqual(model.message, .failure("The purchase could not be verified."))
@@ -350,7 +355,7 @@ final class PurchaseFlowTests: XCTestCase {
     }
 
     func testATipWaitsForAParent() async throws {
-        let (service, model) = await openSupport()
+        let (service, model) = try await openSupport()
         session.askToBuyEnabled = true
         await model.purchase()
         XCTAssertEqual(model.message, .info("The purchase is pending approval."))
