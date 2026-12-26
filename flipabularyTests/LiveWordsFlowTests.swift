@@ -108,6 +108,23 @@ final class LiveWordsFlowTests: XCTestCase {
         XCTAssertEqual(log, ["start begins", "start ends", "next begins", "next ends", "refresh begins", "refresh ends"])
     }
 
+    /// The next change builds on what the card tells, so it must tell the new state as soon as the change is done.
+    func testAChangeIsDoneWhenTheCardShowsIt() async throws {
+        try group.publish(snapshot(["a"]))
+        try await LiveWords.start()
+        let card = try XCTUnwrap(LiveWords.running)
+        for number in 1...8 {
+            var state = card.content.state
+            state.endsAt = card.attributes.startsAt.addingTimeInterval(3_600 + Double(number) / 7)
+            state.isRevealed.toggle()
+            state.isDark = number % 2 == 0 ? nil : true
+            state.sourceName = number % 3 == 0 ? nil : "👨‍👩‍👧‍👦 \"Ж漢\" \(number)"
+            state.words = (0..<4).map { .init(id: UUID(), word: "e\u{301}\n\($0)", translation: "t", phonetic: nil) }
+            await LiveWords.change(card, to: state)
+            XCTAssertEqual(card.content.state, state, "change \(number)")
+        }
+    }
+
     func testNextStartsTheRoundAgain() async throws {
         try group.publish(snapshot(["a", "b", "c"]) { $0.count = 2 })
         try await LiveWords.start()
@@ -321,6 +338,42 @@ final class LiveWordsFlowTests: XCTestCase {
         XCTAssertTrue(planned.isEmpty, "switched off, nothing is left")
         XCTAssertEqual(service.planned, [])
         XCTAssertFalse(service.planWasRefused)
+    }
+
+    func testQuickTapsLoseNoWord() async throws {
+        try group.publish(snapshot(["a", "b", "c", "d", "e", "f"]))
+        try await LiveWords.start()
+        await withTaskGroup(of: Void.self) { taps in
+            for _ in 0..<4 { taps.addTask { await LiveWords.next() } }
+        }
+        await assertShown(["e"])
+        async let one: Void = LiveWords.toggleTranslation()
+        async let two: Void = LiveWords.toggleTranslation()
+        _ = await (one, two)
+        // The eye covers nothing for good: a third tap opens the word.
+        await LiveWords.toggleTranslation()
+        let isOpen = await eventually { LiveWords.running?.content.state.isRevealed == true }
+        XCTAssertTrue(isOpen, "two taps cancel each other")
+    }
+
+    /// Several changes: whether iOS is late differs from one to the next.
+    func testAChangedDurationIsKnownAtOnceAndMovesThePlannedDays() async throws {
+        let service = try await library(["a", "b", "c"])
+        live.hours = 2
+        schedule(inHours: 3)
+        await publish()
+        await service.start()
+        for turn in 0..<6 {
+            let hours = turn % 2 == 0 ? 8 : 2
+            live.hours = hours
+            await publish()
+            await service.refresh()
+            let card = try XCTUnwrap(LiveWords.running), end = card.attributes.startsAt.addingTimeInterval(Double(hours) * 3_600)
+            XCTAssertEqual(service.runningUntil, end, "change \(turn)")
+            let first = try XCTUnwrap(service.planned.first)
+            XCTAssertGreaterThanOrEqual(first, end, "change \(turn): no second card while one is up")
+            if hours == 2 { XCTAssertLessThan(first.timeIntervalSinceNow, 3 * 3_600 + 1, "change \(turn): the day is free again") }
+        }
     }
 
     func testAStartMakesRoomWhenPlannedDaysTookItAll() async throws {
