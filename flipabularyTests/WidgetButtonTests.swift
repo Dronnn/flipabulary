@@ -150,7 +150,9 @@ final class WidgetButtonTests: XCTestCase {
         let one = LockScreenSource.stack(first.id), two = LockScreenSource.stack(second.id)
         let before = try XCTUnwrap(shown(two))
         try await tap(one, next: true)
+        let word = try shown(one)?.word
         try await tap(one, next: false)
+        XCTAssertEqual(try shown(one)?.word, word, "each goes on from its own place")
         XCTAssertEqual(try shown(one)?.isTurned, true)
         XCTAssertEqual(try shown(two)?.word, before.word)
         XCTAssertEqual(try shown(two)?.isTurned, false)
