@@ -52,11 +52,19 @@ final class PictureTests: XCTestCase {
     func testReviewAnswer() async throws {
         try await checkCover("review-back") { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
         try await checkCover("review-back-dark", isDark: true) { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
+        try await checkCover("review-back-largest", text: .accessibilityExtraExtraExtraLarge) {
+            ReviewView(sessionID: try $0.review(showsBack: true), onClose: {})
+        }
         try await checkCover("review-back-german", .german) { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
     }
 
     func testReviewSummary() async throws {
         try await checkCover("review-summary") { ReviewView(sessionID: try $0.finishedReview(), onClose: {}) }
+    }
+
+    func testReviewThatIsGone() async throws {
+        try await checkCover("review-gone") { _ in ReviewView(sessionID: UUID(), onClose: {}) }
+        try await checkCover("review-word-gone") { ReviewView(sessionID: try $0.reviewOfDeletedWord(), onClose: {}) }
     }
 
     func testEditor() async throws {
@@ -99,6 +107,22 @@ final class PictureTests: XCTestCase {
         try await checkScreen("reminders") { _ in RemindersView() }
         try await checkScreen("reminders-german", .german) { _ in RemindersView() }
     }
+
+    // MARK: Wide layouts
+
+    func testWideWords() async throws {
+        for (name, size) in Self.wideSizes {
+            try await checkScreen("wide-words-\(name)", size: size, isRoot: true) { _ in WordsView() }
+        }
+    }
+
+    func testWideReviewShowsTheQueueBesideTheCard() async throws {
+        for (name, size) in Self.wideSizes {
+            try await checkCover("wide-review-\(name)", size: size) { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
+        }
+    }
+
+    private static let wideSizes = [("pad", Picture.pad), ("duo", Picture.duo)]
 
     // MARK: Home Screen widgets
 
@@ -284,10 +308,10 @@ final class PictureTests: XCTestCase {
 
     /// A page of the main navigation, with the bar and the arrow back that it has in the app.
     private func checkScreen(
-        _ name: String, _ language: AppLanguage = .english, isDark: Bool = false, text: UIContentSizeCategory = .large,
+        _ name: String, _ language: AppLanguage = .english, size: CGSize = Picture.screen, isDark: Bool = false, text: UIContentSizeCategory = .large,
         isEmpty: Bool = false, isRoot: Bool = false, line: UInt = #line, _ view: (Demo) throws -> some View
     ) async throws {
-        try await check(name, language, isDark, text, isEmpty, line) { demo in
+        try await check(name, language, size, isDark, text, isEmpty, line) { demo in
             let page = try view(demo)
             return NavigationStack(path: .constant(isRoot ? [] : [0])) {
                 Group { if isRoot { page } else { Color.clear } }
@@ -298,14 +322,14 @@ final class PictureTests: XCTestCase {
     }
 
     private func checkCover(
-        _ name: String, _ language: AppLanguage = .english, isDark: Bool = false, text: UIContentSizeCategory = .large,
+        _ name: String, _ language: AppLanguage = .english, size: CGSize = Picture.screen, isDark: Bool = false, text: UIContentSizeCategory = .large,
         line: UInt = #line, _ view: (Demo) throws -> some View
     ) async throws {
-        try await check(name, language, isDark, text, false, line, view)
+        try await check(name, language, size, isDark, text, false, line, view)
     }
 
     private func check(
-        _ name: String, _ language: AppLanguage, _ isDark: Bool, _ text: UIContentSizeCategory, _ isEmpty: Bool, _ line: UInt,
+        _ name: String, _ language: AppLanguage, _ size: CGSize, _ isDark: Bool, _ text: UIContentSizeCategory, _ isEmpty: Bool, _ line: UInt,
         _ view: (Demo) throws -> some View
     ) async throws {
         demo?.finish()
@@ -313,7 +337,7 @@ final class PictureTests: XCTestCase {
         self.demo = demo
         await demo.app.reminders.reconcile()
         let content = try view(demo)
-        try await checkPicture(name, isDark: isDark, text: text, line: line) {
+        try await checkPicture(name, size: size, isDark: isDark, text: text, line: line) {
             content
                 .environment(demo.app)
                 .modelContainer(demo.app.container)
@@ -497,6 +521,15 @@ private final class Demo {
             _ = app.review.grade(session, grade: .good)
         }
         XCTAssertEqual(session.status, .completed)
+        return id
+    }
+
+    /// The word on the screen was deleted, and the review cannot go on: the storage is full.
+    func reviewOfDeletedWord() throws -> UUID {
+        let id = try review(), context = app.container.mainContext
+        context.delete(cards[0])
+        try context.save()
+        app.review.saveOverride = { throw CocoaError(.fileWriteOutOfSpace) }
         return id
     }
 
