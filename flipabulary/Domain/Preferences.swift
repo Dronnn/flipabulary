@@ -209,6 +209,8 @@ struct AppPreferences: Codable, Equatable, Sendable {
     /// Modes chosen for the last practice.
     var practiceModes: [PracticeMode] = [.quiz, .pairs, .letters]
     var practiceSkipsLearned = true
+    /// The next question comes by itself after a right answer.
+    var practiceGoesOn = true
 
     /// Widgets that showed the set go back to all words.
     mutating func deleteWordSet(_ id: UUID) {
@@ -245,6 +247,7 @@ extension AppPreferences {
         saved.read(.lastDonationOffer, into: &lastDonationOffer)
         practiceModes = saved.readList(.practiceModes) ?? practiceModes
         saved.read(.practiceSkipsLearned, into: &practiceSkipsLearned)
+        saved.read(.practiceGoesOn, into: &practiceGoesOn)
     }
 }
 

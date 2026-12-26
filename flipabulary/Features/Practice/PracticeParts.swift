@@ -80,14 +80,18 @@ struct PracticePrompt: View {
 
 /// Scrolls when there is no room, otherwise fills the height; the buttons stay at the bottom.
 struct PracticeLayout<Content: View, Bottom: View>: View {
+    /// With less height than this, as over the keyboard of a small iPhone, the question becomes compact.
+    var compactBelow: CGFloat = 0
     @ViewBuilder var content: Content
     @ViewBuilder var bottom: Bottom
     @State private var height: CGFloat = 0
+    @Environment(\.isPracticeCompact) private var isCompact
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
                 content
+                    .environment(\.isPracticeCompact, isCompact || proxy.size.height < compactBelow)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 16)
                     .frame(minHeight: proxy.size.height, alignment: .top)
@@ -98,6 +102,15 @@ struct PracticeLayout<Content: View, Bottom: View>: View {
             .scrollDismissesKeyboard(.never)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
+    }
+}
+
+/// Over the field; it gives its place away when there is little.
+struct PracticeAnswerCaption: View {
+    @Environment(\.isPracticeCompact) private var isCompact
+
+    var body: some View {
+        if !isCompact { PracticeCaption(title: "Your answer").padding(.top, 8) }
     }
 }
 

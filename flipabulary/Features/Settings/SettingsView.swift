@@ -186,6 +186,19 @@ struct SettingsView: View {
                         }
                         .accessibilityIdentifier("settings.practice.forever")
                     }
+                    SettingsDivider(inset: 16)
+                    SettingsToggleRow(
+                        title: "Continue automatically",
+                        detail: "After a right answer, in 3 seconds.",
+                        isOn: Binding(
+                            get: { app.preferences.preferences.practiceGoesOn },
+                            set: { newValue in
+                                app.preferences.preferences.practiceGoesOn = newValue
+                                app.haptics.selection()
+                            }
+                        ),
+                        accessibilityIdentifier: "settings.practice.goesOn"
+                    )
                 }
 
                 TitledGroup(title: "Support") {

@@ -48,7 +48,7 @@ final class PracticeUITests: XCTestCase {
         let position = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == 'practice.position' AND label CONTAINS %@", text)
         ).firstMatch
-        XCTAssertTrue(position.waitForExistence(timeout: 5), line: line)
+        XCTAssertTrue(position.waitForExistence(timeout: 8), line: line)
     }
 
     /// The X asks first.
@@ -71,7 +71,7 @@ final class PracticeUITests: XCTestCase {
         app.buttons["practice.choice.right"].firstMatch.tap()
         app.buttons["practice.close"].tap()
         XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3))
-        Thread.sleep(forTimeInterval: 1.5)
+        Thread.sleep(forTimeInterval: 3.5)
         assertPosition(app, "1 of 5")
         goOn(app)
         assertPosition(app, "2 of 5")
@@ -110,7 +110,7 @@ final class PracticeUITests: XCTestCase {
             let right = app.buttons["practice.choice.right"].firstMatch
             XCTAssertTrue(right.waitForExistence(timeout: 5))
             // The answer before this one is still shown for a moment.
-            XCTAssertTrue(app.buttons["practice.continue"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["practice.continue"].waitForNonExistence(timeout: 8))
             right.tap()
             if index == 0 { shot(app, "quiz-right") }
         }
@@ -137,13 +137,15 @@ final class PracticeUITests: XCTestCase {
                 app.buttons["practice.close"].tap()
                 XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3))
                 goOn(app)
-                Thread.sleep(forTimeInterval: 1.5)
+                Thread.sleep(forTimeInterval: 3.5)
             }
             app.buttons["practice.pairs.word.\(word)"].tap()
             app.buttons["practice.pairs.translation.\(word)"].tap()
             if word == words[3] { shot(app, "pairs-two") }
         }
-        XCTAssertTrue(app.buttons["practice.again"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 2), "nobody has to wait")
+        shot(app, "pairs-solved")
+        XCTAssertTrue(app.buttons["practice.again"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("4 of 5"))
     }
 
@@ -175,7 +177,7 @@ final class PracticeUITests: XCTestCase {
         check.tap()
         let next = NSPredicate { _, _ in MainActor.assumeIsolated { self.prompt(app) != asked } }
         expectation(for: next, evaluatedWith: nil)
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 8)
         XCTAssertTrue(app.descendants(matching: .any)["practice.position"].firstMatch.label.contains("2 of 5"))
     }
 
@@ -213,7 +215,7 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["practice.countAsRight"].waitForExistence(timeout: 3))
         shot(app, "typing-wrong")
         app.buttons["practice.countAsRight"].tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["practice.hint"].waitForExistence(timeout: 8))
         app.buttons["practice.hint"].tap()
         XCTAssertEqual((field.value as? String)?.count, 1)
         shot(app, "typing-hint")
@@ -367,6 +369,8 @@ final class PracticeUITests: XCTestCase {
                 XCTAssertTrue(app.buttons["End Cram"].waitForExistence(timeout: 3), label)
                 if skip.exists { skip.tap() } else { app.buttons["End Cram"].tap() }
             }
+            // Nobody has to wait after a right answer.
+            if app.buttons["practice.continue"].waitForExistence(timeout: 1) { app.buttons["practice.continue"].tap() }
             let moved = NSPredicate { _, _ in MainActor.assumeIsolated { app.buttons["practice.again"].exists || position.label != label } }
             _ = XCTWaiter().wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 3)
         }
@@ -374,6 +378,79 @@ final class PracticeUITests: XCTestCase {
         XCTAssertEqual(seen, Set(titles))
         XCTAssertTrue(app.descendants(matching: .any)["practice.result"].firstMatch.label.contains("of 4"))
         shot(app, "all-modes-summary")
+    }
+
+    /// Switched off in the settings, a right answer stays until "Next".
+    @MainActor
+    func testARightAnswerWaitsWhenGoingOnIsSwitchedOff() throws {
+        let app = launchApp()
+        app.buttons["words.more"].tap()
+        app.buttons["Settings"].firstMatch.tap()
+        let goesOn = app.switches["settings.practice.goesOn"]
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        for _ in 0..<8 where !goesOn.exists || !goesOn.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(goesOn.value as? String, "1")
+        goesOn.tap()
+        XCTAssertEqual(goesOn.value as? String, "0")
+        shot(app, "settings-goes-on")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.buttons["words.practice"].tap()
+        XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
+        app.buttons["practice.mode.letters"].tap()
+        app.buttons["practice.start"].tap()
+        let next = app.buttons["practice.continue"]
+        // One of the five words is learned and stays out.
+        for number in 1...4 {
+            XCTAssertTrue(app.buttons["practice.choice.right"].waitForExistence(timeout: 5))
+            app.buttons["practice.choice.right"].firstMatch.tap()
+            XCTAssertTrue(next.waitForExistence(timeout: 3))
+            if number == 1 {
+                Thread.sleep(forTimeInterval: 4.5)
+                XCTAssertTrue(next.exists, "it waits for the learner")
+                assertPosition(app, "1 of 8")
+            }
+            next.tap()
+            XCTAssertTrue(next.waitForNonExistence(timeout: 2))
+        }
+        for word in Self.translations.keys where app.buttons["practice.pairs.word.\(word)"].exists {
+            app.buttons["practice.pairs.word.\(word)"].tap()
+            app.buttons["practice.pairs.translation.\(word)"].tap()
+        }
+        XCTAssertTrue(next.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertFalse(app.buttons["practice.again"].exists)
+        next.tap()
+        XCTAssertTrue(app.buttons["practice.again"].waitForExistence(timeout: 3))
+    }
+
+    /// Over the keyboard of a small iPhone the buttons must not slide under "Check".
+    @MainActor
+    func testHelpIsInSightAboveTheKeyboard() throws {
+        for mode in ["missingLetters", "typing"] {
+            let app = launchApp()
+            app.buttons["words.practice"].tap()
+            XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
+            app.buttons["practice.mode.\(mode)"].tap()
+            for other in ["quiz", "pairs", "letters"] { app.buttons["practice.mode.\(other)"].tap() }
+            app.buttons["practice.start"].tap()
+            let help = app.buttons["practice.dontKnow"], check = app.buttons["practice.check"]
+            XCTAssertTrue(help.waitForExistence(timeout: 5), mode)
+            // The keyboard has lifted "Check".
+            let isLifted = NSPredicate { _, _ in MainActor.assumeIsolated { check.frame.maxY < app.frame.height - 200 } }
+            guard XCTWaiter().wait(for: [expectation(for: isLifted, evaluatedWith: nil)], timeout: 5) == .completed else {
+                throw XCTSkip("No keyboard on the screen")
+            }
+            let isInSight = NSPredicate { _, _ in MainActor.assumeIsolated { help.frame.maxY <= check.frame.minY } }
+            // Twice: the first look can be before the keyboard has come up.
+            for _ in 1...2 {
+                XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: isInSight, evaluatedWith: nil)], timeout: 5), .completed, "\(mode): \(help.frame), \(check.frame)")
+                Thread.sleep(forTimeInterval: 1)
+            }
+            shot(app, "help-\(mode)")
+            help.tap()
+            XCTAssertTrue(app.buttons["practice.continue"].waitForExistence(timeout: 5), mode)
+        }
     }
 
     /// A word without an example cannot be picked for "Fill the gap", and the list says why.

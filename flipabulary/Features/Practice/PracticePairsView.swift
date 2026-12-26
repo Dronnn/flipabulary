@@ -4,7 +4,6 @@ import SwiftUI
 /// Several words can have the same translation: any of them is right.
 struct PracticePairsView: View {
     @Environment(AppEnvironment.self) private var app
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.isPracticeCompact) private var isCompact
     let run: PracticeRun
     let question: PracticeQuestion
@@ -56,7 +55,7 @@ struct PracticePairsView: View {
             }
         } bottom: {
             Group {
-                if isSolved, voiceOverEnabled {
+                if isSolved {
                     PrimaryActionButton(title: "Next") { run.next() }
                         .accessibilityIdentifier("practice.continue")
                 } else {
@@ -79,10 +78,6 @@ struct PracticePairsView: View {
         }
         .onChange(of: isSolved) { _, isSolved in
             // Also when the last open word was deleted in another window.
-            if isSolved { onSolved() }
-        }
-        .onChange(of: voiceOverEnabled) {
-            // The button "Next" went away with VoiceOver.
             if isSolved { onSolved() }
         }
         .onChange(of: question.wordIDs) { before, after in

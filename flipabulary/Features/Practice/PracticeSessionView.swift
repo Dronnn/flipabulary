@@ -228,12 +228,13 @@ struct PracticeSessionView: View {
         }
     }
 
-    /// With VoiceOver only the learner goes on.
+    /// With VoiceOver, or when it is switched off in the settings, only the learner goes on.
     private func advance() {
         advanceTask?.cancel()
+        guard app.preferences.preferences.practiceGoesOn else { return }
         let question = run.current?.id
         advanceTask = Task {
-            do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
             guard !UIAccessibility.isVoiceOverRunning, run.current?.id == question else { return }
             guard !asksToStop else { return waitsToGoOn = true }
             withAnimation(.easeInOut(duration: 0.2)) { run.next() }

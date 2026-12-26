@@ -17,7 +17,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
     private var filled: Int { letters.hidden.filter { letters.letter(at: $0, typed: text) != nil }.count }
 
     var body: some View {
-        PracticeLayout {
+        PracticeLayout(compactBelow: 350) {
             VStack(alignment: .leading, spacing: 10) {
                 PracticePrompt(word: word, side: .translation)
                     .padding(.bottom, 8)
@@ -28,8 +28,7 @@ struct PracticeMissingLettersView<Panel: View>: View {
                     .accessibilityLabel(Text(verbatim: spoken))
                     .accessibilityIdentifier("practice.places")
                 if !isAnswered {
-                    PracticeCaption(title: "Your answer")
-                        .padding(.top, 8)
+                    PracticeAnswerCaption()
                     PracticeAnswerField(text: $text, result: nil, label: "Missing letters", onSubmit: check)
                         .focused($isFocused)
                     PracticeHelpButtons(dontKnow: { submit(.wrong, nil, nil) }) {
