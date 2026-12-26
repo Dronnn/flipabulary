@@ -6,6 +6,7 @@ import XCTest
 /// Money: the StoreKit code of the app itself with the local catalogue.
 @MainActor
 final class PurchaseFlowTests: XCTestCase {
+    private static var isHeard = false
     private var session: SKTestSession!
     private var defaults: UserDefaults!
     private var tipsBefore: [String]?
@@ -13,6 +14,7 @@ final class PurchaseFlowTests: XCTestCase {
     private let tipsKey = "flipabulary.support.processedTransactions.v1"
     private let clock = MutableClock(now: testDate("2026-12-22T10:00:00Z"))
     private let forever = PracticeTariff.forever.productID
+    private let coffee = "com.mrmaier.flipabulary.support.coffee"
     private let month = PracticeTariff.month.productID
     private let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
 
@@ -21,6 +23,10 @@ final class PurchaseFlowTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
         session = try SKTestSession(configurationFileNamed: "Flipabulary")
         try await reset()
+        if !Self.isHeard {
+            try await waitUntilStoreKitIsHeard()
+            try await reset()
+        }
         tipsBefore = UserDefaults.standard.stringArray(forKey: tipsKey)
         UserDefaults.standard.removeObject(forKey: tipsKey)
     }
@@ -30,6 +36,22 @@ final class PurchaseFlowTests: XCTestCase {
         session = nil
         defaults.removePersistentDomain(forName: suite)
         UserDefaults.standard.set(tipsBefore, forKey: tipsKey)
+    }
+
+    /// Once in a process: StoreKit tells nothing of what happens in the moment the first listener begins.
+    private func waitUntilStoreKitIsHeard() async throws {
+        let listener = Task {
+            for await update in Transaction.updates {
+                await update.unsafePayloadValue.finish()
+                Self.isHeard = true
+            }
+        }
+        defer { listener.cancel() }
+        for slot in SupportSlot.all where !Self.isHeard {
+            try await session.buyProduct(identifier: slot.productID)
+            for _ in 0..<20 where !Self.isHeard { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        XCTAssertTrue(Self.isHeard, "StoreKit is not connected to the test session")
     }
 
     private func reset() async throws {
@@ -69,18 +91,35 @@ final class PurchaseFlowTests: XCTestCase {
         XCTFail("Waited in vain: \(what)", file: file, line: line)
     }
 
-    /// What is not finished comes again at every start.
+    private func isEverythingFinished() async -> Bool {
+        for await _ in Transaction.unfinished { return false }
+        return true
+    }
+
+    /// What is not finished comes again at every start. For tips and the purchase forever.
+    ///
+    /// The list on the device can be older than the finishing, also for good; asking the store brings it up to date.
     private func assertEverythingIsFinished(file: StaticString = #filePath, line: UInt = #line) async throws {
         try await wait("everything is finished", file: file, line: line) {
-            for await _ in Transaction.unfinished { return false }
-            return true
+            if await self.isEverythingFinished() { return true }
+            try? await self.settle()
+            return await self.isEverythingFinished()
         }
     }
 
-    /// Between two events: the simulated store loses one that comes while it still works on the last, or in the
-    /// moment the app began to listen.
-    /// After this it lists finished subscriptions as unfinished again. The next start of the app finishes them, so
-    /// subscriptions are checked after a start.
+    /// For subscriptions: the simulated store lists them as unfinished again whenever it is asked. The app finishes
+    /// at every start what it finds.
+    private func assertAStartFinishesEverything(file: StaticString = #filePath, line: UInt = #line) async throws {
+        var starts: [StoreKitPracticeStore] = []
+        try await wait("a start finishes everything", file: file, line: line) {
+            if await self.isEverythingFinished() { return true }
+            starts.append(StoreKitPracticeStore())
+            starts.last?.observe {}
+            return false
+        }
+    }
+
+    /// Between two events: the simulated store loses one that comes while it still works on the last.
     private func settle() async throws { try await AppStore.sync() }
 
     // MARK: Cram
@@ -98,7 +137,7 @@ final class PurchaseFlowTests: XCTestCase {
             try await settle()
             access = try await launch(loadsOffers: false)
             XCTAssertEqual(access.owned, [tariff], "after a restart")
-            try await assertEverythingIsFinished()
+            try await assertAStartFinishesEverything()
             if tariff == .forever {
                 try session.refundTransaction(identifier: try XCTUnwrap(session.allTransactions().last).identifier)
             } else {
@@ -108,6 +147,12 @@ final class PurchaseFlowTests: XCTestCase {
             try await wait("\(tariff) is over") { await access.refresh(); return !access.isUnlocked }
             try await settle()
         }
+    }
+
+    func testPurchasesFromOutsideAreHeardOf() async throws {
+        let access = try await launch()
+        try await session.buyProduct(identifier: PracticeTariff.year.productID)
+        try await wait("heard of from outside") { access.owned == [.year] }
     }
 
     func testACancelledPurchaseOpensNothing() async throws {
@@ -225,7 +270,7 @@ final class PurchaseFlowTests: XCTestCase {
         try await settle()
         let next = try await launch(loadsOffers: false)
         XCTAssertEqual(next.owned, [.month])
-        try await assertEverythingIsFinished()
+        try await assertAStartFinishesEverything()
         var canStart = await access.canStart()
         XCTAssertTrue(canStart)
         try session.expireSubscription(productIdentifier: month)
@@ -320,15 +365,32 @@ final class PurchaseFlowTests: XCTestCase {
             model.select(amount: 3)
             await model.purchase()
             XCTAssertEqual(model.message, .success("Thank you for supporting Flipabulary."))
-            XCTAssertEqual(session.allTransactions().map(\.productIdentifier), Array(repeating: "com.mrmaier.flipabulary.support.coffee", count: count))
+            XCTAssertEqual(session.allTransactions().map(\.productIdentifier), Array(repeating: coffee, count: count))
+            // Before that the store gives the same tip again, see the next test.
+            try await assertEverythingIsFinished()
         }
-        try await assertEverythingIsFinished()
         let canStart = await access.canStart()
         XCTAssertFalse(canStart, "a tip is no purchase of Cram")
         // A new installation knows nothing but what the App Store tells.
         UserDefaults.standard.removeObject(forKey: tipsKey)
         hasPaid = await StoreKitSupportService().hasPaid()
         XCTAssertTrue(hasPaid)
+    }
+
+    /// The app was closed, or the finishing got lost, right after the tip was recorded.
+    func testATipThatIsNotFinishedIsNotPaidTwice() async throws {
+        let (_, model) = try await openSupport()
+        let product = try await Product.products(for: [coffee]).first
+        guard case .success(let paid) = try await XCTUnwrap(product).purchase() else { return XCTFail("not bought") }
+        UserDefaults.standard.set([String(paid.unsafePayloadValue.id)], forKey: tipsKey)
+        model.select(amount: 3)
+        await model.purchase()
+        XCTAssertEqual(session.allTransactions().count, 1, "no second payment")
+        XCTAssertEqual(model.message, .info("This purchase was already recorded."))
+        try await assertEverythingIsFinished()
+        await model.purchase()
+        XCTAssertEqual(session.allTransactions().count, 2)
+        XCTAssertEqual(model.message, .success("Thank you for supporting Flipabulary."))
     }
 
     func testATipThatWasNotPaidIsNotThanked() async throws {

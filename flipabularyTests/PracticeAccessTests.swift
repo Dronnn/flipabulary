@@ -1,8 +1,7 @@
-import StoreKit
-import StoreKitTest
 import XCTest
 @testable import flipabulary
 
+/// The rules. Buying itself is covered by PurchaseFlowTests.
 @MainActor
 final class PracticeAccessTests: XCTestCase {
     private var defaults: UserDefaults!
@@ -202,32 +201,5 @@ final class PracticeAccessTests: XCTestCase {
         XCTAssertEqual(PracticeOffer.saving(price: 7.99, months: 6, monthPrice: 1.99), 0.33)
         XCTAssertNil(PracticeOffer.saving(price: 24, months: 12, monthPrice: 1.99))
         XCTAssertNil(PracticeOffer.saving(price: 1.99, months: 1, monthPrice: 1.99))
-    }
-
-    /// Buying is covered by PurchaseFlowTests, prices by PracticeUITests.testASubscriptionFromTheAppStore.
-    func testPurchasesFromOutsideAreHeardOf() async throws {
-        let session = try SKTestSession(configurationFileNamed: "Flipabulary")
-        session.resetToDefaultState()
-        session.clearTransactions()
-        session.disableDialogs = true
-        let store = StoreKitPracticeStore()
-        var owned = await store.owned()
-        XCTAssertEqual(owned, [])
-
-        let access = PracticeAccess(store: store, defaults: defaults, clock: clock, calendar: { testCalendar() })
-        // The simulated store tells a listener nothing of a purchase made in the moment it began to listen.
-        await access.refresh()
-        try await AppStore.sync()
-        _ = try await session.buyProduct(identifier: PracticeTariff.year.productID)
-        for _ in 0..<50 where !access.isUnlocked { try await Task.sleep(for: .milliseconds(100)) }
-        XCTAssertEqual(access.owned, [.year], "heard of from outside")
-        try session.expireSubscription(productIdentifier: PracticeTariff.year.productID)
-        for _ in 0..<50 {
-            owned = await store.owned()
-            if owned.isEmpty { break }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        XCTAssertEqual(owned, [])
-        session.clearTransactions()
     }
 }
