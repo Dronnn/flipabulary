@@ -105,6 +105,69 @@ final class ReminderSettingsTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(dates.last), testDate("2026-11-12T20:00:00Z"))
     }
 
+    // MARK: iOS refuses
+
+    /// Takes no reminder at the refused minute.
+    private final class Refusing: NotificationCenterAdapter {
+        struct Refused: Error {}
+        var refusedTime: String?
+        var pending: [String: Date] = [:]
+
+        func requestAuthorization() async -> Bool { true }
+        func authorizationState() async -> ReminderAuthorization { .authorized }
+        func add(_ request: ReminderRequest) async throws {
+            if let refusedTime, ISO8601DateFormatter().string(from: request.fireDate).contains("T\(refusedTime)") { throw Refused() }
+            pending[request.identifier] = request.fireDate
+        }
+        func pendingFeatureRequests() async -> [String] { Array(pending.keys) }
+        func deliveredFeatureRequests() async -> [String] { [] }
+        func removePending(identifiers: [String]) async { identifiers.forEach { pending[$0] = nil } }
+        func removeDelivered(identifiers: [String]) async {}
+        var next: Date? { pending.values.min() }
+    }
+
+    private func refusing() async -> (Refusing, ReminderService) {
+        let system = Refusing()
+        let service = ReminderService(
+            preferences: harness.preferences, maintenance: harness.maintenance, notifications: system,
+            clock: harness.clock, calendar: harness.calendar
+        )
+        await service.reconcile()
+        return (system, service)
+    }
+
+    func testARefusedNewTimeIsToldAndTheNextTryBringsIt() async {
+        let (system, service) = await refusing()
+        system.refusedTime = "10:30"
+        service.prefs.addTime()
+        service.prefs.setTime(prefs.allTimes[1].id, hour: 10, minute: 30)
+        await service.reconcile()
+        XCTAssertNotNil(service.lastError)
+        XCTAssertEqual(service.nextScheduledAt, testDate("2026-11-07T20:00:00Z"), "the refused time is not promised")
+        XCTAssertEqual(service.nextScheduledAt, system.next)
+
+        system.refusedTime = nil
+        await service.reconcile()
+        XCTAssertNil(service.lastError)
+        XCTAssertEqual(service.nextScheduledAt, testDate("2026-11-07T10:30:00Z"))
+        XCTAssertEqual(service.nextScheduledAt, system.next)
+    }
+
+    func testARefusedChangeOfTheOnlyTimeIsToldAndTheNextTryBringsIt() async {
+        let (system, service) = await refusing()
+        system.refusedTime = "21:00"
+        service.prefs.setTime(prefs.allTimes[0].id, hour: 21, minute: 0)
+        await service.reconcile()
+        XCTAssertNotNil(service.lastError)
+        XCTAssertNotEqual(service.nextScheduledAt, testDate("2026-11-07T21:00:00Z"), "the refused time is not promised")
+
+        system.refusedTime = nil
+        await service.reconcile()
+        XCTAssertNil(service.lastError)
+        XCTAssertEqual(service.nextScheduledAt, testDate("2026-11-07T21:00:00Z"))
+        XCTAssertEqual(service.nextScheduledAt, system.next)
+    }
+
     func testRemindersOfADeletedStackGoOnForAllWords() async throws {
         let other = harness.makeStack(name: "Travel", isDefault: false)
         harness.makeCard(word: "ticket", stack: other)

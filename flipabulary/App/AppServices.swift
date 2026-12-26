@@ -28,6 +28,8 @@ final class AppServices {
     private let usageTracker: AppUsageTracker
     /// The window of Apple cannot be shown everywhere.
     let asksForRating: Bool
+    let inbox: NotificationInbox
+    let lockScreenUsage: () -> LockScreenUsage
 
     init(
         container: ModelContainer,
@@ -38,8 +40,12 @@ final class AppServices {
         notifications: NotificationCenterAdapter? = nil,
         purchasing: SupportPurchasing? = nil,
         practiceStore: PracticePurchasing? = nil,
-        asksForRating: Bool = !DebugLaunch.has("-UITestInMemory") && !DebugLaunch.hostsUnitTests
+        asksForRating: Bool = !DebugLaunch.has("-UITestInMemory") && !DebugLaunch.hostsUnitTests,
+        inbox: NotificationInbox = .shared,
+        lockScreenUsage: @escaping () -> LockScreenUsage = { .load() }
     ) {
+        self.inbox = inbox
+        self.lockScreenUsage = lockScreenUsage
         self.asksForRating = asksForRating
         usageTracker = AppUsageTracker(clock: clock)
         self.container = container
@@ -197,7 +203,7 @@ final class AppServices {
 
     /// A tapped notification opens in the window used last.
     func startDeliveringNotifications() {
-        NotificationInbox.shared.startDelivering { [weak self] destination in
+        inbox.startDelivering { [weak self] destination in
             guard let window = self?.frontWindow ?? self?.windows.last else { return }
             Task { await window.handle(destination: destination) }
         }

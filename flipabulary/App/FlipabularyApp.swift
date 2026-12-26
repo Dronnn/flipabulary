@@ -143,13 +143,7 @@ struct RootView: View {
             if url.isFromLockScreen { LockScreenUsage.recordNow() }
             Task { await app.handle(url: url) }
         }
-        .task {
-            await app.bootstrap()
-            try? await Task.sleep(for: .milliseconds(450))
-            app.showWhatsNewIfNeeded()
-            app.reopenUnsavedWord()
-            app.services.startDeliveringNotifications()
-        }
+        .task { await app.start() }
         .asksForAgeSignal()
         .onChange(of: scenePhase) { _, phase in
             switch phase {

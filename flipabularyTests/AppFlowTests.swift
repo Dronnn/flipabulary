@@ -25,23 +25,44 @@ final class AppFlowTests: XCTestCase {
         var fireDates: [Date] { requests.values.map(\.fireDate).sorted() }
     }
 
-    private static let usageKey = "flipabulary.lockScreen.usage"
+    /// The App Store may take its time to say whether something was bought.
+    private final class Purchases: SupportPurchasing {
+        var hasBought = false
+        var isSlow = false
+        private var waiting: CheckedContinuation<Void, Never>?
+        var isAsked: Bool { waiting != nil }
+
+        func answer() {
+            waiting?.resume()
+            waiting = nil
+        }
+
+        func hasPaid() async -> Bool {
+            if isSlow { await withCheckedContinuation { waiting = $0 } }
+            return hasBought
+        }
+        func loadProducts() async throws -> [SupportProduct] { [] }
+        func purchase(productID: String) async throws -> SupportPurchaseOutcome { .verified }
+    }
+
+    private struct TimedOut: Error {}
+
     private let suite = "app.flow.tests.\(UUID().uuidString)"
     private let clock = MutableClock(now: testDate("2026-11-07T10:00:00Z"))
     private let notifications = Notifications()
-    private let purchasing = FakeSupportPurchasing()
+    private let purchasing = Purchases()
+    private let inbox = NotificationInbox()
     private let practiceStore = PreviewPracticeStore()
-    private let shared = UserDefaults(suiteName: WidgetSnapshotStore.appGroupID)
     private var folder: URL!
     private var container: ModelContainer!
     private var services: AppServices!
     private var app: AppEnvironment!
-    private var savedUsage: Data?
+    private var usage = LockScreenUsage()
     private var savedLanguages: Any?
+    private var savedLanguage: AppLanguage?
 
     override func setUp() async throws {
-        savedUsage = shared?.data(forKey: Self.usageKey)
-        shared?.removeObject(forKey: Self.usageKey)
+        savedLanguage = L10n.language
         let domain = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
         savedLanguages = domain?[L10n.systemLanguagesKey]
         folder = FileManager.default.temporaryDirectory.appending(path: suite)
@@ -55,9 +76,8 @@ final class AppFlowTests: XCTestCase {
     override func tearDown() async throws {
         await services.maintenance.waitForPublication()
         await services.reminders.reconcile()
-        shared?.set(savedUsage, forKey: Self.usageKey)
         UserDefaults.standard.set(savedLanguages, forKey: L10n.systemLanguagesKey)
-        L10n.language = .english
+        L10n.language = savedLanguage
         UserDefaults.standard.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: folder)
         app = nil
@@ -74,7 +94,7 @@ final class AppFlowTests: XCTestCase {
         AppServices(
             container: container, defaults: try XCTUnwrap(UserDefaults(suiteName: suite)), clock: clock, calendar: testCalendar(),
             snapshotStore: snapshotStore, notifications: notifications, purchasing: purchasing, practiceStore: practiceStore,
-            asksForRating: true
+            asksForRating: true, inbox: inbox, lockScreenUsage: { [unowned self] in usage }
         )
     }
 
@@ -129,10 +149,13 @@ final class AppFlowTests: XCTestCase {
         await app.ratingRequestTask?.value
     }
 
-    private func eventually(_ message: String, line: UInt = #line, _ condition: () -> Bool) async {
+    /// Stops the test when it takes too long: what follows relies on the condition.
+    private func eventually(_ message: String, line: UInt = #line, _ condition: () -> Bool) async throws {
         let end = Date().addingTimeInterval(8)
         while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertTrue(condition(), message, line: line)
+        guard !condition() else { return }
+        XCTFail(message, line: line)
+        throw TimedOut()
     }
 
     private func snapshot() async throws -> WidgetSnapshot {
@@ -227,11 +250,11 @@ final class AppFlowTests: XCTestCase {
         try addLearnedWords(20)
         app.preferences.preferences.lastRatingRequest = RatingRequestRecord(date: clock.now.addingTimeInterval(-86_400), version: "99")
 
-        purchasing.purchaseCalls = ["tip"]
+        purchasing.hasBought = true
         try await finishReview()
         XCTAssertNil(app.router.donationOffer)
 
-        purchasing.purchaseCalls = []
+        purchasing.hasBought = false
         practiceStore.tariffs = [.forever]
         await services.practiceAccess.refresh()
         try await finishReview()
@@ -244,11 +267,34 @@ final class AppFlowTests: XCTestCase {
         XCTAssertNotNil(app.router.donationOffer)
     }
 
+    func testAReviewOpenedWhileTheAppStoreAnswersIsNotInterruptedAndTheOfferIsKept() async throws {
+        await app.didBecomeActive()
+        try addLearnedWords(20)
+        app.preferences.preferences.lastRatingRequest = RatingRequestRecord(date: clock.now.addingTimeInterval(-86_400), version: "99")
+        purchasing.isSlow = true
+        try addWord("word")
+        let session = try openReview()
+        while case .advanced = services.review.grade(session, grade: .good, allowUnrevealed: true) {}
+        close(session)
+        try await eventually("the App Store is asked") { purchasing.isAsked }
+
+        try addWord("another")
+        let next = try openReview()
+        purchasing.answer()
+        await app.ratingRequestTask?.value
+        XCTAssertNil(app.router.donationOffer)
+        XCTAssertNil(app.preferences.preferences.lastDonationOffer, "the only offer is not used up")
+
+        purchasing.isSlow = false
+        while case .advanced = services.review.grade(next, grade: .good, allowUnrevealed: true) {}
+        close(next)
+        await app.ratingRequestTask?.value
+        XCTAssertEqual(app.router.donationOffer?.learnedWords, 20)
+    }
+
     func testTheHabitOfTheLockScreenBringsTheOfferWithoutLearnedWords() async throws {
         await app.didBecomeActive()
-        var usage = LockScreenUsage()
         for day in 0..<7 { usage.record(clock.now.addingTimeInterval(Double(day - 20) * 86_400), calendar: testCalendar()) }
-        shared?.set(try JSONEncoder().encode(usage), forKey: Self.usageKey)
 
         try await finishReview()
         XCTAssertEqual(app.ratingRequestTrigger, 0)
@@ -267,24 +313,34 @@ final class AppFlowTests: XCTestCase {
         app.preferences.preferences.reminders.stackID = stack.id
         await services.reminders.reconcile()
         let request = try XCTUnwrap(notifications.requests.values.first)
+        let seen = UserDefaults.standard.object(forKey: WhatsNew.seenKey)
+        addTeardownBlock { @MainActor in UserDefaults.standard.set(seen, forKey: WhatsNew.seenKey) }
+        WhatsNew.markSeen()
         let userInfo = UserNotificationCenterAdapter.content(for: request).userInfo
         var draft = CardDraft()
         draft.word = "half typed"
         let unsaved = UnsavedWord(id: UUID(), cardID: nil, opened: CardDraft(), draft: draft, date: clock.now)
         services.drafts.save(unsaved)
 
-        try await relaunch()
-        NotificationInbox.shared.pendingDestination = NotificationInbox.destination(from: userInfo)
-        app.reopenUnsavedWord()
+        await services.maintenance.waitForPublication()
+        services = try launch()
+        app = openWindow()
+        inbox.receive(try XCTUnwrap(NotificationInbox.destination(from: userInfo)))
+        XCTAssertNil(app.router.reviewLaunch, "the app is not ready yet")
+        await app.start()
         XCTAssertNil(app.router.editorTarget, "the tap comes first")
-        services.startDeliveringNotifications()
-        await eventually("the review opens") { app.router.reviewLaunch != nil }
+        try await eventually("the review opens") { app.router.reviewLaunch != nil }
+        XCTAssertNil(app.router.editorTarget, "the tap comes first")
         let session = try XCTUnwrap(services.review.session(id: XCTUnwrap(app.router.reviewLaunch?.id)))
         XCTAssertEqual(session.stackID, stack.id)
 
-        app.router.reviewLaunch = nil
-        app.reopenUnsavedWord()
+        // The next start without a tap.
+        await services.maintenance.waitForPublication()
+        services = try launch()
+        app = openWindow()
+        await app.start()
         XCTAssertEqual(app.router.editorTarget, .new(stackID: nil))
+        XCTAssertNil(app.router.reviewLaunch, "a tap opens once")
         XCTAssertEqual(services.drafts.take(cardID: nil)?.draft.word, "half typed")
     }
 
@@ -294,13 +350,13 @@ final class AppFlowTests: XCTestCase {
         await app.didBecomeActive()
         await other.didBecomeActive()
         services.startDeliveringNotifications()
-        NotificationInbox.shared.receive(.card(id: card.id))
-        await eventually("the word opens") { other.router.editorTarget == .edit(card.id) }
+        inbox.receive(.card(id: card.id))
+        try await eventually("the word opens") { other.router.editorTarget == .edit(card.id) }
         XCTAssertNil(app.router.editorTarget)
 
         await app.didBecomeActive()
-        NotificationInbox.shared.receive(.reminders)
-        await eventually("the reminders open") { app.router.path == [.reminders] }
+        inbox.receive(.reminders)
+        try await eventually("the reminders open") { app.router.path == [.reminders] }
         XCTAssertTrue(other.router.path.isEmpty)
     }
 
@@ -334,19 +390,16 @@ final class AppFlowTests: XCTestCase {
         app.router.editorTarget = nil
         app.startReview(scopeID: nil, singleCardID: first.id)
         let review = app.router.reviewLaunch
-        app.openPostponedLink()
-        try await Task.sleep(for: .milliseconds(900))
+        await app.openPostponedLink()?.value
         XCTAssertEqual(app.router.reviewLaunch, review)
         XCTAssertNil(app.router.editorTarget)
 
         app.router.reviewLaunch = nil
-        app.openPostponedLink()
-        await eventually("the newest link opens") { app.router.editorTarget == .edit(second.id) }
+        await app.openPostponedLink()?.value
+        XCTAssertEqual(app.router.editorTarget, .edit(second.id), "the newest link opens")
 
         app.router.editorTarget = nil
-        app.openPostponedLink()
-        try await Task.sleep(for: .milliseconds(900))
-        XCTAssertNil(app.router.editorTarget, "a link opens once")
+        XCTAssertNil(app.openPostponedLink(), "a link opens once")
     }
 
     func testALinkClosesWhatCoversTheAppAndAnUnfinishedReviewStays() async throws {
@@ -379,7 +432,7 @@ final class AppFlowTests: XCTestCase {
         let first = try addWord("first"), second = try addWord("second")
         app.router.supportVisible = true
         let slow = Task { await app.handle(url: AppLinks.card(id: first.id)) }
-        await eventually("the first tap closes the sheet") { !app.router.supportVisible }
+        try await eventually("the first tap closes the sheet") { !app.router.supportVisible }
         await app.handle(url: AppLinks.card(id: second.id))
         await slow.value
         XCTAssertEqual(app.router.editorTarget, .edit(second.id))
@@ -439,7 +492,7 @@ final class AppFlowTests: XCTestCase {
         XCTAssertNil(app.router.fileToImport)
         app.onboarding.isPresented = false
         app.onboardingDidClose()
-        await eventually("the file opens") { app.router.fileToImport == file }
+        try await eventually("the file opens") { app.router.fileToImport == file }
         XCTAssertEqual(app.router.path, [.importExport])
     }
 
@@ -599,7 +652,7 @@ final class AppFlowTests: XCTestCase {
         let scheduled = Set(notifications.requests.keys)
 
         app.setLanguage(.german)
-        await eventually("the reminders speak German") { Set(notifications.titles.values) == ["Zeit zum Wiederholen"] }
+        try await eventually("the reminders speak German") { Set(notifications.titles.values) == ["Zeit zum Wiederholen"] }
         XCTAssertEqual(Set(notifications.requests.keys), scheduled, "translated, not doubled")
         let german = try await snapshot().languageCode
         XCTAssertEqual(german, "de")
@@ -614,32 +667,26 @@ final class AppFlowTests: XCTestCase {
 
     /// "Try again" after a failed start: words and settings are as they were.
     func testTheLibraryOpensAgainAfterAFailedStart() throws {
-        let url = folder.appending(path: "library.store"), aside = folder.appending(path: "aside.store")
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        do {
-            let store = PreferencesStore(defaults: defaults, reset: true)
-            let context = ModelContext(try PersistenceContainer.openStore(at: url))
-            SeedService.prepare(context: context, preferences: store)
-            let stack = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyStack>()).first)
-            context.insert(VocabularyCard(word: "kept", translation: "saved", stack: stack))
-            try context.save()
-            store.preferences.reminders.stackID = stack.id
-        }
-        let settings = defaults.data(forKey: PreferencesStore.storageKey)
-        for suffix in ["-wal", "-shm"] where FileManager.default.fileExists(atPath: url.path + suffix) {
-            try FileManager.default.moveItem(atPath: url.path + suffix, toPath: aside.path + suffix)
-        }
-        try FileManager.default.moveItem(at: url, to: aside)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let url = folder.appending(path: "library.store"), made = folder.appending(path: "made.store")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite)), files = FileManager.default
+        let store = PreferencesStore(defaults: defaults, reset: true)
+        let first = try PersistenceContainer.openStore(at: made)
+        let context = ModelContext(first)
+        SeedService.prepare(context: context, preferences: store)
+        let stack = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyStack>()).first)
+        context.insert(VocabularyCard(word: "kept", translation: "saved", stack: stack))
+        try context.save()
+        store.preferences.reminders.stackID = stack.id
+        // A copy, because the library above may stay open for a while.
+        for suffix in ["", "-wal"] { try files.copyItem(atPath: made.path + suffix, toPath: url.path + suffix) }
+        let settings = defaults.data(forKey: PreferencesStore.storageKey), content = try Data(contentsOf: url)
 
+        try files.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
         XCTAssertNil(PersistenceContainer.make(at: url))
+        try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        XCTAssertEqual(try Data(contentsOf: url), content)
         XCTAssertEqual(defaults.data(forKey: PreferencesStore.storageKey), settings)
 
-        try FileManager.default.removeItem(at: url)
-        for suffix in ["", "-wal", "-shm"] where FileManager.default.fileExists(atPath: aside.path + suffix) {
-            try? FileManager.default.removeItem(atPath: url.path + suffix)
-            try FileManager.default.moveItem(atPath: aside.path + suffix, toPath: url.path + suffix)
-        }
         container = try XCTUnwrap(PersistenceContainer.make(at: url))
         let opened = try launch()
         XCTAssertEqual(opened.library.cards().map(\.word), ["kept"])
