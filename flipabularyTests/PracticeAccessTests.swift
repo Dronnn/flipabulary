@@ -182,6 +182,59 @@ final class PracticeAccessTests: XCTestCase {
         XCTAssertFalse(access.isPurchasing)
     }
 
+    /// A payment sheet that stays open until the test closes it.
+    private final class SlowStore: PracticePurchasing {
+        private(set) var requests: [PracticeTariff] = []
+        private var sheet: CheckedContinuation<PracticePurchaseOutcome, Never>?
+        var isOpen: Bool { sheet != nil }
+
+        func close(_ outcome: PracticePurchaseOutcome) {
+            sheet?.resume(returning: outcome)
+            sheet = nil
+        }
+
+        func purchase(_ tariff: PracticeTariff) async throws -> PracticePurchaseOutcome {
+            requests.append(tariff)
+            guard sheet == nil else { return .cancelled }
+            return await withCheckedContinuation { sheet = $0 }
+        }
+
+        func offers() async throws -> [PracticeOffer] { [] }
+        func restore() async throws -> Bool { true }
+        func owned() async -> Set<PracticeTariff> { [] }
+        func observe(_ onChange: @escaping @MainActor () async -> Void) {}
+    }
+
+    func testTwoWindowsDoNotBuyAtTheSameTime() async throws {
+        let store = SlowStore()
+        let access = PracticeAccess(store: store, defaults: defaults, clock: clock, calendar: { testCalendar() })
+        func buyInAWindow(_ tariff: PracticeTariff) async -> Task<PracticePurchaseOutcome?, Error> {
+            let purchase = Task { try await access.purchase(tariff) }
+            for _ in 0..<1_000 where !store.isOpen { await Task.yield() }
+            XCTAssertTrue(store.isOpen, "the sheet of \(tariff)")
+            return purchase
+        }
+        let first = await buyInAWindow(.year)
+        XCTAssertTrue(access.isPurchasing)
+        let second = try await access.purchase(.forever)
+        XCTAssertNil(second)
+        let restored = try await access.restore()
+        XCTAssertNil(restored)
+        XCTAssertEqual(store.requests, [.year], "one purchase reaches the store")
+        XCTAssertTrue(access.isPurchasing, "the refused one does not open the way")
+
+        store.close(.cancelled)
+        var outcome = try await first.value
+        XCTAssertEqual(outcome, .cancelled)
+        XCTAssertFalse(access.isPurchasing || access.isUnlocked)
+        let third = await buyInAWindow(.forever)
+        store.close(.bought)
+        outcome = try await third.value
+        XCTAssertEqual(outcome, .bought)
+        XCTAssertEqual(store.requests, [.year, .forever])
+        XCTAssertEqual(access.owned, [.forever])
+    }
+
     /// The App Store can answer "nothing" for a moment after a purchase.
     func testPaidStaysOpenWhileTheStoreIsLate() async throws {
         let access = access()

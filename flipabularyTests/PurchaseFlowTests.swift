@@ -15,6 +15,7 @@ final class PurchaseFlowTests: XCTestCase {
     private let clock = MutableClock(now: testDate("2026-12-22T10:00:00Z"))
     private let forever = PracticeTariff.forever.productID
     private let coffee = "com.mrmaier.flipabulary.support.coffee"
+    private let lunch = "com.mrmaier.flipabulary.support.lunch"
     private let month = PracticeTariff.month.productID
     private let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
 
@@ -70,15 +71,50 @@ final class PurchaseFlowTests: XCTestCase {
     }
 
     /// The app after a start. The free days are over unless a test needs them.
-    private func launch(usedDays: [String] = ["2000-01-01", "2000-01-02", "2000-01-03"], loadsOffers: Bool = true) async throws -> PracticeAccess {
+    private func launch(
+        usedDays: [String] = ["2000-01-01", "2000-01-02", "2000-01-03"], loadsOffers: Bool = true, store: PracticePurchasing? = nil
+    ) async throws -> PracticeAccess {
         defaults.set(usedDays, forKey: "flipabulary.practice.freeDays.v1")
-        let access = PracticeAccess(store: StoreKitPracticeStore(), defaults: defaults, clock: clock, calendar: { testCalendar() })
+        let access = PracticeAccess(store: store ?? StoreKitPracticeStore(), defaults: defaults, clock: clock, calendar: { testCalendar() })
         await access.refresh()
         if loadsOffers {
             try await settle()
             _ = try await access.store.offers()
         }
         return access
+    }
+
+    /// The store of the app, counting how often it was read. A deaf one passes no news on.
+    private final class WatchedStore: PracticePurchasing {
+        private let real = StoreKitPracticeStore()
+        private let isDeaf: Bool
+        private(set) var readings = 0
+
+        init(isDeaf: Bool = false) { self.isDeaf = isDeaf }
+
+        func offers() async throws -> [PracticeOffer] { try await real.offers() }
+        func purchase(_ tariff: PracticeTariff) async throws -> PracticePurchaseOutcome { try await real.purchase(tariff) }
+        func restore() async throws -> Bool { try await real.restore() }
+        func observe(_ onChange: @escaping @MainActor () async -> Void) { real.observe(isDeaf ? {} : onChange) }
+        func owned() async -> Set<PracticeTariff> {
+            let owned = await real.owned()
+            readings += 1
+            return owned
+        }
+    }
+
+    /// The app reads at the start by itself, and `launch` once more. After both only news or a request can open Cram.
+    private func launchAndWaitForTheReadings(_ store: WatchedStore) async throws -> PracticeAccess {
+        let access = try await launch(store: store)
+        try await wait("the readings of the start are over") { store.readings == 2 }
+        XCTAssertFalse(access.isUnlocked)
+        return access
+    }
+
+    private func transaction(of productID: String, file: StaticString = #filePath, line: UInt = #line) throws -> SKTestTransaction {
+        let found = session.allTransactions().filter { $0.productIdentifier == productID }
+        XCTAssertEqual(found.count, 1, "one purchase of \(productID)", file: file, line: line)
+        return try XCTUnwrap(found.first, file: file, line: line)
     }
 
     private func wait(
@@ -139,7 +175,7 @@ final class PurchaseFlowTests: XCTestCase {
             XCTAssertEqual(access.owned, [tariff], "after a restart")
             try await assertAStartFinishesEverything()
             if tariff == .forever {
-                try session.refundTransaction(identifier: try XCTUnwrap(session.allTransactions().last).identifier)
+                try session.refundTransaction(identifier: transaction(of: forever).identifier)
             } else {
                 try session.expireSubscription(productIdentifier: tariff.productID)
             }
@@ -150,7 +186,7 @@ final class PurchaseFlowTests: XCTestCase {
     }
 
     func testPurchasesFromOutsideAreHeardOf() async throws {
-        let access = try await launch()
+        let access = try await launchAndWaitForTheReadings(WatchedStore())
         try await session.buyProduct(identifier: PracticeTariff.year.productID)
         try await wait("heard of from outside") { access.owned == [.year] }
     }
@@ -201,7 +237,7 @@ final class PurchaseFlowTests: XCTestCase {
         let canStart = await access.canStart()
         XCTAssertFalse(canStart, "not paid yet")
         XCTAssertTrue(access.isPending)
-        let waiting = try XCTUnwrap(session.allTransactions().first)
+        let waiting = try transaction(of: forever)
         try session.approveAskToBuyTransaction(identifier: waiting.identifier)
         try await wait("the approval opens Cram by itself") { access.isUnlocked }
         XCTAssertFalse(access.isPending)
@@ -215,7 +251,7 @@ final class PurchaseFlowTests: XCTestCase {
         session.askToBuyEnabled = true
         _ = try await access?.purchase(.forever)
         access = nil
-        let waiting = try XCTUnwrap(session.allTransactions().first)
+        let waiting = try transaction(of: forever)
         try session.approveAskToBuyTransaction(identifier: waiting.identifier)
         let next = try await launch(loadsOffers: false)
         try await wait("open after the start") { next.owned == [.forever] }
@@ -226,7 +262,7 @@ final class PurchaseFlowTests: XCTestCase {
         let access = try await launch()
         session.askToBuyEnabled = true
         _ = try await access.purchase(.forever)
-        let waiting = try XCTUnwrap(session.allTransactions().first)
+        let waiting = try transaction(of: forever)
         try session.declineAskToBuyTransaction(identifier: waiting.identifier)
         var canStart = await access.canStart()
         XCTAssertFalse(canStart)
@@ -257,7 +293,11 @@ final class PurchaseFlowTests: XCTestCase {
         _ = try await access.purchase(.forever)
         try await session.setSimulatedError(.generic(offline), forAPI: .loadProducts)
         let next = try await launch(loadsOffers: false)
-        XCTAssertEqual(next.owned, [.forever], "paid and opened without internet")
+        let nextOffers = try? await next.store.offers()
+        XCTAssertEqual(nextOffers ?? [], [], "still no store")
+        let isOpen = await next.canStart()
+        XCTAssertTrue(isOpen, "paid and opened without internet")
+        XCTAssertEqual(next.owned, [.forever])
     }
 
     func testARenewalKeepsCramOpenAndTheEndClosesIt() async throws {
@@ -287,7 +327,7 @@ final class PurchaseFlowTests: XCTestCase {
         _ = try await access.purchase(.forever)
         try await assertEverythingIsFinished()
         clock.advance(by: 61)
-        let paid = try XCTUnwrap(session.allTransactions().first)
+        let paid = try transaction(of: forever)
         try session.refundTransaction(identifier: paid.identifier)
         try await wait("closed by itself") { !access.isUnlocked }
         let next = try await launch(loadsOffers: false)
@@ -312,7 +352,8 @@ final class PurchaseFlowTests: XCTestCase {
     }
 
     func testRestoring() async throws {
-        let access = try await launch()
+        // Deaf: only restoring itself can find the purchase.
+        let access = try await launchAndWaitForTheReadings(WatchedStore(isDeaf: true))
         var isFound = try await access.restore()
         XCTAssertEqual(isFound, false, "nothing was bought")
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .appStoreSync)
@@ -326,6 +367,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertFalse(access.isPurchasing, "the buttons work again")
         try await session.setSimulatedError(nil, forAPI: .appStoreSync)
         try await session.buyProduct(identifier: forever)
+        XCTAssertFalse(access.isUnlocked)
         isFound = try await access.restore()
         XCTAssertEqual(isFound, true)
         XCTAssertEqual(access.owned, [.forever])
@@ -423,7 +465,7 @@ final class PurchaseFlowTests: XCTestCase {
         XCTAssertEqual(model.message, .info("The purchase is pending approval."))
         let hasPaid = await service.hasPaid()
         XCTAssertFalse(hasPaid)
-        let waiting = try XCTUnwrap(session.allTransactions().first)
+        let waiting = try transaction(of: lunch)
         try session.approveAskToBuyTransaction(identifier: waiting.identifier)
         try await wait("the approval is heard of") { await service.hasPaid() }
         try await assertEverythingIsFinished()
