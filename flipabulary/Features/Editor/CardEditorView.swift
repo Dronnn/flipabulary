@@ -627,7 +627,7 @@ struct CardEditorView: View {
         statsTask = Task { @MainActor in
             let stats = await app.library.wordStatistics(
                 cardID: cardID,
-                now: Date(),
+                now: app.maintenance.clock.now,
                 calendar: calendar
             )
             guard !Task.isCancelled else { return }

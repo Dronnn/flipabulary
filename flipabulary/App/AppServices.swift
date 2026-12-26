@@ -88,7 +88,7 @@ final class AppServices {
             clock: clock,
             calendar: calendar
         )
-        practice = PracticeService(modelContext: modelContext)
+        practice = PracticeService(modelContext: modelContext, clock: clock)
         let maintenance = maintenance
         practiceAccess = PracticeAccess(
             store: practiceStore ?? Self.practiceStore(), defaults: defaults, clock: clock, calendar: { maintenance.calendar }, reset: resetPreferences
