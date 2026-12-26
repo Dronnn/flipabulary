@@ -189,7 +189,7 @@ struct StackSettingsView: View {
                 ProgressRing(
                     progress: .ratio(learned, of: total),
                     lineWidth: mode == .compact ? 8 : 10,
-                    size: mode == .compact ? 80 : 140,
+                    size: mode == .compact ? 88 : 140,
                     label: "\(learned) of \(total) learned"
                 )
                 VStack(spacing: 0) {
@@ -200,10 +200,10 @@ struct StackSettingsView: View {
                     Text("due")
                         .font(AppFont.font(12, .regular, upTo: mode == .compact ? 13 : 20))
                         .foregroundStyle(AppColor.textSecondary)
-                        // One line: a second one would lie on the ring.
-                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.6)
-                        .frame(maxWidth: mode == .compact ? 46 : 100)
+                        .frame(maxWidth: mode == .compact ? 52 : 112)
                 }
             }
         }
