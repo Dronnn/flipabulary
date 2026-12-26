@@ -339,7 +339,7 @@ final class JourneyUITests: XCTestCase {
             // A right answer goes on by itself; the missed word can come again at once when it was the last one.
             wait(app, NSPredicate { [app] _, _ in
                 MainActor.assumeIsolated {
-                    app.buttons["practice.again"].exists || !app.buttons["practice.continue"].exists && (fails || prompt.label != question)
+                    app.buttons["practice.again"].exists || !app.buttons["practice.continue"].exists && (fails || prompt.exists && prompt.label != question)
                 }
             })
         }

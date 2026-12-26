@@ -56,6 +56,9 @@ final class HomeWidgetUITests: XCTestCase {
     @MainActor
     private func addWidget(named name: String, size: Int) {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2)
+        // A page full of widgets: the press opens the menu of one.
+        let menu = springboard.buttons["Edit Home Screen"].firstMatch
+        if menu.waitForExistence(timeout: 1) { menu.tap() }
         let edit = springboard.buttons["Edit"].firstMatch
         if edit.waitForExistence(timeout: 4) { edit.tap() }
         let add = springboard.buttons["Add Widget"].firstMatch

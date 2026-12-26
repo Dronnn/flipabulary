@@ -66,9 +66,11 @@ final class StoreKitConfigurationTests: XCTestCase {
 
     private func waitUntilEverythingIsFinished(file: StaticString = #filePath, line: UInt = #line) async throws {
         var unfinished = -1
-        for _ in 0..<50 {
+        for attempt in 1...50 {
             unfinished = await unfinishedCount()
             if unfinished == 0 { return }
+            // The list on the device can stay behind a finished purchase; asking the store brings it up to date.
+            if attempt.isMultiple(of: 20) { try await AppStore.sync() }
             try await Task.sleep(for: .milliseconds(100))
         }
         var states: [String] = []
