@@ -12,7 +12,17 @@ enum Picture {
     static let system = (major: 27, minor: 3, screenScale: CGFloat(3))
     static let scale: CGFloat = 1.5
     static let screen = CGSize(width: 402, height: 874)
-    private static let screenInsets = UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0)
+    /// The two wide layouts: an upright 13-inch iPad and an open iPhone Duo.
+    static let pad = CGSize(width: 1_032, height: 1_376), duo = CGSize(width: 890, height: 626)
+
+    /// What bars and corners of the device take. Nil for a widget, which has none.
+    private static func insets(_ size: CGSize) -> (top: CGFloat, bottom: CGFloat)? {
+        size == screen ? (62, 34) : isWide(size) ? (24, 20) : nil
+    }
+
+    private static func isWide(_ size: CGSize) -> Bool { size == pad || size == duo }
+    /// A wide picture is large, and its details are in the normal ones.
+    private static func scale(_ size: CGSize) -> CGFloat { isWide(size) ? 1 : scale }
 
     static var isRecording: Bool { ProcessInfo.processInfo.environment["RECORD_PICTURES"] == "1" }
 
@@ -33,17 +43,16 @@ enum Picture {
         window.windowLevel = .alert + 1
         window.overrideUserInterfaceStyle = isDark ? .dark : .light
         window.traitOverrides.preferredContentSizeCategory = text
+        if isWide(size) { window.traitOverrides.horizontalSizeClass = .regular }
         let typeSize = DynamicTypeSize(text) ?? .large
         scaleFonts(for: text)
         let host = UIHostingController(rootView: view.dynamicTypeSize(typeSize).transaction { $0.animation = nil; $0.disablesAnimations = true })
         host.traitOverrides.preferredContentSizeCategory = text
         window.rootViewController = host
         window.isHidden = false
-        if size == screen {
+        if let insets = insets(size) {
             let own = window.safeAreaInsets
-            host.additionalSafeAreaInsets = UIEdgeInsets(
-                top: screenInsets.top - own.top, left: 0, bottom: screenInsets.bottom - own.bottom, right: 0
-            )
+            host.additionalSafeAreaInsets = UIEdgeInsets(top: insets.top - own.top, left: 0, bottom: insets.bottom - own.bottom, right: 0)
         } else {
             host.safeAreaRegions = []
         }
@@ -71,7 +80,7 @@ enum Picture {
 
     static func shot(_ window: UIWindow) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
-        format.scale = scale
+        format.scale = scale(window.bounds.size)
         format.opaque = true
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in
@@ -81,7 +90,7 @@ enum Picture {
 
     static func reference(_ name: String) -> UIImage? {
         Bundle(for: PictureTests.self).url(forResource: name, withExtension: "png")
-            .flatMap { try? Data(contentsOf: $0) }.flatMap { UIImage(data: $0, scale: scale) }
+            .flatMap { try? Data(contentsOf: $0) }.flatMap(UIImage.init(data:))
     }
 
     static func record(_ image: UIImage, _ name: String) throws {
@@ -100,11 +109,12 @@ enum Picture {
     /// Nil when both look the same. A pixel may be a little off, as at the edge of a letter. The picture is judged in
     /// squares of 10 points: a lost letter or a moved row fills some of them, however large the picture is.
     static func difference(_ actual: UIImage, _ expected: UIImage) -> Difference? {
+        let scale = actual.scale
         guard let new = Pixels(actual), let old = Pixels(expected) else { return Difference(text: "a picture cannot be read") }
         guard new.width == old.width, new.height == old.height else {
             return Difference(text: "the size is \(new.width)x\(new.height), not \(old.width)x\(old.height)")
         }
-        let pixelTolerance = 16, square = 15, allowedInSquare = 11
+        let pixelTolerance = 16, square = Int(10 * scale), allowedInSquare = square * square / 20
         let columns = (new.width + square - 1) / square
         var squares = [Int](repeating: 0, count: columns * ((new.height + square - 1) / square)), all = 0
         var marked = old.bytes.map { 191 + $0 / 4 }
