@@ -328,6 +328,7 @@ final class AppFlowTests: XCTestCase {
         inbox.receive(try XCTUnwrap(NotificationInbox.destination(from: userInfo)))
         XCTAssertNil(app.router.reviewLaunch, "the app is not ready yet")
         await app.start()
+        XCTAssertNil(app.router.editorTarget, "the tap comes first")
         try await eventually("the review opens") { app.router.reviewLaunch != nil }
         XCTAssertNil(app.router.editorTarget, "the tap comes first")
         let session = try XCTUnwrap(services.review.session(id: XCTUnwrap(app.router.reviewLaunch?.id)))
@@ -666,32 +667,26 @@ final class AppFlowTests: XCTestCase {
 
     /// "Try again" after a failed start: words and settings are as they were.
     func testTheLibraryOpensAgainAfterAFailedStart() throws {
-        let url = folder.appending(path: "library.store"), aside = folder.appending(path: "aside.store")
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        do {
-            let store = PreferencesStore(defaults: defaults, reset: true)
-            let context = ModelContext(try PersistenceContainer.openStore(at: url))
-            SeedService.prepare(context: context, preferences: store)
-            let stack = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyStack>()).first)
-            context.insert(VocabularyCard(word: "kept", translation: "saved", stack: stack))
-            try context.save()
-            store.preferences.reminders.stackID = stack.id
-        }
-        let settings = defaults.data(forKey: PreferencesStore.storageKey)
-        for suffix in ["-wal", "-shm"] where FileManager.default.fileExists(atPath: url.path + suffix) {
-            try FileManager.default.moveItem(atPath: url.path + suffix, toPath: aside.path + suffix)
-        }
-        try FileManager.default.moveItem(at: url, to: aside)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let url = folder.appending(path: "library.store"), made = folder.appending(path: "made.store")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite)), files = FileManager.default
+        let store = PreferencesStore(defaults: defaults, reset: true)
+        let first = try PersistenceContainer.openStore(at: made)
+        let context = ModelContext(first)
+        SeedService.prepare(context: context, preferences: store)
+        let stack = try XCTUnwrap(context.fetch(FetchDescriptor<VocabularyStack>()).first)
+        context.insert(VocabularyCard(word: "kept", translation: "saved", stack: stack))
+        try context.save()
+        store.preferences.reminders.stackID = stack.id
+        // A copy, because the library above may stay open for a while.
+        for suffix in ["", "-wal"] { try files.copyItem(atPath: made.path + suffix, toPath: url.path + suffix) }
+        let settings = defaults.data(forKey: PreferencesStore.storageKey), content = try Data(contentsOf: url)
 
+        try files.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
         XCTAssertNil(PersistenceContainer.make(at: url))
+        try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        XCTAssertEqual(try Data(contentsOf: url), content)
         XCTAssertEqual(defaults.data(forKey: PreferencesStore.storageKey), settings)
 
-        try FileManager.default.removeItem(at: url)
-        for suffix in ["", "-wal", "-shm"] where FileManager.default.fileExists(atPath: aside.path + suffix) {
-            try? FileManager.default.removeItem(atPath: url.path + suffix)
-            try FileManager.default.moveItem(atPath: aside.path + suffix, toPath: url.path + suffix)
-        }
         container = try XCTUnwrap(PersistenceContainer.make(at: url))
         let opened = try launch()
         XCTAssertEqual(opened.library.cards().map(\.word), ["kept"])
