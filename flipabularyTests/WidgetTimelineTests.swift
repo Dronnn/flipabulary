@@ -86,7 +86,7 @@ final class WidgetTimelineTests: XCTestCase {
         group.removeFile()
         XCTAssertEqual(due().map(\.content), [.unavailable])
         let policy = LockDueProvider().timeline(for: LockDueIntent(), now: now).policy
-        XCTAssertEqual(policy, .after(hours(1)), "the words can be read after the first unlock")
+        XCTAssertEqual(policy, .after(hours(0.25)), "the words can be read after the first unlock")
     }
 
     // MARK: A word on the Lock Screen
@@ -142,7 +142,7 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertEqual(word().entries.first.flatMap { opens($0.content.url) }, .words(stackID: nil))
         group.removeFile()
         XCTAssertEqual(word().entries.map(\.content), [.unavailable])
-        XCTAssertNotEqual(word().policy, .never)
+        XCTAssertEqual(word().policy, .after(hours(0.25)), "the words can be read after the first unlock")
     }
 
     // MARK: Next review

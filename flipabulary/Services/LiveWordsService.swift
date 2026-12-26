@@ -106,7 +106,7 @@ final class LiveWordsService {
                 snapshot: snapshot, settings: snapshot.lockScreen.live, startsAt: card.attributes.startsAt, now: now
             )?.inSystemAppearance()
             if let state, state.endsAt > now {
-                if state != card.content.state { await card.update(LiveWords.content(state)) }
+                if state != card.content.state { await LiveWords.change(card, to: state) }
             } else {
                 await card.end(nil, dismissalPolicy: .immediate)
             }

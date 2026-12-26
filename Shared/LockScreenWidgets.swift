@@ -28,7 +28,11 @@ struct LockWordProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: LockWordIntent, now: Date = Date()) -> Timeline<LockWordEntry> {
         let entries = entries(configuration) { LockWordRotation.dates(from: now, interval: $0.interval, calendar: .current) }
-        guard entries.count > 1 else { return Timeline(entries: entries, policy: .after(now.addingTimeInterval(21_600))) }
+        guard entries.count > 1 else {
+            // Before the first unlock after a restart the words cannot be read, and nobody else would ask again soon.
+            let wait: TimeInterval = entries.first?.content == .unavailable ? 900 : 21_600
+            return Timeline(entries: entries, policy: .after(now.addingTimeInterval(wait)))
+        }
         return Timeline(entries: entries, policy: .atEnd)
     }
 
@@ -254,7 +258,7 @@ struct LockDueProvider: AppIntentTimelineProvider {
     func timeline(for configuration: LockDueIntent, now: Date = Date()) -> Timeline<LockDueEntry> {
         guard let snapshot = WidgetSnapshotStore.shared.load() else {
             let entry = LockDueEntry(date: now, content: .unavailable, source: .all, languageCode: nil)
-            return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(3_600)))
+            return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(900)))
         }
         return Timeline(entries: WidgetData.changes(of: snapshot, now: now).map { Self.entry(snapshot, configuration, at: $0) }, policy: .atEnd)
     }
