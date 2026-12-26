@@ -133,6 +133,8 @@ final class AppServices {
 
     private static func practiceStore() -> PracticePurchasing {
         #if DEBUG
+        // StoreKit belongs to the tests alone: used before their session exists, it stays with the real App Store.
+        if DebugLaunch.hostsUnitTests { return PreviewPracticeStore() }
         // -DebugPracticeStore ok|offline|pending|restorable|owned
         if let state = DebugLaunch.value(of: "-DebugPracticeStore") {
             let store = PreviewPracticeStore()
@@ -148,7 +150,7 @@ final class AppServices {
 
     private static func supportStore() -> SupportPurchasing {
         #if DEBUG
-        if DebugLaunch.has("-DebugSupportPreview") { return PreviewSupportService() }
+        if DebugLaunch.hostsUnitTests || DebugLaunch.has("-DebugSupportPreview") { return PreviewSupportService() }
         #endif
         return StoreKitSupportService()
     }

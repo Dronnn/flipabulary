@@ -1,0 +1,384 @@
+import StoreKit
+import StoreKitTest
+import XCTest
+@testable import flipabulary
+
+/// Money: the StoreKit code of the app itself with the local catalogue.
+@MainActor
+final class PurchaseFlowTests: XCTestCase {
+    private var session: SKTestSession!
+    private var defaults: UserDefaults!
+    private var tipsBefore: [String]?
+    private let suite = "PurchaseFlowTests"
+    private let tipsKey = "flipabulary.support.processedTransactions.v1"
+    private let clock = MutableClock(now: testDate("2026-12-22T10:00:00Z"))
+    private let forever = PracticeTariff.forever.productID
+    private let month = PracticeTariff.month.productID
+    private let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        session = try SKTestSession(configurationFileNamed: "Flipabulary")
+        try await reset()
+        tipsBefore = UserDefaults.standard.stringArray(forKey: tipsKey)
+        UserDefaults.standard.removeObject(forKey: tipsKey)
+    }
+
+    override func tearDown() async throws {
+        try await reset()
+        session = nil
+        defaults.removePersistentDomain(forName: suite)
+        UserDefaults.standard.set(tipsBefore, forKey: tipsKey)
+    }
+
+    private func reset() async throws {
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        try await session.setSimulatedError(nil, forAPI: .verification)
+        try await session.setSimulatedError(nil, forAPI: .appStoreSync)
+        for transaction in session.allTransactions() { try session.deleteTransaction(identifier: transaction.identifier) }
+        try await wait("nothing is left of the last test") {
+            try? await self.settle()
+            for await _ in Transaction.all { return false }
+            return true
+        }
+    }
+
+    /// The app after a start. The free days are over unless a test needs them.
+    private func launch(usedDays: [String] = ["2000-01-01", "2000-01-02", "2000-01-03"], loadsOffers: Bool = true) async throws -> PracticeAccess {
+        defaults.set(usedDays, forKey: "flipabulary.practice.freeDays.v1")
+        let access = PracticeAccess(store: StoreKitPracticeStore(), defaults: defaults, clock: clock, calendar: { testCalendar() })
+        await access.refresh()
+        if loadsOffers { _ = try await access.store.offers() }
+        return access
+    }
+
+    private func wait(
+        _ what: String, file: StaticString = #filePath, line: UInt = #line, until isTrue: () async -> Bool
+    ) async throws {
+        for _ in 0..<100 {
+            if await isTrue() { return }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTFail("Waited in vain: \(what)", file: file, line: line)
+    }
+
+    /// What is not finished comes again at every start.
+    private func assertEverythingIsFinished(file: StaticString = #filePath, line: UInt = #line) async throws {
+        try await wait("everything is finished", file: file, line: line) {
+            for await _ in Transaction.unfinished { return false }
+            return true
+        }
+    }
+
+    /// Between two events: the simulated store loses one that comes while it still works on the last.
+    /// It also forgets that a subscription was finished milliseconds after it was bought; the next start of the app
+    /// finishes it then, so subscriptions are checked after a start.
+    private func settle() async throws { try await AppStore.sync() }
+
+    // MARK: Cram
+
+    func testEveryTariffOpensCramAtOnceAndAfterARestart() async throws {
+        for (index, tariff) in PracticeTariff.allCases.enumerated() {
+            var access = try await launch()
+            let before = await access.canStart()
+            XCTAssertFalse(before, "\(tariff)")
+            let outcome = try await access.purchase(tariff)
+            XCTAssertEqual(outcome, .bought, "\(tariff)")
+            XCTAssertEqual(access.owned, [tariff])
+            XCTAssertEqual(session.allTransactions().count, index + 1, "paid once")
+            if tariff == .forever { try await assertEverythingIsFinished() }
+            try await settle()
+            access = try await launch(loadsOffers: false)
+            XCTAssertEqual(access.owned, [tariff], "after a restart")
+            try await assertEverythingIsFinished()
+            if tariff == .forever {
+                try session.refundTransaction(identifier: try XCTUnwrap(session.allTransactions().last).identifier)
+            } else {
+                try session.expireSubscription(productIdentifier: tariff.productID)
+            }
+            clock.advance(by: 61)
+            try await wait("\(tariff) is over") { await access.refresh(); return !access.isUnlocked }
+            try await settle()
+        }
+    }
+
+    func testACancelledPurchaseOpensNothing() async throws {
+        let access = try await launch()
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        let outcome = try await access.purchase(.year)
+        XCTAssertEqual(outcome, .cancelled)
+        let canStart = await access.canStart()
+        XCTAssertFalse(canStart || access.isPending || access.isPurchasing)
+    }
+
+    func testAFailedPurchaseOpensNothingAndCanBeRepeated() async throws {
+        let access = try await launch()
+        for failure in [SKTestFailures.Purchase.generic(offline), .purchase(.purchaseNotAllowed), .purchase(.productUnavailable)] {
+            try await session.setSimulatedError(failure, forAPI: .purchase)
+            do {
+                let outcome = try await access.purchase(.year)
+                XCTFail("\(failure) was reported as \(String(describing: outcome))")
+            } catch {
+                XCTAssertFalse(error is CancellationError || error.localizedDescription.isEmpty, "the window shows this text")
+            }
+            let canStart = await access.canStart()
+            XCTAssertFalse(canStart || access.isPending || access.isPurchasing)
+        }
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        let outcome = try await access.purchase(.year)
+        XCTAssertEqual(outcome, .bought)
+    }
+
+    func testAPurchaseWithAWrongSignatureOpensNothing() async throws {
+        let access = try await launch()
+        try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
+        do {
+            let outcome = try await access.purchase(.forever)
+            XCTFail("reported as \(String(describing: outcome))")
+        } catch SupportPurchaseError.unverified {}
+        let canStart = await access.canStart()
+        XCTAssertFalse(canStart)
+    }
+
+    func testAParentApprovesWhileTheAppIsOpen() async throws {
+        var access = try await launch()
+        session.askToBuyEnabled = true
+        let outcome = try await access.purchase(.forever)
+        XCTAssertEqual(outcome, .pending)
+        let canStart = await access.canStart()
+        XCTAssertFalse(canStart, "not paid yet")
+        XCTAssertTrue(access.isPending)
+        let waiting = try XCTUnwrap(session.allTransactions().first)
+        try session.approveAskToBuyTransaction(identifier: waiting.identifier)
+        try await wait("the approval opens Cram by itself") { access.isUnlocked }
+        XCTAssertFalse(access.isPending)
+        try await assertEverythingIsFinished()
+        access = try await launch(loadsOffers: false)
+        XCTAssertEqual(access.owned, [.forever])
+    }
+
+    func testAParentApprovesWhileTheAppIsClosed() async throws {
+        var access: PracticeAccess? = try await launch()
+        session.askToBuyEnabled = true
+        _ = try await access?.purchase(.forever)
+        access = nil
+        let waiting = try XCTUnwrap(session.allTransactions().first)
+        try session.approveAskToBuyTransaction(identifier: waiting.identifier)
+        let next = try await launch(loadsOffers: false)
+        try await wait("open after the start") { next.owned == [.forever] }
+        try await assertEverythingIsFinished()
+    }
+
+    func testAParentDeclinesAndCramStaysClosed() async throws {
+        let access = try await launch()
+        session.askToBuyEnabled = true
+        _ = try await access.purchase(.forever)
+        let waiting = try XCTUnwrap(session.allTransactions().first)
+        try session.declineAskToBuyTransaction(identifier: waiting.identifier)
+        var canStart = await access.canStart()
+        XCTAssertFalse(canStart)
+        session.askToBuyEnabled = false
+        let outcome = try await access.purchase(.month)
+        XCTAssertEqual(outcome, .bought, "another try is possible")
+        canStart = await access.canStart()
+        XCTAssertTrue(canStart)
+        XCTAssertFalse(access.isPending)
+    }
+
+    func testWithoutTheStoreNothingIsSoldAndWhatIsPaidStaysOpen() async throws {
+        try await session.setSimulatedError(.generic(offline), forAPI: .loadProducts)
+        let access = try await launch(loadsOffers: false)
+        let offers = try? await access.store.offers()
+        XCTAssertEqual(offers ?? [], [])
+        do {
+            let outcome = try await access.purchase(.year)
+            XCTFail("reported as \(String(describing: outcome))")
+        } catch SupportPurchaseError.productUnavailable {}
+        let canStart = await access.canStart()
+        XCTAssertFalse(canStart)
+        XCTAssertEqual(session.allTransactions().count, 0)
+
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        let found = try await access.store.offers()
+        XCTAssertEqual(Set(found.map(\.tariff)), Set(PracticeTariff.allCases), "try again")
+        _ = try await access.purchase(.forever)
+        try await session.setSimulatedError(.generic(offline), forAPI: .loadProducts)
+        let next = try await launch(loadsOffers: false)
+        XCTAssertEqual(next.owned, [.forever], "paid and opened without internet")
+    }
+
+    func testARenewalKeepsCramOpenAndTheEndClosesIt() async throws {
+        let access = try await launch()
+        _ = try await access.purchase(.month)
+        try await settle()
+        clock.advance(by: 61)
+        try session.forceRenewalOfSubscription(productIdentifier: month)
+        try await wait("the renewal is there") { self.session.allTransactions().count == 2 }
+        try await settle()
+        let next = try await launch(loadsOffers: false)
+        XCTAssertEqual(next.owned, [.month])
+        try await assertEverythingIsFinished()
+        var canStart = await access.canStart()
+        XCTAssertTrue(canStart)
+        try session.expireSubscription(productIdentifier: month)
+        try await wait("the end is noticed before the next practice") { await !access.canStart() }
+        XCTAssertFalse(access.hasSubscription)
+        let outcome = try await access.purchase(.month)
+        XCTAssertEqual(outcome, .bought, "it can be bought again")
+        canStart = await access.canStart()
+        XCTAssertTrue(canStart)
+    }
+
+    func testARefundClosesCramWhileTheAppIsOpen() async throws {
+        let access = try await launch()
+        _ = try await access.purchase(.forever)
+        try await assertEverythingIsFinished()
+        clock.advance(by: 61)
+        let paid = try XCTUnwrap(session.allTransactions().first)
+        try session.refundTransaction(identifier: paid.identifier)
+        try await wait("closed by itself") { !access.isUnlocked }
+        let next = try await launch(loadsOffers: false)
+        XCTAssertFalse(next.isUnlocked)
+        try await assertEverythingIsFinished()
+    }
+
+    func testForeverStaysAfterTheSubscriptionBesideItEnds() async throws {
+        let access = try await launch()
+        _ = try await access.purchase(.month)
+        try await settle()
+        _ = try await access.purchase(.forever)
+        XCTAssertEqual(session.allTransactions().count, 1, "nobody pays twice without knowing it")
+        let outcome = try await access.purchase(.forever, besideSubscription: true)
+        XCTAssertEqual(outcome, .bought)
+        XCTAssertTrue(access.isForever && access.hasSubscription)
+        try await settle()
+        clock.advance(by: 61)
+        try session.expireSubscription(productIdentifier: month)
+        try await wait("the subscription is over") { await access.refresh(); return !access.hasSubscription }
+        XCTAssertEqual(access.owned, [.forever])
+    }
+
+    func testRestoring() async throws {
+        let access = try await launch()
+        var isFound = try await access.restore()
+        XCTAssertEqual(isFound, false, "nothing was bought")
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .appStoreSync)
+        isFound = try await access.restore()
+        XCTAssertNil(isFound, "the sign-in was closed")
+        try await session.setSimulatedError(.generic(offline), forAPI: .appStoreSync)
+        do {
+            isFound = try await access.restore()
+            XCTFail("reported as \(String(describing: isFound))")
+        } catch {}
+        XCTAssertFalse(access.isPurchasing, "the buttons work again")
+        try await session.setSimulatedError(nil, forAPI: .appStoreSync)
+        try await session.buyProduct(identifier: forever)
+        isFound = try await access.restore()
+        XCTAssertEqual(isFound, true)
+        XCTAssertEqual(access.owned, [.forever])
+    }
+
+    func testAPaidMonthLeavesTheFreeDaysForLater() async throws {
+        let access = try await launch(usedDays: ["2026-12-20"])
+        XCTAssertEqual(access.freeDays, .ready(left: 2))
+        _ = try await access.purchase(.month)
+        try await settle()
+        access.practiceBegan()
+        clock.advance(by: 24 * 3_600)
+        access.practiceBegan()
+        try session.expireSubscription(productIdentifier: month)
+        try await wait("it is over") { await access.refresh(); return !access.isUnlocked }
+        XCTAssertEqual(access.freeDays, .ready(left: 2), "paid days are no free days")
+        access.practiceBegan()
+        XCTAssertEqual(access.freeDays, .today(left: 1))
+    }
+
+    // MARK: Tips
+
+    private func openSupport() async -> (StoreKitSupportService, SupportViewModel) {
+        let service = StoreKitSupportService(), model = SupportViewModel(purchasing: service)
+        await model.load()
+        XCTAssertTrue(model.canPurchase)
+        return (service, model)
+    }
+
+    func testTheSameTipTwiceIsThankedTwiceAndOpensNoCram() async throws {
+        let access = try await launch()
+        let (service, model) = await openSupport()
+        var hasPaid = await service.hasPaid()
+        XCTAssertFalse(hasPaid)
+        for count in 1...2 {
+            model.select(amount: 3)
+            await model.purchase()
+            XCTAssertEqual(model.message, .success("Thank you for supporting Flipabulary."))
+            XCTAssertEqual(session.allTransactions().map(\.productIdentifier), Array(repeating: "com.mrmaier.flipabulary.support.coffee", count: count))
+        }
+        try await assertEverythingIsFinished()
+        let canStart = await access.canStart()
+        XCTAssertFalse(canStart, "a tip is no purchase of Cram")
+        // A new installation knows nothing but what the App Store tells.
+        UserDefaults.standard.removeObject(forKey: tipsKey)
+        hasPaid = await StoreKitSupportService().hasPaid()
+        XCTAssertTrue(hasPaid)
+    }
+
+    func testATipThatWasNotPaidIsNotThanked() async throws {
+        let (service, model) = await openSupport()
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        await model.purchase()
+        XCTAssertEqual(model.message, .info("Purchase cancelled. Nothing was charged."))
+        try await session.setSimulatedError(.generic(offline), forAPI: .purchase)
+        await model.purchase()
+        guard case .failure(let text) = model.message else { return XCTFail("\(String(describing: model.message))") }
+        XCTAssertFalse(text.isEmpty)
+        XCTAssertTrue(model.canPurchase, "another try is possible")
+        let hasPaid = await service.hasPaid()
+        XCTAssertFalse(hasPaid)
+    }
+
+    func testATipWithAWrongSignatureIsNotThanked() async throws {
+        let (service, model) = await openSupport()
+        try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
+        await model.purchase()
+        XCTAssertEqual(model.message, .failure("The purchase could not be verified."))
+        let hasPaid = await service.hasPaid()
+        XCTAssertFalse(hasPaid)
+    }
+
+    func testATipWaitsForAParent() async throws {
+        let (service, model) = await openSupport()
+        session.askToBuyEnabled = true
+        await model.purchase()
+        XCTAssertEqual(model.message, .info("The purchase is pending approval."))
+        let hasPaid = await service.hasPaid()
+        XCTAssertFalse(hasPaid)
+        let waiting = try XCTUnwrap(session.allTransactions().first)
+        try session.approveAskToBuyTransaction(identifier: waiting.identifier)
+        try await wait("the approval is heard of") { await service.hasPaid() }
+        try await assertEverythingIsFinished()
+    }
+
+    func testWithoutTheStoreNoTipCanBeGiven() async throws {
+        try await session.setSimulatedError(.generic(offline), forAPI: .loadProducts)
+        let model = SupportViewModel(purchasing: StoreKitSupportService())
+        await model.load()
+        guard case .unavailable = model.catalogState else { return XCTFail("\(model.catalogState)") }
+        XCTAssertFalse(model.canPurchase)
+        await model.purchase()
+        XCTAssertNil(model.message)
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        await model.load()
+        XCTAssertTrue(model.canPurchase, "try again")
+    }
+
+    func testWhoBoughtCramHasPaid() async throws {
+        let access = try await launch()
+        _ = try await access.purchase(.month)
+        let hasPaid = await StoreKitSupportService().hasPaid()
+        XCTAssertTrue(hasPaid, "nobody who paid is asked for a tip")
+    }
+}
