@@ -214,18 +214,21 @@ extension XCTestCase {
             attach(try await settled(window), "\(name)-actual")
             return XCTFail("There is no reference picture \(name).png", file: file, line: line)
         }
-        let end = ContinuousClock.now + .seconds(6)
-        var actual: UIImage, difference: Picture.Difference
+        let end = ContinuousClock.now + .seconds(10)
+        var actual: UIImage, difference: Picture.Difference?, same = 0
         repeat {
             try await Task.sleep(for: .milliseconds(100))
             actual = Picture.shot(window)
-            guard let found = Picture.difference(actual, expected) else { return }
-            difference = found
+            let found = Picture.difference(actual, expected)
+            // It must stay right: data may still come in after the first look.
+            same = found == nil ? same + 1 : 0
+            if same == 4 { return }
+            difference = found ?? difference
         } while ContinuousClock.now < end
         attach(actual, "\(name)-actual")
         attach(expected, "\(name)-reference")
-        if let picture = difference.picture { attach(picture, "\(name)-difference") }
-        XCTFail("\(name) does not look like its reference: \(difference.text)", file: file, line: line)
+        if let picture = difference?.picture { attach(picture, "\(name)-difference") }
+        XCTFail("\(name) does not look like its reference: \(difference?.text ?? "it changes all the time")", file: file, line: line)
     }
 
     /// The picture that has not changed for a second and a half.

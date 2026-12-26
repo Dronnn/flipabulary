@@ -93,8 +93,12 @@ final class LiveWordsService {
         let store = maintenance.snapshotStore, now = maintenance.clock.now
         // Unreadable words are no reason to take the card away.
         if let snapshot = await Task.detached(priority: .utility, operation: { store.load() }).value {
-            let isCurrent = await updateCards(snapshot, now: now)
-            if isCurrent, #available(iOS 26, *) { await plan(snapshot, now: now) }
+            // Again when iOS is late with a card, or a planned one has begun meanwhile.
+            for _ in 0..<3 {
+                guard await updateCards(snapshot, now: now) else { continue }
+                guard #available(iOS 26, *) else { break }
+                if await plan(snapshot, now: now) { break }
+            }
         }
         runningUntil = LiveWords.running?.content.state.endsAt
         planned = LiveWords.Card.activities.filter(LiveWords.isPlanned).map(\.attributes.startsAt).sorted()
@@ -118,8 +122,9 @@ final class LiveWordsService {
         return isCurrent
     }
 
+    /// False when a planned card has begun meanwhile: the plan was made without it.
     @available(iOS 26, *)
-    private func plan(_ snapshot: WidgetSnapshot, now: Date) async {
+    private func plan(_ snapshot: WidgetSnapshot, now: Date) async -> Bool {
         let settings = snapshot.lockScreen.live
         // While one card is up, no second one comes.
         let free = max(now, LiveWords.running?.content.state.endsAt ?? now)
@@ -139,7 +144,10 @@ final class LiveWordsService {
         let isCurrent = waiting.count == expected.count && zip(waiting, expected).allSatisfy {
             $0.attributes.startsAt == $1.0 && $0.content.state == $1.1
         }
-        if isCurrent, !waiting.isEmpty || states.isEmpty { return planWasRefused = false }
+        if isCurrent, !waiting.isEmpty || states.isEmpty {
+            planWasRefused = false
+            return true
+        }
         // iOS plans only for an app in use. Until then days with words that are gone must not come, and none beside
         // the card that is up.
         guard states.isEmpty || UIApplication.shared.applicationState == .active else {
@@ -147,11 +155,14 @@ final class LiveWordsService {
             for card in waiting where LiveWords.isPlanned(card) && (card.attributes.startsAt < free || !known.isSuperset(of: card.content.state.words.map(\.id))) {
                 await card.end(nil, dismissalPolicy: .immediate)
             }
-            return
+            return true
         }
-        // One of them may have begun meanwhile.
         for card in waiting where LiveWords.isPlanned(card) { await card.end(nil, dismissalPolicy: .immediate) }
-        guard !states.isEmpty, isAllowed else { return planWasRefused = false }
+        if waiting.contains(where: { $0.activityState == .active }) { return false }
+        guard !states.isEmpty, isAllowed else {
+            planWasRefused = false
+            return true
+        }
 
         var accepted = 0
         for (start, state) in zip(wanted, states) {
@@ -173,6 +184,7 @@ final class LiveWordsService {
         }
         acceptedDays = accepted < states.count ? accepted : nil
         planWasRefused = accepted == 0
+        return true
     }
 }
 
