@@ -73,6 +73,7 @@ struct CardFace<Sound: View>: View {
                 .monospacedDigit()
         }
         .padding(.horizontal, 18)
+        .padding(.vertical, 8)
         .frame(minHeight: 44)
         .background(AppColor.accentSoft)
     }

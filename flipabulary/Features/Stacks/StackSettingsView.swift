@@ -189,7 +189,7 @@ struct StackSettingsView: View {
                 ProgressRing(
                     progress: .ratio(learned, of: total),
                     lineWidth: mode == .compact ? 8 : 10,
-                    size: mode == .compact ? 72 : 140,
+                    size: mode == .compact ? 88 : 140,
                     label: "\(learned) of \(total) learned"
                 )
                 VStack(spacing: 0) {
@@ -203,7 +203,7 @@ struct StackSettingsView: View {
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .minimumScaleFactor(0.6)
-                        .frame(maxWidth: mode == .compact ? 50 : 112)
+                        .frame(maxWidth: mode == .compact ? 52 : 112)
                 }
             }
         }

@@ -216,6 +216,14 @@ enum LiveWords {
         for card in cards { await card.end(nil, dismissalPolicy: .immediate) }
     }
 
+    /// iOS takes an update over a moment after the call has returned. Until then the card still tells its old state, and
+    /// the next change would build on that.
+    @MainActor
+    static func change(_ card: Card, to state: LiveWordsState) async {
+        await card.update(content(state))
+        for _ in 0..<50 where card.content.state != state { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
     static func next() async {
         await inTurn {
             guard let card = running else { return await endCards() }
@@ -226,7 +234,7 @@ enum LiveWords {
             )?.inSystemAppearance() else { return }
             LiveWordsPosition(state).save()
             LockScreenUsage.recordNow()
-            await card.update(content(state))
+            await change(card, to: state)
         }
     }
 
@@ -235,7 +243,7 @@ enum LiveWords {
             guard let card = running else { return await endCards() }
             var state = card.content.state.inSystemAppearance()
             state.isRevealed.toggle()
-            await card.update(content(state))
+            await change(card, to: state)
         }
     }
 }

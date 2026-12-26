@@ -11,7 +11,7 @@ final class AppEnvironment {
     let services: AppServices
     let router = AppRouter()
     @ObservationIgnored private(set) lazy var onboarding = services.makeOnboarding()
-    @ObservationIgnored private var ratingRequestTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var ratingRequestTask: Task<Void, Never>?
     private(set) var ratingRequestTrigger = 0
 
     /// The stack whose words this window shows, nil for all. A new window starts with the last choice.
@@ -82,6 +82,15 @@ final class AppEnvironment {
         filter = services.preferences.preferences.filter
     }
 
+    /// Everything a new window does by itself, in this order.
+    func start() async {
+        await bootstrap()
+        try? await Task.sleep(for: .milliseconds(450))
+        showWhatsNewIfNeeded()
+        reopenUnsavedWord()
+        services.startDeliveringNotifications()
+    }
+
     func bootstrap() async {
         services.windowDidOpen(self)
         if UIApplication.shared.applicationState == .active { becomeActive() }
@@ -112,7 +121,7 @@ final class AppEnvironment {
             router.whatsNewVisible = DebugLaunch.has("-UITestWhatsNew")
             return
         }
-        guard WhatsNew.shouldShow(), NotificationInbox.shared.pendingDestination == nil, isMainScreenFree else { return }
+        guard WhatsNew.shouldShow(), services.inbox.pendingDestination == nil, isMainScreenFree else { return }
         WhatsNew.markSeen()
         services.hasShownNews = true
         router.whatsNewVisible = true
@@ -140,7 +149,7 @@ final class AppEnvironment {
 
     /// True when the request was made.
     private func requestRatingIfAppropriate() async -> Bool {
-        guard !DebugLaunch.has("-UITestInMemory"), !DebugLaunch.hostsUnitTests else { return false }
+        guard services.asksForRating else { return false }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         func mayAsk(days: Int, learned: Int) -> Bool {
             let last = preferences.preferences.lastRatingRequest
@@ -166,7 +175,7 @@ final class AppEnvironment {
         // Asked once: skip reading the library and the purchases ever after.
         guard isActive, isMainScreenFree, preferences.preferences.lastDonationOffer == nil else { return }
         let now = maintenance.clock.now
-        let usesLockScreen = DonationOfferRule.usesLockScreen(.load(), now: now, calendar: maintenance.calendar)
+        let usesLockScreen = DonationOfferRule.usesLockScreen(services.lockScreenUsage(), now: now, calendar: maintenance.calendar)
         let learned = await library.learnedWordCount(limit: .max)
         guard usesLockScreen || learned >= DonationOfferRule.minimumLearnedWords else { return }
         let hasPaid = await purchasing.hasPaid()
@@ -230,7 +239,7 @@ final class AppEnvironment {
 
     /// iOS closed the app while a word was being typed: open the editor again with that text.
     func reopenUnsavedWord() {
-        guard let unsaved = drafts.latest, NotificationInbox.shared.pendingDestination == nil, isMainScreenFree else { return }
+        guard let unsaved = drafts.latest, services.inbox.pendingDestination == nil, isMainScreenFree else { return }
         if let id = unsaved.cardID, library.card(id: id) != nil {
             router.presentEditor(.edit(id))
         } else {
@@ -245,10 +254,11 @@ final class AppEnvironment {
     var isReviewOpenInAnotherWindow: Bool { !services.reviewsOpen(besides: self).isEmpty }
 
     /// The link that waited for the editor to close.
-    func openPostponedLink() {
-        guard let destination = postponedLink else { return }
+    @discardableResult
+    func openPostponedLink() -> Task<Void, Never>? {
+        guard let destination = postponedLink else { return nil }
         let number = linkNumber
-        Task {
+        return Task {
             // The next cover can open only after the editor is gone.
             try? await Task.sleep(for: .milliseconds(600))
             // A newer link wins. While something else is open, like the review of the saved word, it waits on.

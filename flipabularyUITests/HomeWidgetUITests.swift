@@ -4,6 +4,36 @@ import XCTest
 final class HomeWidgetUITests: XCTestCase {
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
+    /// Widgets of an earlier test stand where the next one presses and swipes.
+    @MainActor
+    override func setUp() async throws {
+        removeWidgets()
+    }
+
+    @MainActor
+    override func tearDown() async throws {
+        removeWidgets()
+    }
+
+    /// A widget is an icon with the name of its app as well, only larger.
+    @MainActor
+    private func removeWidgets() {
+        XCUIDevice.shared.press(.home)
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        for _ in 0..<12 {
+            let widgets = springboard.icons.matching(NSPredicate(format: "label == 'Flipabulary'")).allElementsBoundByIndex
+            guard let widget = widgets.first(where: { $0.isHittable && $0.frame.height > 120 }) else { return }
+            widget.press(forDuration: 1.5)
+            let remove = springboard.buttons["Remove Widget"].firstMatch
+            guard remove.waitForExistence(timeout: 4) else { return XCTFail("the menu of a widget has no Remove Widget") }
+            remove.tap()
+            let confirm = springboard.alerts.buttons["Remove"].firstMatch
+            if confirm.waitForExistence(timeout: 4) { confirm.tap() }
+            sleep(1)
+        }
+    }
+
     private func picture(_ name: String) {
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = name

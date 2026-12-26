@@ -25,7 +25,11 @@ final class AppServices {
     var hasShownNews = false
     private var didBootstrap = false
     private weak var firstOnboarding: OnboardingStore?
-    private let usageTracker = AppUsageTracker()
+    private let usageTracker: AppUsageTracker
+    /// The window of Apple cannot be shown everywhere.
+    let asksForRating: Bool
+    let inbox: NotificationInbox
+    let lockScreenUsage: () -> LockScreenUsage
 
     init(
         container: ModelContainer,
@@ -34,8 +38,16 @@ final class AppServices {
         calendar: Calendar = .autoupdatingCurrent,
         snapshotStore: WidgetSnapshotStore = .shared,
         notifications: NotificationCenterAdapter? = nil,
-        practiceStore: PracticePurchasing? = nil
+        purchasing: SupportPurchasing? = nil,
+        practiceStore: PracticePurchasing? = nil,
+        asksForRating: Bool = !DebugLaunch.has("-UITestInMemory") && !DebugLaunch.hostsUnitTests,
+        inbox: NotificationInbox = .shared,
+        lockScreenUsage: @escaping () -> LockScreenUsage = { .load() }
     ) {
+        self.inbox = inbox
+        self.lockScreenUsage = lockScreenUsage
+        self.asksForRating = asksForRating
+        usageTracker = AppUsageTracker(clock: clock)
         self.container = container
         modelContext = container.mainContext
 
@@ -86,7 +98,7 @@ final class AppServices {
             preferences: preferences, maintenance: maintenance, notifications: notifications, clock: clock, calendar: calendar
         )
         liveWords = LiveWordsService(maintenance: maintenance)
-        purchasing = Self.supportStore()
+        self.purchasing = purchasing ?? Self.supportStore()
 
         maintenance.lastError = SeedService.prepare(context: modelContext, preferences: preferences)
         if DebugLaunch.has("-DebugDark") { preferences.preferences.appearance = .dark }
@@ -191,7 +203,7 @@ final class AppServices {
 
     /// A tapped notification opens in the window used last.
     func startDeliveringNotifications() {
-        NotificationInbox.shared.startDelivering { [weak self] destination in
+        inbox.startDelivering { [weak self] destination in
             guard let window = self?.frontWindow ?? self?.windows.last else { return }
             Task { await window.handle(destination: destination) }
         }
