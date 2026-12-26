@@ -336,7 +336,8 @@ final class JourneyUITests: XCTestCase {
             endLiveWords()
             chooseLiveSource("All words")
         }
-        start("-UITestDemoData")
+        // Chosen in the app: with "System" the card takes the language iOS gives the extension, which can be an older one.
+        start("-UITestDemoData", "-DebugLanguage", "en")
         open("Widgets")
         let new = app.buttons["widget.newSet"]
         reach(new)
@@ -386,12 +387,16 @@ final class JourneyUITests: XCTestCase {
         let first = place.label
         next.tap()
         wait(place, "label != '\(first)'")
-        let word = ["resilient", "ephemeral"].first { springboard.staticTexts[$0].exists }
+        // In the order of the set.
+        let word = place.label == "1 of 2" ? "resilient" : "ephemeral"
+        XCTAssertTrue(springboard.staticTexts[word].firstMatch.waitForExistence(timeout: 5))
         shot("set-4-lock-screen")
-        XCTAssertNotNil(word)
-        springboard.staticTexts[word!].firstMatch.tap()
+        // A widget below may show the same word: the one on the card is meant.
+        let onCard = springboard.staticTexts.matching(identifier: word).allElementsBoundByIndex.first { abs($0.frame.minY - place.frame.minY) < 60 }
+        XCTAssertNotNil(onCard)
+        onCard?.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        wait(app.textFields["card.word"], "value == '\(word!)'")
+        wait(app.textFields["card.word"], "value == '\(word)'")
         shot("set-5-word")
         app.buttons["card.close"].tap()
 
