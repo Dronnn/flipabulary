@@ -198,6 +198,25 @@ final class LockScreenUITests: XCTestCase {
         XCTAssertTrue(planned.waitForNonExistence(timeout: 8))
     }
 
+    /// An empty stack says so instead of offering a start that does nothing. The example has the colors of iOS, not of the app.
+    @MainActor
+    func testEmptyStackAndColorsOfTheSystem() {
+        open("-DebugRoute", "lockLive", "-DebugDark")
+        let start = app.buttons["lock.live.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        shot("app-dark-ios-light")
+        let source = app.buttons["lock.source"].firstMatch
+        for _ in 0..<4 where !source.isHittable { app.swipeUp(velocity: .slow) }
+        source.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Spanish B1'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["lock.problem.action"].waitForExistence(timeout: 5))
+        XCTAssertFalse(start.exists)
+        shot("empty-stack")
+        app.buttons["lock.problem.action"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All words'")).firstMatch.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testWayThroughTheMenu() {
         open()

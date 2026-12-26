@@ -187,15 +187,17 @@ enum LiveWords {
         guard let snapshot = WidgetSnapshotStore.shared.load(), let state = LiveWordsState(
             snapshot: snapshot, settings: snapshot.lockScreen.live, after: position.last, place: position.place, startsAt: now, now: now
         )?.inSystemAppearance() else { return .noWords }
-        func request() -> Card? {
-            try? Card.request(attributes: LiveWordsAttributes(startsAt: now), content: content(state))
+        func request() throws -> Card {
+            try Card.request(attributes: LiveWordsAttributes(startsAt: now), content: content(state))
         }
-        var card = request()
-        if card == nil {
+        var card: Card?
+        do {
+            card = try request()
+        } catch ActivityAuthorizationError.targetMaximumExceeded, ActivityAuthorizationError.globalMaximumExceeded {
             // The planned ones may take all the room. The app plans them again.
             for planned in Card.activities where isPlanned(planned) { await planned.end(nil, dismissalPolicy: .immediate) }
-            card = request()
-        }
+            card = try? request()
+        } catch {}
         guard let card else { return .refused }
         for other in Card.activities where other.id != card.id && (!isPlanned(other) || other.attributes.startsAt < state.endsAt) {
             await other.end(nil, dismissalPolicy: .immediate)

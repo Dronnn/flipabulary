@@ -46,8 +46,10 @@ struct LiveWordsExample: View {
 
     @Environment(\.colorScheme) private var scheme
     @State private var state: LiveWordsState?
+    /// Like the real card: the appearance of iOS, also when the app has another one.
+    @State private var isDark = LiveWords.isSystemDark
 
-    private var palette: LiveWordsPalette { LiveWordsPalette(settings.color, isDark: scheme == .dark) }
+    private var palette: LiveWordsPalette { LiveWordsPalette(settings.color, isDark: isDark) }
 
     var body: some View {
         // Not a Group: an empty one never appears, and the first words would not be read.
@@ -72,6 +74,8 @@ struct LiveWordsExample: View {
         .onChange(of: settings, initial: true) {
             state = state?.refreshed(snapshot: snapshot, settings: settings, startsAt: Date(), now: Date()) ?? next(after: nil)
         }
+        .onChange(of: scheme) { isDark = LiveWords.isSystemDark }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in isDark = LiveWords.isSystemDark }
     }
 
     private func next(after shown: LiveWordsState?) -> LiveWordsState? {

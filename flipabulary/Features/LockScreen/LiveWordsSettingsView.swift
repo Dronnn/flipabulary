@@ -12,6 +12,10 @@ struct LiveWordsSettingsView: View {
                 LockScreenProblem(
                     title: "These words were deleted", text: "Choose where the words come from.", button: "Choose source"
                 ) { app.open(.source(.live)) }
+            } else if snapshot.cards(of: settings.source)?.isEmpty == true {
+                LockScreenProblem(
+                    title: "No words here", text: "Choose where the words come from.", button: "Choose source"
+                ) { app.open(.source(.live)) }
             } else {
                 example(snapshot)
                 LockScreenNote(text: L10n.text("Recall the translation, then tap the eye. “Next” shows the next word. This does not count as a review."))

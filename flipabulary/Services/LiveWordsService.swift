@@ -133,10 +133,11 @@ final class LiveWordsService {
             $0.attributes.startsAt == $1.0 && $0.content.state == $1.1
         }
         if isCurrent, !waiting.isEmpty || states.isEmpty { return planWasRefused = false }
-        // iOS plans only for an app in use. Until then days with words that are gone must not come.
+        // iOS plans only for an app in use. Until then days with words that are gone must not come, and none beside
+        // the card that is up.
         guard states.isEmpty || UIApplication.shared.applicationState == .active else {
             let known = Set(snapshot.cards(of: settings.source)?.map(\.id) ?? [])
-            for card in waiting where !known.isSuperset(of: card.content.state.words.map(\.id)) {
+            for card in waiting where card.attributes.startsAt < free || !known.isSuperset(of: card.content.state.words.map(\.id)) {
                 await card.end(nil, dismissalPolicy: .immediate)
             }
             return
