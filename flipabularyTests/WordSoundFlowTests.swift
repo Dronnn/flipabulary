@@ -11,42 +11,62 @@ final class WordSoundFlowTests: XCTestCase {
 
         var microphoneAccess = MicrophoneAccess.granted
         var refuses = false
-        var isRecording = false
-        var recordedTime: TimeInterval = 0
+        /// A file that broke off cannot be read.
+        var breaksOff = false
+        /// How long the learner has been speaking.
+        var spoken: TimeInterval = 0
+        private(set) var limit: TimeInterval = 0
+        private var hasRecorder = false
         var level = 0.5
         var isPlaying = false
         var playedShare = 0.0
-        var played: [Data] = []
-        var releases = 0
+        private(set) var played: [Data] = []
+        private(set) var releases = 0
         /// The audio system answers when the test says so.
         var isSlow = false
         private var waiting: [CheckedContinuation<Void, Never>] = []
         var waitingCount: Int { waiting.count }
+        /// As in the real one: what was called off meanwhile does not begin.
+        private var turn = 0
 
         func answer(_ index: Int = 0) { waiting.remove(at: index).resume() }
 
         private func begin() async throws {
+            turn += 1
+            let turn = turn
             if isSlow { await withCheckedContinuation { waiting.append($0) } }
+            guard turn == self.turn else { throw CancellationError() }
             if refuses { throw Refused() }
         }
 
         func requestMicrophone() async {}
         func startRecording(limit: TimeInterval) async throws {
             try await begin()
-            isRecording = true
+            self.limit = limit
+            spoken = 0
+            hasRecorder = true
         }
+        /// The recorder ends by itself at the limit and is at the beginning then.
+        var isRecording: Bool { hasRecorder && spoken < limit }
+        var recordedTime: TimeInterval { isRecording ? spoken : 0 }
         func finishRecording() -> Data? {
-            defer { isRecording = false; recordedTime = 0 }
-            return Data("sound".utf8)
+            turn += 1
+            defer { hasRecorder = false }
+            return hasRecorder && !breaksOff ? Data("sound".utf8) : nil
         }
         func startPlaying(_ data: Data) async throws {
             try await begin()
             played.append(data)
             isPlaying = true
         }
-        func stopPlaying() { isPlaying = false }
+        func stopPlaying() {
+            turn += 1
+            isPlaying = false
+        }
         func release() async { releases += 1 }
     }
+
+    private struct TimedOut: Error {}
 
     private let device = Device()
     private lazy var sound = WordSoundService(device: device)
@@ -55,10 +75,12 @@ final class WordSoundFlowTests: XCTestCase {
 
     private func record() async -> Bool { await sound.record(owner: owner) { self.recorded.append($0) } }
 
-    private func eventually(_ message: String, line: UInt = #line, _ condition: () -> Bool) async {
+    private func eventually(_ message: String, line: UInt = #line, _ condition: () -> Bool) async throws {
         let end = Date().addingTimeInterval(8)
         while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertTrue(condition(), message, line: line)
+        guard !condition() else { return }
+        XCTFail(message, line: line)
+        throw TimedOut()
     }
 
     private func interrupt(_ type: AVAudioSession.InterruptionType) {
@@ -73,49 +95,77 @@ final class WordSoundFlowTests: XCTestCase {
         )
     }
 
-    func testACallKeepsWhatWasSaidSoFar() async {
+    func testACallKeepsWhatWasSaidSoFar() async throws {
         _ = await record()
-        device.recordedTime = 2
+        device.spoken = 2
         interrupt(.ended)
         XCTAssertTrue(sound.isRecording(owner), "the end of a call stops nothing")
         interrupt(.began)
-        await eventually("the recording ends") { sound.activity == .idle }
+        try await eventually("the recording ends") { sound.activity == .idle }
         XCTAssertEqual(recorded.count, 1)
         XCTAssertFalse(device.isRecording)
     }
 
-    func testLeavingTheAppKeepsTheRecording() async {
+    func testLeavingTheAppKeepsTheRecording() async throws {
         _ = await record()
-        device.recordedTime = 2
+        device.spoken = 2
         NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
-        await eventually("the microphone is off") { !device.isRecording }
+        try await eventually("the microphone is off") { !device.isRecording }
         XCTAssertEqual(recorded.count, 1)
     }
 
-    /// The recorder stops by itself and then says that it is at the beginning.
-    func testTheLimitEndsTheRecordingAndKeepsIt() async {
+    func testTheRecordingEndsByItselfAfterTenSecondsAndIsKept() async throws {
         _ = await record()
-        device.recordedTime = WordSoundService.limit
-        await eventually("the clock reaches the limit") { sound.recordedTime == WordSoundService.limit }
+        XCTAssertEqual(device.limit, 10)
+        device.spoken = 9.99
+        try await eventually("the clock runs") { sound.recordedTime == 9.99 }
         XCTAssertEqual(sound.levels.count, WordSoundService.barCount, "the wave is full, not longer")
-        device.isRecording = false
-        device.recordedTime = 0
-        await eventually("the recording ends by itself") { sound.activity == .idle }
+        device.spoken = 10
+        try await eventually("the recording ends by itself") { sound.activity == .idle }
         XCTAssertEqual(recorded.count, 1)
     }
 
-    func testPulledOutHeadphonesSilenceTheWord() async {
+    func testABrokenNewRecordingLeavesTheOldOneInTheWord() async throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        var draft = CardDraft()
+        draft.word = "sunrise"
+        draft.translation = "dawn"
+        draft.stackID = harness.makeStack().id
+        draft.recording = Data("old".utf8)
+        try harness.save()
+        let card = try harness.library.saveCard(draft: draft, existing: nil).get()
+
+        var opened = CardDraft(card: card)
+        device.breaksOff = true
+        _ = await sound.record(owner: owner) { opened.recording = $0 }
+        device.spoken = 2
+        sound.stop()
+        XCTAssertEqual(sound.activity, .idle)
+        opened.translation = "daybreak"
+        let saved = try harness.library.saveCard(draft: opened, existing: card).get()
+        XCTAssertEqual(CardDraft(card: saved).recording, Data("old".utf8))
+        XCTAssertEqual(saved.translation, "daybreak")
+
+        device.breaksOff = false
+        _ = await sound.record(owner: owner) { opened.recording = $0 }
+        device.spoken = 2
+        sound.stop()
+        XCTAssertEqual(opened.recording, Data("sound".utf8), "the next try replaces it")
+    }
+
+    func testPulledOutHeadphonesSilenceTheWord() async throws {
         _ = await sound.play(Data([1]), owner: owner)
         changeRoute(.newDeviceAvailable)
         XCTAssertTrue(sound.isPlaying(owner), "other headphones may go on")
         changeRoute(.oldDeviceUnavailable)
-        await eventually("silence") { !device.isPlaying }
+        try await eventually("silence") { !device.isPlaying }
         XCTAssertEqual(sound.activity, .idle)
     }
 
-    func testPlayingAnotherWordFinishesTheRecordingFirst() async {
+    func testPlayingAnotherWordFinishesTheRecordingFirst() async throws {
         _ = await record()
-        device.recordedTime = 2
+        device.spoken = 2
         let other = UUID()
         let plays = await sound.play(Data([1]), owner: other)
         XCTAssertTrue(plays)
@@ -124,7 +174,7 @@ final class WordSoundFlowTests: XCTestCase {
         XCTAssertTrue(sound.isPlaying(other))
     }
 
-    func testARefusedMicrophoneOrSpeakerIsToldAndTheNextTryWorks() async {
+    func testARefusedMicrophoneOrSpeakerIsToldAndTheNextTryWorks() async throws {
         device.refuses = true
         let hasBegun = await record()
         XCTAssertFalse(hasBegun)
@@ -140,10 +190,10 @@ final class WordSoundFlowTests: XCTestCase {
         XCTAssertTrue(recorded.isEmpty)
     }
 
-    func testStoppedBeforeTheMicrophoneIsReadyRecordsNothing() async {
+    func testStoppedBeforeTheMicrophoneIsReadyRecordsNothing() async throws {
         device.isSlow = true
         let start = Task { await record() }
-        await eventually("the audio system is asked") { device.waitingCount == 1 }
+        try await eventually("the audio system is asked") { device.waitingCount == 1 }
         sound.stop()
         device.answer()
         let isFine = await start.value
@@ -153,27 +203,33 @@ final class WordSoundFlowTests: XCTestCase {
         XCTAssertTrue(recorded.isEmpty)
     }
 
-    func testALateAnswerForTheOldWordDoesNotStopTheNewOne() async {
+    func testALateAnswerForTheOldWordDoesNotStopTheNewOne() async throws {
         device.isSlow = true
         let first = Task { await sound.play(Data([1]), owner: owner) }
-        await eventually("the first word is asked for") { device.waitingCount == 1 }
+        try await eventually("the first word is asked for") { device.waitingCount == 1 }
         let other = UUID()
         let second = Task { await sound.play(Data([2]), owner: other) }
-        await eventually("the second word is asked for") { device.waitingCount == 2 }
+        try await eventually("the second word is asked for") { device.waitingCount == 2 }
         device.answer(1)
         _ = await second.value
         device.answer()
-        _ = await first.value
+        let isFine = await first.value
+        XCTAssertTrue(isFine, "no error for a word that was passed over")
         XCTAssertTrue(sound.isPlaying(other))
         XCTAssertTrue(device.isPlaying)
+        XCTAssertEqual(device.played, [Data([2])], "the old word is never heard")
     }
 
-    func testTheMusicOfOtherAppsReturnsOnceAfterTheLastWord() async {
+    func testTheMusicOfOtherAppsReturnsOnceAfterTheLastWord() async throws {
         _ = await sound.play(Data([1]), owner: owner)
         sound.stop()
+        let first = try XCTUnwrap(sound.releasing)
         _ = await sound.play(Data([2]), owner: owner)
+        await first.value
+        XCTAssertEqual(device.releases, 0, "not between two words")
+        XCTAssertTrue(device.isPlaying)
         sound.stop()
-        await eventually("the music goes on") { device.releases > 0 }
-        XCTAssertEqual(device.releases, 1, "not between two words")
+        await sound.releasing?.value
+        XCTAssertEqual(device.releases, 1)
     }
 }
