@@ -11,7 +11,7 @@ final class AppEnvironment {
     let services: AppServices
     let router = AppRouter()
     @ObservationIgnored private(set) lazy var onboarding = services.makeOnboarding()
-    @ObservationIgnored private var ratingRequestTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var ratingRequestTask: Task<Void, Never>?
     private(set) var ratingRequestTrigger = 0
 
     /// The stack whose words this window shows, nil for all. A new window starts with the last choice.
@@ -140,7 +140,7 @@ final class AppEnvironment {
 
     /// True when the request was made.
     private func requestRatingIfAppropriate() async -> Bool {
-        guard !DebugLaunch.has("-UITestInMemory"), !DebugLaunch.hostsUnitTests else { return false }
+        guard services.asksForRating else { return false }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         func mayAsk(days: Int, learned: Int) -> Bool {
             let last = preferences.preferences.lastRatingRequest
