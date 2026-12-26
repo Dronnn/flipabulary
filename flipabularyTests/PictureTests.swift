@@ -52,6 +52,9 @@ final class PictureTests: XCTestCase {
     func testReviewAnswer() async throws {
         try await checkCover("review-back") { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
         try await checkCover("review-back-dark", isDark: true) { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
+        try await checkCover("review-back-largest", text: .accessibilityExtraExtraExtraLarge) {
+            ReviewView(sessionID: try $0.review(showsBack: true), onClose: {})
+        }
         try await checkCover("review-back-german", .german) { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
     }
 
