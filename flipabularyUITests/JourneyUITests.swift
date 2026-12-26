@@ -3,6 +3,11 @@ import XCTest
 /// Whole stories of one person across the screens. After every step the right screen is open, and the numbers agree
 /// wherever they are shown. The words stay in a library of their own, so that the app can be closed and opened again.
 final class JourneyUITests: XCTestCase {
+    /// The demo library.
+    private static let demo = [
+        "ephemeral": "мимолетный", "ubiquitous": "вездесущий", "mitigate": "смягчать", "resilient": "устойчивый", "ambiguous": "двусмысленный"
+    ]
+
     private var app = XCUIApplication()
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
@@ -44,9 +49,7 @@ final class JourneyUITests: XCTestCase {
         shot("beginner-3-first-word")
 
         tap(app.buttons["words.review"])
-        wait(any("review.card"), "label CONTAINS 'serendipity'")
-        XCTAssertFalse(any("review.card").label.contains("случайность"), "the answer waits for the button")
-        answer("good")
+        answer("good", of: ["serendipity": "счастливая случайность"])
         summary(reviewed: 1, good: 1, again: 0)
         shot("beginner-4-summary")
         tap(app.buttons["review.done"])
@@ -81,9 +84,9 @@ final class JourneyUITests: XCTestCase {
         statistics(reviews: 15, good: 15, again: 0)
 
         tap(app.buttons["words.review"])
-        for _ in 1...2 { answer("good") }
-        tap(app.buttons["review.reveal"])
-        XCTAssertTrue(app.buttons["review.good"].waitForExistence(timeout: 5))
+        let known = [answer("good"), answer("good")]
+        let missed = reveal()
+        XCTAssertEqual(Set(known + [missed]).count, 3, "three different words")
         let card = any("review.card").label
         shot("daily-1-third-card-open")
 
@@ -101,10 +104,10 @@ final class JourneyUITests: XCTestCase {
         shot("daily-3-waiting")
         // The first step is a minute; the review goes on by itself.
         XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 90))
-        answer("good")
+        XCTAssertEqual(answer("good"), missed, "the missed word is the one that comes back")
         summary(reviewed: 4, good: 3, again: 1)
         XCTAssertEqual(app.buttons.matching(identifier: "review.mistake").count, 1)
-        XCTAssertTrue(card.contains(app.buttons["review.mistake"].label.components(separatedBy: ", ")[0]))
+        XCTAssertTrue(app.buttons["review.mistake"].label.contains(missed), app.buttons["review.mistake"].label)
         shot("daily-4-summary")
         tap(app.buttons["review.done"])
 
@@ -131,10 +134,26 @@ final class JourneyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 row was skipped."].exists)
         shot("collector-1-preview")
         app.navigationBars["Preview"].buttons["Import"].tap()
-        XCTAssertTrue(text(containing: "Imported 4 words. 1 row was skipped.").waitForExistence(timeout: 5))
+        // The message with this button goes away by itself.
         tap(app.buttons["toast.action"])
         words("Travel words", saved: 4, due: 4)
         shot("collector-2-new-words")
+
+        // A word that is there already: what was typed goes into the saved one.
+        tap(app.buttons["words.add"])
+        type("milk", into: "card.word")
+        type("молоко", into: "card.translation")
+        tap(any("card.sourceExample"))
+        any("card.sourceExample").typeText("The milk is cold.")
+        tap(app.buttons["card.save"])
+        tap(app.alerts["Word already saved"].buttons["Edit existing"])
+        XCTAssertTrue(app.navigationBars["Edit word"].waitForExistence(timeout: 5))
+        wait(any("card.sourceExample"), "value == 'The milk is cold.'")
+        shot("collector-3-existing")
+        tap(app.buttons["card.save"])
+        XCTAssertTrue(app.buttons["card.close"].waitForNonExistence(timeout: 5))
+        words("Travel words", saved: 4, due: 4)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier == 'words.row' AND label BEGINSWITH 'milk, '")).count, 1)
 
         type("lem", into: "words.search")
         wait(row("lemon"), "exists == true")
@@ -143,29 +162,41 @@ final class JourneyUITests: XCTestCase {
         type(" (фрукт)", into: "card.translation")
         tap(app.buttons["card.stack"])
         XCTAssertTrue(app.navigationBars["Choose stack"].waitForExistence(timeout: 5))
-        shot("collector-3-stacks")
+        shot("collector-4-stacks")
         tap(button(startingWith: "Spanish B1"))
         wait(app.buttons["card.stack"], "label CONTAINS 'Spanish B1'")
         tap(app.buttons["card.save"])
         // The search is still on, and the word has left the stack.
         XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 5))
-        shot("collector-4-moved")
-        tap(app.buttons["Clear search"])
+        shot("collector-5-moved")
+        app.buttons["words.filter.learned"].tap()
+        tap(app.buttons["Reset filters"])
+        wait(app.buttons["words.filter.all"], "isSelected == true")
+        for word in ["milk", "cheese", "bread"] { wait(row(word), "exists == true") }
+        XCTAssertFalse(app.buttons["Clear search"].exists)
         words("Travel words", saved: 3, due: 3)
 
         open("Stacks")
         wait(button(startingWith: "Spanish B1, "), "label == 'Spanish B1, 1 saved, 1 due'")
         button(startingWith: "Travel words, ").swipeLeft()
         tap(app.buttons["Delete"].firstMatch)
-        shot("collector-5-delete")
+        shot("collector-6-delete")
         tap(button(startingWith: "Move words to"))
         XCTAssertTrue(button(startingWith: "Travel words, ").waitForNonExistence(timeout: 5))
         wait(button(startingWith: "My words, "), "label == 'My words, 8 saved, 6 due'")
         wait(button(startingWith: "All stacks, "), "label == 'All stacks, 9 saved, 7 due'")
-        shot("collector-6-stacks")
+        shot("collector-7-stacks")
+        tap(button(startingWith: "My words, "))
+        words(saved: 8, due: 6)
+        for (word, translation) in ["cheese": "сыр", "bread": "хлеб", "milk": "молоко"] {
+            type(word, into: "words.search")
+            wait(row(word), "label BEGINSWITH '\(word), \(translation), '")
+            if word == "milk" { XCTAssertEqual(example(of: word), "The milk is cold.") }
+            tap(app.buttons["Clear search"])
+        }
+        open("Stacks")
         tap(button(startingWith: "Spanish B1, "))
         words("Spanish B1", saved: 1, due: 1)
-        XCTAssertTrue(row("lemon").label.contains("лимон (фрукт)"), row("lemon").label)
 
         open("Import & Export")
         let stack = app.buttons["export.stack"]
@@ -177,7 +208,7 @@ final class JourneyUITests: XCTestCase {
         export.tap()
         let cancel = app.buttons["Cancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 15))
-        shot("collector-7-export")
+        shot("collector-8-export")
         cancel.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Export failed."].exists, "to change one's mind is no error")
@@ -185,7 +216,23 @@ final class JourneyUITests: XCTestCase {
 
         reopen()
         words("Spanish B1", saved: 1, due: 1)
-        stackCounts("My words", saved: 8, due: 6)
+        wait(row("lemon"), "label BEGINSWITH 'lemon, лимон (фрукт), '")
+        XCTAssertEqual(example(of: "lemon"), "I drink tea with lemon.")
+
+        // Two stacks have something to review: the app asks which one, and brings only its words.
+        open("Stacks")
+        wait(button(startingWith: "My words, "), "label == 'My words, 8 saved, 6 due'")
+        tap(button(startingWith: "All stacks, "))
+        words("All stacks", saved: 9, due: 7)
+        tap(app.buttons["words.review"])
+        XCTAssertTrue(app.navigationBars["Review due cards"].waitForExistence(timeout: 5))
+        XCTAssertTrue(button(startingWith: "My words, 8 saved · 6 due").exists)
+        shot("collector-9-which-stack")
+        tap(button(startingWith: "Spanish B1, 1 saved · 1 due"))
+        answer("good", of: ["lemon": "лимон (фрукт)"])
+        summary(reviewed: 1, good: 1, again: 0)
+        tap(app.buttons["review.done"])
+        words("All stacks", saved: 9, due: 6)
     }
 
     /// F6: a new stack with small limits and the other direction. The next review keeps to all three.
@@ -232,18 +279,13 @@ final class JourneyUITests: XCTestCase {
         shot("organizer-3-limits")
 
         tap(app.buttons["words.review"])
-        for _ in 1...2 {
-            XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 5))
-            let question = any("review.card").label
-            XCTAssertTrue(pairs.values.contains { question.contains($0) }, question)
-            XCTAssertFalse(pairs.keys.contains { question.contains($0) }, question)
-            answer("good")
-        }
+        let first = answer("good", of: pairs, translationFirst: true), second = answer("good", of: pairs, translationFirst: true)
+        XCTAssertNotEqual(first, second)
         summary(reviewed: 2, good: 2, again: 0)
         wait(any("review.summary.left"), "label == 'Left for today: 1'")
         shot("organizer-4-summary")
         tap(app.buttons["review.continue"])
-        answer("good")
+        XCTAssertFalse([first, second].contains(answer("good", of: pairs, translationFirst: true)), "a word of its own")
         summary(reviewed: 1, good: 1, again: 0)
         XCTAssertFalse(app.buttons["review.continue"].exists, "the limit of the day is reached")
         tap(app.buttons["review.done"])
@@ -266,14 +308,15 @@ final class JourneyUITests: XCTestCase {
     func testCramRepeatsTheMistakesAndLeavesTheScheduleAlone() {
         start("-UITestDemoData")
         words(saved: 5, due: 3)
-        let before = schedule(of: "resilient")
+        let practised = ["ephemeral", "resilient", "ubiquitous"]
+        let before = practised.map { schedule(of: $0) }
 
         tap(app.buttons["words.practice"])
         XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
         for mode in ["pairs", "letters"] { tap(app.buttons["practice.mode.\(mode)"]) }
         tap(app.buttons["practice.words"])
         tap(app.buttons["practice.pick.none"])
-        for word in ["ephemeral", "resilient", "ubiquitous"] { tap(app.buttons["practice.pick.\(word)"]) }
+        for word in practised { tap(app.buttons["practice.pick.\(word)"]) }
         tap(app.buttons["practice.pick.take"])
         XCTAssertTrue(app.staticTexts["Picked by hand: 3"].waitForExistence(timeout: 5))
         shot("cram-1-setup")
@@ -287,7 +330,7 @@ final class JourneyUITests: XCTestCase {
             XCTAssertTrue(app.buttons["practice.choice.right"].waitForExistence(timeout: 5))
             let question = prompt.label
             let fails = question.contains("resilient") && !missed
-            app.buttons[fails ? "practice.choice.wrong" : "practice.choice.right"].firstMatch.tap()
+            choose(right: !fails, among: practised)
             if fails {
                 missed = true
                 shot("cram-2-wrong")
@@ -309,13 +352,13 @@ final class JourneyUITests: XCTestCase {
         tap(app.buttons["practice.onlyMistakes"])
         wait(position, "label CONTAINS '1 of 1'")
         XCTAssertTrue(prompt.label.contains("resilient"), prompt.label)
-        tap(app.buttons["practice.choice.right"].firstMatch)
+        choose(right: true, among: ["resilient"])
         wait(any("practice.result"), "label CONTAINS '1 of 1'")
         XCTAssertFalse(app.buttons["practice.onlyMistakes"].exists)
         tap(app.buttons["practice.done"])
 
         words(saved: 5, due: 3)
-        XCTAssertEqual(schedule(of: "resilient"), before)
+        XCTAssertEqual(practised.map { schedule(of: $0) }, before)
         statistics(reviews: 15, good: 15, again: 0) {
             // Three first answers and the one of the second round.
             let answers = self.any("Answers, 4")
@@ -339,6 +382,15 @@ final class JourneyUITests: XCTestCase {
         // Chosen in the app: with "System" the card takes the language iOS gives the extension, which can be an older one.
         start("-UITestDemoData", "-DebugLanguage", "en")
         open("Widgets")
+        // The example shows the chosen stack, here the words that are due first.
+        let source = app.buttons["widget.source"]
+        for (stack, isThere) in [("Spanish B1", false), ("My words", true)] {
+            tap(source)
+            tap(app.buttons[stack].firstMatch)
+            wait(source, "label CONTAINS '\(stack)'")
+            wait(example("ambiguous"), "exists == \(isThere)")
+        }
+        XCTAssertLessThan(example("ephemeral").frame.minY, example("ambiguous").frame.minY)
         let new = app.buttons["widget.newSet"]
         reach(new)
         new.tap()
@@ -356,14 +408,12 @@ final class JourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["widget.set.addWords"].waitForExistence(timeout: 5))
         tap(app.navigationBars["Word set 1"].buttons["Done"])
         XCTAssertTrue(app.buttons["widget.set.addWords"].waitForNonExistence(timeout: 5))
-        let source = app.buttons["widget.source"]
         for _ in 0..<4 where !source.isHittable { app.swipeDown() }
         source.tap()
         tap(app.buttons["Word set 1"].firstMatch)
         wait(source, "label CONTAINS 'Word set 1'")
-        let preview = any("widget.preview")
-        XCTAssertTrue(preview.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'resilient'")).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(preview.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'ambiguous'")).firstMatch.exists)
+        wait(example("ambiguous"), "exists == false")
+        XCTAssertLessThan(example("resilient").frame.minY, example("ephemeral").frame.minY, "in the order of the set")
         shot("set-2-widgets")
         back()
 
@@ -529,23 +579,63 @@ final class JourneyUITests: XCTestCase {
 
     /// The next review of a word, as its editor shows it.
     @MainActor
-    private func schedule(of word: String) -> String {
-        wait(row(word), "exists == true")
-        row(word).tap()
-        let next = any("card.stats.next")
-        XCTAssertTrue(next.waitForExistence(timeout: 5))
-        let label = next.label
+    private func schedule(of word: String) -> String { read("card.stats.next", of: word) { $0.label } }
+
+    @MainActor
+    private func example(of word: String) -> String { read("card.sourceExample", of: word) { $0.value as? String ?? "" } }
+
+    /// Opens the word, reads and closes it.
+    @MainActor
+    private func read(_ name: String, of word: String, _ value: (XCUIElement) -> String) -> String {
+        tap(row(word))
+        wait(app.textFields["card.word"], "value == '\(word)'")
+        let element = any(name)
+        XCTAssertTrue(element.waitForExistence(timeout: 5), name)
+        let result = value(element)
         app.buttons["card.close"].tap()
-        XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
-        return label
+        XCTAssertTrue(app.buttons["card.close"].waitForNonExistence(timeout: 5), "the word is still open")
+        return result
     }
 
     // MARK: Steps
 
+    /// Turns the card and returns its word. Question and answer belong together, and the answer was not to be seen before.
     @MainActor
-    private func answer(_ grade: String, line: UInt = #line) {
-        tap(app.buttons["review.reveal"], line: line)
+    private func reveal(of pairs: [String: String] = demo, translationFirst: Bool = false, line: UInt = #line) -> String {
+        XCTAssertTrue(app.buttons["review.reveal"].waitForExistence(timeout: 8), line: line)
+        let question = any("review.card").label
+        guard let (word, translation) = pairs.first(where: { (question + ", ").hasPrefix((translationFirst ? $0.value : $0.key) + ", ") }) else {
+            XCTFail("unknown question: \(question)", line: line)
+            return ""
+        }
+        let answer = translationFirst ? word : translation
+        XCTAssertFalse(question.contains(answer), question, line: line)
+        app.buttons["review.reveal"].tap()
+        wait(any("review.card"), "label BEGINSWITH '\(answer), ' AND label CONTAINS ', \(translationFirst ? translation : word)'", line: line)
+        return word
+    }
+
+    @MainActor
+    @discardableResult
+    private func answer(_ grade: String, of pairs: [String: String] = demo, translationFirst: Bool = false, line: UInt = #line) -> String {
+        let word = reveal(of: pairs, translationFirst: translationFirst, line: line)
         tap(app.buttons["review.\(grade)"], line: line)
+        return word
+    }
+
+    /// A quiz: the text that is tapped is compared with the pair, not only the mark the app gives it.
+    @MainActor
+    private func choose(right: Bool, among words: [String], line: UInt = #line) {
+        let prompt = any("practice.prompt").label, asked = words.filter { prompt.contains($0) }
+        XCTAssertEqual(asked.count, 1, prompt, line: line)
+        let option = app.buttons[right ? "practice.choice.right" : "practice.choice.wrong"].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5), line: line)
+        let translation = asked.first.flatMap { Self.demo[$0] }
+        if right { XCTAssertEqual(option.label, translation, line: line) } else {
+            XCTAssertNotEqual(option.label, translation, line: line)
+            XCTAssertTrue(Self.demo.values.contains(option.label), option.label, line: line)
+        }
+        option.tap()
     }
 
     /// Through the menu of the main screen.
@@ -557,8 +647,10 @@ final class JourneyUITests: XCTestCase {
     }
 
     @MainActor
-    private func back() {
+    private func back(line: UInt = #line) {
+        let left = app.navigationBars.firstMatch.identifier
         app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars[left].waitForNonExistence(timeout: 5), "\(left) is still open", line: line)
     }
 
     /// A card of an earlier test may still run.
@@ -590,8 +682,14 @@ final class JourneyUITests: XCTestCase {
     private func set(_ title: String, _ identifier: String, to value: Int) {
         let stepper = any(identifier)
         reach(stepper)
-        while let now = (stepper.value as? String).flatMap(Int.init), now != value {
-            app.buttons[(now > value ? "Decrease " : "Increase ") + title].tap()
+        var now = (stepper.value as? String).flatMap(Int.init) ?? -1
+        XCTAssertTrue((0...100).contains(now), "\(title) has no number")
+        // Every tap is one step nearer, so this ends.
+        for _ in 0..<abs(now - value) {
+            let isDown = now > value
+            app.buttons[(isDown ? "Decrease " : "Increase ") + title].tap()
+            now += isDown ? -1 : 1
+            if stepper.value as? String != "\(now)" { wait(stepper, "value == '\(now)'") }
         }
     }
 
@@ -632,6 +730,12 @@ final class JourneyUITests: XCTestCase {
     /// By identifier or label.
     @MainActor
     private func any(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
+
+    /// A word in the example of the widget.
+    @MainActor
+    private func example(_ word: String) -> XCUIElement {
+        any("widget.preview").descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", word)).firstMatch
+    }
 
     @MainActor
     private func row(_ word: String) -> XCUIElement {
