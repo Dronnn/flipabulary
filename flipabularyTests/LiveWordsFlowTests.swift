@@ -125,6 +125,36 @@ final class LiveWordsFlowTests: XCTestCase {
         }
     }
 
+    func testAWordOfACardThatWasSwipedAwayComesAgain() async throws {
+        try group.publish(snapshot(["a", "b", "c"]))
+        try await LiveWords.start()
+        await assertShown(["a"])
+        let card = try XCTUnwrap(LiveWords.running), position = LiveWordsPosition.load()
+        var state = card.content.state
+        state.isRevealed.toggle()
+        await card.end(nil, dismissalPolicy: .immediate)
+        let begin = ContinuousClock.now
+        let isShown = await LiveWords.change(card, to: state)
+        XCTAssertFalse(isShown)
+        XCTAssertLessThan(ContinuousClock.now - begin, .milliseconds(400), "nobody waits for a card that is gone")
+        await LiveWords.next()
+        XCTAssertEqual(LiveWordsPosition.load(), position, "Next without a card moves nobody on")
+        try await LiveWords.start()
+        await assertShown(["b"])
+    }
+
+    func testAStartRightAfterTheEndShowsOneCard() async throws {
+        try group.publish(snapshot(["a", "b", "c"]))
+        for word in ["a", "b", "c"] {
+            try await LiveWords.start()
+            await assertShown([word])
+            await LiveWords.end()
+        }
+        try await LiveWords.start()
+        await assertShown(["a"])
+        XCTAssertEqual(up.count, 1)
+    }
+
     func testNextStartsTheRoundAgain() async throws {
         try group.publish(snapshot(["a", "b", "c"]) { $0.count = 2 })
         try await LiveWords.start()
