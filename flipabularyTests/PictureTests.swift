@@ -9,11 +9,16 @@ import XCTest
 final class PictureTests: XCTestCase {
     private var demo: Demo?
     private var language: AppLanguage?
+    private var zone: String?
+    private var isAnimated = true
     private var isPrepared = false
 
     override func setUp() async throws {
         try Picture.skipOnOtherSystems()
         language = L10n.language
+        zone = ProcessInfo.processInfo.environment["TZ"]
+        isAnimated = UIView.areAnimationsEnabled
+        L10n.language = .english
         Self.setZone("UTC")
         UIView.setAnimationsEnabled(false)
         isPrepared = true
@@ -25,8 +30,8 @@ final class PictureTests: XCTestCase {
         demo = nil
         guard isPrepared else { return }
         L10n.language = language
-        Self.setZone(nil)
-        UIView.setAnimationsEnabled(true)
+        Self.setZone(zone)
+        UIView.setAnimationsEnabled(isAnimated)
     }
 
     /// Texts made outside of views, like the time of the next reminder, follow the zone of the process.
@@ -54,6 +59,9 @@ final class PictureTests: XCTestCase {
         try await checkCover("review-back-dark", isDark: true) { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
         try await checkCover("review-back-largest", text: .accessibilityExtraExtraExtraLarge) {
             ReviewView(sessionID: try $0.review(showsBack: true), onClose: {})
+        }
+        try await checkCover("review-back-long-word", .german, text: .accessibilityExtraExtraExtraLarge) {
+            ReviewView(sessionID: try $0.review(showsBack: true, translation: "Geschwindigkeitsbegrenzung"), onClose: {})
         }
         try await checkCover("review-back-german", .german) { ReviewView(sessionID: try $0.review(showsBack: true), onClose: {}) }
     }
@@ -276,6 +284,7 @@ final class PictureTests: XCTestCase {
                 .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { LockScreenWallpaper() }
+                .environment(\.locale, Locale(identifier: "en"))
             }
         }
     }
@@ -513,7 +522,8 @@ private final class Demo {
     }
 
     /// The first question of a review.
-    func review(showsBack: Bool = false) throws -> UUID {
+    func review(showsBack: Bool = false, translation: String? = nil) throws -> UUID {
+        if let translation { cards[0].translation = translation }
         app.startReview(scopeID: stack.id)
         let id = try XCTUnwrap(app.router.reviewLaunch?.id)
         if showsBack { XCTAssertTrue(app.review.setShowingBack(try XCTUnwrap(app.review.session(id: id)), showing: true)) }
