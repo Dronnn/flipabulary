@@ -15,7 +15,7 @@ struct SummaryProvider: AppIntentTimelineProvider {
         return WidgetData.timeline(snapshot: snapshot, now: Date()) { entry(configuration, snapshot, at: $0) }
     }
 
-    private func entry(_ configuration: SummaryConfigurationIntent, _ snapshot: WidgetSnapshot, at date: Date) -> FlipWidgetEntry {
+    func entry(_ configuration: SummaryConfigurationIntent, _ snapshot: WidgetSnapshot, at date: Date) -> FlipWidgetEntry {
         WidgetData.makeEntry(
             date: date, snapshot: snapshot, requestedStack: configuration.stack
         )

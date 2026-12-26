@@ -24,9 +24,11 @@ struct LockWordProvider: AppIntentTimelineProvider {
         return context.isPreview ? sample : entry
     }
 
-    func timeline(for configuration: LockWordIntent, in context: Context) async -> Timeline<LockWordEntry> {
-        let entries = entries(configuration) { LockWordRotation.dates(from: Date(), interval: $0.interval, calendar: .current) }
-        guard entries.count > 1 else { return Timeline(entries: entries, policy: .after(Date().addingTimeInterval(21_600))) }
+    func timeline(for configuration: LockWordIntent, in context: Context) async -> Timeline<LockWordEntry> { timeline(for: configuration) }
+
+    func timeline(for configuration: LockWordIntent, now: Date = Date()) -> Timeline<LockWordEntry> {
+        let entries = entries(configuration) { LockWordRotation.dates(from: now, interval: $0.interval, calendar: .current) }
+        guard entries.count > 1 else { return Timeline(entries: entries, policy: .after(now.addingTimeInterval(21_600))) }
         return Timeline(entries: entries, policy: .atEnd)
     }
 
@@ -166,7 +168,7 @@ struct LockWordLine: View {
     }
 }
 
-private extension LockWordContent {
+extension LockWordContent {
     /// Opens the word that was seen. Without one, the place where it can be repaired.
     var url: URL {
         switch self {
@@ -247,8 +249,9 @@ struct LockDueProvider: AppIntentTimelineProvider {
         return Self.entry(snapshot, configuration, at: Date())
     }
 
-    func timeline(for configuration: LockDueIntent, in context: Context) async -> Timeline<LockDueEntry> {
-        let now = Date()
+    func timeline(for configuration: LockDueIntent, in context: Context) async -> Timeline<LockDueEntry> { timeline(for: configuration) }
+
+    func timeline(for configuration: LockDueIntent, now: Date = Date()) -> Timeline<LockDueEntry> {
         guard let snapshot = WidgetSnapshotStore.shared.load() else {
             let entry = LockDueEntry(date: now, content: .unavailable, source: .all, languageCode: nil)
             return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(3_600)))
