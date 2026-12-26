@@ -329,6 +329,13 @@ final class JourneyUITests: XCTestCase {
     /// F10, F20, F21: one own set serves the widgets and the Lock Screen, and a tap there leads to the word.
     @MainActor
     func testOwnSetGoesToTheWidgetsAndTheLockScreen() {
+        // The Lock Screen has its settings outside of the app: they go back also after a failure.
+        addTeardownBlock { @MainActor [self] in
+            app.launchArguments = ["-UITestInMemory", "-UITestDemoData", "-UITestResetPreferences", "-DebugRoute", "lockLive"] + Self.english
+            app.launch()
+            endLiveWords()
+            chooseLiveSource("All words")
+        }
         start("-UITestDemoData")
         open("Widgets")
         let new = app.buttons["widget.newSet"]
@@ -336,9 +343,11 @@ final class JourneyUITests: XCTestCase {
         new.tap()
         tap(app.buttons["widget.set.addWords"])
         // The example of the widget behind this window shows the same words.
-        for word in ["resilient", "ubiquitous"] {
+        for word in ["resilient", "ephemeral"] {
             let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
-            tap(row)
+            XCTAssertTrue(row.waitForExistence(timeout: 8))
+            // On the word itself: the empty middle of the row does not take a tap.
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.35)).tap()
             wait(row, "isSelected == true")
         }
         shot("set-1-words")
@@ -353,7 +362,7 @@ final class JourneyUITests: XCTestCase {
         wait(source, "label CONTAINS 'Word set 1'")
         let preview = any("widget.preview")
         XCTAssertTrue(preview.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'resilient'")).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(preview.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'ephemeral'")).firstMatch.exists)
+        XCTAssertFalse(preview.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'ambiguous'")).firstMatch.exists)
         shot("set-2-widgets")
         back()
 
@@ -362,14 +371,8 @@ final class JourneyUITests: XCTestCase {
         reach(live)
         live.tap()
         let start = app.buttons["lock.live.start"], end = app.buttons["lock.live.end"]
-        XCTAssertTrue(start.waitForExistence(timeout: 8) || end.exists)
-        if end.exists { end.tap() }
+        endLiveWords()
         chooseLiveSource("Word set 1")
-        defer {
-            for _ in 0..<4 where !end.isHittable { app.swipeDown() }
-            if end.exists { end.tap() }
-            chooseLiveSource("All words")
-        }
         for _ in 0..<4 where !start.isHittable { app.swipeDown() }
         tap(start)
         XCTAssertTrue(end.waitForExistence(timeout: 8))
@@ -383,7 +386,7 @@ final class JourneyUITests: XCTestCase {
         let first = place.label
         next.tap()
         wait(place, "label != '\(first)'")
-        let word = ["resilient", "ubiquitous"].first { springboard.staticTexts[$0].exists }
+        let word = ["resilient", "ephemeral"].first { springboard.staticTexts[$0].exists }
         shot("set-4-lock-screen")
         XCTAssertNotNil(word)
         springboard.staticTexts[word!].firstMatch.tap()
@@ -553,11 +556,24 @@ final class JourneyUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
     }
 
+    /// A card of an earlier test may still run.
+    @MainActor
+    private func endLiveWords() {
+        XCTAssertTrue(app.navigationBars["Live words"].waitForExistence(timeout: 10))
+        let end = app.buttons["lock.live.end"]
+        guard end.waitForExistence(timeout: 3) else { return }
+        end.tap()
+        XCTAssertTrue(end.waitForNonExistence(timeout: 8))
+    }
+
     @MainActor
     private func chooseLiveSource(_ name: String) {
-        let source = app.buttons["lock.source"].firstMatch
-        reach(source)
-        source.tap()
+        let source = app.buttons["lock.source"].firstMatch, missing = app.buttons["lock.problem.action"]
+        // The set of an earlier launch is gone with it.
+        if missing.exists { missing.tap() } else {
+            reach(source)
+            source.tap()
+        }
         let row = button(startingWith: name)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         reach(row)
