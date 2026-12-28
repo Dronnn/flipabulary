@@ -3,7 +3,7 @@ import Foundation
 /// When the App Store rating request may be shown. Plain values only, so the rule stays independent of
 /// SwiftData, SwiftUI and StoreKit.
 enum RatingRequestRule {
-    static let minimumDays = 5
+    static let minimumDays = 3
     static let minimumLearnedWords = 5
     static let cooldown: TimeInterval = 120 * 86_400
 

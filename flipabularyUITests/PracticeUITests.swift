@@ -751,7 +751,7 @@ final class PracticeUITests: XCTestCase {
         XCTAssertFalse(row.label.contains("Unlock"), row.label)
         shot(app, "settings-owned")
         // The purchase window does not open any more; the policy and the terms stay within reach.
-        for id in ["settings.write", "settings.privacy", "settings.terms"] {
+        for id in ["settings.write", "settings.rate", "settings.privacy", "settings.terms"] {
             for _ in 0..<6 where !app.buttons[id].isHittable { app.swipeUp() }
             XCTAssertTrue(app.buttons[id].isHittable, id)
         }

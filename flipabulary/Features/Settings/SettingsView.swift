@@ -39,6 +39,8 @@ struct SettingsView: View {
     }
 
     private static let address = "support@mrmaier.com"
+    /// Opens the App Store with the window for stars and a review.
+    private static let review = URL(string: "https://apps.apple.com/app/id6831894963?action=write-review")!
 
     /// Opens a letter. Without a mail app the address is copied.
     private func writeToDeveloper() {
@@ -246,6 +248,9 @@ struct SettingsView: View {
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Write to the developer", action: writeToDeveloper)
                             .accessibilityIdentifier("settings.write")
+                        SettingsDivider(inset: 16)
+                        SettingsRow(title: "Rate Flipabulary") { openURL(Self.review) }
+                            .accessibilityIdentifier("settings.rate")
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Privacy Policy") { openURL(PracticePurchaseView.privacy) }
                             .accessibilityIdentifier("settings.privacy")

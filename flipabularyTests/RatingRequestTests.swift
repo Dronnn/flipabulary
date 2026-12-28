@@ -24,8 +24,8 @@ final class RatingRequestTests: XCTestCase {
     }
 
     func testRuleTable() {
-        XCTAssertFalse(shouldAsk(days: 4, words: 4), "4 days and 4 words are not enough")
-        XCTAssertTrue(shouldAsk(days: 5, words: 0), "5 days are enough")
+        XCTAssertFalse(shouldAsk(days: 2, words: 4), "2 days and 4 words are not enough")
+        XCTAssertTrue(shouldAsk(days: 3, words: 0), "3 days are enough")
         XCTAssertTrue(shouldAsk(days: 0, words: 5), "5 learned words are enough")
         XCTAssertFalse(shouldAsk(days: 5, words: 5, daysSinceLast: 119, lastVersion: "1.5"), "119 days is too soon")
         XCTAssertTrue(shouldAsk(days: 5, words: 5, daysSinceLast: 120, lastVersion: "1.5"), "120 days from an older version is enough")
@@ -36,7 +36,7 @@ final class RatingRequestTests: XCTestCase {
         XCTAssertFalse(shouldAsk(days: 0, words: 5, daysSinceLast: 120, lastVersion: "1.6.0", currentVersion: "1.6"), "trailing zero is the same version")
     }
 
-    func testCountingDistinctReviewDaysStopsAtFive() async throws {
+    func testCountingDistinctReviewDaysStopsAtThree() async throws {
         let harness = try TestHarness()
         defer { harness.finish() }
         let stack = harness.makeStack()
@@ -46,17 +46,15 @@ final class RatingRequestTests: XCTestCase {
         harness.addEvent(to: card, grade: .good, at: testDate("2026-11-01T09:00:00Z"))
         harness.addEvent(to: card, grade: .again, at: testDate("2026-11-01T18:00:00Z"))
         harness.addEvent(to: card, grade: .good, at: testDate("2026-11-02T10:00:00Z"))
+        try harness.save()
+        let twoDays = await harness.library.reviewedDayCount(calendar: calendar)
+        XCTAssertEqual(twoDays, 2)
+
         harness.addEvent(to: card, grade: .good, at: testDate("2026-11-03T10:00:00Z"))
         harness.addEvent(to: card, grade: .good, at: testDate("2026-11-04T10:00:00Z"))
         try harness.save()
-        let fourDays = await harness.library.reviewedDayCount(calendar: calendar)
-        XCTAssertEqual(fourDays, 4)
-
-        harness.addEvent(to: card, grade: .good, at: testDate("2026-11-05T10:00:00Z"))
-        harness.addEvent(to: card, grade: .good, at: testDate("2026-11-06T10:00:00Z"))
-        try harness.save()
         let cappedDays = await harness.library.reviewedDayCount(calendar: calendar)
-        XCTAssertEqual(cappedDays, 5)
+        XCTAssertEqual(cappedDays, 3)
     }
 
     func testCountingLearnedWordsMatchesStatisticsAndStopsAtFive() async throws {
