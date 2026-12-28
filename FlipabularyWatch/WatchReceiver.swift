@@ -22,13 +22,15 @@ final class WatchReceiver: NSObject, WCSessionDelegate, Sendable {
     /// Wakes the app on the phone when it is near. It sends the words when these are not the newest.
     func ask() {
         let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable else { return }
+        guard session.activationState == .activated else { return session.activate() }
+        guard session.isReachable else { return }
         session.sendMessage([WatchMessage.wantsWords: WatchStore.fingerprint], replyHandler: nil) { [refused] _ in
             Task { @MainActor in refused() }
         }
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        guard activationState == .activated else { return }
         read(session.receivedApplicationContext)
         ask()
     }
@@ -55,7 +57,8 @@ final class WatchReceiver: NSObject, WCSessionDelegate, Sendable {
     /// Keeps the app awake in the background until everything has arrived.
     static func finishDeliveries() async {
         let session = WCSession.default
-        while !Task.isCancelled, session.activationState != .activated || session.hasContentPending {
+        let end = Date.now.addingTimeInterval(15)
+        while !Task.isCancelled, .now < end, session.activationState != .activated || session.hasContentPending {
             try? await Task.sleep(for: .milliseconds(200))
         }
     }

@@ -239,7 +239,7 @@ struct SettingsView: View {
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Made for learning offline", detail: "Your words stay on this device.", showsChevron: false)
                         SettingsDivider(inset: 16)
-                        SettingsRow(title: "Write to the developer", detail: Self.address, action: writeToDeveloper)
+                        SettingsRow(title: "Write to the developer", action: writeToDeveloper)
                             .accessibilityIdentifier("settings.write")
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Privacy Policy") { openURL(PracticePurchaseView.privacy) }

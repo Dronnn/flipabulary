@@ -86,6 +86,8 @@ final class WatchModel {
     // MARK: Words from the phone
 
     func becameActive() {
+        // The file could not be read before the watch was unlocked for the first time.
+        if words == nil, !WatchDebug.isDemo, let stored = WatchStore.loadWords() { receive(stored) }
         askPhone()
         // What is waiting follows from the clock.
         if choice.words == .due { arrange(at: place) }

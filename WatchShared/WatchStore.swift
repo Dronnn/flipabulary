@@ -14,6 +14,8 @@ enum WatchStore {
     static func save(_ words: Data, fingerprint: String?) throws {
         guard let fileURL else { throw CocoaError(.fileNoSuchFile) }
         // Also readable while the watch is locked: the watch face shows words then.
+        // Cut off in between, the watch does not know which words it has, and asks for them.
+        defaults.removeObject(forKey: Key.fingerprint.rawValue)
         try words.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         defaults.set(fingerprint, forKey: Key.fingerprint.rawValue)
     }
