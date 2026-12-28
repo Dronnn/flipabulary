@@ -22,6 +22,9 @@ struct WatchCopy: Codable, Sendable {
 
     init(snapshot: WidgetSnapshot, examples: [UUID: String] = [:], difficult: Set<UUID> = [], answers: [String: Int] = [:]) {
         (self.snapshot, self.examples, self.difficult, self.answers) = (snapshot, examples, difficult, answers)
+        // Only the phone needs them, and a set of weekdays has another order in every launch.
+        self.snapshot.lockScreen = LockScreenSettings()
+        self.snapshot.lockScreen.live.schedule.weekdays = []
     }
 
     init(encoded data: Data) throws {

@@ -22,7 +22,8 @@ final class WatchLink: NSObject {
 
     /// Several changes in a row go out as one file. `isAsked`: the watch has no words, so equal ones are sent again too.
     func wordsChanged(isAsked: Bool = false) {
-        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        // Whoever asks is installed, also when iOS has not noticed yet.
+        guard let session, session.activationState == .activated, isAsked || (session.isPaired && session.isWatchAppInstalled) else { return }
         needsSending = true
         self.isAsked = self.isAsked || isAsked
         guard sending == nil else { return }
@@ -138,7 +139,6 @@ extension WatchCopy {
     func fingerprint() throws -> String {
         var copy = self
         copy.snapshot.generatedAt = .distantPast
-        copy.snapshot.lockScreen = LockScreenSettings()
         for index in copy.snapshot.stacks.indices { copy.snapshot.stacks[index].dueCount = 0 }
         for index in copy.snapshot.wordSets.indices { copy.snapshot.wordSets[index].dueCount = 0 }
         return try SHA256.hash(data: copy.encoded()).map { String(format: "%02x", $0) }.joined()

@@ -1,0 +1,172 @@
+import XCTest
+@testable import flipabulary
+
+/// What the phone sends to the watch and what the watch makes of it.
+@MainActor
+final class WatchTests: XCTestCase {
+    private let now = testDate("2026-11-07T10:07:00Z")
+    private let calendar = testCalendar()
+
+    private func card(_ word: String, _ lifecycle: String = "learning", due: TimeInterval? = nil) -> WidgetCardSnapshot {
+        WidgetCardSnapshot(
+            id: UUID(), word: word, translation: "t-\(word)", lifecycle: lifecycle, repeatCount: 0, threshold: 5,
+            dueAt: due.map(now.addingTimeInterval), createdAt: now
+        )
+    }
+
+    private func copy(_ cards: [WidgetCardSnapshot], newLeft: Int? = nil, newPerDay: Int? = nil) -> WatchCopy {
+        var snapshot = WidgetSnapshot.empty
+        snapshot.generatedAt = now
+        snapshot.stacks = [WidgetStackSnapshot(
+            id: UUID(), name: "Stack", savedCount: cards.count, dueCount: 0, learnedCount: 0, learningCount: 0, newCount: 0,
+            cards: cards, newCardsPerDay: newPerDay, remainingNewCards: newLeft
+        )]
+        return WatchCopy(snapshot: snapshot)
+    }
+
+    // MARK: The file
+
+    func testFileCarriesEverythingAndEqualWordsGiveEqualBytes() throws {
+        let one = card("one"), two = card("two", due: 60)
+        var copy = copy([one, two])
+        copy.examples = [one.id: "One of them.", two.id: "Two of them."]
+        copy.difficult = [one.id, two.id]
+        copy.answers = ["2026-11-07": 12]
+        let read = try WatchCopy(encoded: copy.encoded())
+        XCTAssertEqual(read.snapshot, copy.snapshot)
+        XCTAssertEqual(read.examples, copy.examples)
+        XCTAssertEqual(read.difficult, copy.difficult)
+        XCTAssertEqual(read.answers, copy.answers)
+        XCTAssertEqual(try read.encoded(), try copy.encoded())
+    }
+
+    func testFileOfANewerAppAndRubbishAreRefused() throws {
+        var newer = copy([card("one")])
+        newer.version = WatchCopy.currentVersion + 1
+        XCTAssertThrowsError(try WatchCopy(encoded: newer.encoded()))
+        var newerWords = copy([card("one")])
+        newerWords.snapshot.schemaVersion = WidgetSnapshot.currentSchemaVersion + 1
+        XCTAssertThrowsError(try WatchCopy(encoded: newerWords.encoded()))
+        XCTAssertThrowsError(try WatchCopy(encoded: Data("rubbish".utf8)))
+    }
+
+    func testFingerprintIgnoresTheClockButNotTheWords() throws {
+        let copy = copy([card("one"), card("two")])
+        let fingerprint = try copy.fingerprint()
+        var later = copy
+        later.snapshot.generatedAt = now.addingTimeInterval(900)
+        later.snapshot.stacks[0].dueCount = 2
+        XCTAssertEqual(try later.fingerprint(), fingerprint)
+
+        var changes: [WatchCopy] = Array(repeating: copy, count: 4)
+        changes[0].snapshot.stacks[0].cards[0].translation = "other"
+        changes[1].examples = [copy.snapshot.stacks[0].cards[0].id: "An example."]
+        changes[2].difficult = [copy.snapshot.stacks[0].cards[0].id]
+        changes[3].answers = ["2026-11-07": 1]
+        for (index, change) in changes.enumerated() { XCTAssertNotEqual(try change.fingerprint(), fingerprint, "change \(index)") }
+    }
+
+    func testPhoneAddsExamplesDifficultWordsAndAnswers() async throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        let stack = harness.makeStack()
+        let marked = harness.makeCard(word: "marked", stack: stack), plain = harness.makeCard(word: "plain", stack: stack)
+        marked.difficultOverride = true
+        marked.sourceExample = "Marked with a flag."
+        plain.sourceExample = "  "
+        try harness.save()
+        harness.maintenance.publishSnapshot()
+        let published = await harness.publishedSnapshot()
+        let snapshot = try XCTUnwrap(published)
+        let copy = try WatchCopy(snapshot, in: harness.context, now: harness.clock.now, calendar: harness.calendar)
+        XCTAssertEqual(copy.examples, [marked.id: "Marked with a flag."])
+        XCTAssertEqual(copy.difficult, [marked.id])
+        XCTAssertEqual(copy.answers, [:])
+        XCTAssertEqual(Set(copy.snapshot.stacks.flatMap(\.cards).map(\.word)), ["marked", "plain"])
+    }
+
+    // MARK: Which words
+
+    func testChoiceOfWords() throws {
+        let learned = card("learned", "learned", due: 9_000), due = card("due", due: -5), new = card("new", "new")
+        var copy = copy([learned, due, new], newLeft: 1)
+        copy.difficult = [learned.id]
+        func words(_ words: WatchChoice.Words) -> [String]? { copy.cards(of: .all, words: words, at: now, calendar: calendar)?.map(\.word) }
+        XCTAssertEqual(words(.all), ["learned", "due", "new"])
+        XCTAssertEqual(words(.difficult), ["learned"])
+        XCTAssertEqual(words(.due), ["due", "new"])
+        XCTAssertNil(copy.cards(of: .stack(UUID()), words: .all, at: now), "a deleted stack never shows other words")
+    }
+
+    func testWaitingWordsFollowTheClockAndTheDailyLimit() {
+        let new = (0..<5).map { card("new\($0)", "new") }
+        let copy = copy(new + [card("soon", due: 3_600)], newLeft: 1, newPerDay: 3)
+        func waiting(_ hours: Double) -> [String]? {
+            copy.cards(of: .all, words: .due, at: now.addingTimeInterval(hours * 3_600), calendar: calendar)?.map(\.word)
+        }
+        XCTAssertEqual(waiting(0), ["new0"])
+        XCTAssertEqual(waiting(2), ["new0", "soon"])
+        XCTAssertEqual(waiting(24), ["new0", "new1", "new2", "soon"], "a new day lets in new words")
+    }
+
+    func testWeekEndsTodayAndCountsMissingDaysAsNothing() {
+        var copy = copy([])
+        copy.answers = ["2026-11-07": 4, "2026-11-01": 2, "2026-10-31": 9]
+        let week = copy.week(until: now, calendar: calendar)
+        XCTAssertEqual(week.map(\.answers), [2, 0, 0, 0, 0, 0, 4])
+        XCTAssertEqual(week.last?.day, now)
+    }
+
+    func testChoiceFromAnotherVersionKeepsWhatItCanRead() throws {
+        let read = try JSONDecoder().decode(WatchChoice.self, from: Data(#"{"words":"unheardOf","translationFirst":true}"#.utf8))
+        XCTAssertEqual(read, WatchChoice(translationFirst: true))
+    }
+
+    // MARK: The deck
+
+    func testDeckCountsOnThroughTheRounds() {
+        let cards = (0..<5).map { card("w\($0)") }
+        for order in [LockScreenOrder.inOrder, .shuffled] {
+            var deck = WatchDeck(cards, order: order)
+            for round in 0..<3 {
+                let shown = (0..<5).map { deck.card(at: round * 5 + $0)?.word }
+                XCTAssertEqual(Set(shown.compactMap(\.self)).count, 5, "every word once in a round")
+                XCTAssertEqual(shown, deck.round(at: round * 5 + 2).map(\.word))
+                for card in cards {
+                    let step = deck.step(of: card.id, inRound: round)
+                    XCTAssertEqual(step.flatMap { deck.card(at: $0)?.id }, card.id)
+                }
+            }
+            XCTAssertNil(deck.card(at: -1))
+            XCTAssertNil(deck.step(of: UUID(), inRound: 0))
+        }
+        var empty = WatchDeck([], order: .shuffled)
+        XCTAssertNil(empty.card(at: 0))
+        XCTAssertEqual(empty.round(at: 3), [])
+    }
+
+    // MARK: The word of the hour
+
+    func testNextWordShowsItsFront() {
+        var word = WatchWord()
+        let step = word.step(at: now, calendar: calendar)
+        word.turn(at: now, calendar: calendar)
+        XCTAssertEqual(word.turns(atStep: step), 1)
+        XCTAssertEqual(word.turns(atStep: step + 1) % 2, 0, "half an hour later comes the front of another word")
+        word.goOn(at: now, calendar: calendar)
+        XCTAssertEqual(word.step(at: now, calendar: calendar), step + 1)
+        XCTAssertEqual(word.turns(atStep: step + 1), 2, "it turns on, never back")
+        word.turn(at: now, calendar: calendar)
+        XCTAssertEqual(word.turns(atStep: step + 1), 3)
+        word.turn(at: now, calendar: calendar)
+        XCTAssertEqual(word.turns(atStep: step + 1), 4)
+        XCTAssertNil(word.turnedStep)
+    }
+
+    func testWordChangesEveryHalfHour() {
+        let word = WatchWord()
+        let step = word.step(at: now, calendar: calendar)
+        XCTAssertEqual(word.step(at: testDate("2026-11-07T10:29:59Z"), calendar: calendar), step)
+        XCTAssertEqual(word.step(at: testDate("2026-11-07T10:30:00Z"), calendar: calendar), step + 1)
+    }
+}

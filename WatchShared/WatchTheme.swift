@@ -25,11 +25,12 @@ enum WatchFont {
 
     /// The size at which the longest part of a text stays in one line. Below `smallest` it is broken instead.
     static func size(for text: String, largest: CGFloat, smallest: CGFloat, width: CGFloat) -> CGFloat {
-        let font = UIFont.systemFont(ofSize: largest, weight: .bold)
+        let plain = UIFont.systemFont(ofSize: largest, weight: .bold)
+        let font = plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: largest) } ?? plain
         let longest = text.split(whereSeparator: \.isWhitespace)
             .map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        // The rounded letters are a little wider.
-        return longest * 1.04 > width ? max(smallest, largest * width / (longest * 1.04)) : largest
+        // A little room to spare: one letter in the next line looks worse than a smaller word.
+        return longest * 1.06 > width ? max(smallest, largest * width / (longest * 1.06)) : largest
     }
 }
 

@@ -12,7 +12,7 @@ struct ChoiceView: View {
                     row("All words", count: words.snapshot.stacks.reduce(0) { $0 + $1.cards.count }, .all)
                     ForEach(words.snapshot.stacks) { row(name: $0.name, count: $0.cards.count, .stack($0.id)) }
                     ForEach(words.snapshot.wordSets) { row(name: $0.name, count: $0.cards.count, .wordSet($0.id)) }
-                    heading("Show")
+                    heading("Words to show")
                     ForEach(WatchChoice.Words.allCases, id: \.self) { kind in
                         ChoiceRow(
                             title: Text(kind == .all ? "All" : LocalizedStringKey(kind.title)),
@@ -23,7 +23,7 @@ struct ChoiceView: View {
                     heading("Order")
                     option("In order", isChosen: model.choice.order == .inOrder) { model.choice.order = .inOrder }
                     option("Shuffled", isChosen: model.choice.order == .shuffled) { model.choice.order = .shuffled }
-                    heading("First")
+                    heading("Shown first")
                     option("Word", isChosen: !model.choice.translationFirst) { model.choice.translationFirst = false }
                     option("Translation", isChosen: model.choice.translationFirst) { model.choice.translationFirst = true }
                     if let checked = model.checked, checked < .now.addingTimeInterval(-7 * 86_400) { oldWords(checked) }

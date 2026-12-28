@@ -1,5 +1,6 @@
 import SwiftUI
 import StoreKit
+import UIKit
 
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var app
@@ -35,6 +36,26 @@ struct SettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+
+    private static let address = "support@mrmaier.com"
+
+    /// Opens a letter. Without a mail app the address is copied.
+    private func writeToDeveloper() {
+        let device = UIDevice.current
+        var letter = URLComponents()
+        letter.scheme = "mailto"
+        letter.path = Self.address
+        letter.queryItems = [
+            URLQueryItem(name: "subject", value: "Flipabulary"),
+            URLQueryItem(name: "body", value: "\n\n\nFlipabulary \(versionText), \(device.systemName) \(device.systemVersion)")
+        ]
+        guard let url = letter.url else { return }
+        openURL(url) { isOpen in
+            guard !isOpen else { return }
+            UIPasteboard.general.string = Self.address
+            app.router.showToast(L10n.text("Address copied"))
+        }
     }
 
     private var selectedStackName: String {
@@ -217,6 +238,9 @@ struct SettingsView: View {
                         SettingsRow(title: "Flipabulary", value: versionText, showsChevron: false)
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Made for learning offline", detail: "Your words stay on this device.", showsChevron: false)
+                        SettingsDivider(inset: 16)
+                        SettingsRow(title: "Write to the developer", detail: Self.address, action: writeToDeveloper)
+                            .accessibilityIdentifier("settings.write")
                         SettingsDivider(inset: 16)
                         SettingsRow(title: "Privacy Policy") { openURL(PracticePurchaseView.privacy) }
                             .accessibilityIdentifier("settings.privacy")
