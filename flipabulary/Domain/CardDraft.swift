@@ -107,7 +107,7 @@ struct CardDraft: Codable, Equatable, Sendable {
 
 extension CardDraft {
     /// Compared as the learner reads them: case, accents and width do not count.
-    struct Pair: Equatable, Sendable {
+    struct Pair: Hashable, Sendable {
         let word: String
         let translation: String
 

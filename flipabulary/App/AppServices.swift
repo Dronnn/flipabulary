@@ -16,6 +16,7 @@ final class AppServices {
     let review: ReviewService
     let practice: PracticeService
     let practiceAccess: PracticeAccess
+    let topicSets: TopicSets
     let reminders: ReminderService
     let liveWords: LiveWordsService
     let watch: WatchLink
@@ -41,6 +42,7 @@ final class AppServices {
         notifications: NotificationCenterAdapter? = nil,
         purchasing: SupportPurchasing? = nil,
         practiceStore: PracticePurchasing? = nil,
+        topicSets: TopicSets? = nil,
         asksForRating: Bool = !DebugLaunch.has("-UITestInMemory") && !DebugLaunch.hostsUnitTests,
         inbox: NotificationInbox = .shared,
         lockScreenUsage: @escaping () -> LockScreenUsage = { .load() }
@@ -94,6 +96,7 @@ final class AppServices {
         practiceAccess = PracticeAccess(
             store: practiceStore ?? Self.practiceStore(), defaults: defaults, clock: clock, calendar: { maintenance.calendar }, reset: resetPreferences
         )
+        self.topicSets = topicSets ?? Self.makeTopicSets(defaults: defaults, reset: resetPreferences)
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
         reminders = ReminderService(
             preferences: preferences, maintenance: maintenance, notifications: notifications, clock: clock, calendar: calendar
@@ -150,6 +153,27 @@ final class AppServices {
         }
         #endif
         return StoreKitPracticeStore()
+    }
+
+    private static func makeTopicSets(defaults: UserDefaults, reset: Bool) -> TopicSets {
+        #if DEBUG
+        // -DebugTopicSets ok|offline|over|subscribed|closed: no App Store, no internet.
+        let state = DebugLaunch.value(of: "-DebugTopicSets")
+        if state != nil || DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") {
+            let store = PreviewTopicStore(), service = PreviewTopicSetService()
+            if state == nil || state == "closed" { store.country = "CHN" }
+            if state == "subscribed" { store.isOwned = true }
+            if state == "offline" { service.error = .offline }
+            if state == "over" { service.error = .freeSetsOver }
+            let sets = TopicSets(store: store, service: service, defaults: defaults, reset: reset)
+            if DebugLaunch.has("-DebugTopicSetsOpen") {
+                sets.answer(.adult)
+                sets.agree()
+            }
+            return sets
+        }
+        #endif
+        return TopicSets(store: StoreKitTopicStore(), service: RemoteTopicSetService(), defaults: defaults, reset: reset)
     }
 
     private static func supportStore() -> SupportPurchasing {

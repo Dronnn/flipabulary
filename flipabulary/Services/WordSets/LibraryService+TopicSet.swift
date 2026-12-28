@@ -1,0 +1,58 @@
+import Foundation
+import SwiftData
+
+struct SavedTopicSet: Equatable, Sendable {
+    let stackID: UUID
+    let stackName: String
+    let count: Int
+    /// New words that may come today by the daily limit of the stack.
+    let today: Int
+}
+
+extension LibraryService {
+    var savedPairs: [CardDraft.Pair] { cards().map(CardDraft.Pair.init) }
+
+    /// All words or none. Words the stack already has are left out.
+    func save(_ set: TopicSet) -> Result<SavedTopicSet, LibraryWriteError> {
+        let existing = set.stackID.flatMap { stack(id: $0) }
+        if set.stackID != nil, existing == nil { return .failure(.missingStack) }
+
+        var pairs = Set(existing?.cards.map(CardDraft.Pair.init) ?? [])
+        let drafts = set.chosen.map(\.line.draft).filter {
+            $0.validateBasic(stackExists: true).isValid && pairs.insert($0.pair).inserted
+        }
+        guard !drafts.isEmpty else { return .failure(.storage("These words are already in the stack.")) }
+
+        let stack: VocabularyStack
+        if let existing {
+            stack = existing
+        } else {
+            let name = unusedStackName(set.title.trimmingCharacters(in: .whitespacesAndNewlines)), others = stacks()
+            if let error = nameError(name, among: others) { return .failure(error) }
+            stack = newStack(named: name, above: others)
+            stack.wordLanguageCode = set.request.learned?.code
+            stack.translationLanguageCode = set.request.translation?.code
+        }
+        let cards = drafts.enumerated().map { index, draft in
+            let card = VocabularyCard(
+                word: draft.trimmedWord,
+                translation: draft.trimmedTranslation,
+                sourceExample: draft.sourceExample.nonBlank,
+                translatedExample: draft.translatedExample.nonBlank,
+                phonetic: draft.phonetic.nonBlank,
+                partOfSpeech: draft.partOfSpeech.nonBlank,
+                stack: nil,
+                // A moment apart, so that they keep their order.
+                createdAt: clock.now.addingTimeInterval(Double(index) / 1_000)
+            )
+            modelContext.insert(card)
+            return card
+        }
+        stack.cards.append(contentsOf: cards)
+        if let error = saveError("The words could not be saved. %@") { return .failure(error) }
+        maintenance.refresh()
+        return .success(SavedTopicSet(
+            stackID: stack.id, stackName: stack.displayName, count: cards.count, today: min(cards.count, stack.newCardsPerDay)
+        ))
+    }
+}

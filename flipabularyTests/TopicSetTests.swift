@@ -1,0 +1,265 @@
+import XCTest
+@testable import flipabulary
+
+/// Words by topic: the answer of the service, the rules for asking, the way into the library.
+@MainActor
+final class TopicSetTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "TopicSetTests"
+    private let store = PreviewTopicStore()
+    private let service = PreviewTopicSetService()
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() async throws { defaults.removePersistentDomain(forName: suite) }
+
+    private func sets(open: Bool = true) -> TopicSets {
+        let sets = TopicSets(store: store, service: service, defaults: defaults)
+        if open {
+            sets.answer(.adult)
+            sets.agree()
+            sets.request.topic = "holiday"
+            sets.request.learned = TopicLanguage(code: "en")
+            sets.request.translation = TopicLanguage(code: "ru")
+        }
+        return sets
+    }
+
+    private func failure(_ work: () async throws -> Void) async -> TopicSetError? {
+        do { try await work() } catch { return error as? TopicSetError }
+        return nil
+    }
+
+    // MARK: The answer
+
+    func testLinesThatCannotBeSavedAndDoublesAreDropped() {
+        let long = String(repeating: "a", count: 201)
+        let lines = ["tip", " Tip ", "", long, "bill"].map { TopicSetLine(word: $0, translation: "x") }
+            + [TopicSetLine(word: "map", translation: " ")]
+        let set = TopicSet(request: TopicSetRequest(), title: "  ", lines: lines)
+        XCTAssertEqual(set.items.map(\.line.word), ["tip", "bill"])
+        let many = (0..<30).map { TopicSetLine(word: "word \($0)", translation: "x") }
+        XCTAssertEqual(TopicSet(request: TopicSetRequest(), title: "T", lines: many).items.count, 20)
+    }
+
+    func testSavedWordsAreNotTickedAndAnotherMeaningIsTold() {
+        var set = TopicSet(request: TopicSetRequest(), title: "T", lines: [
+            TopicSetLine(word: "Tip", translation: "чаевые"), TopicSetLine(word: "bill", translation: "счёт"),
+            TopicSetLine(word: "map", translation: "карта")
+        ])
+        let library = [CardDraft.Pair("tip", "Чаевые"), CardDraft.Pair("bill", "законопроект")]
+        set.compare(with: library)
+        XCTAssertEqual(set.items.map(\.state), [.saved, .otherMeaning, .new])
+        XCTAssertEqual(set.items.map(\.isChosen), [false, true, true])
+        // The learner ticks it all the same; looking again must not take the tick away.
+        set.items[0].isChosen = true
+        set.compare(with: library)
+        XCTAssertTrue(set.items[0].isChosen)
+        set.compare(with: [])
+        XCTAssertEqual(set.savedCount, 0)
+    }
+
+    func testAnyLanguage() {
+        let english = Locale(identifier: "en")
+        let all = TopicLanguage.all(in: english)
+        XCTAssertGreaterThan(all.count, 100)
+        for name in ["English", "Icelandic", "Ukrainian", "Chinese, Simplified"] {
+            XCTAssertTrue(all.contains { $0.name(in: english) == name }, name)
+        }
+        XCTAssertEqual(TopicLanguage(code: "de").name(in: Locale(identifier: "ru")), "Немецкий")
+        XCTAssertEqual(TopicLanguage(typed: "  dothraki ")?.englishName, "Dothraki")
+        XCTAssertNil(TopicLanguage(typed: "  "))
+    }
+
+    func testWhatKeepsARequestFromBeingSent() {
+        var request = TopicSetRequest()
+        XCTAssertEqual(request.problem, .noTopic)
+        request.topic = String(repeating: "a", count: 201)
+        XCTAssertEqual(request.problem, .tooLong)
+        request.topic = "food"
+        XCTAssertEqual(request.problem, .noLanguage)
+        request.learned = TopicLanguage(code: "en")
+        request.translation = TopicLanguage(code: "en")
+        XCTAssertEqual(request.problem, .sameLanguage)
+        request.translation = TopicLanguage(code: "ru")
+        XCTAssertNil(request.problem)
+    }
+
+    // MARK: Who may ask
+
+    func testAgeAndConsent() {
+        let sets = sets(open: false)
+        XCTAssertEqual(sets.gate, .age)
+        sets.answer(.child)
+        sets.agree()
+        XCTAssertEqual(sets.gate, .tooYoung, "no consent opens it for a child")
+        sets.withdrawConsent()
+        sets.answer(.teen)
+        XCTAssertEqual(sets.gate, .parent)
+        sets.parentWasAsked()
+        XCTAssertEqual(sets.gate, .parent)
+        sets.agree()
+        XCTAssertEqual(sets.gate, .open)
+        sets.parentDeclined()
+        XCTAssertEqual(sets.gate, .parent)
+        sets.answer(.adult)
+        XCTAssertEqual(sets.gate, .consent)
+        sets.agree()
+        XCTAssertEqual(self.sets(open: false).gate, .open, "kept after a restart")
+        sets.withdrawConsent()
+        XCTAssertEqual(self.sets(open: false).gate, .age)
+    }
+
+    func testNothingIsSentWithoutConsent() async {
+        let sets = sets()
+        sets.withdrawConsent()
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .unavailable)
+        await sets.readLeft()
+        XCTAssertTrue(service.asked.isEmpty)
+        XCTAssertNil(sets.left)
+    }
+
+    func testNotOfferedInThreeCountriesAndWhileTheCountryIsUnknown() async {
+        for (country, isOffered) in [(nil, false), ("CHN", false), ("DEU", true), ("RUS", false), ("BLR", false)] as [(String?, Bool)] {
+            store.country = country
+            let sets = sets(open: false)
+            await sets.refresh()
+            XCTAssertEqual(sets.isOffered, isOffered, country ?? "unknown")
+        }
+        store.country = "DEU"
+        await sets(open: false).refresh()
+        store.country = nil
+        XCTAssertTrue(sets(open: false).isOffered, "remembered without internet")
+    }
+
+    // MARK: Free and paid
+
+    func testThreeFreeSetsThenTheSubscription() async throws {
+        let sets = sets()
+        for left in [2, 1, 0] {
+            try await sets.make { [] }
+            XCTAssertEqual(sets.left, left)
+        }
+        XCTAssertTrue(sets.isUsedUp)
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .freeSetsOver)
+        let outcome = try await sets.purchase()
+        XCTAssertEqual(outcome, .bought)
+        XCTAssertTrue(sets.isSubscribed)
+        XCTAssertFalse(sets.isUsedUp, "the free number does not count any more")
+        service.used = 0
+        try await sets.make { [] }
+        XCTAssertEqual(sets.left, 99)
+    }
+
+    func testALostAnswerIsFetchedAgainWithoutBeingCounted() async throws {
+        let sets = sets()
+        let number = sets.request.id
+        service.error = .offline
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .offline)
+        XCTAssertEqual(sets.request.id, number)
+        XCTAssertEqual(self.sets(open: false).request, sets.request, "what was typed outlives a restart")
+        service.error = nil
+        try await sets.make { [] }
+        XCTAssertNotEqual(sets.request.id, number, "the next set is another one")
+        XCTAssertEqual(service.used, 1)
+    }
+
+    func testAnotherQuestionHasAnotherNumber() {
+        let sets = sets()
+        let number = sets.request.id
+        sets.request.topic = "food"
+        XCTAssertNotEqual(sets.request.id, number)
+        let next = sets.request.id
+        sets.request.topic = "food"
+        XCTAssertEqual(sets.request.id, next)
+    }
+
+    func testTheUnsavedSetOutlivesARestart() async throws {
+        let sets = sets()
+        try await sets.make { [CardDraft.Pair("tip", "чаевые")] }
+        let set = try XCTUnwrap(sets.unsaved)
+        XCTAssertEqual(set.items.count, 20)
+        XCTAssertEqual(set.chosen.count, 19)
+        XCTAssertEqual(self.sets(open: false).unsaved, set)
+        sets.unsaved = nil
+        XCTAssertNil(self.sets(open: false).unsaved)
+    }
+
+    func testAnEmptyAnswerIsNotASet() async {
+        let sets = sets()
+        service.lines = [TopicSetLine(word: "", translation: "")]
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .notUnderstood)
+        XCTAssertNil(sets.unsaved)
+    }
+
+    // MARK: The library
+
+    func testSavingMakesAStackWithItsLanguages() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        harness.makeStack(name: "On holiday", isDefault: true)
+        try harness.save()
+        var request = TopicSetRequest()
+        request.learned = TopicLanguage(code: "en")
+        request.translation = TopicLanguage(code: "ru")
+        var set = TopicSet(request: request, title: "On holiday", lines: PreviewTopicSetService.sample(.words))
+        set.items[3].isChosen = false
+        let saved = try harness.library.save(set).get()
+        XCTAssertEqual(saved.stackName, "On holiday 2", "never into a stack that only has the same name")
+        XCTAssertEqual(saved.count, 19)
+        XCTAssertEqual(saved.today, 10)
+        let stack = try XCTUnwrap(harness.library.stack(id: saved.stackID))
+        XCTAssertEqual([stack.wordLanguageCode, stack.translationLanguageCode], ["en", "ru"])
+        XCTAssertFalse(stack.cards.contains { $0.word == "receipt" })
+        XCTAssertEqual(stack.cards.first { $0.word == "tip" }?.sourceExample, "We left a tip for the waiter.")
+        XCTAssertTrue(stack.cards.allSatisfy { $0.snapshot.lifecycle == .new })
+    }
+
+    func testSavingIntoAStackLeavesItsWordsAlone() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        let stack = harness.makeStack(name: "Mine", isDefault: true)
+        harness.makeCard(word: "tip", translation: "чаевые", stack: stack, lifecycle: .learning, repeatCount: 3)
+        try harness.save()
+        var set = TopicSet(request: TopicSetRequest(), title: "T", lines: [
+            TopicSetLine(word: "Tip", translation: "чаевые"), TopicSetLine(word: "map", translation: "карта")
+        ])
+        set.stackID = stack.id
+        XCTAssertEqual(try harness.library.save(set).get().count, 1)
+        XCTAssertEqual(stack.cards.count, 2)
+        XCTAssertEqual(stack.cards.first { $0.word == "tip" }?.snapshot.repeatCount, 3)
+        guard case .failure(.storage) = harness.library.save(set) else { return XCTFail("nothing was left to save") }
+        XCTAssertEqual(harness.library.stacks().count, 1)
+        set.stackID = UUID()
+        guard case .failure(.missingStack) = harness.library.save(set) else { return XCTFail("the stack is gone") }
+    }
+
+    func testNothingChosenLeavesNoEmptyStack() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        harness.makeStack(name: "Mine", isDefault: true)
+        try harness.save()
+        var set = TopicSet(request: TopicSetRequest(), title: "T", lines: [TopicSetLine(word: "map", translation: "карта")])
+        set.items[0].isChosen = false
+        guard case .failure = harness.library.save(set) else { return XCTFail("saved nothing") }
+        XCTAssertEqual(harness.library.stacks().map(\.name), ["Mine"])
+    }
+
+    // MARK: The connection
+
+    func testReasonsOfTheService() {
+        XCTAssertEqual(RemoteTopicSetService.error(for: "not_understood"), .notUnderstood)
+        XCTAssertEqual(RemoteTopicSetService.error(for: "free_over"), .freeSetsOver)
+        XCTAssertEqual(RemoteTopicSetService.error(for: "month_over"), .monthOver)
+        XCTAssertEqual(RemoteTopicSetService.error(for: "not_offered"), .notOffered)
+        XCTAssertEqual(RemoteTopicSetService.error(for: "anything"), .unavailable)
+        XCTAssertEqual(RemoteTopicSetService.error(for: nil), .unavailable)
+    }
+}
