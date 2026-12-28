@@ -27,7 +27,7 @@ struct TopicSetListView: View {
     private func content(_ set: TopicSet) -> some View {
         let isWords = set.request.kind == .words
         return ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 0) {
                     Button {
                         name = set.title
@@ -84,7 +84,7 @@ struct TopicSetListView: View {
                         .foregroundStyle(AppColor.textSecondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 6)
+                        .padding(.top, 14)
                 }
             }
             .padding(.horizontal, 20)
@@ -205,7 +205,7 @@ struct TopicSetListView: View {
                         .font(AppFont.font(15, .semibold))
                         .foregroundStyle(AppColor.textPrimary)
                     Spacer(minLength: 8)
-                    Text(verbatim: stack?.displayName ?? L10n.format("new: %@", set.title))
+                    Text(verbatim: stack?.displayName ?? L10n.format("New: %@", set.title))
                         .font(AppFont.font(14, .regular))
                         .foregroundStyle(AppColor.textSecondary)
                         .lineLimit(1)

@@ -70,6 +70,48 @@ final class PurchaseFlowTests: XCTestCase {
         }
     }
 
+    // MARK: - Words by topic
+
+    func testTheSetsAreBoughtApartFromCram() async throws {
+        let store = StoreKitTopicStore()
+        let price = await store.price()
+        XCTAssertEqual(price, "$0.99")
+        let before = await store.proof()
+        XCTAssertNil(before)
+
+        let outcome = try await store.purchase()
+        XCTAssertEqual(outcome, .bought)
+        try await wait("the sets are paid") { await store.proof() != nil }
+        let owned = await StoreKitPracticeStore().owned()
+        XCTAssertTrue(owned.isEmpty, "The sets do not open Cram")
+
+        try session.refundTransaction(identifier: XCTUnwrap(session.allTransactions().first).identifier)
+        try await wait("money given back closes the sets") { await store.proof() == nil }
+    }
+
+    func testCramDoesNotOpenTheSets() async throws {
+        try await session.buyProduct(identifier: month)
+        let store = StoreKitTopicStore()
+        try await wait("Cram is paid") {
+            for await item in Transaction.currentEntitlements where item.unsafePayloadValue.productID == self.month { return true }
+            return false
+        }
+        let proof = await store.proof()
+        XCTAssertNil(proof)
+    }
+
+    func testAPurchaseOfTheSetsOutsideTheAppIsHeardAndFinished() async throws {
+        let store = StoreKitTopicStore()
+        var heard = 0
+        store.observe { heard += 1 }
+        try await session.buyProduct(identifier: StoreKitTopicStore.productID)
+        try await wait("the purchase is heard") { heard > 0 }
+        try await wait("nothing is left unfinished") {
+            for await _ in Transaction.unfinished { return false }
+            return true
+        }
+    }
+
     /// The app after a start. The free days are over unless a test needs them.
     private func launch(
         usedDays: [String] = ["2000-01-01", "2000-01-02", "2000-01-03"], loadsOffers: Bool = true, store: PracticePurchasing? = nil

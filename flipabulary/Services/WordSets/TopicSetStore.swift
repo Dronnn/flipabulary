@@ -20,9 +20,9 @@ final class StoreKitTopicStore: TopicSubscribing {
     static let productID = "com.mrmaier.flipabulary.sets.month"
 
     private var product: Product?
-    nonisolated(unsafe) private var listener: Task<Void, Never>?
+    nonisolated(unsafe) private var listeners: [Task<Void, Never>] = []
 
-    deinit { listener?.cancel() }
+    deinit { listeners.forEach { $0.cancel() } }
 
     func price() async -> String? {
         if product == nil { product = try? await Product.products(for: [Self.productID]).first }
@@ -61,13 +61,15 @@ final class StoreKitTopicStore: TopicSubscribing {
     }
 
     func observe(_ onChange: @escaping @MainActor () async -> Void) {
-        listener = Task {
-            for await update in Transaction.updates {
-                guard case .verified(let transaction) = update, transaction.productID == Self.productID else { continue }
-                await transaction.finish()
-                await onChange()
-            }
+        let handle: @MainActor (VerificationResult<Transaction>) async -> Void = { update in
+            guard case .verified(let transaction) = update, transaction.productID == Self.productID else { return }
+            await transaction.finish()
+            await onChange()
         }
+        listeners = [
+            Task { for await update in Transaction.updates { await handle(update) } },
+            Task { for await unfinished in Transaction.unfinished { await handle(unfinished) } }
+        ]
     }
 
     func storefront() async -> String? { await Storefront.current?.countryCode }

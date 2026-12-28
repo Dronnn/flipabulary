@@ -235,6 +235,34 @@
           "type": "RecurringSubscription"
         }
       ]
+    },
+    {
+      "id": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A300",
+      "localizations": [],
+      "name": "Words by topic",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "0.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A301",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Up to 100 sets a month.",
+              "displayName": "Words by topic",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.mrmaier.flipabulary.sets.month",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Sets Month",
+          "subscriptionGroupID": "8D0D8A11-1B0A-4C10-8A4A-7B03D1B0A300",
+          "type": "RecurringSubscription"
+        }
+      ]
     }
   ],
   "version": {

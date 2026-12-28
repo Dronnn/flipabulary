@@ -44,15 +44,13 @@ struct TopicSetView: View {
             TopicSetPurchaseView { send() }
                 .environment(app)
         }
-        .confirmationDialog("What about these words?", isPresented: $asksToClose, titleVisibility: .visible) {
-            Button("Keep them for later") { close() }
-            Button("Discard the words", role: .destructive) {
+        .confirmationDialog("This set is not saved yet", isPresented: $asksToClose, titleVisibility: .visible) {
+            Button("Keep it for later") { close() }
+            Button("Discard the set", role: .destructive) {
                 sets.unsaved = nil
                 close()
             }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("They are not saved yet.")
         }
     }
 

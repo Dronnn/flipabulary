@@ -26,6 +26,7 @@ struct TopicSetNotice<Content: View, Actions: View>: View {
     let title: String
     /// Shown as it is when it holds a date or a number.
     let text: String
+    var top: CGFloat = 36
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
 
@@ -37,7 +38,7 @@ struct TopicSetNotice<Content: View, Actions: View>: View {
                     .foregroundStyle(AppColor.accentStrong)
                     .frame(width: 88, height: 88)
                     .background(AppColor.accentSoft, in: Circle())
-                    .padding(.top, 36)
+                    .padding(.top, top)
                     .padding(.bottom, 18)
                     .accessibilityHidden(true)
                 Text(LocalizedStringKey(title))
@@ -70,8 +71,8 @@ struct TopicSetNotice<Content: View, Actions: View>: View {
 }
 
 extension TopicSetNotice where Content == EmptyView {
-    init(icon: String, title: String, text: String, @ViewBuilder actions: () -> Actions) {
-        self.init(icon: icon, title: title, text: text, content: { EmptyView() }, actions: actions)
+    init(icon: String, title: String, text: String, top: CGFloat = 36, @ViewBuilder actions: () -> Actions) {
+        self.init(icon: icon, title: title, text: text, top: top, content: { EmptyView() }, actions: actions)
     }
 }
 

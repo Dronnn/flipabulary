@@ -7,6 +7,8 @@ struct TopicSetTroubleView: View {
     let change: () -> Void
     let addWord: () -> Void
 
+    private static let top: CGFloat = 100
+
     var body: some View {
         VStack(spacing: 0) {
             TopicSetHeader(close: close)
@@ -21,13 +23,13 @@ struct TopicSetTroubleView: View {
     private var notice: some View {
         switch error {
         case .offline:
-            TopicSetNotice(icon: "wifi.slash", title: "No internet", text: "A set needs the internet. Your request is kept, try again later.") {
+            TopicSetNotice(icon: "wifi.slash", title: "No internet", text: "A set needs the internet. Your request is kept, try again later.", top: Self.top) {
                 again
             }
         case .notUnderstood:
             TopicSetNotice(
                 icon: "questionmark.circle", title: "No words were found",
-                text: "Describe the topic in other words, for example “food and cooking”. No set was used up."
+                text: "Describe the topic in other words, for example “food and cooking”. No set was used up.", top: Self.top
             ) {
                 PrimaryActionButton(title: "Change the request", action: change)
                     .accessibilityIdentifier("topic.change")
@@ -35,19 +37,19 @@ struct TopicSetTroubleView: View {
         case .monthOver, .freeSetsOver:
             TopicSetNotice(
                 icon: "calendar", title: "100 sets in a month",
-                text: L10n.format("This is the limit of the subscription. New sets come on %@.", L10n.day(nextMonth))
+                text: L10n.format("This is the limit of the subscription. New sets come on %@.", L10n.day(nextMonth)), top: Self.top
             ) {
                 PrimaryActionButton(title: "Got it", action: close)
                     .accessibilityIdentifier("topic.ok")
             }
         case .notOffered:
-            TopicSetNotice(icon: "globe", title: "Not available here", text: "Words by topic are not offered in your country.") {
+            TopicSetNotice(icon: "globe", title: "Not available here", text: "Words by topic are not offered in your country.", top: Self.top) {
                 PrimaryActionButton(title: "Add a word myself", action: addWord)
             }
         case .unavailable:
             TopicSetNotice(
                 icon: "exclamationmark.icloud", title: "The service does not answer",
-                text: "No set was used up. Your request is kept, try again in a few minutes."
+                text: "No set was used up. Your request is kept, try again in a few minutes.", top: Self.top
             ) {
                 again
             }
