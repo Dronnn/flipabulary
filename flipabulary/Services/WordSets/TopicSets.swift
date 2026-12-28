@@ -13,7 +13,9 @@ final class TopicSets {
     static let freeSets = 3
     static let setsAMonth = 100
     /// Countries of the App Store where OpenAI offers no service.
-    static let closedStorefronts: Set<String> = ["RUS", "BLR", "CHN", "HKG", "MAC", "VEN"]
+    static let closedStorefronts: Set<String> = [
+        "RUS", "BLR", "CHN", "HKG", "MAC", "VEN", "XKS", "AIA", "MSR", "TCA", "VGB"
+    ]
     /// Asked again when the texts go to somebody else.
     static let receiver = "openai"
 

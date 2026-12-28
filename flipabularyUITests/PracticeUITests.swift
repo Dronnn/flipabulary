@@ -268,6 +268,8 @@ final class PracticeUITests: XCTestCase {
         app.buttons["practice.saveSet"].tap()
         XCTAssertTrue(app.buttons["practice.scope"].label.contains("2 words"), app.buttons["practice.scope"].label)
 
+        // The message lies over the row for a moment.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saved as'")).firstMatch.waitForNonExistence(timeout: 10))
         app.buttons["practice.scope"].tap()
         XCTAssertTrue(app.buttons["practice.newSet"].waitForExistence(timeout: 5))
         shot(app, "scopes")
