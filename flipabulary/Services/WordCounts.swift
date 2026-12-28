@@ -60,6 +60,13 @@ extension ModelContext {
         }
     }
 
+    /// Answers in reviews on the day of `now`, by word.
+    func answersToday(_ now: Date, calendar: Calendar) throws -> [String: Int] {
+        let start = calendar.startOfDay(for: now)
+        return try fetch(FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.timestamp >= start && $0.timestamp <= now }))
+            .reduce(into: [:]) { $0[$1.cardID.uuidString, default: 0] += 1 }
+    }
+
     /// Answers in reviews on each of the last days that has any.
     func answers(onLast days: Int, until now: Date, calendar: Calendar) throws -> [String: Int] {
         try (0..<days).reduce(into: [:]) { answers, back in

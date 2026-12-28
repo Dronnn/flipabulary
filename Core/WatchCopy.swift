@@ -11,20 +11,28 @@ struct WatchCopy: Codable, Sendable {
     var difficult: Set<UUID> = []
     /// Answers in reviews by day, for the last days.
     var answers: [String: Int] = [:]
+    /// The answers of the day this was made, by word.
+    var today: [String: Int] = [:]
 
-    func encoded() throws -> Data {
+    func encoded() throws -> Data { try (json() as NSData).compressed(using: .lzfse) as Data }
+
+    /// The same words give the same bytes: they need not be sent twice.
+    func json() throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        // The same words give the same bytes: they need not be sent twice.
         encoder.outputFormatting = .sortedKeys
-        return try (encoder.encode(self) as NSData).compressed(using: .lzfse) as Data
+        return try encoder.encode(self)
     }
 
-    init(snapshot: WidgetSnapshot, examples: [UUID: String] = [:], difficult: Set<UUID> = [], answers: [String: Int] = [:]) {
-        (self.snapshot, self.examples, self.difficult, self.answers) = (snapshot, examples, difficult, answers)
+    init(
+        snapshot: WidgetSnapshot, examples: [UUID: String] = [:], difficult: Set<UUID> = [], answers: [String: Int] = [:], today: [String: Int] = [:]
+    ) {
+        (self.snapshot, self.examples, self.difficult, self.answers, self.today) = (snapshot, examples, difficult, answers, today)
         // Only the phone needs them, and a set of weekdays has another order in every launch.
         self.snapshot.lockScreen = LockScreenSettings()
         self.snapshot.lockScreen.live.schedule.weekdays = []
+        (self.snapshot.defaultStackID, self.snapshot.defaultWordSetID) = (nil, nil)
+        (self.snapshot.defaultSort, self.snapshot.defaultShowTranslations) = (.dueFirst, false)
     }
 
     init(encoded data: Data) throws {
@@ -35,7 +43,7 @@ struct WatchCopy: Codable, Sendable {
         guard version <= Self.currentVersion, snapshot.schemaVersion <= WidgetSnapshot.currentSchemaVersion else { throw CocoaError(.coderReadCorrupt) }
     }
 
-    private enum CodingKeys: CodingKey { case version, snapshot, examples, difficult, answers }
+    private enum CodingKeys: CodingKey { case version, snapshot, examples, difficult, answers, today }
 
     init(from decoder: Decoder) throws {
         let saved = try decoder.container(keyedBy: CodingKeys.self)
@@ -46,6 +54,7 @@ struct WatchCopy: Codable, Sendable {
         }
         saved.read(.difficult, into: &difficult)
         saved.read(.answers, into: &answers)
+        saved.read(.today, into: &today)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -55,6 +64,7 @@ struct WatchCopy: Codable, Sendable {
         try container.encode(Dictionary(uniqueKeysWithValues: examples.map { ($0.uuidString, $1) }), forKey: .examples)
         try container.encode(difficult.sorted { $0.uuidString < $1.uuidString }, forKey: .difficult)
         try container.encode(answers, forKey: .answers)
+        try container.encode(today, forKey: .today)
     }
 }
 
@@ -114,6 +124,12 @@ extension WatchCopy {
         }
     }
 
+    /// How many answers these words have had on a day, as far as the phone has told.
+    func answers(to cards: [WidgetCardSnapshot], on date: Date, calendar: Calendar = .current) -> Int {
+        guard calendar.isDate(date, inSameDayAs: snapshot.generatedAt) else { return 0 }
+        return cards.reduce(0) { $0 + (today[$1.id.uuidString] ?? 0) }
+    }
+
     /// The last seven days, today at the end.
     func week(until date: Date, calendar: Calendar = .current) -> [(day: Date, answers: Int)] {
         (0..<7).reversed().compactMap { back in
@@ -142,7 +158,7 @@ struct WatchDeck {
     var count: Int { deck.total }
 
     init(_ cards: [WidgetCardSnapshot], order: LockScreenOrder) {
-        deck = LockScreenDeck(cards, order: order)
+        deck = LockScreenDeck(cards, order: order, joinsRounds: true)
     }
 
     mutating func card(at step: Int) -> WidgetCardSnapshot? {
@@ -202,6 +218,6 @@ struct WatchWord: Codable, Equatable, Sendable {
 extension WatchCopy {
     /// Not learned words of the source, shuffled. Nil when it was deleted.
     func wordDeck(_ source: LockScreenSource, at date: Date) -> LockScreenDeck? {
-        LockScreenDeck(snapshot: snapshot, source: source, words: .unlearned, order: .shuffled, at: date)
+        LockScreenDeck(snapshot: snapshot, source: source, words: .unlearned, order: .shuffled, at: date, joinsRounds: true)
     }
 }

@@ -131,7 +131,12 @@ final class WatchTryoutModel {
 
     func openCards() {
         (screen, turns) = (.cards, 0)
-        if tried.contains(.press) { tried.insert(.word) }
+    }
+
+    /// From the watch face.
+    func openWord() {
+        openCards()
+        tried.insert(.word)
     }
 
     func pressCrown() {
@@ -261,7 +266,7 @@ private struct WatchTryoutCase: View {
             }
             Spacer(minLength: 0)
             if let card = watch.card {
-                Button(action: watch.openCards) {
+                Button(action: watch.openWord) {
                     HStack(spacing: 7) {
                         Capsule().fill(WatchColor.tile(card.id)).frame(width: 4, height: 44)
                         VStack(alignment: .leading, spacing: 0) {

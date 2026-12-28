@@ -352,6 +352,15 @@ enum AppLinks {
 extension URL {
     private static let lockScreenMark = URLQueryItem(name: "from", value: "lock")
 
+    private static let answerMark = URLQueryItem(name: "side", value: "answer")
+
+    /// Opens the card with its answer: the tap came from a place that shows only the word.
+    var withAnswer: URL { appending(queryItems: [Self.answerMark]) }
+
+    var isWithAnswer: Bool {
+        URLComponents(url: self, resolvingAgainstBaseURL: false)?.queryItems?.contains(Self.answerMark) == true
+    }
+
     /// Tells the app that a tap came from the Lock Screen.
     var fromLockScreen: URL { appending(queryItems: [Self.lockScreenMark]) }
 

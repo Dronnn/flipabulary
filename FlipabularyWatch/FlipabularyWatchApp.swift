@@ -43,7 +43,7 @@ struct WatchRootView: View {
         .onOpenURL { url in
             guard case .card(let id)? = AppDestination.parse(url) else { return }
             isChoosing = false
-            model.open(id)
+            model.open(id, withAnswer: url.isWithAnswer)
         }
     }
 }

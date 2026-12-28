@@ -86,8 +86,9 @@ final class AppEnvironment {
     func start() async {
         await bootstrap()
         try? await Task.sleep(for: .milliseconds(450))
-        showWhatsNewIfNeeded()
+        // An unsaved word goes first, What's New waits for the next launch.
         reopenUnsavedWord()
+        showWhatsNewIfNeeded()
         services.startDeliveringNotifications()
     }
 

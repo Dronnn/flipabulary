@@ -3,8 +3,11 @@ import WidgetKit
 
 struct CountEntry: TimelineEntry {
     let date: Date
-    /// Nil until words have come from the phone.
+    /// Nil when there is nothing to count: then `notice` says why.
     var waiting: Int?
+    var notice = WordEntry.Content.openPhone
+    /// Answers of today to the words that are counted here.
+    var done = 0
     var learned = 0.0
     var week: [(day: Date, answers: Int)] = []
     var word: WidgetCardSnapshot?
@@ -14,47 +17,60 @@ struct CountEntry: TimelineEntry {
 
     /// How much of today's work is done.
     var progress: Double {
-        let done = week.last?.answers ?? 0, all = done + (waiting ?? 0)
+        let all = done + (waiting ?? 0)
         return all > 0 ? Double(done) / Double(all) : 1
     }
 
     static var sample: CountEntry {
         let week = zip([8, 14, 5, 17, 12, 20, 7], 0...).map { (Calendar.current.date(byAdding: .day, value: $1 - 6, to: .now) ?? .now, $0) }
-        return CountEntry(date: .now, waiting: 23, learned: 0.64, week: week, word: WordEntry.sample.card)
+        return CountEntry(date: .now, waiting: 23, done: 7, learned: 0.64, week: week, word: WordEntry.sample.card)
     }
 }
 
 /// Counted on the watch from the dates of the words: right also when the phone has not been near for days.
 struct CountProvider: TimelineProvider {
+    /// What is learned changes only with new words from the phone, and then all widgets are made anew.
+    var followsClock = true
+
     func placeholder(in context: Context) -> CountEntry { .sample }
 
     func getSnapshot(in context: Context, completion: @escaping (CountEntry) -> Void) {
-        completion(context.isPreview ? .sample : Self.entries(now: .now, changes: 0)[0])
+        completion(context.isPreview ? .sample : Self.entries(now: .now, changes: 0, showsWord: true)[0])
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CountEntry>) -> Void) {
-        completion(Timeline(entries: Self.entries(now: .now, changes: 30), policy: .atEnd))
+        // Only the round widget can stand below a bezel with a word.
+        let entries = Self.entries(now: .now, changes: followsClock ? 30 : 0, showsWord: followsClock && context.family == .accessoryCircular)
+        // Without words it looks again: the file cannot be read before the watch was unlocked for the first time.
+        let isCounted = entries[0].waiting != nil
+        completion(Timeline(entries: entries, policy: !isCounted ? .after(.now.addingTimeInterval(3_600)) : followsClock ? .atEnd : .never))
     }
 
     /// Now, the next moments when words come back, every half hour for the word in the bezel, and midnight.
-    private static func entries(now: Date, changes: Int) -> [CountEntry] {
+    private static func entries(now: Date, changes: Int, showsWord: Bool) -> [CountEntry] {
         guard let words = WatchStore.loadWords() else { return [CountEntry(date: now)] }
         let calendar = Calendar.current, choice: WatchChoice = WatchStore.read(.choice) ?? .init()
-        let source = words.snapshot.cards(of: choice.source) == nil ? .all : choice.source
-        let cards = words.snapshot.cards(of: source) ?? []
+        guard let cards = words.snapshot.cards(of: choice.source) else {
+            return [CountEntry(date: now, notice: .sourceDeleted, languageCode: words.snapshot.languageCode)]
+        }
         let midnight = calendar.dateInterval(of: .day, for: now)?.end ?? now.addingTimeInterval(86_400)
         let due = Set(cards.compactMap(\.dueAt)).filter { $0 > now && $0 < midnight }.sorted()
         // With more changes than that, the next entries are made at the last of these.
         let end = due.count > changes ? due.prefix(changes).last ?? now : midnight
-        let halfHours = LockWordRotation.dates(from: now, interval: WatchWord.interval, calendar: calendar)
+        let halfHours = !showsWord ? [] : LockWordRotation.dates(from: now, interval: WatchWord.interval, calendar: calendar)
         let dates = changes > 0 ? [now] + Set(due + halfHours + [midnight]).filter { $0 > now && $0 <= end }.sorted() : [now]
         let learned = cards.isEmpty ? 0 : Double(cards.count { $0.lifecycle == "learned" }) / Double(cards.count)
         // One entry stands for all when there are no words.
-        let shown = WordProvider.entries(dates, count: 1)
+        let shown = showsWord ? WordProvider.entries(dates, count: 1, words: words) : []
+        // Between two of these moments the number stays the same.
+        let recounted = Set(due + [now, midnight])
+        let done = words.answers(to: cards, on: now)
+        var waiting = 0
         return dates.enumerated().map { index, date in
-            CountEntry(
-                date: date, waiting: words.snapshot.waiting(among: cards, at: date).count, learned: learned,
-                week: words.week(until: date), word: (shown.count > index ? shown[index] : shown[0]).card, languageCode: words.snapshot.languageCode
+            if recounted.contains(date) { waiting = words.snapshot.waiting(among: cards, at: date).count }
+            return CountEntry(
+                date: date, waiting: waiting, done: date < midnight ? done : 0, learned: learned, week: words.week(until: date),
+                word: (shown.count > index ? shown[index] : shown.first)?.card, languageCode: words.snapshot.languageCode
             )
         }
     }
@@ -73,7 +89,7 @@ struct WaitingWidget: Widget {
 
 struct LearnedWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "WatchLearned", provider: CountProvider()) { entry in
+        StaticConfiguration(kind: "WatchLearned", provider: CountProvider(followsClock: false)) { entry in
             LearnedView(entry: entry).environment(\.locale, entry.locale)
         }
         .configurationDisplayName("Learned")
@@ -105,7 +121,7 @@ private struct WaitingView: View {
                     .containerBackground(for: .widget) { Color.clear }
             }
         } else {
-            WidgetNoticeView(content: .openPhone)
+            WidgetNoticeView(content: entry.notice)
         }
     }
 
@@ -140,7 +156,7 @@ private struct LearnedView: View {
 
     var body: some View {
         if entry.waiting == nil {
-            WidgetNoticeView(content: .openPhone)
+            WidgetNoticeView(content: entry.notice)
         } else {
             ZStack {
                 AccessoryWidgetBackground()

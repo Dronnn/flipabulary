@@ -32,11 +32,13 @@ final class WatchTests: XCTestCase {
         copy.examples = [one.id: "One of them.", two.id: "Two of them."]
         copy.difficult = [one.id, two.id]
         copy.answers = ["2026-11-07": 12]
+        copy.today = [one.id.uuidString: 3, two.id.uuidString: 9]
         let read = try WatchCopy(encoded: copy.encoded())
         XCTAssertEqual(read.snapshot, copy.snapshot)
         XCTAssertEqual(read.examples, copy.examples)
         XCTAssertEqual(read.difficult, copy.difficult)
         XCTAssertEqual(read.answers, copy.answers)
+        XCTAssertEqual(read.today, copy.today)
         XCTAssertEqual(try read.encoded(), try copy.encoded())
     }
 
@@ -64,6 +66,14 @@ final class WatchTests: XCTestCase {
         changes[2].difficult = [copy.snapshot.stacks[0].cards[0].id]
         changes[3].answers = ["2026-11-07": 1]
         for (index, change) in changes.enumerated() { XCTAssertNotEqual(try change.fingerprint(), fingerprint, "change \(index)") }
+    }
+
+    func testChoicesForTheWidgetsOfThePhoneAreNotSent() throws {
+        let copy = copy([card("one")])
+        var chosen = copy.snapshot
+        (chosen.defaultStackID, chosen.defaultWordSetID) = (chosen.stacks[0].id, UUID())
+        (chosen.defaultSort, chosen.defaultShowTranslations) = (.alphabetical, true)
+        XCTAssertEqual(try WatchCopy(snapshot: chosen).fingerprint(), try copy.fingerprint())
     }
 
     func testPhoneAddsExamplesDifficultWordsAndAnswers() async throws {
@@ -109,6 +119,23 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(waiting(24), ["new0", "new1", "new2", "soon"], "a new day lets in new words")
     }
 
+    func testAnswersOfTodayBelongToTheChosenWords() {
+        let one = card("one"), two = card("two")
+        var copy = copy([one, two])
+        copy.snapshot.generatedAt = now
+        copy.today = [one.id.uuidString: 3, two.id.uuidString: 1]
+        XCTAssertEqual(copy.answers(to: [one], on: now, calendar: calendar), 3)
+        XCTAssertEqual(copy.answers(to: [one, two], on: now, calendar: calendar), 4)
+        XCTAssertEqual(copy.answers(to: [one, two], on: now.addingTimeInterval(86_400), calendar: calendar), 0)
+    }
+
+    func testLinkSaysWhichSideToOpen() {
+        let id = UUID(), link = AppLinks.card(id: id)
+        XCTAssertFalse(link.isWithAnswer)
+        XCTAssertTrue(link.withAnswer.isWithAnswer)
+        XCTAssertEqual(AppDestination.parse(link.withAnswer), .card(id: id))
+    }
+
     func testWeekEndsTodayAndCountsMissingDaysAsNothing() {
         var copy = copy([])
         copy.answers = ["2026-11-07": 4, "2026-11-01": 2, "2026-10-31": 9]
@@ -139,6 +166,11 @@ final class WatchTests: XCTestCase {
             }
             XCTAssertNil(deck.card(at: -1))
             XCTAssertNil(deck.step(of: UUID(), inRound: 0))
+        }
+        // Where two rounds meet, the same word never comes twice running.
+        for size in 2...6 {
+            var deck = WatchDeck(Array(cards.prefix(size)) + (size > 5 ? [card("w5")] : []), order: .shuffled)
+            for step in 1...200 { XCTAssertNotEqual(deck.card(at: step - 1)?.id, deck.card(at: step)?.id, "size \(size), step \(step)") }
         }
         var empty = WatchDeck([], order: .shuffled)
         XCTAssertNil(empty.card(at: 0))

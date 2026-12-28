@@ -14,6 +14,8 @@ final class WatchLink: NSObject {
     private var reported: String?
     /// Words that did not get through are sent again a few times, not without end.
     private var failed: (fingerprint: String, times: Int)?
+    /// How often in a row the words could not even be prepared.
+    private var unprepared = 0
 
     init(maintenance: MaintenanceService) {
         self.maintenance = maintenance
@@ -33,49 +35,60 @@ final class WatchLink: NSObject {
         sending = Task.finishingInBackground {
             while self.needsSending {
                 if self.reported == nil { try? await Task.sleep(for: .seconds(3)) }
+                // The words are read after this: all changes and questions until here get the same answer.
+                let isPublished = await self.maintenance.isPublished()
                 let reported = self.reported
                 (self.needsSending, self.reported) = (false, nil)
-                await self.send(through: session, reported: reported)
+                let isAnswered = isPublished ? await self.send(through: session, reported: reported) : false
+                if isAnswered { self.unprepared = 0 } else { self.preparationFailed(asked: reported != nil, session) }
             }
             self.sending = nil
         }
     }
 
-    private func send(through session: WCSession, reported: String?) async {
-        guard await maintenance.isPublished() else { return }
+    /// False when the words could not be prepared.
+    private func send(through session: WCSession, reported: String?) async -> Bool {
+        let watch = session.watchDirectoryURL
         let now = maintenance.clock.now
-        guard let file = await Self.file(
+        guard let words = await Self.words(
             container: maintenance.container, store: maintenance.snapshotStore, now: now, calendar: maintenance.calendar
-        ) else { return }
+        ) else { return false }
+        // Another watch by now: its activation asks for the words anew.
+        guard session.watchDirectoryURL == watch else { return true }
         let underway = session.outstandingFileTransfers
-        guard !underway.contains(where: { $0.file.metadata?[WatchMessage.fingerprint] as? String == file.fingerprint }) else {
-            return Self.delete(file.url)
-        }
+        guard !underway.contains(where: { $0.file.metadata?[WatchMessage.fingerprint] as? String == words.fingerprint }) else { return true }
         // With other words underway the watch may get those after all: then these go out once more.
-        if underway.isEmpty, file.fingerprint == reported ?? Self.sentFingerprint(session) {
-            Self.delete(file.url)
+        if underway.isEmpty, words.fingerprint == reported ?? Self.sentFingerprint(session) {
             try? session.updateApplicationContext([WatchMessage.checked: now])
-            return
+            return true
+        }
+        guard let url = await Self.file(words.copy) else { return false }
+        guard session.watchDirectoryURL == watch else {
+            Self.delete(url)
+            return true
         }
         // Only the newest words matter.
-        underway.forEach { $0.cancel() }
-        session.transferFile(file.url, metadata: [WatchMessage.fingerprint: file.fingerprint])
+        session.outstandingFileTransfers.forEach { $0.cancel() }
+        session.transferFile(url, metadata: [WatchMessage.fingerprint: words.fingerprint])
+        return true
     }
 
     // MARK: The file
 
-    private struct File: Sendable {
-        let url: URL
-        let fingerprint: String
-    }
-
-    private static func file(container: ModelContainer, store: WidgetSnapshotStore, now: Date, calendar: Calendar) async -> File? {
+    private static func words(
+        container: ModelContainer, store: WidgetSnapshotStore, now: Date, calendar: Calendar
+    ) async -> (copy: WatchCopy, fingerprint: String)? {
         await Task.detached(priority: .utility) {
             guard let snapshot = store.load(), let copy = try? WatchCopy(snapshot, in: ModelContext(container), now: now, calendar: calendar),
-                  let data = try? copy.encoded(), let fingerprint = try? copy.fingerprint() else { return nil }
+                  let fingerprint = try? copy.fingerprint() else { return nil }
+            return (copy, fingerprint)
+        }.value
+    }
+
+    private static func file(_ copy: WatchCopy) async -> URL? {
+        await Task.detached(priority: .utility) {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(UUID().uuidString)")
-            guard (try? data.write(to: url)) != nil else { return nil }
-            return File(url: url, fingerprint: fingerprint)
+            return (try? copy.encoded().write(to: url)) != nil ? url : nil
         }.value
     }
 
@@ -90,6 +103,16 @@ final class WatchLink: NSObject {
 
     nonisolated private static func remember(_ fingerprint: String, _ session: WCSession) {
         if let url = fingerprintURL(session) { try? fingerprint.write(to: url, atomically: true, encoding: .utf8) }
+    }
+
+    /// A question of the watch stays open. What it has was remembered when it asked.
+    private func preparationFailed(asked: Bool, _ session: WCSession) {
+        guard unprepared < 3 else { return unprepared = 0 }
+        unprepared += 1
+        Task {
+            try? await Task.sleep(for: .seconds(30))
+            self.wordsChanged(reported: asked ? Self.sentFingerprint(session) ?? "" : nil)
+        }
     }
 
     private func transferFailed(_ fingerprint: String) {
@@ -149,7 +172,8 @@ extension WatchCopy {
         }
         self.init(
             snapshot: snapshot, examples: examples, difficult: difficult,
-            answers: try context.answers(onLast: 7, until: now, calendar: calendar)
+            answers: try context.answers(onLast: 7, until: now, calendar: calendar),
+            today: try context.answersToday(now, calendar: calendar)
         )
     }
 
@@ -159,6 +183,6 @@ extension WatchCopy {
         copy.snapshot.generatedAt = .distantPast
         for index in copy.snapshot.stacks.indices { copy.snapshot.stacks[index].dueCount = 0 }
         for index in copy.snapshot.wordSets.indices { copy.snapshot.wordSets[index].dueCount = 0 }
-        return try SHA256.hash(data: copy.encoded()).map { String(format: "%02x", $0) }.joined()
+        return try SHA256.hash(data: copy.json()).map { String(format: "%02x", $0) }.joined()
     }
 }

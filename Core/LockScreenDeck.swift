@@ -12,6 +12,9 @@ struct LockScreenDeck {
     /// None of the chosen words exist, others stand in for them.
     let isReplacement: Bool
     private let order: LockScreenOrder
+    /// Never the same word twice running where two rounds meet. Only on the watch: on the phone a running
+    /// Live Activity has its place in the order without this.
+    private let joinsRounds: Bool
     private var known: (round: Int, cards: [WidgetCardSnapshot])?
 
     var total: Int { base.count }
@@ -19,15 +22,15 @@ struct LockScreenDeck {
     /// Nil when the source was deleted.
     init?(
         snapshot: WidgetSnapshot, source: LockScreenSource,
-        words: LockScreenWords = .all, order: LockScreenOrder = .inOrder, at date: Date
+        words: LockScreenWords = .all, order: LockScreenOrder = .inOrder, at date: Date, joinsRounds: Bool = false
     ) {
         guard let cards = snapshot.cards(of: source) else { return nil }
         (base, isReplacement) = Self.pick(words, from: cards, at: date)
-        self.order = order
+        (self.order, self.joinsRounds) = (order, joinsRounds)
     }
 
-    init(_ cards: [WidgetCardSnapshot], order: LockScreenOrder) {
-        (base, isReplacement, self.order) = (cards, false, order)
+    init(_ cards: [WidgetCardSnapshot], order: LockScreenOrder, joinsRounds: Bool = false) {
+        (base, isReplacement, self.order, self.joinsRounds) = (cards, false, order, joinsRounds)
     }
 
     /// An empty choice falls back to the next best words: an empty Lock Screen helps nobody.
@@ -48,10 +51,14 @@ struct LockScreenDeck {
 
     /// Every round is shuffled anew, but always the same way for the same words.
     private mutating func cards(inRound round: Int) -> [WidgetCardSnapshot] {
-        guard order == .shuffled else { return base }
+        guard order == .shuffled, !joinsRounds || base.count > 2 else { return base }
         if let known, known.round == round { return known.cards }
         let keyed: [(key: UInt64, card: WidgetCardSnapshot)] = base.map { (Self.key($0.id, round: round), $0) }
-        let cards = keyed.sorted { $0.key < $1.key }.map(\.card)
+        var cards = keyed.sorted { $0.key < $1.key }.map(\.card)
+        if joinsRounds {
+            let last = base.max { Self.key($0.id, round: round - 1) < Self.key($1.id, round: round - 1) }
+            if cards[0].id == last?.id { cards.swapAt(0, 1) }
+        }
         known = (round, cards)
         return cards
     }

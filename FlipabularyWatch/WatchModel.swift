@@ -35,9 +35,14 @@ final class WatchModel {
         didSet {
             guard choice != oldValue else { return }
             WatchStore.write(choice, .choice)
+            var sides = oldValue
+            sides.translationFirst = choice.translationFirst
+            // The other side first: the cards stay where they are.
+            if sides == choice { return cover() }
             step = 0
             arrange(at: Place(cardID: choice.source == oldValue.source ? card?.id : nil))
-            WidgetCenter.shared.reloadAllTimelines()
+            // The widgets follow only the stack or the set.
+            if choice.source != oldValue.source { WidgetCenter.shared.reloadAllTimelines() }
         }
     }
 
@@ -195,7 +200,7 @@ final class WatchModel {
     }
 
     /// A tap on the watch face opens the word that stood there.
-    func open(_ id: UUID) {
+    func open(_ id: UUID, withAnswer: Bool) {
         guard let words else { return }
         if deck.step(of: id, inRound: 0) == nil {
             guard words.snapshot.stacks.contains(where: { $0.cards.contains { $0.id == id } }) else { return }
@@ -204,5 +209,6 @@ final class WatchModel {
         }
         showsList = false
         show(id)
+        if withAnswer, card?.id == id, !showsBack { turn() }
     }
 }

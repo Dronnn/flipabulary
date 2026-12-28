@@ -46,8 +46,8 @@ struct WordProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: entries.count > 1 ? .atEnd : .after(.now.addingTimeInterval(3_600))))
     }
 
-    static func entries(_ dates: [Date], count: Int) -> [WordEntry] {
-        guard let words = WatchStore.loadWords() else { return [WordEntry(date: dates[0], content: .openPhone)] }
+    static func entries(_ dates: [Date], count: Int, words: WatchCopy? = WatchStore.loadWords()) -> [WordEntry] {
+        guard let words else { return [WordEntry(date: dates[0], content: .openPhone)] }
         let choice: WatchChoice = WatchStore.read(.choice) ?? .init(), word: WatchWord = WatchStore.read(.word) ?? .init()
         guard var deck = words.wordDeck(choice.source, at: dates[0]) else {
             return [WordEntry(date: dates[0], content: .sourceDeleted, languageCode: words.snapshot.languageCode)]
@@ -68,7 +68,7 @@ struct WordProvider: TimelineProvider {
 struct WordWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "WatchWord", provider: WordProvider()) { entry in
-            WordWidgetView(entry: entry).environment(\.locale, entry.locale).widgetURL(entry.url)
+            WordWidgetView(entry: entry).environment(\.locale, entry.locale)
         }
         .configurationDisplayName("Word and translation")
         .description("A new word every half hour.")
@@ -79,7 +79,7 @@ struct WordWidget: Widget {
 struct WordOnlyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "WatchWordOnly", provider: WordProvider()) { entry in
-            WordWidgetView(entry: entry, showsTranslation: false).environment(\.locale, entry.locale).widgetURL(entry.url)
+            WordWidgetView(entry: entry, showsTranslation: false).environment(\.locale, entry.locale)
         }
         .configurationDisplayName("Word only")
         .description("A new word every half hour. A tap opens the card with the translation.")
@@ -105,7 +105,13 @@ struct WordWidgetView: View {
     let entry: WordEntry
     var showsTranslation = true
 
-    var body: some View {
+    /// The round and the corner widget have room for the word only.
+    private var hidesAnswer: Bool { !showsTranslation || family == .accessoryCircular || family == .accessoryCorner }
+
+    var body: some View { content.widgetURL(hidesAnswer ? entry.url?.withAnswer : entry.url) }
+
+    @ViewBuilder
+    private var content: some View {
         if case .words(let cards, let turns) = entry.content, let card = cards.first {
             switch family {
             case .accessoryInline:
