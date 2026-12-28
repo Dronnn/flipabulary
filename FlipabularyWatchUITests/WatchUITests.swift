@@ -1,0 +1,63 @@
+import XCTest
+
+final class WatchUITests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() { continueAfterFailure = false }
+
+    private func launch(_ arguments: String...) {
+        app.launchArguments = ["-WatchDemo", "-AppleLanguages", "(en)"] + arguments
+        app.launch()
+    }
+
+    private var card: XCUIElement { app.buttons["cards.card"] }
+
+    private func expect(_ element: XCUIElement, says text: String, line: UInt = #line) {
+        let says = expectation(for: NSPredicate(format: "label == %@", text), evaluatedWith: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [says], timeout: 5), .completed, "\(element.label), expected \(text)", line: line)
+    }
+
+    func testCardTurnsAndGoesOnAndBack() {
+        launch()
+        expect(card, says: "die Verabredung")
+        card.tap()
+        expect(card, says: "die Verabredung, встреча, Ich habe heute eine Verabredung.")
+        card.tap()
+        expect(card, says: "die Verabredung")
+        card.tap()
+        card.swipeLeft()
+        // The next word shows its front.
+        expect(card, says: "der Schlüssel")
+        card.swipeRight()
+        expect(card, says: "die Verabredung")
+        // There is nothing before the first word.
+        card.swipeRight()
+        expect(card, says: "die Verabredung")
+    }
+
+    func testListOpensOneTranslationAllOfThemAndLeadsToTheWord() {
+        launch()
+        app.buttons["cards.list"].tap()
+        let row = app.buttons.matching(identifier: "list.row").element(boundBy: 0)
+        expect(row, says: "die Verabredung")
+        row.tap()
+        expect(row, says: "die Verabredung, встреча")
+        app.buttons["list.eye"].tap()
+        expect(app.buttons.matching(identifier: "list.row").element(boundBy: 1), says: "der Schlüssel, ключ")
+        app.swipeUp()
+        app.buttons["list.cards"].tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(card.label, "die Verabredung")
+    }
+
+    func testChoiceShowsOnlyTheChosenWords() {
+        launch()
+        app.buttons["cards.choice"].tap()
+        let stack = app.buttons["Английский, 2"]
+        XCTAssertTrue(stack.waitForExistence(timeout: 5), app.debugDescription)
+        stack.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        expect(card, says: "to look forward to something")
+        XCTAssertTrue(app.buttons["cards.choice"].label.contains("1/2"))
+    }
+}

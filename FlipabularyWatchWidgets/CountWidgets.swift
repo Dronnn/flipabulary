@@ -87,7 +87,7 @@ private struct WaitingView: View {
             switch family {
             case .accessoryCorner:
                 number(waiting, 24)
-                    .widgetLabel { Gauge(value: entry.progress) { EmptyView() }.tint(WatchColor.accent).gaugeStyle(.accessoryLinearCapacity) }
+                    .widgetLabel { ProgressView(value: entry.progress).tint(WatchColor.accent) }
                     .containerBackground(for: .widget) { Color.clear }
             case .accessoryRectangular:
                 WeekView(entry: entry, waiting: waiting).containerBackground(for: .widget) { WatchColor.ink }
@@ -187,12 +187,13 @@ private struct LearnedView: View {
 }
 
 private struct RingView: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let value: Double
     let color: Color
 
     var body: some View {
         ZStack {
-            Circle().stroke(WatchColor.track, lineWidth: 4.5)
+            Circle().stroke(WatchColor.track.opacity(renderingMode == .fullColor ? 1 : 0.35), lineWidth: 4.5)
             Circle().trim(from: 0, to: value).stroke(color, style: StrokeStyle(lineWidth: 4.5, lineCap: .round)).rotationEffect(.degrees(-90))
                 .widgetAccentable()
         }
