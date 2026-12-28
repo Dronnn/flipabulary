@@ -18,6 +18,7 @@ final class AppServices {
     let practiceAccess: PracticeAccess
     let reminders: ReminderService
     let liveWords: LiveWordsService
+    let watch: WatchLink
     let purchasing: SupportPurchasing
     let ageSignal = AgeSignal()
 
@@ -98,6 +99,7 @@ final class AppServices {
             preferences: preferences, maintenance: maintenance, notifications: notifications, clock: clock, calendar: calendar
         )
         liveWords = LiveWordsService(maintenance: maintenance)
+        watch = WatchLink(maintenance: maintenance)
         self.purchasing = purchasing ?? Self.supportStore()
 
         maintenance.lastError = SeedService.prepare(context: modelContext, preferences: preferences)
@@ -105,6 +107,7 @@ final class AppServices {
 
         maintenance.onPublicationEnded = { [weak self] in
             guard let self else { return }
+            self.watch.wordsChanged()
             Task.finishingInBackground {
                 await self.reminders.reconcile()
                 await self.liveWords.refresh()

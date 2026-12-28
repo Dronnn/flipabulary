@@ -1,0 +1,195 @@
+import Foundation
+
+/// Everything the watch knows, sent by the phone as one file. Nothing comes back: only the phone counts repetitions.
+struct WatchCopy: Codable, Sendable {
+    static let currentVersion = 1
+
+    var version = currentVersion
+    var snapshot: WidgetSnapshot
+    /// Apart from the words, so the widgets of the phone do not have to carry them.
+    var examples: [UUID: String] = [:]
+    var difficult: Set<UUID> = []
+    /// Answers in reviews by day, for the last days.
+    var answers: [String: Int] = [:]
+
+    func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        // The same words give the same bytes: they need not be sent twice.
+        encoder.outputFormatting = .sortedKeys
+        return try (encoder.encode(self) as NSData).compressed(using: .lzfse) as Data
+    }
+
+    init(snapshot: WidgetSnapshot, examples: [UUID: String] = [:], difficult: Set<UUID> = [], answers: [String: Int] = [:]) {
+        (self.snapshot, self.examples, self.difficult, self.answers) = (snapshot, examples, difficult, answers)
+    }
+
+    init(encoded data: Data) throws {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        self = try decoder.decode(Self.self, from: (data as NSData).decompressed(using: .lzfse) as Data)
+        // A newer app on the phone may mean something else by the same names.
+        guard version <= Self.currentVersion, snapshot.schemaVersion <= WidgetSnapshot.currentSchemaVersion else { throw CocoaError(.coderReadCorrupt) }
+    }
+
+    private enum CodingKeys: CodingKey { case version, snapshot, examples, difficult, answers }
+
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        version = try saved.decode(Int.self, forKey: .version)
+        snapshot = try saved.decode(WidgetSnapshot.self, forKey: .snapshot)
+        if let texts = try? saved.decode([String: String].self, forKey: .examples) {
+            examples = Dictionary(uniqueKeysWithValues: texts.compactMap { id, text in UUID(uuidString: id).map { ($0, text) } })
+        }
+        saved.read(.difficult, into: &difficult)
+        saved.read(.answers, into: &answers)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(snapshot, forKey: .snapshot)
+        try container.encode(Dictionary(uniqueKeysWithValues: examples.map { ($0.uuidString, $1) }), forKey: .examples)
+        try container.encode(difficult.sorted { $0.uuidString < $1.uuidString }, forKey: .difficult)
+        try container.encode(answers, forKey: .answers)
+    }
+}
+
+/// The names both sides use when they talk.
+enum WatchMessage {
+    /// The watch asks for the words.
+    static let wantsWords = "wantsWords"
+    /// The phone has looked at the words and they are still the same. The value is the moment.
+    static let checked = "checked"
+}
+
+// MARK: - What the watch shows
+
+/// Chosen on the watch, kept there.
+struct WatchChoice: Codable, Equatable, Sendable {
+    enum Words: String, Codable, CaseIterable, Sendable {
+        case all, difficult, due
+
+        var title: String {
+            switch self {
+            case .all: "All words"
+            case .difficult: "Difficult"
+            case .due: "Waiting for review"
+            }
+        }
+    }
+
+    var source = LockScreenSource.all
+    var words = Words.all
+    var order = LockScreenOrder.inOrder
+    var translationFirst = false
+}
+
+extension WatchChoice {
+    init(from decoder: Decoder) throws {
+        self.init()
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        saved.read(.source, into: &source)
+        saved.read(.words, into: &words)
+        saved.read(.order, into: &order)
+        saved.read(.translationFirst, into: &translationFirst)
+    }
+}
+
+extension WatchCopy {
+    /// Nil when the stack or the set was deleted.
+    func cards(of source: LockScreenSource, words: WatchChoice.Words, at date: Date, calendar: Calendar = .current) -> [WidgetCardSnapshot]? {
+        guard let cards = snapshot.cards(of: source) else { return nil }
+        switch words {
+        case .all: return cards
+        case .difficult: return cards.filter { difficult.contains($0.id) }
+        case .due:
+            let waiting = snapshot.waiting(among: cards, at: date, calendar: calendar)
+            return cards.filter { waiting.contains($0.id) }
+        }
+    }
+
+    /// The last seven days, today at the end.
+    func week(until date: Date, calendar: Calendar = .current) -> [(day: Date, answers: Int)] {
+        (0..<7).reversed().compactMap { back in
+            calendar.date(byAdding: .day, value: -back, to: date).map { ($0, answers[CalendarDay.key(for: $0, calendar: calendar)] ?? 0) }
+        }
+    }
+}
+
+extension WidgetSnapshot {
+    /// The words behind `dueCount`: the scheduled ones and as many new ones as today still lets in.
+    func waiting(among cards: [WidgetCardSnapshot], at date: Date, calendar: Calendar = .current) -> Set<UUID> {
+        let chosen = Set(cards.map(\.id))
+        return stacks.reduce(into: []) { waiting, stack in
+            let cards = stack.cards.filter { chosen.contains($0.id) }
+            waiting.formUnion(cards.filter { $0.isScheduled(by: date) }.map(\.id))
+            let new = cards.filter { $0.lifecycle == "new" }
+            waiting.formUnion(new.prefix(newWordsLeft(in: stack, at: date, calendar: calendar) ?? new.count).map(\.id))
+        }
+    }
+}
+
+/// The cards of the watch one after the other. A step counts on through the rounds.
+struct WatchDeck {
+    private var deck: LockScreenDeck
+
+    var count: Int { deck.total }
+
+    init(_ cards: [WidgetCardSnapshot], order: LockScreenOrder) {
+        deck = LockScreenDeck(cards, order: order)
+    }
+
+    mutating func card(at step: Int) -> WidgetCardSnapshot? {
+        guard count > 0, step >= 0 else { return nil }
+        return deck.cards(at: .init(round: step / count, start: step % count), count: 1).first
+    }
+
+    mutating func round(at step: Int) -> [WidgetCardSnapshot] {
+        count > 0 ? deck.cards(at: .init(round: step / count), count: .max) : []
+    }
+
+    /// Where a word stands in a round. Nil when it is not among the words.
+    mutating func step(of id: UUID?, inRound round: Int) -> Int? {
+        deck.cards(at: .init(round: round), count: .max).firstIndex { $0.id == id }.map { round * count + $0 }
+    }
+}
+
+// MARK: - The word of the hour
+
+/// The word on the watch face and in the Smart Stack. It follows from the clock, "Next" moves it on by one.
+struct WatchWord: Codable, Equatable, Sendable {
+    /// How many words "Next" has skipped.
+    var offset = 0
+    /// Counts the turns: the card always turns on in the same direction.
+    var turns = 0
+    /// The word that was turned. The one after it shows its front.
+    var turnedStep: Int?
+
+    static let interval = LockScreenInterval.halfHour
+
+    static func step(at date: Date, calendar: Calendar) -> Int { LockWordRotation.turn(at: date, interval: interval, calendar: calendar) }
+
+    func step(at date: Date, calendar: Calendar) -> Int { Self.step(at: date, calendar: calendar) + offset }
+
+    func turns(atStep step: Int) -> Int { turnedStep == step || turns % 2 == 0 ? turns : turns + 1 }
+
+    mutating func turn(at date: Date, calendar: Calendar) {
+        let step = step(at: date, calendar: calendar)
+        turns = turns(atStep: step) + 1
+        turnedStep = turns % 2 == 1 ? step : nil
+    }
+
+    mutating func goOn(at date: Date, calendar: Calendar) {
+        offset += 1
+        turns = turns(atStep: step(at: date, calendar: calendar))
+        turnedStep = nil
+    }
+}
+
+extension WatchCopy {
+    /// Not learned words of the source, shuffled. Nil when it was deleted.
+    func wordDeck(_ source: LockScreenSource, at date: Date) -> LockScreenDeck? {
+        LockScreenDeck(snapshot: snapshot, source: source, words: .unlearned, order: .shuffled, at: date)
+    }
+}

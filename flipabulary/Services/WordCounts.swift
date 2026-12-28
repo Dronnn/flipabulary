@@ -50,4 +50,23 @@ extension ModelContext {
         next.fetchLimit = 1
         return try fetch(next).first?.nextDueAt
     }
+
+    /// The last five answers of every word, the newest first.
+    func recentGrades() -> [UUID: [CardHistoryItem]] {
+        let events = (try? fetch(FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)]))) ?? []
+        return events.reduce(into: [:]) { recent, event in
+            guard recent[event.cardID, default: []].count < 5 else { return }
+            recent[event.cardID, default: []].append(CardHistoryItem(grade: event.grade, timestamp: event.timestamp))
+        }
+    }
+
+    /// Answers in reviews on each of the last days that has any.
+    func answers(onLast days: Int, until now: Date, calendar: Calendar) throws -> [String: Int] {
+        try (0..<days).reduce(into: [:]) { answers, back in
+            guard let date = calendar.date(byAdding: .day, value: -back, to: now), let day = calendar.dateInterval(of: .day, for: date) else { return }
+            let (start, end) = (day.start, day.end)
+            let count = try fetchCount(FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.timestamp >= start && $0.timestamp < end }))
+            if count > 0 { answers[CalendarTools.dayKey(for: date, calendar: calendar)] = count }
+        }
+    }
 }

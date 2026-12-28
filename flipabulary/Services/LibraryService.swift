@@ -77,19 +77,7 @@ final class LibraryService {
                     sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
                 )
             ), let cards = try? context.fetch(cardDescriptor) else { return nil }
-            let events = (try? context.fetch(
-                FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
-            )) ?? []
-
-            var recentByCard: [UUID: [CardHistoryItem]] = [:]
-            recentByCard.reserveCapacity(events.count)
-            for event in events {
-                var items = recentByCard[event.cardID, default: []]
-                guard items.count < 5 else { continue }
-                items.append(CardHistoryItem(grade: event.grade, timestamp: event.timestamp))
-                recentByCard[event.cardID] = items
-            }
-
+            let recentByCard = context.recentGrades()
             let displays = LibraryProjection.displayModels(
                 cards: cards,
                 stacks: stacks,

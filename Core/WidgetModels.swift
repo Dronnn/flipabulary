@@ -34,6 +34,9 @@ struct WidgetCardSnapshot: Codable, Hashable, Identifiable, Sendable {
     /// The last answer in a review.
     var reviewedAt: Date? = nil
 
+    /// Comes back by a moment. New words have no date yet.
+    func isScheduled(by date: Date) -> Bool { lifecycle != "new" && (dueAt.map { $0 <= date } ?? false) }
+
     /// Due first, new words last.
     func comes(before other: WidgetCardSnapshot) -> Bool {
         let mine = (dueAt ?? .distantFuture, createdAt), others = (other.dueAt ?? .distantFuture, other.createdAt)
@@ -122,11 +125,10 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
     /// Project only pending dates; later learning stages always require an answer in the app.
     func projected(at date: Date, calendar: Calendar = .current) -> WidgetSnapshot {
         var copy = self
-        let sameDay = calendar.isDate(generatedAt, inSameDayAs: date)
         func due(_ cards: [WidgetCardSnapshot], in stack: WidgetStackSnapshot) -> Int {
             let new = cards.reduce(0) { $0 + ($1.lifecycle == "new" ? 1 : 0) }
-            let scheduled = cards.reduce(0) { $0 + ($1.lifecycle != "new" && ($1.dueAt.map { $0 <= date } ?? false) ? 1 : 0) }
-            return scheduled + min(new, max(0, (sameDay ? stack.remainingNewCards : stack.newCardsPerDay) ?? new))
+            let scheduled = cards.reduce(0) { $0 + ($1.isScheduled(by: date) ? 1 : 0) }
+            return scheduled + min(new, newWordsLeft(in: stack, at: date, calendar: calendar) ?? new)
         }
         for index in copy.stacks.indices { copy.stacks[index].dueCount = due(stacks[index].cards, in: stacks[index]) }
         guard !wordSets.isEmpty else { return copy }
@@ -140,6 +142,11 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
             }
         }
         return copy
+    }
+
+    /// New words the daily limit still lets in. Nil when the copy is too old to know.
+    func newWordsLeft(in stack: WidgetStackSnapshot, at date: Date, calendar: Calendar) -> Int? {
+        (calendar.isDate(generatedAt, inSameDayAs: date) ? stack.remainingNewCards : stack.newCardsPerDay).map { max(0, $0) }
     }
 
     var isEmpty: Bool { stacks.allSatisfy(\.cards.isEmpty) }

@@ -1,0 +1,146 @@
+import CryptoKit
+import Foundation
+import SwiftData
+import WatchConnectivity
+
+/// Sends the words to the watch app. The watch only asks for them, it never changes the library.
+@MainActor
+final class WatchLink: NSObject {
+    private let maintenance: MaintenanceService
+    private let session: WCSession?
+    private var sending: Task<Void, Never>?
+    private var needsSending = false
+    private var isAsked = false
+
+    init(maintenance: MaintenanceService) {
+        self.maintenance = maintenance
+        session = WCSession.isSupported() && !DebugLaunch.hostsUnitTests ? .default : nil
+        super.init()
+        session?.delegate = self
+        session?.activate()
+    }
+
+    /// Several changes in a row go out as one file. `isAsked`: the watch has no words, so equal ones are sent again too.
+    func wordsChanged(isAsked: Bool = false) {
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        needsSending = true
+        self.isAsked = self.isAsked || isAsked
+        guard sending == nil else { return }
+        sending = Task.finishingInBackground {
+            while self.needsSending {
+                if !self.isAsked { try? await Task.sleep(for: .seconds(3)) }
+                let isAsked = self.isAsked
+                (self.needsSending, self.isAsked) = (false, false)
+                await self.send(through: session, isAsked: isAsked)
+            }
+            self.sending = nil
+        }
+    }
+
+    private func send(through session: WCSession, isAsked: Bool) async {
+        guard await maintenance.isPublished() else { return }
+        let now = maintenance.clock.now
+        guard let file = await Self.file(
+            container: maintenance.container, store: maintenance.snapshotStore, now: now, calendar: maintenance.calendar
+        ) else { return }
+        if !isAsked, file.fingerprint == Self.sentFingerprint(session) {
+            try? FileManager.default.removeItem(at: file.url)
+            try? session.updateApplicationContext([WatchMessage.checked: now])
+            return
+        }
+        if session.outstandingFileTransfers.contains(where: { $0.file.metadata?[Self.fingerprintKey] as? String == file.fingerprint }) {
+            try? FileManager.default.removeItem(at: file.url)
+            return
+        }
+        // Only the newest words matter.
+        session.outstandingFileTransfers.forEach { $0.cancel() }
+        session.transferFile(file.url, metadata: [Self.fingerprintKey: file.fingerprint])
+    }
+
+    // MARK: The file
+
+    private struct File: Sendable {
+        let url: URL
+        let fingerprint: String
+    }
+
+    private static func file(container: ModelContainer, store: WidgetSnapshotStore, now: Date, calendar: Calendar) async -> File? {
+        await Task.detached(priority: .utility) {
+            guard let snapshot = store.load(), let copy = try? WatchCopy(snapshot, in: ModelContext(container), now: now, calendar: calendar),
+                  let data = try? copy.encoded(), let fingerprint = try? copy.fingerprint() else { return nil }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(UUID().uuidString)")
+            guard (try? data.write(to: url)) != nil else { return nil }
+            return File(url: url, fingerprint: fingerprint)
+        }.value
+    }
+
+    nonisolated private static let fingerprintKey = "fingerprint"
+
+    /// iOS empties this folder when the watch app is deleted: then everything is sent anew.
+    nonisolated private static func fingerprintURL(_ session: WCSession) -> URL? { session.watchDirectoryURL?.appendingPathComponent("sent-words") }
+
+    nonisolated private static func sentFingerprint(_ session: WCSession) -> String? {
+        fingerprintURL(session).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }
+}
+
+extension WatchLink: WCSessionDelegate {
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        Task { @MainActor in self.wordsChanged() }
+    }
+
+    nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+
+    /// The learner has changed to another watch.
+    nonisolated func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in self.wordsChanged() }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { answer(message) }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { answer(userInfo) }
+
+    /// The value says whether the watch has no words at all.
+    nonisolated private func answer(_ message: [String: Any]) {
+        guard let hasNone = message[WatchMessage.wantsWords] as? Bool else { return }
+        Task { @MainActor in
+            self.maintenance.refresh()
+            self.wordsChanged(isAsked: hasNone)
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        try? FileManager.default.removeItem(at: fileTransfer.file.fileURL)
+        guard error == nil, let fingerprint = fileTransfer.file.metadata?[Self.fingerprintKey] as? String,
+              let url = Self.fingerprintURL(session) else { return }
+        try? fingerprint.write(to: url, atomically: true, encoding: .utf8)
+    }
+}
+
+extension WatchCopy {
+    /// Adds what the widgets of the phone do not need.
+    init(_ snapshot: WidgetSnapshot, in context: ModelContext, now: Date, calendar: Calendar) throws {
+        let recent = context.recentGrades()
+        var examples: [UUID: String] = [:], difficult = Set<UUID>()
+        for card in try context.fetch(FetchDescriptor<VocabularyCard>()) {
+            if let example = card.sourceExample.nonBlank { examples[card.id] = example }
+            if card.difficultOverride ?? recent[card.id, default: []].isDifficult { difficult.insert(card.id) }
+        }
+        self.init(
+            snapshot: snapshot, examples: examples, difficult: difficult,
+            answers: try context.answers(onLast: 7, until: now, calendar: calendar)
+        )
+    }
+
+    /// Says whether the watch would show the same. What follows from the clock is left out, the watch counts it itself.
+    func fingerprint() throws -> String {
+        var copy = self
+        copy.snapshot.generatedAt = .distantPast
+        copy.snapshot.lockScreen = LockScreenSettings()
+        for index in copy.snapshot.stacks.indices { copy.snapshot.stacks[index].dueCount = 0 }
+        for index in copy.snapshot.wordSets.indices { copy.snapshot.wordSets[index].dueCount = 0 }
+        return try SHA256.hash(data: copy.encoded()).map { String(format: "%02x", $0) }.joined()
+    }
+}

@@ -234,6 +234,11 @@ struct CardHistoryItem: Hashable, Sendable {
     var timestamp: Date
 }
 
+extension [CardHistoryItem] {
+    /// Two mistakes in the last five answers, the newest first.
+    var isDifficult: Bool { prefix(5).filter { $0.grade == .again }.count >= 2 }
+}
+
 struct CardDisplayModel: Identifiable, Hashable, Sendable {
     var id: UUID
     var word: String
@@ -254,8 +259,7 @@ struct CardDisplayModel: Identifiable, Hashable, Sendable {
     var difficultOverride: Bool? = nil
 
     var isDifficult: Bool {
-        if let difficultOverride { return difficultOverride }
-        return recentGrades.prefix(5).filter { $0.grade == .again }.count >= 2
+        difficultOverride ?? recentGrades.isDifficult
     }
 }
 

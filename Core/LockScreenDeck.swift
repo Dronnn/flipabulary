@@ -26,6 +26,10 @@ struct LockScreenDeck {
         self.order = order
     }
 
+    init(_ cards: [WidgetCardSnapshot], order: LockScreenOrder) {
+        (base, isReplacement, self.order) = (cards, false, order)
+    }
+
     /// An empty choice falls back to the next best words: an empty Lock Screen helps nobody.
     private static func pick(_ words: LockScreenWords, from cards: [WidgetCardSnapshot], at date: Date) -> ([WidgetCardSnapshot], Bool) {
         switch words {

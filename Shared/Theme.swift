@@ -71,8 +71,7 @@ enum AppColor {
     static func widgetBar(_ index: Int) -> Color { bars[index % bars.count] }
 
     static func initialColor(for id: UUID) -> Color {
-        let byte = id.uuidString.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % initialPalette.count }
-        return initialPalette[byte]
+        initialPalette[id.colorIndex]
     }
 }
 
