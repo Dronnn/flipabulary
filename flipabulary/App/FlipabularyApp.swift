@@ -114,7 +114,7 @@ struct RootView: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $router.whatsNewVisible, onDismiss: router.openNext) {
-            WhatsNewView { router.afterClosing = { router.push(.lockScreen(.overview)) } }
+            WhatsNewView()
                 .environment(app)
         }
         .sheet(item: $router.donationOffer, onDismiss: router.openNext) { offer in

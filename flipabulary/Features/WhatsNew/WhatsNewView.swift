@@ -3,35 +3,32 @@ import SwiftUI
 /// Decides who sees the "What's New" screen: learners who used an earlier version, once.
 enum WhatsNew {
     /// Raise it together with the items below when a version brings something to show.
-    static let version = "1.8"
+    static let version = "1.9"
     static let seenKey = "flipabulary.whatsNew.seen"
 
     struct Item: Identifiable {
         let icon: String
         let title: LocalizedStringKey
         let text: LocalizedStringKey
-        /// Can be tried at once.
-        var opensLockScreen = false
 
         var id: String { icon }
     }
 
     static let items = [
         Item(
-            icon: "lock.iphone",
-            title: "Your words on the Lock Screen",
-            text: "Under the clock, above it, or as a number of words to review. Free.",
-            opensLockScreen: true
+            icon: "applewatch",
+            title: "Your words on Apple Watch",
+            text: "Cards that turn over, a word list and the words you choose. Free."
         ),
         Item(
-            icon: "rectangle.on.rectangle",
-            title: "Live words",
-            text: "A large card on the Lock Screen. The button “Next” shows the next word."
+            icon: "clock",
+            title: "On the watch face",
+            text: "A new word every half hour, or how many words are waiting. In the Smart Stack the card turns over too."
         ),
         Item(
-            icon: "square.grid.2x2",
-            title: "New widgets",
-            text: "A card that turns over and a countdown to your next review. Each widget has its own words."
+            icon: "envelope",
+            title: "Write to the developer",
+            text: "Questions and ideas are welcome. You find this in the settings."
         )
     ]
 
@@ -52,7 +49,6 @@ enum WhatsNew {
 
 struct WhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
-    let setUpLockScreen: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -63,8 +59,7 @@ struct WhatsNewView: View {
                         .foregroundStyle(AppColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.bottom, 4)
-                    LockScreenDemo()
-                        .allowsHitTesting(false)
+                    WatchPicture()
                         .accessibilityHidden(true)
                         .frame(maxWidth: .infinity)
                     ForEach(WhatsNew.items, content: row)
@@ -102,15 +97,41 @@ struct WhatsNewView: View {
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if item.opensLockScreen {
-                    TextLinkButton(title: "Set up") {
-                        setUpLockScreen()
-                        dismiss()
-                    }
-                    .accessibilityIdentifier("whatsNew.lockScreen")
-                }
             }
         }
-        .accessibilityElement(children: item.opensLockScreen ? .contain : .combine)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The card on the watch, with a sample word.
+private struct WatchPicture: View {
+    var body: some View {
+        let card = WidgetSnapshot.sample.stacks[0].cards[0]
+        VStack(spacing: 10) {
+            VStack(spacing: 2) {
+                Text(verbatim: card.word).font(.system(size: 15, weight: .semibold, design: .rounded)).opacity(0.8)
+                Text(verbatim: card.translation).font(.system(size: 24, weight: .bold, design: .rounded))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(Color(red: 0.12, green: 0.11, blue: 0.09))
+            .padding(.horizontal, 10)
+            .frame(width: 152, height: 104)
+            .background(Color(red: 0.73, green: 0.6, blue: 0.88), in: .rect(cornerRadius: 26, style: .continuous))
+            Text(verbatim: "1/12").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 5)
+                .background(.white.opacity(0.16), in: .capsule)
+        }
+        .padding(.top, 34)
+        .padding(.bottom, 16)
+        .padding(.horizontal, 10)
+        .background(.black, in: .rect(cornerRadius: 42, style: .continuous))
+        .padding(7)
+        .background(Color(white: 0.25), in: .rect(cornerRadius: 49, style: .continuous))
+        .overlay(alignment: .trailing) {
+            Capsule().fill(Color(white: 0.25)).frame(width: 7, height: 34).offset(x: 6, y: -24)
+        }
+        .environment(\.dynamicTypeSize, .large)
     }
 }
