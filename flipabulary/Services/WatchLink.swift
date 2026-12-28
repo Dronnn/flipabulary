@@ -11,6 +11,8 @@ final class WatchLink: NSObject {
     private var sending: Task<Void, Never>?
     private var needsSending = false
     private var isAsked = false
+    /// A file that did not get through is sent again a few times, not without end.
+    private var retries = 0
 
     init(maintenance: MaintenanceService) {
         self.maintenance = maintenance
@@ -20,7 +22,7 @@ final class WatchLink: NSObject {
         session?.activate()
     }
 
-    /// Several changes in a row go out as one file. `isAsked`: the watch has no words, so equal ones are sent again too.
+    /// Several changes in a row go out as one file. `isAsked`: the watch is awake and wants an answer now.
     func wordsChanged(isAsked: Bool = false) {
         // Whoever asks is installed, also when iOS has not noticed yet.
         guard let session, session.activationState == .activated, isAsked || (session.isPaired && session.isWatchAppInstalled) else { return }
@@ -30,32 +32,32 @@ final class WatchLink: NSObject {
         sending = Task.finishingInBackground {
             while self.needsSending {
                 if !self.isAsked { try? await Task.sleep(for: .seconds(3)) }
-                let isAsked = self.isAsked
                 (self.needsSending, self.isAsked) = (false, false)
-                await self.send(through: session, isAsked: isAsked)
+                await self.send(through: session)
             }
             self.sending = nil
         }
     }
 
-    private func send(through session: WCSession, isAsked: Bool) async {
+    private func send(through session: WCSession) async {
         guard await maintenance.isPublished() else { return }
         let now = maintenance.clock.now
         guard let file = await Self.file(
             container: maintenance.container, store: maintenance.snapshotStore, now: now, calendar: maintenance.calendar
         ) else { return }
-        if !isAsked, file.fingerprint == Self.sentFingerprint(session) {
-            try? FileManager.default.removeItem(at: file.url)
+        let underway = session.outstandingFileTransfers
+        guard !underway.contains(where: { $0.file.metadata?[WatchMessage.fingerprint] as? String == file.fingerprint }) else {
+            return Self.delete(file.url)
+        }
+        // With other words underway the watch may get those after all: then these go out once more.
+        if underway.isEmpty, file.fingerprint == Self.sentFingerprint(session) {
+            Self.delete(file.url)
             try? session.updateApplicationContext([WatchMessage.checked: now])
             return
         }
-        if session.outstandingFileTransfers.contains(where: { $0.file.metadata?[Self.fingerprintKey] as? String == file.fingerprint }) {
-            try? FileManager.default.removeItem(at: file.url)
-            return
-        }
         // Only the newest words matter.
-        session.outstandingFileTransfers.forEach { $0.cancel() }
-        session.transferFile(file.url, metadata: [Self.fingerprintKey: file.fingerprint])
+        underway.forEach { $0.cancel() }
+        session.transferFile(file.url, metadata: [WatchMessage.fingerprint: file.fingerprint])
     }
 
     // MARK: The file
@@ -75,13 +77,27 @@ final class WatchLink: NSObject {
         }.value
     }
 
-    nonisolated private static let fingerprintKey = "fingerprint"
+    nonisolated private static func delete(_ url: URL) { try? FileManager.default.removeItem(at: url) }
 
     /// iOS empties this folder when the watch app is deleted: then everything is sent anew.
     nonisolated private static func fingerprintURL(_ session: WCSession) -> URL? { session.watchDirectoryURL?.appendingPathComponent("sent-words") }
 
     nonisolated private static func sentFingerprint(_ session: WCSession) -> String? {
         fingerprintURL(session).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    nonisolated private static func remember(_ fingerprint: String, _ session: WCSession) {
+        if let url = fingerprintURL(session) { try? fingerprint.write(to: url, atomically: true, encoding: .utf8) }
+    }
+
+    private func transferEnded(isSent: Bool) {
+        guard !isSent else { return retries = 0 }
+        guard retries < 3 else { return }
+        retries += 1
+        Task {
+            try? await Task.sleep(for: .seconds(30))
+            self.wordsChanged()
+        }
     }
 }
 
@@ -99,24 +115,24 @@ extension WatchLink: WCSessionDelegate {
         Task { @MainActor in self.wordsChanged() }
     }
 
-    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { answer(message) }
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { answer(message, session) }
 
-    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { answer(userInfo) }
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { answer(userInfo, session) }
 
-    /// The value says whether the watch has no words at all.
-    nonisolated private func answer(_ message: [String: Any]) {
-        guard let hasNone = message[WatchMessage.wantsWords] as? Bool else { return }
+    /// The watch says which words it has. It knows better than the last transfer: storing them there may have failed.
+    nonisolated private func answer(_ message: [String: Any], _ session: WCSession) {
+        guard let fingerprint = message[WatchMessage.wantsWords] as? String else { return }
+        Self.remember(fingerprint, session)
         Task { @MainActor in
             self.maintenance.refresh()
-            self.wordsChanged(isAsked: hasNone)
+            self.wordsChanged(isAsked: true)
         }
     }
 
     nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
-        try? FileManager.default.removeItem(at: fileTransfer.file.fileURL)
-        guard error == nil, let fingerprint = fileTransfer.file.metadata?[Self.fingerprintKey] as? String,
-              let url = Self.fingerprintURL(session) else { return }
-        try? fingerprint.write(to: url, atomically: true, encoding: .utf8)
+        Self.delete(fileTransfer.file.fileURL)
+        if error == nil, let fingerprint = fileTransfer.file.metadata?[WatchMessage.fingerprint] as? String { Self.remember(fingerprint, session) }
+        Task { @MainActor in self.transferEnded(isSent: error == nil) }
     }
 }
 

@@ -36,8 +36,8 @@ enum WatchFont {
 
 extension String {
     /// With places where a long word may be parted. `context` helps to find out the language.
-    func hyphenated(context: String? = nil) -> String {
-        guard split(whereSeparator: \.isWhitespace).contains(where: { $0.count > 13 }),
+    func hyphenated(context: String? = nil, from letters: Int = 14) -> String {
+        guard split(whereSeparator: \.isWhitespace).contains(where: { $0.count >= letters }),
               let language = NLLanguageRecognizer.dominantLanguage(for: [self, context].compactMap(\.self).joined(separator: " ")) else { return self }
         let locale = Locale(identifier: language.rawValue) as CFLocale
         guard CFStringIsHyphenationAvailableForLocale(locale) else { return self }

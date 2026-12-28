@@ -10,6 +10,7 @@ struct FlipabularyWatchApp: App {
                 .environment(model)
                 .environment(\.locale, model.locale)
         }
+        .backgroundTask(.watchConnectivity) { await WatchReceiver.finishDeliveries() }
     }
 }
 

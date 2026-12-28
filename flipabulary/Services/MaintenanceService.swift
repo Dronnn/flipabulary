@@ -45,7 +45,7 @@ final class MaintenanceService {
     let widgetReloader: WidgetReloading
 
     var lastError: String?
-    private var publicationFailed = false
+    private(set) var publicationFailed = false
     var onPublicationEnded: (() -> Void)?
     private var publicationTask: Task<Void, Never>?
     private var needsPublication = false

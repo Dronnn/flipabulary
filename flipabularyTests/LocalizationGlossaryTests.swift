@@ -10,7 +10,8 @@ final class LocalizationGlossaryTests: XCTestCase {
 
     private static let catalogPaths = [
         "flipabulary/Resources/Localizable.xcstrings",
-        "FlipabularyWidgets/Localizable.xcstrings"
+        "FlipabularyWidgets/Localizable.xcstrings",
+        "WatchShared/Localizable.xcstrings"
     ]
 
     /// Lowercased stems of the stack term.

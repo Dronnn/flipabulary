@@ -11,8 +11,10 @@ final class LocalizationCompletenessTests: XCTestCase {
 
     private static let catalogPaths = [
         "flipabulary/Resources/Localizable.xcstrings",
-        "FlipabularyWidgets/Localizable.xcstrings"
+        "FlipabularyWidgets/Localizable.xcstrings",
+        "WatchShared/Localizable.xcstrings"
     ]
+    private static let watchFolders = ["WatchShared", "FlipabularyWatch", "FlipabularyWatchWidgets"]
 
     /// Literals used by localized SwiftUI APIs that are missing from both catalogs.
     private static let knownMissingLiterals: Set<String> = []
@@ -94,7 +96,9 @@ final class LocalizationCompletenessTests: XCTestCase {
         let apis = #"(?:Text|Button|Toggle|Label|navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint|showToast|L10n\.text|L10n\.format|localized|SectionHeader\(title:|title:|subtitle:|detail:|body:|eyebrow:|message:|prompt:|placeholder:|hint:|label:)"#
         let regex = try NSRegularExpression(pattern: apis + #"\(?\s*"((?:[^"\\\n]|\\\((?:[^()"]|"[^"]*"|\([^()]*\))*\)|\\.)*)""#)
         var missing: [String: Set<String>] = [:]
-        for (folder, catalogs) in [("flipabulary", [appKeys]), ("Shared", [appKeys, widgetKeys])] {
+        let watchKeys = Set(try catalog(Self.catalogPaths[2]).keys)
+        let phone = [("flipabulary", [appKeys]), ("Shared", [appKeys, widgetKeys]), ("Core", [appKeys, widgetKeys])]
+        for (folder, catalogs) in phone + Self.watchFolders.map({ ($0, [watchKeys]) }) {
             let root = Self.repositoryRoot.appendingPathComponent(folder)
             let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
                 .compactMap { $0 as? URL }
@@ -109,7 +113,7 @@ final class LocalizationCompletenessTests: XCTestCase {
                     let template = Self.template(of: literal)
                     guard template.rangeOfCharacter(from: .letters) != nil else { continue }
                     for keys in catalogs where !Self.catalog(keys, contains: template) {
-                        let where_ = keys == widgetKeys ? " (widget catalog)" : ""
+                        let where_ = keys == widgetKeys ? " (widget catalog)" : keys == watchKeys ? " (watch catalog)" : ""
                         missing[template, default: []].insert(file.lastPathComponent + where_)
                     }
                 }
@@ -139,7 +143,7 @@ final class LocalizationCompletenessTests: XCTestCase {
             }
             return result
         }
-        for (path, folders) in zip(Self.catalogPaths, [["flipabulary", "Shared"], ["FlipabularyWidgets", "Shared"]]) {
+        for (path, folders) in zip(Self.catalogPaths, [["flipabulary", "Shared", "Core"], ["FlipabularyWidgets", "Shared", "Core"], Self.watchFolders + ["Core"]]) {
             let used = try literals(in: folders)
             let unused = try catalog(path).keys.filter { !$0.isEmpty && !used.contains(Self.slots(in: $0)) }
             XCTAssertEqual(unused.sorted(), [], path)

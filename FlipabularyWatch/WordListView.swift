@@ -72,7 +72,7 @@ private struct WordRow: View {
         HStack(spacing: 8) {
             Capsule().fill(WatchColor.tile(card.id)).frame(width: 4, height: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: question.hyphenated()).font(.system(.body, design: .rounded, weight: .bold)).foregroundStyle(WatchColor.text)
+                Text(verbatim: question.hyphenated(from: 9)).font(.system(.body, design: .rounded, weight: .bold)).foregroundStyle(WatchColor.text)
                 Text(verbatim: answer).font(.system(.footnote, design: .rounded, weight: .medium)).foregroundStyle(WatchColor.secondary)
                     .opacity(isOpen ? 1 : 0)
                     .overlay(alignment: .leading) {

@@ -107,7 +107,8 @@ final class AppServices {
 
         maintenance.onPublicationEnded = { [weak self] in
             guard let self else { return }
-            self.watch.wordsChanged()
+            // After a failure the file still holds the old words, and asking for it would publish again without end.
+            if !self.maintenance.publicationFailed { self.watch.wordsChanged() }
             Task.finishingInBackground {
                 await self.reminders.reconcile()
                 await self.liveWords.refresh()

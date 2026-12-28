@@ -21,7 +21,7 @@ final class WatchUITests: XCTestCase {
         launch()
         expect(card, says: "die Verabredung")
         card.tap()
-        expect(card, says: "die Verabredung, встреча, Ich habe heute eine Verabredung.")
+        expect(card, says: "die Verabredung, встреча, [fɛɐ̯ˈʔapʁeːdʊŋ], Ich habe heute eine Verabredung.")
         card.tap()
         expect(card, says: "die Verabredung")
         card.tap()

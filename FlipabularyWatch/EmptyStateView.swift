@@ -16,11 +16,12 @@ struct EmptyStateView: View {
                 if let button {
                     Button { perform(button.action) } label: {
                         Text(button.title).font(.system(.callout, design: .rounded, weight: .bold)).foregroundStyle(WatchColor.ink)
+                            .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 10)
                             .frame(maxWidth: .infinity, minHeight: 36)
                             .background(WatchColor.accent, in: .capsule)
                     }
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 4)
                     .padding(.top, 6)
                 }
             }
@@ -34,7 +35,7 @@ struct EmptyStateView: View {
     private var icon: String {
         switch state {
         case .coming, .openPhone: "iphone"
-        case .noWords: "tray.fill"
+        case .noWords, .emptySource: "tray.fill"
         case .sourceDeleted: "trash.fill"
         case .nothingWaiting, .nothingDifficult: "checkmark"
         }
@@ -44,7 +45,7 @@ struct EmptyStateView: View {
         switch state {
         case .coming: "Your words are on the way"
         case .openPhone: "Open Flipabulary on your iPhone"
-        case .noWords: "No words yet"
+        case .noWords, .emptySource: "No words yet"
         case .sourceDeleted: "This stack is gone"
         case .nothingWaiting: "All reviewed"
         case .nothingDifficult: "No difficult words"
@@ -56,7 +57,7 @@ struct EmptyStateView: View {
         case .coming: "Keep your iPhone nearby. It takes a minute."
         case .openPhone: "Then your words appear here."
         case .noWords: "Add words on your iPhone."
-        case .sourceDeleted: "Choose other words."
+        case .sourceDeleted, .emptySource: "Choose other words."
         case .nothingWaiting, .nothingDifficult: "You can look through the other words."
         }
     }
@@ -64,7 +65,7 @@ struct EmptyStateView: View {
     private var button: (title: LocalizedStringKey, action: Action)? {
         switch state {
         case .coming, .openPhone, .noWords: nil
-        case .sourceDeleted: ("Choose", .choose)
+        case .sourceDeleted, .emptySource: ("Choose", .choose)
         case .nothingWaiting, .nothingDifficult: ("Show all", .showAll)
         }
     }

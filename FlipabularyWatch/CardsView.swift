@@ -43,6 +43,8 @@ struct CardsView: View {
                     card: card, example: model.words?.examples[card.id], translationFirst: model.choice.translationFirst,
                     turns: isCurrent ? model.turns : 0, isDimmed: isDimmed
                 )
+                // Another word in the same place does not turn, it is simply there.
+                .id(card.id)
                 .offset(x: CGFloat(step - model.step) * (width + Self.gap) + pull)
                 .accessibilityHidden(!isCurrent)
             }
@@ -95,10 +97,10 @@ struct CardsView: View {
             }
             .font(WatchFont.font(13, .semibold))
             .foregroundStyle(WatchColor.text)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 11)
             .frame(minWidth: 100, minHeight: 28)
             .background(.white.opacity(0.13), in: .capsule)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 8)
         }
         .buttonStyle(.plain)
         .opacity(isDimmed ? 0 : 1)
@@ -157,7 +159,7 @@ struct CardView: View {
     private var answer: String { translationFirst ? card.word : card.translation }
 
     private var spoken: String {
-        showsBack ? [question, answer, example].compactMap(\.self).joined(separator: ", ") : question
+        showsBack ? [question, answer, card.phonetic.flatMap { $0.isEmpty ? nil : $0 }, example].compactMap(\.self).joined(separator: ", ") : question
     }
 
     private func front(_ room: CGSize) -> some View {
@@ -180,8 +182,11 @@ struct CardView: View {
     }
 
     private func title(_ text: String, _ size: CGFloat, _ weight: Font.Weight, _ room: CGSize) -> some View {
-        let fitting = WatchFont.size(for: text, largest: size * textScale, smallest: size * 0.8, width: room.width - 24)
-        return Text(verbatim: text.hyphenated(context: example)).font(WatchFont.font(fitting, weight))
+        let hyphenated = text.hyphenated(context: example)
+        // Without a place for a hyphen a word had better become smaller than lose its last letter.
+        let smallest = size * (hyphenated == text ? 0.6 : 0.8)
+        let fitting = WatchFont.size(for: text, largest: size * textScale, smallest: smallest, width: room.width - 24)
+        return Text(verbatim: hyphenated).font(WatchFont.font(fitting, weight))
     }
 
     /// Stands in the middle, or scrolls with the crown when it is too long.

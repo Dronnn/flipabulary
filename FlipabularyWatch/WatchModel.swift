@@ -9,6 +9,8 @@ enum WatchEmptyState: Equatable {
     case coming
     /// The phone does not answer.
     case openPhone
+    /// The chosen stack or set is empty, others are not.
+    case emptySource
     case noWords, sourceDeleted, nothingWaiting, nothingDifficult
 }
 
@@ -44,6 +46,7 @@ final class WatchModel {
 
     @ObservationIgnored private var receiver: WatchReceiver?
     @ObservationIgnored private var waiting: Task<Void, Never>?
+    @ObservationIgnored private var nextChange: Task<Void, Never>?
 
     var locale: Locale { words?.snapshot.languageCode.map(Locale.init(identifier:)) ?? .autoupdatingCurrent }
     var count: Int { deck.count }
@@ -85,12 +88,12 @@ final class WatchModel {
     func becameActive() {
         askPhone()
         // What is waiting follows from the clock.
-        if choice.words == .due, !showsBack { arrange(at: place) }
+        if choice.words == .due { arrange(at: place) }
     }
 
     private func askPhone() {
         if WatchDebug.isDemo { return }
-        receiver?.ask(hasNone: words == nil)
+        receiver?.ask()
         guard words == nil, waiting == nil else { return }
         empty = .coming
         waiting = Task { [weak self] in
@@ -105,15 +108,13 @@ final class WatchModel {
         if words == nil { empty = .openPhone }
     }
 
-    private func receive(_ data: Data) {
-        guard let copy = try? WatchCopy(encoded: data), (try? WatchStore.save(data)) != nil else { return }
+    private func receive(_ copy: WatchCopy) {
         waiting?.cancel()
         waiting = nil
         let place = place
         words = copy
         confirm(copy.snapshot.generatedAt)
         arrange(at: place)
-        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func confirm(_ date: Date) {
@@ -129,11 +130,12 @@ final class WatchModel {
     /// Puts the chosen words in order and goes on at the same word when it is still among them.
     private func arrange(at place: Place) {
         guard let words else { return empty = empty ?? .coming }
+        watchClock()
         let cards = words.cards(of: choice.source, words: choice.words, at: .now)
         deck = WatchDeck(cards ?? [], order: choice.order)
         empty = if words.snapshot.isEmpty { .noWords } else if cards == nil { .sourceDeleted } else if deck.count > 0 { nil } else {
             switch choice.words {
-            case .all: .noWords
+            case .all: .emptySource
             case .difficult: .nothingDifficult
             case .due: .nothingWaiting
             }
@@ -144,9 +146,24 @@ final class WatchModel {
         show(step: known ?? place.round * deck.count, keepsSide: wasOpen)
     }
 
+    /// More words are waiting at the next date of a word or on a new day.
+    private func watchClock() {
+        nextChange?.cancel()
+        guard choice.words == .due, let words else { return nextChange = nil }
+        let now = Date.now
+        let due = words.snapshot.cards(of: choice.source)?.compactMap(\.dueAt).filter { $0 > now }.min()
+        let midnight = Calendar.current.dateInterval(of: .day, for: now)?.end
+        guard let next = [due, midnight].compactMap(\.self).min() else { return }
+        nextChange = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(next.timeIntervalSince(now) + 1))
+            if !Task.isCancelled, let self { self.arrange(at: self.place) }
+        }
+    }
+
     private func show(step: Int, keepsSide: Bool = false) {
+        // Another card begins with its front. Only a card that stays turns back.
+        if step != self.step { turns = 0 } else if !keepsSide { cover() }
         self.step = step
-        if !keepsSide { cover() }
         neighbours = (step - 1...step + 1).compactMap { step in deck.card(at: step).map { (step, $0) } }
         card = deck.card(at: step)
         round = deck.round(at: step)

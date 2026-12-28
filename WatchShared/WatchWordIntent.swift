@@ -7,19 +7,21 @@ struct TurnWatchWordIntent: AppIntent {
     static let title: LocalizedStringResource = "Turn over"
     static let isDiscoverable = false
 
-    @Parameter(title: "Next") var goesOn: Bool
+    /// The card to turn. Without one the next word comes.
+    @Parameter(title: "Word") var cardID: String?
 
     init() {}
-    init(goesOn: Bool) { self.goesOn = goesOn }
+    init(turning card: UUID?) { cardID = card?.uuidString }
 
     /// On the main actor and without a pause: two quick taps never work on the same old place.
     @MainActor
     func perform() async throws -> some IntentResult {
         var word: WatchWord = WatchStore.read(.word) ?? .init()
-        if goesOn { word.goOn(at: .now, calendar: .current) } else { word.turn(at: .now, calendar: .current) }
+        let card = cardID.flatMap(UUID.init(uuidString:))
+        if let card { word.turn(card, at: .now, calendar: .current) } else { word.goOn() }
         WatchStore.write(word, .word)
         // The same word stands on the watch face.
-        if goesOn { WidgetCenter.shared.reloadAllTimelines() }
+        if card == nil { WidgetCenter.shared.reloadAllTimelines() }
         return .result()
     }
 }

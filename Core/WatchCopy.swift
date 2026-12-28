@@ -60,8 +60,10 @@ struct WatchCopy: Codable, Sendable {
 
 /// The names both sides use when they talk.
 enum WatchMessage {
-    /// The watch asks for the words.
+    /// The watch asks for the words. The value is the fingerprint of those it has, empty without any.
     static let wantsWords = "wantsWords"
+    /// Goes with the file: which words these are.
+    static let fingerprint = "fingerprint"
     /// The phone has looked at the words and they are still the same. The value is the moment.
     static let checked = "checked"
 }
@@ -166,8 +168,13 @@ struct WatchWord: Codable, Equatable, Sendable {
     var offset = 0
     /// Counts the turns: the card always turns on in the same direction.
     var turns = 0
-    /// The word that was turned. The one after it shows its front.
-    var turnedStep: Int?
+    /// The word that was turned. Any other word shows its front, also one that takes the same place in a changed deck.
+    var turned: Turned?
+
+    struct Turned: Codable, Equatable, Sendable {
+        var step: Int
+        var cardID: UUID
+    }
 
     static let interval = LockScreenInterval.halfHour
 
@@ -175,18 +182,20 @@ struct WatchWord: Codable, Equatable, Sendable {
 
     func step(at date: Date, calendar: Calendar) -> Int { Self.step(at: date, calendar: calendar) + offset }
 
-    func turns(atStep step: Int) -> Int { turnedStep == step || turns % 2 == 0 ? turns : turns + 1 }
-
-    mutating func turn(at date: Date, calendar: Calendar) {
-        let step = step(at: date, calendar: calendar)
-        turns = turns(atStep: step) + 1
-        turnedStep = turns % 2 == 1 ? step : nil
+    func turns(of cardID: UUID, atStep step: Int) -> Int {
+        turned == Turned(step: step, cardID: cardID) || turns % 2 == 0 ? turns : turns + 1
     }
 
-    mutating func goOn(at date: Date, calendar: Calendar) {
+    mutating func turn(_ cardID: UUID, at date: Date, calendar: Calendar) {
+        let step = step(at: date, calendar: calendar)
+        turns = turns(of: cardID, atStep: step) + 1
+        turned = turns % 2 == 1 ? Turned(step: step, cardID: cardID) : nil
+    }
+
+    mutating func goOn() {
         offset += 1
-        turns = turns(atStep: step(at: date, calendar: calendar))
-        turnedStep = nil
+        if turns % 2 == 1 { turns += 1 }
+        turned = nil
     }
 }
 

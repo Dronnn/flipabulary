@@ -11,11 +11,15 @@ enum WatchStore {
         fileURL.flatMap { try? Data(contentsOf: $0) }.flatMap { try? WatchCopy(encoded: $0) }
     }
 
-    static func save(_ words: Data) throws {
+    static func save(_ words: Data, fingerprint: String?) throws {
         guard let fileURL else { throw CocoaError(.fileNoSuchFile) }
         // Also readable while the watch is locked: the watch face shows words then.
         try words.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        defaults.set(fingerprint, forKey: Key.fingerprint.rawValue)
     }
+
+    /// Which words are stored here. Empty when the phone has to send them.
+    static var fingerprint: String { loadWords() == nil ? "" : defaults.string(forKey: Key.fingerprint.rawValue) ?? "" }
 
     static func read<T: Decodable>(_ key: Key) -> T? {
         defaults.data(forKey: key.rawValue).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
@@ -32,5 +36,6 @@ enum WatchStore {
         case showsList = "watch.showsList"
         case opensAll = "watch.opensAll"
         case checked = "watch.checked"
+        case fingerprint = "watch.fingerprint"
     }
 }

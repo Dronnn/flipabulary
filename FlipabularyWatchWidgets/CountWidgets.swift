@@ -36,20 +36,25 @@ struct CountProvider: TimelineProvider {
         completion(Timeline(entries: Self.entries(now: .now, changes: 30), policy: .atEnd))
     }
 
-    /// Now, the next moments when words come back, and midnight.
+    /// Now, the next moments when words come back, every half hour for the word in the bezel, and midnight.
     private static func entries(now: Date, changes: Int) -> [CountEntry] {
         guard let words = WatchStore.loadWords() else { return [CountEntry(date: now)] }
         let calendar = Calendar.current, choice: WatchChoice = WatchStore.read(.choice) ?? .init()
         let source = words.snapshot.cards(of: choice.source) == nil ? .all : choice.source
         let cards = words.snapshot.cards(of: source) ?? []
         let midnight = calendar.dateInterval(of: .day, for: now)?.end ?? now.addingTimeInterval(86_400)
-        let dates = Set(cards.compactMap(\.dueAt)).filter { $0 > now && $0 < midnight }.sorted().prefix(changes) + (changes > 0 ? [midnight] : [])
+        let due = Set(cards.compactMap(\.dueAt)).filter { $0 > now && $0 < midnight }.sorted()
+        // With more changes than that, the next entries are made at the last of these.
+        let end = due.count > changes ? due.prefix(changes).last ?? now : midnight
+        let halfHours = LockWordRotation.dates(from: now, interval: WatchWord.interval, calendar: calendar)
+        let dates = changes > 0 ? [now] + Set(due + halfHours + [midnight]).filter { $0 > now && $0 <= end }.sorted() : [now]
         let learned = cards.isEmpty ? 0 : Double(cards.count { $0.lifecycle == "learned" }) / Double(cards.count)
-        let shown = WordProvider.entries([now], count: 1)[0].card
-        return ([now] + dates).map { date in
+        // One entry stands for all when there are no words.
+        let shown = WordProvider.entries(dates, count: 1)
+        return dates.enumerated().map { index, date in
             CountEntry(
                 date: date, waiting: words.snapshot.waiting(among: cards, at: date).count, learned: learned,
-                week: words.week(until: date), word: shown, languageCode: words.snapshot.languageCode
+                week: words.week(until: date), word: (shown.count > index ? shown[index] : shown[0]).card, languageCode: words.snapshot.languageCode
             )
         }
     }

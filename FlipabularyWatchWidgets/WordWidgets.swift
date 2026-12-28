@@ -55,8 +55,9 @@ struct WordProvider: TimelineProvider {
         guard deck.total > 0 else { return [WordEntry(date: dates[0], content: .noWords, languageCode: words.snapshot.languageCode)] }
         return dates.map { date in
             let step = word.step(at: date, calendar: .current), place = deck.place(ofTurn: step, count: count)
+            let cards = deck.cards(at: place, count: count)
             return WordEntry(
-                date: date, content: .words(deck.cards(at: place, count: count), turns: word.turns(atStep: step)),
+                date: date, content: .words(cards, turns: cards.first.map { word.turns(of: $0.id, atStep: step) } ?? 0),
                 sourceName: words.snapshot.name(of: choice.source), position: "\(place.start + 1)/\(deck.total)",
                 languageCode: words.snapshot.languageCode
             )
@@ -164,7 +165,7 @@ private struct StackCardView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Button(intent: TurnWatchWordIntent(goesOn: false)) {
+            Button(intent: TurnWatchWordIntent(turning: card.id)) {
                 GeometryReader { room in
                     ZStack {
                         front.mask { window(isOpen: !showsBack, room: room.size) }
@@ -181,7 +182,7 @@ private struct StackCardView: View {
             .accessibilityLabel(Text(verbatim: showsBack ? "\(card.word), \(card.translation)" : card.word))
             .accessibilityHint("Turn over")
             if !isDimmed {
-                Button(intent: TurnWatchWordIntent(goesOn: true)) {
+                Button(intent: TurnWatchWordIntent(turning: nil)) {
                     Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold))
                         .frame(width: 34, height: 34)
                         .background(ink.opacity(0.14), in: .circle)

@@ -1,14 +1,15 @@
 import Foundation
 import WatchConnectivity
+import WidgetKit
 
 /// Takes the words from the phone and asks for them.
 final class WatchReceiver: NSObject, WCSessionDelegate, Sendable {
-    private let received: @MainActor @Sendable (Data) -> Void
+    private let received: @MainActor @Sendable (WatchCopy) -> Void
     private let checked: @MainActor @Sendable (Date) -> Void
     private let refused: @MainActor @Sendable () -> Void
 
     init(
-        received: @escaping @MainActor @Sendable (Data) -> Void,
+        received: @escaping @MainActor @Sendable (WatchCopy) -> Void,
         checked: @escaping @MainActor @Sendable (Date) -> Void,
         refused: @escaping @MainActor @Sendable () -> Void
     ) {
@@ -18,19 +19,18 @@ final class WatchReceiver: NSObject, WCSessionDelegate, Sendable {
         WCSession.default.activate()
     }
 
-    /// Wakes the app on the phone when it is near. `hasNone`: the watch has no words yet.
-    func ask(hasNone: Bool) {
+    /// Wakes the app on the phone when it is near. It sends the words when these are not the newest.
+    func ask() {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage([WatchMessage.wantsWords: hasNone], replyHandler: nil) { [refused] _ in
+        session.sendMessage([WatchMessage.wantsWords: WatchStore.fingerprint], replyHandler: nil) { [refused] _ in
             Task { @MainActor in refused() }
         }
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        let hasNone = WatchStore.loadWords() == nil
         read(session.receivedApplicationContext)
-        ask(hasNone: hasNone)
+        ask()
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) { read(applicationContext) }
@@ -41,12 +41,22 @@ final class WatchReceiver: NSObject, WCSessionDelegate, Sendable {
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {
-        if session.isReachable { ask(hasNone: WatchStore.loadWords() == nil) }
+        if session.isReachable { ask() }
     }
 
-    /// The file is deleted as soon as this returns.
+    /// The file is deleted as soon as this returns, and in the background the app may sleep then: the words are stored at once.
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
-        guard let data = try? Data(contentsOf: file.fileURL) else { return }
-        Task { @MainActor in received(data) }
+        guard let data = try? Data(contentsOf: file.fileURL), let words = try? WatchCopy(encoded: data),
+              (try? WatchStore.save(data, fingerprint: file.metadata?[WatchMessage.fingerprint] as? String)) != nil else { return }
+        WidgetCenter.shared.reloadAllTimelines()
+        Task { @MainActor in received(words) }
+    }
+
+    /// Keeps the app awake in the background until everything has arrived.
+    static func finishDeliveries() async {
+        let session = WCSession.default
+        while !Task.isCancelled, session.activationState != .activated || session.hasContentPending {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
     }
 }
