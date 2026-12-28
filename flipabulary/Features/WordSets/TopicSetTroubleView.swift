@@ -37,7 +37,7 @@ struct TopicSetTroubleView: View {
         case .monthOver, .freeSetsOver:
             TopicSetNotice(
                 icon: "calendar", title: "100 sets in a month",
-                text: L10n.format("This is the limit of the subscription. New sets come on %@.", L10n.day(nextMonth)), top: Self.top
+                text: L10n.format("This is the limit of the subscription. New sets come on %@.", L10n.dayOfMonth(nextMonth)), top: Self.top
             ) {
                 PrimaryActionButton(title: "Got it", action: close)
                     .accessibilityIdentifier("topic.ok")
@@ -46,7 +46,7 @@ struct TopicSetTroubleView: View {
             TopicSetNotice(icon: "globe", title: "Not available here", text: "Words by topic are not offered in your country.", top: Self.top) {
                 PrimaryActionButton(title: "Add a word myself", action: addWord)
             }
-        case .unavailable:
+        case .unavailable, .gone:
             TopicSetNotice(
                 icon: "exclamationmark.icloud", title: "The service does not answer",
                 text: "No set was used up. Your request is kept, try again in a few minutes.", top: Self.top

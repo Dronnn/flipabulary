@@ -46,10 +46,12 @@ struct TopicSetView: View {
         }
         .confirmationDialog("This set is not saved yet", isPresented: $asksToClose, titleVisibility: .visible) {
             Button("Keep it for later") { close() }
+                .accessibilityIdentifier("topic.keep")
             Button("Discard the set", role: .destructive) {
                 sets.unsaved = nil
                 close()
             }
+            .accessibilityIdentifier("topic.discard")
             Button("Cancel", role: .cancel) {}
         }
     }

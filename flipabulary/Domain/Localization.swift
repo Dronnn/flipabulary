@@ -78,6 +78,11 @@ enum L10n {
         date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
     }
 
+    /// "January 1" in the in-app language.
+    static func dayOfMonth(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale).day().month(.wide))
+    }
+
     /// "18:30" in the in-app language.
     static func time(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))

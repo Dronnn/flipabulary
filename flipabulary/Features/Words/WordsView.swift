@@ -221,6 +221,7 @@ struct WordsView: View {
                         .accessibilityIdentifier("words.add.word")
                     Button("Words by topic", systemImage: "sparkles") { app.openTopicSets() }
                         .accessibilityIdentifier("words.add.topic")
+                        .accessibilityIdentifier("words.add.topic")
                 } label: {
                     CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {}
                 }

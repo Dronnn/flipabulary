@@ -107885,100 +107885,6 @@
       },
       "comment" : "age"
     },
-    "The answer stays on this phone." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Antwort bleibt auf diesem iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La respuesta se queda en este iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La réponse reste sur cet iPhone."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jawaban tetap di ponsel ini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La risposta resta su questo iPhone."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回答はこのiPhoneに保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "답변은 이 휴대폰에만 저장돼요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het antwoord blijft op deze telefoon."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odpowiedź zostaje na tym telefonie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A resposta fica neste iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ответ останется на этом телефоне."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yanıt bu telefonda kalır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Відповідь залишиться на цьому телефоні."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Câu trả lời chỉ nằm trên điện thoại này."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回答只保存在这台手机上。"
-          }
-        }
-      }
-    },
     "AI word sets are for ages 13 and up" : {
       "localizations" : {
         "de" : {
@@ -109490,101 +109396,6 @@
           }
         }
       }
-    },
-    "Under 18, a parent opens the sets through Family Sharing by Apple. It is not set up on this phone." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unter 18 öffnet ein Elternteil die Sets über die Familienfreigabe von Apple. Sie ist auf diesem iPhone nicht eingerichtet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con menos de 18 años, tu padre o tu madre abre los conjuntos con En familia de Apple. No está configurado en este iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avant 18 ans, un parent ouvre les ensembles via le Partage familial d’Apple. Il n’est pas configuré sur cet iPhone."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di bawah 18 tahun, orang tua membuka set melalui Berbagi Keluarga dari Apple. Fitur ini belum diatur di ponsel ini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sotto i 18 anni, i set li apre un genitore con In famiglia di Apple. Su questo iPhone non è configurato."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "18歳未満の場合、保護者がAppleの「ファミリー共有」を通じてセットを開放します。このiPhoneでは設定されていません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "18세 미만은 보호자가 Apple의 가족 공유를 통해 세트를 열어 줘요. 이 휴대폰에서는 가족 공유가 설정되어 있지 않아요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ben je onder de 18, dan opent een ouder de sets via Delen met gezin van Apple. Dat is niet ingesteld op deze telefoon."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przed 18. rokiem życia rodzic otwiera zbiory przez Udostępnianie rodzinne Apple. Nie jest ono skonfigurowane na tym telefonie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Com menos de 18 anos, os conjuntos são liberados por um responsável pelo Compartilhamento Familiar da Apple. Ele não está configurado neste iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "До 18 лет наборы открывает родитель через «Семейный доступ» Apple. На этом телефоне он не настроен."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "18 yaş altında setleri bir ebeveyn Apple'ın Aile Paylaşımı ile açar. Bu telefonda Aile Paylaşımı ayarlı değil."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "До 18 років набори відкривають батьки через «Сімейний доступ» Apple. На цьому телефоні його не налаштовано."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dưới 18 tuổi, cha mẹ mở bộ từ qua Chia sẻ trong gia đình của Apple. Tính năng này chưa được thiết lập trên điện thoại này."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未满 18 岁时，家长通过 Apple 的“家人共享”开放单词集。这台手机尚未设置“家人共享”。"
-          }
-        }
-      },
-      "comment" : "Family Sharing = the feature of Apple"
     },
     "Your request goes to OpenAI" : {
       "localizations" : {
@@ -120649,6 +120460,195 @@
           }
         }
       }
+    },
+    "The answer stays on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort bleibt auf diesem Gerät."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta se queda en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse reste sur cet appareil."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jawaban tetap di perangkat ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta resta su questo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答はこのデバイスに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변은 이 기기에만 저장돼요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het antwoord blijft op dit apparaat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpowiedź zostaje na tym urządzeniu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta fica neste dispositivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ останется на этом устройстве."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıt bu aygıtta kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відповідь залишиться на цьому пристрої."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câu trả lời chỉ nằm trên thiết bị này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答只保存在这台设备上。"
+          }
+        }
+      }
+    },
+    "Under 18, a parent opens the sets through Family Sharing by Apple. It is not set up on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter 18 öffnet ein Elternteil die Sets über die Familienfreigabe von Apple. Sie ist auf diesem Gerät nicht eingerichtet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con menos de 18 años, tu padre o tu madre abre los conjuntos con En familia de Apple. No está configurado en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant 18 ans, un parent ouvre les ensembles via le Partage familial d’Apple. Il n’est pas configuré sur cet appareil."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di bawah 18 tahun, orang tua membuka set melalui Berbagi Keluarga dari Apple. Fitur ini belum diatur di perangkat ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sotto i 18 anni, i set li apre un genitore con In famiglia di Apple. Su questo dispositivo non è configurato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "18歳未満の場合、保護者がAppleの「ファミリー共有」を通じてセットを開放します。このデバイスでは設定されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "18세 미만은 보호자가 Apple의 가족 공유를 통해 세트를 열어 줘요. 이 기기에서는 가족 공유가 설정되어 있지 않아요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ben je onder de 18, dan opent een ouder de sets via Delen met gezin van Apple. Dat is niet ingesteld op dit apparaat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przed 18. rokiem życia rodzic otwiera zbiory przez Udostępnianie rodzinne Apple. Nie jest ono skonfigurowane na tym urządzeniu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com menos de 18 anos, os conjuntos são liberados por um responsável pelo Compartilhamento Familiar da Apple. Ele não está configurado neste dispositivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До 18 лет наборы открывает родитель через «Семейный доступ» Apple. На этом устройстве он не настроен."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "18 yaş altında setleri bir ebeveyn Apple'ın Aile Paylaşımı ile açar. Bu aygıtta Aile Paylaşımı ayarlı değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До 18 років набори відкривають батьки через «Сімейний доступ» Apple. На цьому пристрої його не налаштовано."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dưới 18 tuổi, cha mẹ mở bộ từ qua Chia sẻ trong gia đình của Apple. Tính năng này chưa được thiết lập trên thiết bị này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未满 18 岁时，家长通过 Apple 的“家人共享”开放单词集。这台设备尚未设置“家人共享”。"
+          }
+        }
+      },
+      "comment" : "Family Sharing = the feature of Apple"
     }
   },
   "version" : "1.1"

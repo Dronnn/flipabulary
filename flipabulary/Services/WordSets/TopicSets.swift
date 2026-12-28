@@ -12,8 +12,8 @@ final class TopicSets {
 
     static let freeSets = 3
     static let setsAMonth = 100
-    /// The model is not offered there, or its use needs a permission of the state.
-    static let closedStorefronts: Set<String> = ["RUS", "BLR", "CHN"]
+    /// Countries of the App Store where OpenAI offers no service.
+    static let closedStorefronts: Set<String> = ["RUS", "BLR", "CHN", "HKG", "MAC", "VEN"]
     /// Asked again when the texts go to somebody else.
     static let receiver = "openai"
 
@@ -48,10 +48,14 @@ final class TopicSets {
         }
     }
 
+    /// Sent, and the answer never came: the service may have the set ready.
+    private var sent: UUID? { didSet { defaults.set(sent?.uuidString, forKey: Key.sent) } }
+
     /// The last ones on top of the list of languages.
     private(set) var recentLanguages: [TopicLanguage] { didSet { write(recentLanguages, Key.recent) } }
 
     private enum Key {
+        static let sent = "flipabulary.sets.sent.v1"
         static let recent = "flipabulary.sets.languages.v1"
         static let offered = "flipabulary.sets.offered.v1"
         static let left = "flipabulary.sets.left.v1"
@@ -61,7 +65,7 @@ final class TopicSets {
         static let asksParent = "flipabulary.sets.asksParent.v1"
         static let unsaved = "flipabulary.sets.unsaved.v1"
         static let request = "flipabulary.sets.request.v1"
-        static let all = [offered, left, age, systemAge, consent, asksParent, unsaved, request, recent]
+        static let all = [offered, left, age, systemAge, consent, asksParent, unsaved, request, recent, sent]
     }
 
     init(store: TopicSubscribing, service: TopicSetMaking, parent: ParentAsking, defaults: UserDefaults = .standard, reset: Bool = false) {
@@ -79,6 +83,7 @@ final class TopicSets {
         unsaved = Self.read(Key.unsaved, defaults)
         request = Self.read(Key.request, defaults) ?? TopicSetRequest()
         recentLanguages = Self.read(Key.recent, defaults) ?? []
+        sent = defaults.string(forKey: Key.sent).flatMap(UUID.init)
         parent.observe { [weak self] in self?.parentAnswered($0) }
         store.observe { [weak self] in await self?.refresh() }
         Task { await refresh() }
@@ -206,8 +211,8 @@ final class TopicSets {
 
     // MARK: Sets
 
-    /// No set can come any more without paying or waiting.
-    var isUsedUp: Bool { left == 0 }
+    /// No set can come any more without paying or waiting. One that got lost on the way still can.
+    var isUsedUp: Bool { left == 0 && sent != request.id }
 
     func readLeft() async {
         guard gate == .open, let left = try? await service.left(subscription: await store.proof()) else { return }
@@ -217,9 +222,10 @@ final class TopicSets {
     /// The request keeps its number until its set has arrived, so a repeat after a lost connection costs nothing.
     func make(library: () -> [CardDraft.Pair]) async throws {
         guard gate == .open, request.problem == nil else { throw TopicSetError.unavailable }
-        let asked = request
+        let asked = request, proof = await store.proof()
+        sent = asked.id
         do {
-            let answer = try await service.make(asked, subscription: await store.proof())
+            let answer = try await service.make(asked, subscription: proof)
             try Task.checkCancellation()
             var set = TopicSet(request: asked, title: answer.title, lines: answer.words)
             guard !set.items.isEmpty else { throw TopicSetError.notUnderstood }
@@ -228,9 +234,19 @@ final class TopicSets {
             unsaved = set
             renewRequest()
         } catch let error as TopicSetError {
-            if error == .freeSetsOver || error == .monthOver { setLeft(0) }
+            if error == .gone {
+                renewRequest()
+                return try await make(library: library)
+            }
+            if error == .freeSetsOver || error == .monthOver {
+                sent = nil
+                setLeft(0)
+            }
             if error == .notUnderstood { renewRequest() }
             if error == .notOffered { isOffered = false }
+            throw error
+        } catch {
+            if Task.isCancelled { Task { await service.drop(asked, subscription: proof) } }
             throw error
         }
     }

@@ -47,7 +47,7 @@ struct TopicSetGateView: View {
                 ageButton("Under 13", .child)
                 ageButton("13 to 17", .teen)
                 ageButton("18 or older", .adult)
-                Text("The answer stays on this phone.")
+                Text("The answer stays on this device.")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
                     .padding(.top, 6)
@@ -156,7 +156,7 @@ struct TopicSetGateView: View {
     private var impossible: some View {
         TopicSetNotice(
             icon: "person.2.slash", title: "The request could not be sent",
-            text: "Under 18, a parent opens the sets through Family Sharing by Apple. It is not set up on this phone."
+            text: "Under 18, a parent opens the sets through Family Sharing by Apple. It is not set up on this device."
         ) { otherWays }
     }
 

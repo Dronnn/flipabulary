@@ -45,6 +45,11 @@ final class PreviewTopicSetService: TopicSetMaking {
     /// Every number is counted once, as by the real service.
     private(set) var answered: [UUID: TopicSetAnswer] = [:]
     private(set) var asked: [TopicSetRequest] = []
+    /// Numbers whose words are not kept any longer.
+    var forgotten: Set<UUID> = []
+    private(set) var dropped: [UUID] = []
+    /// The set is made and counted, only the answer gets lost.
+    var losesAnswer = false
     var lines: [TopicSetLine]?
     var delay = Duration.zero
 
@@ -52,6 +57,7 @@ final class PreviewTopicSetService: TopicSetMaking {
         asked.append(request)
         if delay > .zero { try await Task.sleep(for: delay) }
         if let error { throw error }
+        if forgotten.contains(request.id) { throw TopicSetError.gone }
         if let answer = answered[request.id] { return answer }
         let limit = subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth
         guard used < limit else { throw subscription == nil ? TopicSetError.freeSetsOver : .monthOver }
@@ -60,6 +66,7 @@ final class PreviewTopicSetService: TopicSetMaking {
             title: request.kind == .words ? "On holiday" : "About money", words: lines ?? Self.sample(request.kind), left: limit - used
         )
         answered[request.id] = answer
+        if losesAnswer { throw TopicSetError.offline }
         return answer
     }
 
@@ -67,6 +74,8 @@ final class PreviewTopicSetService: TopicSetMaking {
         if let error { throw error }
         return (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - used
     }
+
+    func drop(_ request: TopicSetRequest, subscription: String?) async { dropped.append(request.id) }
 
     static func sample(_ kind: TopicSetKind) -> [TopicSetLine] {
         guard kind == .words else {

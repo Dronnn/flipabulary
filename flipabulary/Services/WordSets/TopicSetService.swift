@@ -4,6 +4,8 @@ import StoreKit
 /// What went wrong, as the learner has to know it.
 enum TopicSetError: Error, Equatable {
     case offline, notUnderstood, freeSetsOver, monthOver, notOffered, unavailable
+    /// Made and counted more than a day ago; the words are not kept any longer.
+    case gone
 }
 
 /// The set as the service sends it.
@@ -18,6 +20,8 @@ struct TopicSetAnswer: Codable, Equatable, Sendable {
 protocol TopicSetMaking: AnyObject {
     func make(_ request: TopicSetRequest, subscription: String?) async throws -> TopicSetAnswer
     func left(subscription: String?) async throws -> Int
+    /// The learner does not wait any longer: a set not ready yet is not counted.
+    func drop(_ request: TopicSetRequest, subscription: String?) async
 }
 
 /// The own small service that asks the model. The key to the model is there, never in the app.
@@ -78,6 +82,13 @@ final class RemoteTopicSetService: TopicSetMaking {
         return answer.left
     }
 
+    func drop(_ request: TopicSetRequest, subscription: String?) async {
+        guard let app = try? await proof() else { return }
+        var question = Question(app: app, subscription: subscription)
+        question.id = request.id
+        let _: Left? = try? await send(question, to: "drop")
+    }
+
     private func proof() async throws -> String {
         do { return try await appProof() } catch { throw TopicSetError.unavailable }
     }
@@ -106,6 +117,7 @@ final class RemoteTopicSetService: TopicSetMaking {
         case "free_over": .freeSetsOver
         case "month_over": .monthOver
         case "not_offered": .notOffered
+        case "gone": .gone
         default: .unavailable
         }
     }

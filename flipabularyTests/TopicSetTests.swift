@@ -158,8 +158,8 @@ final class TopicSetTests: XCTestCase {
         XCTAssertNil(sets.left)
     }
 
-    func testNotOfferedInThreeCountriesAndWhileTheCountryIsUnknown() async {
-        for (country, isOffered) in [(nil, false), ("CHN", false), ("DEU", true), ("RUS", false), ("BLR", false)] as [(String?, Bool)] {
+    func testNotOfferedWhereTheModelIsNotAndWhileTheCountryIsUnknown() async {
+        for (country, isOffered) in [(nil, false), ("CHN", false), ("DEU", true), ("RUS", false), ("BLR", false), ("HKG", false)] as [(String?, Bool)] {
             store.country = country
             let sets = sets(open: false)
             await sets.refresh()
@@ -203,6 +203,60 @@ final class TopicSetTests: XCTestCase {
         try await sets.make { [] }
         XCTAssertNotEqual(sets.request.id, number, "the next set is another one")
         XCTAssertEqual(service.used, 1)
+    }
+
+    /// The last free set is made and counted, but the answer gets lost: it is fetched, not sold again.
+    func testTheLastSetLostOnTheWayIsNotSoldAgain() async throws {
+        service.used = TopicSets.freeSets - 1
+        service.losesAnswer = true
+        let sets = sets()
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .offline)
+        await sets.readLeft()
+        XCTAssertEqual(sets.left, 0)
+        XCTAssertFalse(sets.isUsedUp)
+
+        // Also after a restart.
+        service.losesAnswer = false
+        let restarted = TopicSets(store: store, service: service, parent: parent, defaults: defaults)
+        XCTAssertFalse(restarted.isUsedUp)
+        try await restarted.make { [] }
+        XCTAssertNotNil(restarted.unsaved)
+        XCTAssertEqual(service.used, TopicSets.freeSets)
+        XCTAssertTrue(restarted.isUsedUp)
+    }
+
+    func testAnotherQuestionAfterALostLastSetNeedsThePurchase() async throws {
+        service.used = TopicSets.freeSets - 1
+        service.losesAnswer = true
+        let sets = sets()
+        _ = await failure { try await sets.make { [] } }
+        await sets.readLeft()
+        sets.request.topic = "kitchen"
+        XCTAssertTrue(sets.isUsedUp)
+    }
+
+    func testASetNoLongerKeptByTheServiceIsMadeAnew() async throws {
+        let sets = sets()
+        let old = sets.request.id
+        service.forgotten = [old]
+        try await sets.make { [] }
+        XCTAssertNotNil(sets.unsaved)
+        XCTAssertEqual(service.asked.count, 2)
+        XCTAssertNotEqual(service.asked.last?.id, old)
+    }
+
+    func testGivingUpTellsTheService() async throws {
+        service.delay = .seconds(5)
+        let sets = sets()
+        let id = sets.request.id
+        let work = Task { try await sets.make { [] } }
+        while service.asked.isEmpty { await Task.yield() }
+        work.cancel()
+        _ = await work.result
+        for _ in 0..<100 where service.dropped.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(service.dropped, [id])
+        XCTAssertNil(sets.unsaved)
     }
 
     func testAnotherQuestionHasAnotherNumber() {
@@ -294,6 +348,7 @@ final class TopicSetTests: XCTestCase {
         XCTAssertEqual(RemoteTopicSetService.error(for: "free_over"), .freeSetsOver)
         XCTAssertEqual(RemoteTopicSetService.error(for: "month_over"), .monthOver)
         XCTAssertEqual(RemoteTopicSetService.error(for: "not_offered"), .notOffered)
+        XCTAssertEqual(RemoteTopicSetService.error(for: "gone"), .gone)
         XCTAssertEqual(RemoteTopicSetService.error(for: "anything"), .unavailable)
         XCTAssertEqual(RemoteTopicSetService.error(for: nil), .unavailable)
     }

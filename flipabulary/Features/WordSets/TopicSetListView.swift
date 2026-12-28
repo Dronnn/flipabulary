@@ -195,6 +195,7 @@ struct TopicSetListView: View {
             }
             Menu {
                 stackButton(L10n.format("New: %@", set.title), id: nil, isChosen: stack == nil)
+                    .accessibilityIdentifier("topic.stack.new")
                 Divider()
                 ForEach(stacks) { stackButton($0.displayName, id: $0.id, isChosen: $0.id == stack?.id) }
             } label: {
