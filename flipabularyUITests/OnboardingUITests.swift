@@ -453,7 +453,9 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["whatsNew.version.1.9"].isSelected, "the swipe is for the card, not for the versions")
         app.buttons["whatsNew.list"].tap()
         expect("Turn the crown")
-        let first = app.descendants(matching: .any)["list.row"].firstMatch
+        // The guide below has a picture of the same list: the rows of the watch itself stand above the hint.
+        let rows = app.descendants(matching: .any).matching(identifier: "list.row")
+        let first = try! XCTUnwrap(rows.allElementsBoundByIndex.first { $0.frame.minY < hint.frame.minY })
         let top = first.frame.minY
         let middle = crown.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 40)))
