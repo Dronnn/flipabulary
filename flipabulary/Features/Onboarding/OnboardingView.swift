@@ -148,8 +148,7 @@ struct OnboardingView: View {
             OnboardingStartStep(
                 topic: { leave(.topicSet) },
                 ownWords: {
-                    // An empty line instead of the sample.
-                    if store.words.isEmpty { store.entry = OnboardingWord() }
+                    store.startOwnWords()
                     go()
                 },
                 importList: { leave(.importList) }
@@ -272,6 +271,7 @@ struct OnboardingView: View {
 
     private func leave(_ exit: OnboardingExit) {
         app.haptics.selection()
+        store.keepTyped()
         if savesWords {
             let stackID = app.library.defaultStack()?.id
             for word in store.ownWords {

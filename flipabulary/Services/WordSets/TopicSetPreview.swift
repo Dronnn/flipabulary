@@ -47,6 +47,7 @@ final class PreviewTopicSetService: TopicSetMaking {
     private(set) var asked: [TopicSetRequest] = []
     /// Numbers whose words are not kept any longer.
     var forgotten: Set<UUID> = []
+    private(set) var leftCalls = 0
     private(set) var dropped: [UUID] = []
     /// The set is made and counted, only the answer gets lost.
     var losesAnswer = false
@@ -71,6 +72,7 @@ final class PreviewTopicSetService: TopicSetMaking {
     }
 
     func left(subscription: String?) async throws -> Int {
+        leftCalls += 1
         if let error { throw error }
         return (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - used
     }

@@ -3,6 +3,7 @@ import SwiftUI
 struct TopicSetRequestView: View {
     let close: () -> Void
     let send: () -> Void
+    var isWorking = false
     let buy: () -> Void
 
     @Environment(AppEnvironment.self) private var app
@@ -125,7 +126,8 @@ struct TopicSetRequestView: View {
     private var bottom: some View {
         VStack(spacing: 8) {
             PrimaryActionButton(
-                title: isWords ? "Get 20 words" : "Get up to 20 phrases", isEnabled: !sets.request.trimmedTopic.isEmpty
+                title: isWords ? "Get 20 words" : "Get up to 20 phrases", isEnabled: !sets.request.trimmedTopic.isEmpty,
+                isWorking: isWorking
             ) {
                 isTyping = false
                 switch sets.request.problem {

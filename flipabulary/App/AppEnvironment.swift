@@ -375,7 +375,8 @@ final class AppEnvironment {
         let stack = selectedStackID.flatMap { library.stack(id: $0) }
         services.topicSets.prepareRequest(
             wordLanguage: stack?.wordLanguageCode, translationLanguage: stack?.translationLanguageCode,
-            interface: OnboardingSample.interfaceLanguage.rawValue
+            interface: OnboardingSample.interfaceLanguage.rawValue,
+            stackID: stack?.id == library.defaultStack()?.id ? nil : stack?.id
         )
         router.topicSetVisible = true
     }

@@ -27,6 +27,8 @@ final class TopicSets {
     private(set) var isSubscribed = false
     /// Nil until the service has told it.
     private(set) var left: Int?
+    /// One at a time, also with two windows.
+    private(set) var isMaking = false
     private(set) var isPurchasing = false
     private(set) var isPending = false
     private(set) var age: Age? { didSet { defaults.set(age?.rawValue, forKey: Key.age) } }
@@ -48,6 +50,7 @@ final class TopicSets {
         }
     }
 
+    @ObservationIgnored private var destination: UUID?
     /// Sent, and the answer never came: the service may have the set ready.
     private var sent: UUID? { didSet { defaults.set(sent?.uuidString, forKey: Key.sent) } }
 
@@ -118,6 +121,9 @@ final class TopicSets {
         defer { isPurchasing = false }
         await refresh()
         guard !isSubscribed else { return .bought }
+        // Nobody pays where the service refuses.
+        await readLeft()
+        guard isOffered else { throw TopicSetError.notOffered }
         let outcome = try await store.purchase()
         isPending = outcome == .pending
         if outcome == .bought {
@@ -196,7 +202,11 @@ final class TopicSets {
     // MARK: Request
 
     /// Languages of the stack, if it has them. The app never guesses what somebody learns.
-    func prepareRequest(wordLanguage: String?, translationLanguage: String?, interface: String) {
+    /// A stack of its own becomes the place for the words; from the first stack a new one is made.
+    func prepareRequest(wordLanguage: String?, translationLanguage: String?, interface: String, stackID: UUID? = nil) {
+        // The set of the last question may be ready and waiting: it comes only for the same question.
+        guard sent != request.id else { return }
+        destination = stackID
         var request = self.request
         if let wordLanguage { request.learned = TopicLanguage(code: wordLanguage) }
         if let translationLanguage { request.translation = TopicLanguage(code: translationLanguage) }
@@ -211,17 +221,28 @@ final class TopicSets {
 
     // MARK: Sets
 
-    /// No set can come any more without paying or waiting. One that got lost on the way still can.
-    var isUsedUp: Bool { left == 0 && sent != request.id }
+    /// The free ones are over. One that got lost on the way can still come.
+    /// A subscriber is never stopped here: the month may have changed, only the service knows.
+    var isUsedUp: Bool { left == 0 && !isSubscribed && sent != request.id }
 
     func readLeft() async {
-        guard gate == .open, let left = try? await service.left(subscription: await store.proof()) else { return }
-        setLeft(left)
+        guard gate == .open else { return }
+        do {
+            setLeft(try await service.left(subscription: await store.proof()))
+        } catch TopicSetError.notOffered {
+            isOffered = false
+        } catch {}
     }
 
     /// The request keeps its number until its set has arrived, so a repeat after a lost connection costs nothing.
     func make(library: () -> [CardDraft.Pair]) async throws {
-        guard gate == .open, request.problem == nil else { throw TopicSetError.unavailable }
+        guard gate == .open, request.problem == nil, !isMaking else { throw TopicSetError.unavailable }
+        isMaking = true
+        defer { isMaking = false }
+        try await ask(library: library)
+    }
+
+    private func ask(library: () -> [CardDraft.Pair]) async throws {
         let asked = request, proof = await store.proof()
         sent = asked.id
         do {
@@ -229,6 +250,7 @@ final class TopicSets {
             try Task.checkCancellation()
             var set = TopicSet(request: asked, title: answer.title, lines: answer.words)
             guard !set.items.isEmpty else { throw TopicSetError.notUnderstood }
+            set.stackID = destination
             set.compare(with: library())
             setLeft(answer.left)
             unsaved = set
@@ -236,7 +258,7 @@ final class TopicSets {
         } catch let error as TopicSetError {
             if error == .gone {
                 renewRequest()
-                return try await make(library: library)
+                return try await ask(library: library)
             }
             if error == .freeSetsOver || error == .monthOver {
                 sent = nil

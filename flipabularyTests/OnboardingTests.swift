@@ -69,6 +69,22 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(store.isPresented)
     }
 
+    /// Typed, not added, gone back, and another way taken.
+    func testATypedWordIsKeptOnTheOtherWaysToo() {
+        let store = makeStore()
+        store.offerStart(true)
+        store.advance()
+        store.startOwnWords()
+        XCTAssertEqual(store.entry.word, "")
+        store.advance()
+        type("sunrise", "dawn", into: store)
+        store.goBack()
+        store.startOwnWords()
+        XCTAssertEqual(store.entry.word, "sunrise")
+        store.keepTyped()
+        XCTAssertEqual(store.ownWords.map(\.word), ["sunrise"])
+    }
+
     private func type(_ word: String, _ translation: String, example: String = "", into store: OnboardingStore) {
         store.entry = OnboardingWord(word: word, translation: translation, example: example)
     }

@@ -6,7 +6,7 @@ struct SavedTopicSet: Equatable, Sendable {
     let stackName: String
     let isNewStack: Bool
     let count: Int
-    /// New words that may come today by the daily limit of the stack.
+    /// Words of the stack that can be reviewed now, with the new ones still allowed today.
     let today: Int
 }
 
@@ -54,7 +54,7 @@ extension LibraryService {
         maintenance.refresh()
         return .success(SavedTopicSet(
             stackID: stack.id, stackName: stack.displayName, isNewStack: existing == nil,
-            count: cards.count, today: min(cards.count, stack.newCardsPerDay)
+            count: cards.count, today: maintenance.dueCount(scopeID: stack.id) ?? 0
         ))
     }
 }

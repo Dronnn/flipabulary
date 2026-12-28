@@ -250,6 +250,9 @@ struct TopicSetPurchaseView: View {
             case .pending: tell("The purchase waits for approval. The sets open as soon as it is approved.", .info)
             case .cancelled, nil: break
             }
+        } catch TopicSetError.notOffered {
+            app.haptics.error()
+            tell("Words by topic are not offered in your country.", .error)
         } catch {
             app.haptics.error()
             tell(error.localizedDescription, .error)

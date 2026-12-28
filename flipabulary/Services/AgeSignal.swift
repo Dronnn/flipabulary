@@ -12,8 +12,9 @@ final class AgeSignal {
     private var isAsking = false
 
     /// The marker stays out of backups: the law speaks of every device.
+    /// Its second name: version 1.8 asked and kept no answer, so the group is still to be told.
     init(
-        marker: URL = .applicationSupportDirectory.appending(path: "AgeSignalAsked"),
+        marker: URL = .applicationSupportDirectory.appending(path: "AgeGroupAsked"),
         isRequired: @escaping () async throws -> Bool = AgeSignal.systemRequires
     ) {
         self.marker = marker
@@ -82,7 +83,62 @@ extension View {
     }
 }
 
+extension View {
+    /// Before the first request for a set: where the system has to be asked for the age, its answer comes before ours.
+    @ViewBuilder
+    func checksAge(_ isChecking: Binding<Bool>, then go: @escaping @MainActor () -> Void) -> some View {
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 26.4, *) { modifier(AgeCheck(isChecking: isChecking, go: go)) } else { modifier(NoAgeCheck(isChecking: isChecking, go: go)) }
+        #else
+        modifier(NoAgeCheck(isChecking: isChecking, go: go))
+        #endif
+    }
+}
+
+private struct NoAgeCheck: ViewModifier {
+    @Binding var isChecking: Bool
+    let go: @MainActor () -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: isChecking) { _, isOn in
+            guard isOn else { return }
+            isChecking = false
+            go()
+        }
+    }
+}
+
 #if canImport(DeclaredAgeRange)
+@available(iOS 26.4, *)
+private struct AgeCheck: ViewModifier {
+    @Environment(AppEnvironment.self) private var app
+    @Environment(\.requestAgeRange) private var requestAgeRange
+    @Binding var isChecking: Bool
+    let go: @MainActor () -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: isChecking) { _, isOn in
+            guard isOn else { return }
+            Task {
+                if !DebugLaunch.has("-UITestInMemory") {
+                    await app.services.ageSignal.askIfRequired(mayAsk: { true }) { try await app.tellAge(requestAgeRange) }
+                }
+                isChecking = false
+                go()
+            }
+        }
+    }
+}
+
+@available(iOS 26.4, *)
+private extension AppEnvironment {
+    func tellAge(_ request: DeclaredAgeRangeAction) async throws {
+        if case .sharing(let range) = try await request(ageGates: 13, 16, 18) {
+            services.topicSets.systemTold(from: range.lowerBound, to: range.upperBound)
+        }
+    }
+}
+
 @available(iOS 26.4, *)
 private struct AgeSignalQuestion: ViewModifier {
     @Environment(AppEnvironment.self) private var app
@@ -97,9 +153,7 @@ private struct AgeSignalQuestion: ViewModifier {
             // Its own task: the window of the system makes the app inactive, which must not stop the question.
             Task {
                 await app.services.ageSignal.askIfRequired(mayAsk: { app.isActive && app.isMainScreenFree }) {
-                    if case .sharing(let range) = try await requestAgeRange(ageGates: 13, 16, 18) {
-                        app.services.topicSets.systemTold(from: range.lowerBound, to: range.upperBound)
-                    }
+                    try await app.tellAge(requestAgeRange)
                 }
             }
         }

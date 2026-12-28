@@ -6,6 +6,7 @@ struct TopicSetListView: View {
     let save: () -> Void
 
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editing: Editing?
     @State private var isRenaming = false
     @State private var name = ""
@@ -68,6 +69,7 @@ struct TopicSetListView: View {
                         .buttonStyle(TapAreaStyle())
                         .accessibilityIdentifier("topic.all")
                 }
+                if dynamicTypeSize.isAccessibilitySize { madeByAI(isWords).padding(.bottom, 10) }
                 GroupedSurface {
                     ForEach(set.items) { item in
                         row(item)
@@ -134,7 +136,7 @@ struct TopicSetListView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: item.line.word))
-            .accessibilityAddTraits(item.isChosen ? .isSelected : [])
+            .accessibilityAddTraits(item.isChosen ? [.isToggle, .isSelected] : .isToggle)
             .accessibilityIdentifier("topic.tick")
             Button {
                 editing = Editing(itemID: item.id, draft: item.line.draft)
@@ -186,10 +188,7 @@ struct TopicSetListView: View {
         let stacks = app.library.stacks()
         let stack = set.stackID.flatMap { id in stacks.first { $0.id == id } }
         return VStack(spacing: 8) {
-            Text(isWords ? "Chosen by AI. If something is wrong, tap the word." : "Chosen by AI. If something is wrong, tap the phrase.")
-                .font(AppFont.caption())
-                .foregroundStyle(AppColor.textSecondary)
-                .multilineTextAlignment(.center)
+            if !dynamicTypeSize.isAccessibilitySize { madeByAI(isWords) }
             if let stack, hasOtherLanguages(stack, set) {
                 InlineMessage(text: "This stack has words in other languages.", kind: .info)
             }
@@ -225,6 +224,7 @@ struct TopicSetListView: View {
                 title: L10n.format(isWords ? "Save %lld words" : "Save %lld phrases", set.chosen.count),
                 isEnabled: !set.chosen.isEmpty, action: save
             )
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("topic.save")
         }
         .padding(.horizontal, 20)
@@ -233,6 +233,14 @@ struct TopicSetListView: View {
         .frame(maxWidth: .infinity)
         .background(.bar)
         .overlay(alignment: .top) { Rectangle().fill(AppColor.divider).frame(height: 1) }
+    }
+
+    /// In the largest type it stands above the list, so that the words keep their room.
+    private func madeByAI(_ isWords: Bool) -> some View {
+        Text(isWords ? "Chosen by AI. If something is wrong, tap the word." : "Chosen by AI. If something is wrong, tap the phrase.")
+            .font(AppFont.caption())
+            .foregroundStyle(AppColor.textSecondary)
+            .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .center)
     }
 
     private func stackButton(_ name: String, id: UUID?, isChosen: Bool) -> some View {
@@ -245,8 +253,9 @@ struct TopicSetListView: View {
     }
 
     private func hasOtherLanguages(_ stack: VocabularyStack, _ set: TopicSet) -> Bool {
-        guard let code = stack.wordLanguageCode, let learned = set.request.learned else { return false }
-        return TopicLanguage(code: code) != learned
+        [(stack.wordLanguageCode, set.request.learned), (stack.translationLanguageCode, set.request.translation)].contains { code, language in
+            code.map { TopicLanguage(code: $0) != language } ?? false
+        }
     }
 
     // MARK: Changes
@@ -266,7 +275,9 @@ struct TopicSetListView: View {
     private func chooseAll(_ isChosen: Bool) {
         guard var set = sets.unsaved else { return }
         app.haptics.selection()
-        for index in set.items.indices { set.items[index].isChosen = isChosen && set.items[index].state != .saved }
+        // Saved ones only when there is nothing else: they may be wanted in another stack.
+        let hasNew = set.items.contains { $0.state != .saved }
+        for index in set.items.indices { set.items[index].isChosen = isChosen && (!hasNew || set.items[index].state != .saved) }
         sets.unsaved = set
     }
 
@@ -275,6 +286,9 @@ struct TopicSetListView: View {
         guard var set = sets.unsaved else { return }
         if let id, let index = set.items.firstIndex(where: { $0.id == id }) {
             if let draft {
+                var draft = draft
+                // The transcription belongs to the word that came.
+                if draft.trimmedWord != set.items[index].line.word { draft.phonetic = "" }
                 set.items[index].line = TopicSetLine(draft)
                 set.items[index].isChosen = true
             } else {
@@ -349,6 +363,9 @@ private struct TopicLineEditor: View {
                     Button("Done") {
                         guard validation.isValid else {
                             showsErrors = true
+                            let error = [validation.wordError, validation.translationError, validation.sourceExampleError, validation.translatedExampleError]
+                                .compactMap { $0 }.first
+                            if let error { AccessibilityNotification.Announcement(L10n.text(error)).post() }
                             return app.haptics.error()
                         }
                         done(draft)

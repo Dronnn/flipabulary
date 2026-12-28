@@ -33,7 +33,7 @@ final class TopicSetUITests: XCTestCase {
     private func tap(_ name: String, line: UInt = #line) {
         let element = any(name)
         XCTAssertTrue(element.waitForExistence(timeout: 8), name, line: line)
-        for _ in 0..<8 where !element.isHittable { app.swipeUp(velocity: 500) }
+        for _ in 0..<16 where !element.isHittable { app.swipeUp(velocity: 500) }
         element.tap()
     }
 
@@ -63,8 +63,8 @@ final class TopicSetUITests: XCTestCase {
         see("topic.language.search")
         shot("03b-languages")
         any("topic.language.search").tap()
-        any("topic.language.search").typeText("Germ")
-        tap("topic.language.de")
+        any("topic.language.search").typeText("Spanish")
+        tap("topic.language.es")
         XCTAssertTrue(any("topic.language.search").waitForNonExistence(timeout: 5))
         shot("03-request")
         tap("topic.get")
@@ -157,10 +157,11 @@ final class TopicSetUITests: XCTestCase {
         tap("topic.get")
         see("topic.retry")
         shot("10a-offline")
-        for state in ["senseless", "down", "month"] {
+        for (state, button) in [("senseless", "topic.change"), ("down", "topic.retry"), ("month", "topic.ok")] {
             launch(state, ["-DebugTopicSetsOpen", "-DebugTopicSetsReady", "-DebugRoute", "topic"])
             tap("topic.get")
             see("topic.notice")
+            see(button)
             shot("10-\(state)")
         }
     }

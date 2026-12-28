@@ -200,10 +200,19 @@ final class OnboardingStore {
         select(previous)
     }
 
+    /// Also after going back from the step where it was typed.
+    func keepTyped() {
+        if typed != nil { addEntry() }
+    }
+
+    /// An empty line instead of the sample, unless something is typed already.
+    func startOwnWords() {
+        if words.isEmpty, typed == nil { typed = OnboardingWord() }
+    }
+
     /// A word typed by hand is not lost: the last step offers to keep it.
     func skip() {
-        // Also after going back from the step where it was typed.
-        if typed != nil { addEntry() }
+        keepTyped()
         if step != .ready, !ownWords.isEmpty { select(.ready) } else { complete() }
     }
 

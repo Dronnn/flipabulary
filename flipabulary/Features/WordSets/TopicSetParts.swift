@@ -11,6 +11,7 @@ struct TopicSetHeader: View {
                 .font(AppFont.font(28, .bold, relativeTo: .title))
                 .foregroundStyle(AppColor.textPrimary)
                 .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.leading)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             CircleIconButton(systemName: "xmark", accessibilityLabel: "Close", action: close)

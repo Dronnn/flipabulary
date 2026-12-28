@@ -155,6 +155,7 @@ final class TopicSetTests: XCTestCase {
         XCTAssertEqual(error, .unavailable)
         await sets.readLeft()
         XCTAssertTrue(service.asked.isEmpty)
+        XCTAssertEqual(service.leftCalls, 0)
         XCTAssertNil(sets.left)
     }
 
@@ -224,6 +225,68 @@ final class TopicSetTests: XCTestCase {
         XCTAssertNotNil(restarted.unsaved)
         XCTAssertEqual(service.used, TopicSets.freeSets)
         XCTAssertTrue(restarted.isUsedUp)
+    }
+
+    /// Opened again from a stack of other languages: the question stays, or its set would be lost.
+    func testALostSetIsNotForgottenInAnotherStack() async throws {
+        service.losesAnswer = true
+        let sets = sets()
+        _ = await failure { try await sets.make { [] } }
+        let asked = sets.request
+        sets.prepareRequest(wordLanguage: "de", translationLanguage: "fr", interface: "en", stackID: UUID())
+        XCTAssertEqual(sets.request, asked)
+        service.losesAnswer = false
+        try await sets.make { [] }
+        XCTAssertEqual(service.used, 1)
+        sets.prepareRequest(wordLanguage: "de", translationLanguage: "fr", interface: "en")
+        XCTAssertEqual(sets.request.learned, TopicLanguage(code: "de"))
+    }
+
+    func testTheStackItWasOpenedFromGetsTheWords() async throws {
+        let sets = sets(), stack = UUID()
+        sets.prepareRequest(wordLanguage: "en", translationLanguage: "ru", interface: "ru", stackID: stack)
+        try await sets.make { [] }
+        XCTAssertEqual(sets.unsaved?.stackID, stack)
+        sets.prepareRequest(wordLanguage: nil, translationLanguage: nil, interface: "ru")
+        try await sets.make { [] }
+        XCTAssertNil(sets.unsaved?.stackID)
+    }
+
+    /// The month may be a new one: only the service knows.
+    func testASubscriberIsNeverStoppedByAnOldNumber() async throws {
+        store.isOwned = true
+        service.used = TopicSets.setsAMonth
+        let sets = sets()
+        await sets.refresh()
+        await sets.readLeft()
+        XCTAssertEqual(sets.left, 0)
+        XCTAssertFalse(sets.isUsedUp)
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .monthOver)
+        service.used = 0
+        try await sets.make { [] }
+        XCTAssertEqual(sets.left, 99)
+    }
+
+    func testNobodyPaysWhereTheServiceRefuses() async {
+        service.error = .notOffered
+        let sets = sets()
+        let error = await failure { _ = try await sets.purchase() }
+        XCTAssertEqual(error, .notOffered)
+        XCTAssertFalse(store.isOwned)
+        XCTAssertFalse(sets.isOffered)
+    }
+
+    func testTwoWindowsMakeOneSet() async throws {
+        service.delay = .milliseconds(100)
+        let sets = sets()
+        async let first: Void = sets.make { [] }
+        while !sets.isMaking { await Task.yield() }
+        let second = await failure { try await sets.make { [] } }
+        XCTAssertEqual(second, .unavailable)
+        try await first
+        XCTAssertEqual(service.used, 1)
+        XCTAssertFalse(sets.isMaking)
     }
 
     func testAnotherQuestionAfterALostLastSetNeedsThePurchase() async throws {
@@ -309,6 +372,11 @@ final class TopicSetTests: XCTestCase {
         XCTAssertFalse(stack.cards.contains { $0.word == "receipt" })
         XCTAssertEqual(stack.cards.first { $0.word == "tip" }?.sourceExample, "We left a tip for the waiter.")
         XCTAssertTrue(stack.cards.allSatisfy { $0.snapshot.lifecycle == .new })
+
+        // Into the same stack again: today's new words are the same ten, not ten more.
+        var more = TopicSet(request: request, title: "More", lines: (0..<5).map { TopicSetLine(word: "more \($0)", translation: "x") })
+        more.stackID = stack.id
+        XCTAssertEqual(try harness.library.save(more).get().today, 10)
     }
 
     func testSavingIntoAStackLeavesItsWordsAlone() throws {

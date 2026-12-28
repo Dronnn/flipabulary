@@ -13,6 +13,8 @@ struct TopicSetView: View {
     @State private var work: Task<Void, Never>?
     @State private var showsPurchase = false
     @State private var asksToClose = false
+    @State private var checksAge = false
+    @State private var hasCheckedAge = false
 
     private var sets: TopicSets { app.services.topicSets }
 
@@ -21,7 +23,7 @@ struct TopicSetView: View {
             AppColor.page.ignoresSafeArea()
             switch screen {
             case .request:
-                TopicSetRequestView(close: close, send: send) { showsPurchase = true }
+                TopicSetRequestView(close: close, send: send, isWorking: checksAge || sets.isMaking) { showsPurchase = true }
             case .gate:
                 TopicSetGateView(close: close, addWord: addWord, importList: importList, goBack: { screen = .request })
             case .making:
@@ -34,11 +36,24 @@ struct TopicSetView: View {
                 TopicSetSavedView(saved: saved, words: words, kind: kind, review: { review(saved) }, close: close)
             }
         }
-        .onAppear { if sets.unsaved != nil, screen == .request { screen = .list } }
+        .onAppear { if sets.unsaved != nil, screen == .request { screen = sets.gate == .open ? .list : .gate } }
+        .checksAge($checksAge) {
+            hasCheckedAge = true
+            send()
+        }
         .onDisappear { work?.cancel() }
         .onChange(of: sets.gate) { _, gate in
             // A parent may have answered meanwhile.
             if gate == .open, screen == .gate { send() }
+            // The system told another age, or the consent was taken back in another window.
+            if gate != .open, screen == .list || screen == .making {
+                work?.cancel()
+                screen = .gate
+            }
+        }
+        .onChange(of: sets.unsaved == nil) { _, isGone in
+            // Saved or thrown away in another window.
+            if isGone, screen == .list { screen = .request }
         }
         .fullScreenCover(isPresented: $showsPurchase) {
             TopicSetPurchaseView { send() }
@@ -48,8 +63,7 @@ struct TopicSetView: View {
             Button("Keep it for later") { close() }
                 .accessibilityIdentifier("topic.keep")
             Button("Discard the set", role: .destructive) {
-                sets.unsaved = nil
-                close()
+                closeAnd { [sets] in sets.unsaved = nil }
             }
             .accessibilityIdentifier("topic.discard")
             Button("Cancel", role: .cancel) {}
@@ -65,24 +79,17 @@ struct TopicSetView: View {
                 .font(AppFont.body())
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(3)
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
                 .raisedSurface()
                 .padding(.top, 14)
-            Spacer(minLength: 16)
-            TopicSetCards(topic: sets.request.trimmedTopic)
-                .padding(.bottom, 44)
-            Text(sets.request.kind == .words ? "Choosing words" : "Choosing phrases")
-                .font(AppFont.font(22, .bold))
-                .foregroundStyle(AppColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("topic.making")
-            Text(sets.request.kind == .words ? "This usually takes up to 20 seconds." : "This can take up to a minute.")
-                .font(AppFont.body())
-                .foregroundStyle(AppColor.textSecondary)
-                .padding(.top, 4)
-            Spacer(minLength: 16)
-            Spacer(minLength: 0)
+            // In the largest type the cards make room for the words and the button.
+            ViewThatFits(in: .vertical) {
+                wait(showsCards: true)
+                wait(showsCards: false)
+                ScrollView { wait(showsCards: false) }
+            }
             SecondaryActionButton(title: "Cancel") {
                 work?.cancel()
                 screen = .request
@@ -96,16 +103,38 @@ struct TopicSetView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private func wait(showsCards: Bool) -> some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 16)
+            if showsCards {
+                TopicSetCards(topic: sets.request.trimmedTopic)
+                    .padding(.bottom, 44)
+            }
+            Text(sets.request.kind == .words ? "Choosing words" : "Choosing phrases")
+                .font(AppFont.font(22, .bold))
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("topic.making")
+            Text(sets.request.kind == .words ? "This usually takes up to 20 seconds." : "This can take up to a minute.")
+                .font(AppFont.body())
+                .foregroundStyle(AppColor.textSecondary)
+                .padding(.top, 4)
+            Spacer(minLength: 16)
+            Spacer(minLength: 0)
+        }
+    }
+
     // MARK: Actions
 
     private func send() {
         guard sets.request.problem == nil else { return screen = .request }
+        guard hasCheckedAge else { return checksAge = true }
         guard sets.gate == .open else { return screen = .gate }
+        guard sets.unsaved == nil else { return screen = .list }
+        guard !sets.isMaking else { return screen = .request }
         guard !sets.isUsedUp else {
-            if sets.isSubscribed { screen = .trouble(.monthOver) } else {
-                screen = .request
-                showsPurchase = true
-            }
+            screen = .request
+            showsPurchase = true
             return
         }
         screen = .making
@@ -216,7 +245,8 @@ private struct TopicSetSavedView: View {
     private var text: String {
         let count = L10n.format(kind == .words ? "%lld words" : "%lld phrases", saved.count)
         let first = L10n.format(saved.isNewStack ? "%1$@ in the new stack “%2$@”." : "%1$@ in the stack “%2$@”.", count, saved.stackName)
-        guard saved.today > 0, saved.today < saved.count else { return first }
+        // In a stack with words of its own the review begins with those.
+        guard saved.isNewStack, saved.today > 0, saved.today < saved.count else { return first }
         let isTomorrow = saved.count - saved.today <= saved.today
         return first + "\n" + L10n.format(
             isTomorrow ? "Start with %lld, the rest comes tomorrow." : "Start with %lld, the rest comes in the next days.", saved.today
