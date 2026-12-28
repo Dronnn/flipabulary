@@ -7,13 +7,16 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
 
     private enum PurchaseWindow: Identifiable {
-        case tariffs, forever
+        case tariffs, forever, sets
         var id: Self { self }
     }
 
     @State private var purchase: PurchaseWindow?
     @State private var managesSubscription = false
+    @State private var asksForConsent = false
+    @State private var setsPrice: String?
 
+    private var sets: TopicSets { app.services.topicSets }
     private var access: PracticeAccess { app.services.practiceAccess }
 
     private var purchaseTitle: String {
@@ -84,6 +87,104 @@ struct SettingsView: View {
             }
         }
         .accessibilityIdentifier("settings.language")
+    }
+
+    // MARK: Purchases
+
+    private func cramRow(title: String, value: String?, detail: String?) -> some View {
+        SettingsRow(title: title, value: value, detail: detail, showsChevron: access.owned != [.forever]) {
+            if access.hasSubscription {
+                managesSubscription = true
+            } else if !access.isUnlocked {
+                purchase = .tariffs
+            }
+        }
+        .accessibilityIdentifier("settings.practice")
+    }
+
+    @ViewBuilder
+    private var foreverRow: some View {
+        if access.isUnlocked, !access.isForever {
+            SettingsDivider(inset: 16)
+            SettingsRow(title: "Buy forever", detail: "Your subscription does not end by itself. Cancel it after the purchase.") {
+                purchase = .forever
+            }
+            .accessibilityIdentifier("settings.practice.forever")
+        }
+    }
+
+    private var goesOnRow: some View {
+        SettingsToggleRow(
+            title: "Continue automatically",
+            detail: "After a right answer, in 3 seconds.",
+            isOn: Binding(
+                get: { app.preferences.preferences.practiceGoesOn },
+                set: { newValue in
+                    app.preferences.preferences.practiceGoesOn = newValue
+                    app.haptics.selection()
+                }
+            ),
+            accessibilityIdentifier: "settings.practice.goesOn"
+        )
+    }
+
+    @ViewBuilder
+    private var setsRows: some View {
+        if let left = sets.left {
+            SettingsRow(
+                title: "Sets left",
+                value: L10n.format("%lld of %lld", left, sets.isSubscribed ? TopicSets.setsAMonth : TopicSets.freeSets),
+                showsChevron: false
+            )
+            .accessibilityIdentifier("settings.sets.left")
+            SettingsDivider(inset: 16)
+        }
+        SettingsToggleRow(
+            title: "Send requests to OpenAI",
+            detail: "Without it the sets do not work.",
+            isOn: Binding(
+                get: { sets.gate == .open },
+                set: { isOn in
+                    app.haptics.selection()
+                    if isOn { asksForConsent = true } else { sets.withdrawConsent() }
+                }
+            ),
+            accessibilityIdentifier: "settings.sets.consent"
+        )
+        SettingsDivider(inset: 16)
+        SettingsRow(title: "Restore purchases") { Task { await restore() } }
+            .accessibilityIdentifier("settings.sets.restore")
+    }
+
+    private func restore() async {
+        do {
+            guard let hasSets = try await sets.restore() else { return }
+            await access.refresh()
+            app.router.showToast(hasSets || access.isUnlocked ? "Purchases restored" : "No purchases were found.")
+        } catch {
+            app.router.showToast(error.localizedDescription)
+        }
+    }
+
+    /// Age and consent, as before the first request.
+    private var consent: some View {
+        TopicSetGateView(
+            close: { asksForConsent = false },
+            addWord: {
+                asksForConsent = false
+                app.router.popToRoot()
+            },
+            importList: {
+                asksForConsent = false
+                app.router.path = [.importExport]
+            },
+            goBack: { asksForConsent = false }
+        )
+        .pageBackground()
+        .environment(app)
+        .onChange(of: sets.gate) { _, gate in
+            if gate == .open { asksForConsent = false }
+        }
     }
 
     var body: some View {
@@ -198,35 +299,31 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.watch")
                 }
 
-                TitledGroup(title: "Cram") {
-                    SettingsRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail, showsChevron: access.owned != [.forever]) {
-                        if access.hasSubscription {
-                            managesSubscription = true
-                        } else if !access.isUnlocked {
-                            purchase = .tariffs
-                        }
-                    }
-                    .accessibilityIdentifier("settings.practice")
-                    if access.isUnlocked, !access.isForever {
+                if sets.isOffered {
+                    TitledGroup(title: "Purchases") {
+                        cramRow(
+                            title: "Cram", value: L10n.text(access.isUnlocked ? "purchased" : "not purchased"),
+                            detail: access.isUnlocked ? purchaseTitle : purchaseDetail
+                        )
+                        foreverRow
                         SettingsDivider(inset: 16)
-                        SettingsRow(title: "Buy forever", detail: "Your subscription does not end by itself. Cancel it after the purchase.") {
-                            purchase = .forever
+                        SettingsRow(
+                            title: "Words by topic", value: L10n.text(sets.isSubscribed ? "purchased" : "not purchased"),
+                            detail: sets.isSubscribed ? "Manage subscription" : setsPrice.map { L10n.format("%@ a month", $0) }
+                        ) {
+                            if sets.isSubscribed { managesSubscription = true } else { purchase = .sets }
                         }
-                        .accessibilityIdentifier("settings.practice.forever")
+                        .accessibilityIdentifier("settings.sets")
                     }
-                    SettingsDivider(inset: 16)
-                    SettingsToggleRow(
-                        title: "Continue automatically",
-                        detail: "After a right answer, in 3 seconds.",
-                        isOn: Binding(
-                            get: { app.preferences.preferences.practiceGoesOn },
-                            set: { newValue in
-                                app.preferences.preferences.practiceGoesOn = newValue
-                                app.haptics.selection()
-                            }
-                        ),
-                        accessibilityIdentifier: "settings.practice.goesOn"
-                    )
+                    TitledGroup(title: "Words by topic") { setsRows }
+                    TitledGroup(title: "Cram") { goesOnRow }
+                } else {
+                    TitledGroup(title: "Cram") {
+                        cramRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail)
+                        foreverRow
+                        SettingsDivider(inset: 16)
+                        goesOnRow
+                    }
                 }
 
                 TitledGroup(title: "Support") {
@@ -271,10 +368,19 @@ struct SettingsView: View {
         .pageBackground()
         .manageSubscriptionsSheet(isPresented: $managesSubscription)
         .fullScreenCover(item: $purchase) { window in
-            PracticePurchaseView(onlyForever: window == .forever) {}
-                .environment(app)
+            Group {
+                if window == .sets { TopicSetPurchaseView {} } else { PracticePurchaseView(onlyForever: window == .forever) {} }
+            }
+            .environment(app)
         }
-        .task { await access.refresh() }
+        .fullScreenCover(isPresented: $asksForConsent) { consent }
+        .task {
+            await access.refresh()
+            guard sets.isOffered else { return }
+            await sets.refresh()
+            setsPrice = await sets.store.price()
+            await sets.readLeft()
+        }
         .navigationTitle(L10n.text("Settings"))
         .navigationBarTitleDisplayMode(.large)
     }

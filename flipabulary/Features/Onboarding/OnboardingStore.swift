@@ -4,6 +4,8 @@ import SwiftUI
 
 enum OnboardingStep: Int, CaseIterable, Codable, Sendable {
     case welcome
+    /// Only where the sets by AI are offered.
+    case start
     case words
     case cards
     case widgets
@@ -15,7 +17,7 @@ enum OnboardingStep: Int, CaseIterable, Codable, Sendable {
 
 /// Where the last step leads.
 enum OnboardingExit {
-    case look, addWord, importList
+    case look, addWord, importList, topicSet
 }
 
 /// A word typed in the onboarding. The sample is never kept.
@@ -56,7 +58,7 @@ struct OnboardingWord: Codable, Equatable, Identifiable {
 final class OnboardingStore {
     nonisolated static let completedKey = "flipabulary.onboarding.completed.v1"
     /// The steps had other numbers before.
-    static let stepKey = "flipabulary.onboarding.step.v3"
+    static let stepKey = "flipabulary.onboarding.step.v4"
     static let wordsKey = "flipabulary.onboarding.words.v1"
     static let declinedKey = "flipabulary.onboarding.declinesWords.v1"
 
@@ -81,6 +83,15 @@ final class OnboardingStore {
     private(set) var exit = OnboardingExit.look
 
     var isPresented: Bool
+    /// The step "Where do we start?" is there.
+    private(set) var hasStartStep = false
+
+    var steps: [OnboardingStep] { OnboardingStep.allCases.filter { $0 != .start || hasStartStep } }
+
+    func offerStart(_ isOffered: Bool) {
+        // Never taken away from under the learner.
+        hasStartStep = isOffered || step == .start
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -166,9 +177,9 @@ final class OnboardingStore {
 
     var isLastStep: Bool { step == .ready }
 
-    var stepNumber: Int { step.rawValue + 1 }
+    var stepNumber: Int { (steps.firstIndex(of: step) ?? 0) + 1 }
 
-    var stepCount: Int { OnboardingStep.allCases.count }
+    var stepCount: Int { steps.count }
 
     func select(_ newStep: OnboardingStep) {
         step = newStep
@@ -177,7 +188,7 @@ final class OnboardingStore {
 
     func advance() {
         addTypedEntry()
-        guard let next = Self.nextStep(after: step) else {
+        guard let next = steps.first(where: { $0.rawValue > step.rawValue }) else {
             complete()
             return
         }
@@ -185,7 +196,7 @@ final class OnboardingStore {
     }
 
     func goBack() {
-        guard let previous = Self.previousStep(before: step) else { return }
+        guard let previous = steps.last(where: { $0.rawValue < step.rawValue }) else { return }
         select(previous)
     }
 
@@ -212,14 +223,6 @@ final class OnboardingStore {
         forgetWords()
         step = .welcome
         isPresented = true
-    }
-
-    static func nextStep(after step: OnboardingStep) -> OnboardingStep? {
-        OnboardingStep(rawValue: step.rawValue + 1)
-    }
-
-    static func previousStep(before step: OnboardingStep) -> OnboardingStep? {
-        OnboardingStep(rawValue: step.rawValue - 1)
     }
 }
 

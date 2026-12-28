@@ -110,6 +110,8 @@ final class AppEnvironment {
         case .look: openPostponedLink()
         // The link opens when the editor closes.
         case .addWord: router.presentEditor(.new(stackID: library.defaultStack()?.id))
+        // As with the editor.
+        case .topicSet: openTopicSets()
         case .importList:
             postponedLink = nil
             router.path = [.importExport]

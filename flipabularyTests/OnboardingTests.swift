@@ -51,6 +51,24 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(store.isPresented)
     }
 
+    func testTheQuestionWhereToStartIsOnlyWhereSetsAreOffered() {
+        let store = makeStore()
+        store.offerStart(true)
+        XCTAssertEqual(store.stepCount, 9)
+        store.advance()
+        XCTAssertEqual(store.step, .start)
+        XCTAssertEqual(store.stepNumber, 2)
+        store.offerStart(false)
+        XCTAssertEqual(store.stepCount, 9, "the learner stands on it")
+        store.advance()
+        XCTAssertEqual(store.step, .words)
+        store.goBack()
+        XCTAssertEqual(store.step, .start)
+        store.complete(.topicSet)
+        XCTAssertEqual(store.exit, .topicSet)
+        XCTAssertFalse(store.isPresented)
+    }
+
     private func type(_ word: String, _ translation: String, example: String = "", into store: OnboardingStore) {
         store.entry = OnboardingWord(word: word, translation: translation, example: example)
     }

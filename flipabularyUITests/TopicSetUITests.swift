@@ -1,0 +1,225 @@
+import XCTest
+
+/// Words by topic from the first launch to the review, with a service and a store inside the app.
+final class TopicSetUITests: XCTestCase {
+    private var app = XCUIApplication()
+
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor
+    private func launch(_ state: String, _ arguments: [String] = [], demo: Bool = true) {
+        app = XCUIApplication()
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-DebugTopicSets", state]
+        if demo { app.launchArguments.append("-UITestDemoData") }
+        let extra = ProcessInfo.processInfo.environment["SCREENS_ARGS"].map { $0.split(separator: " ").map(String.init) }
+        app.launchArguments += extra ?? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += arguments
+        app.launch()
+    }
+
+    @MainActor
+    private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.7)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor
+    private func any(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
+
+    @MainActor
+    private func tap(_ name: String, line: UInt = #line) {
+        let element = any(name)
+        XCTAssertTrue(element.waitForExistence(timeout: 8), name, line: line)
+        for _ in 0..<8 where !element.isHittable { app.swipeUp(velocity: 500) }
+        element.tap()
+    }
+
+    @MainActor
+    private func see(_ name: String, line: UInt = #line) {
+        XCTAssertTrue(any(name).waitForExistence(timeout: 10), name, line: line)
+    }
+
+    /// The first set of a new learner: topic, language, age, consent, list, saving, review.
+    @MainActor
+    func testFromAnEmptyListToTheReview() {
+        launch("ok", demo: false)
+        see("words.empty.topic")
+        shot("01-empty")
+        tap("words.empty.topic")
+        see("topic.text")
+        XCTAssertFalse(app.buttons["topic.get"].isEnabled)
+        shot("03-request-empty")
+        tap("topic.kind.phrases")
+        shot("03a-phrases")
+        tap("topic.kind.words")
+        any("topic.text").tap()
+        any("topic.text").typeText("A trip: hotel, restaurant, transport")
+        shot("03-request-typing")
+        // Asked for the language nobody has chosen yet.
+        tap("topic.get")
+        see("topic.language.search")
+        shot("03b-languages")
+        any("topic.language.search").tap()
+        any("topic.language.search").typeText("Germ")
+        tap("topic.language.de")
+        XCTAssertTrue(any("topic.language.search").waitForNonExistence(timeout: 5))
+        shot("03-request")
+        tap("topic.get")
+        see("topic.age.adult")
+        shot("04-age")
+        tap("topic.age.adult")
+        see("topic.agree")
+        shot("05-consent")
+        tap("topic.agree")
+        see("topic.save")
+        shot("07-list")
+        any("topic.tick").tap()
+        shot("07-list-19")
+        tap("topic.stack")
+        shot("07-stack-menu")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New: '")).firstMatch.tap()
+        app.buttons.matching(identifier: "topic.row").element(boundBy: 1).tap()
+        see("topic.edit.done")
+        shot("08-edit")
+        tap("topic.edit.close")
+        tap("topic.add")
+        see("topic.edit.done")
+        tap("topic.edit.done")
+        shot("08-new-errors")
+        any("topic.edit.word").tap()
+        any("topic.edit.word").typeText("hostel")
+        any("topic.edit.translation").tap()
+        any("topic.edit.translation").typeText("хостел")
+        tap("topic.edit.done")
+        see("topic.save")
+        shot("07d-end")
+        XCTAssertTrue(app.buttons["topic.save"].label.contains("20"), app.buttons["topic.save"].label)
+        tap("topic.save")
+        see("topic.review")
+        shot("09-saved")
+        tap("topic.review")
+        XCTAssertTrue(any("review.card").waitForExistence(timeout: 8))
+        shot("09-review")
+    }
+
+    @MainActor
+    func testAListIsKeptUntilItIsSavedOrThrownAway() {
+        launch("ok", ["-DebugTopicSetsOpen", "-DebugTopicSetsReady", "-DebugRoute", "topic"])
+        tap("topic.kind.phrases")
+        tap("topic.get")
+        see("topic.save")
+        shot("07c-phrases")
+        tap("topic.close")
+        shot("07-close")
+        app.buttons["Keep them for later"].firstMatch.tap()
+        see("words.add")
+        tap("words.add")
+        shot("02-menu")
+        app.buttons["Words by topic"].firstMatch.tap()
+        see("topic.save")
+        tap("topic.close")
+        app.buttons["Discard the words"].firstMatch.tap()
+        see("words.add")
+        tap("words.add")
+        app.buttons["Words by topic"].firstMatch.tap()
+        see("topic.text")
+        see("topic.left")
+        XCTAssertTrue(any("topic.left").label.contains("2 of 3"), any("topic.left").label)
+    }
+
+    @MainActor
+    func testChildrenAndParents() {
+        launch("ok", ["-DebugTopicSetsReady", "-DebugRoute", "topic"])
+        tap("topic.get")
+        tap("topic.age.teen")
+        see("topic.parent.ask")
+        shot("04b-parent")
+        tap("topic.parent.ask")
+        see("topic.parent.leave")
+        shot("04d-waiting")
+        tap("topic.parent.leave")
+        see("words.add")
+        launch("ok", ["-DebugTopicSetsReady", "-DebugRoute", "topic"])
+        tap("topic.get")
+        tap("topic.age.child")
+        see("topic.import")
+        shot("04a-child")
+        tap("topic.addWord")
+        see("card.save")
+    }
+
+    @MainActor
+    func testTroubles() {
+        launch("offline", ["-DebugTopicSetsOpen", "-DebugTopicSetsReady", "-DebugRoute", "topic"])
+        tap("topic.get")
+        see("topic.retry")
+        shot("10a-offline")
+        for state in ["senseless", "down", "month"] {
+            launch(state, ["-DebugTopicSetsOpen", "-DebugTopicSetsReady", "-DebugRoute", "topic"])
+            tap("topic.get")
+            see("topic.notice")
+            shot("10-\(state)")
+        }
+    }
+
+    @MainActor
+    func testTheWait() {
+        launch("slow", ["-DebugTopicSetsOpen", "-DebugTopicSetsReady", "-DebugRoute", "topic"])
+        tap("topic.get")
+        see("topic.making")
+        shot("06-making")
+        tap("topic.cancel")
+        see("topic.get")
+        XCTAssertEqual(any("topic.text").value as? String, "Еду в отпуск: отель, ресторан, транспорт")
+    }
+
+    @MainActor
+    func testTheSubscription() {
+        launch("over", ["-DebugTopicSetsOpen", "-DebugTopicSetsReady", "-DebugRoute", "topic"])
+        tap("topic.get")
+        see("topic.purchase.price")
+        XCTAssertTrue(app.buttons["topic.purchase.buy"].label.contains("$0.99"))
+        shot("11-purchase")
+        tap("topic.purchase.buy")
+        see("topic.purchase.done")
+        shot("11-bought")
+        tap("topic.purchase.done")
+        see("topic.save")
+    }
+
+    @MainActor
+    func testSettings() {
+        launch("ok", ["-DebugTopicSetsOpen", "-DebugRoute", "settings", "-DebugPracticeStore", "plans"])
+        let consent = app.switches["settings.sets.consent"]
+        XCTAssertTrue(any("settings.haptics").waitForExistence(timeout: 8))
+        for _ in 0..<8 where !consent.isHittable { app.swipeUp(velocity: 500) }
+        shot("13-settings")
+        consent.tap()
+        XCTAssertEqual(consent.value as? String, "0")
+        consent.tap()
+        tap("topic.age.adult")
+        tap("topic.agree")
+        XCTAssertTrue(any("topic.agree").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(consent.value as? String, "1")
+        any("settings.practice").tap()
+        see("purchase.setsNote")
+        shot("11b-cram")
+    }
+
+    @MainActor
+    func testOnboarding() {
+        app = XCUIApplication()
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestOnboarding", "-UITestOnboardingKeepState", "-DebugTopicSets", "ok"]
+        let extra = ProcessInfo.processInfo.environment["SCREENS_ARGS"].map { $0.split(separator: " ").map(String.init) }
+        app.launchArguments += extra ?? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        tap("onboarding.next")
+        see("onboarding.topic")
+        shot("12-start")
+        tap("onboarding.topic")
+        see("topic.text")
+    }
+}

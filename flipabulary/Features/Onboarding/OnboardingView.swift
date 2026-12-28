@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Eight steps, each with something to do. Nothing here touches the library before the last one.
+/// Eight or nine steps, each with something to do. Nothing here touches the library before the last one.
 struct OnboardingView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -39,6 +39,7 @@ struct OnboardingView: View {
         .interactiveDismissDisabled()
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
+        .onChange(of: app.services.topicSets.isOffered, initial: true) { _, isOffered in store.offerStart(isOffered) }
         .onChange(of: store.step, initial: true) { _, step in
             problem = nil
             guard step == .practice else { return }
@@ -80,7 +81,7 @@ struct OnboardingView: View {
 
     private var dots: some View {
         HStack(spacing: 8) {
-            ForEach(OnboardingStep.allCases, id: \.rawValue) { step in
+            ForEach(store.steps, id: \.rawValue) { step in
                 Capsule()
                     .fill(step == store.step ? AppColor.accentStrong : step.rawValue < store.step.rawValue ? AppColor.accent : AppColor.divider)
                     .frame(width: step == store.step ? 22 : 8, height: 8)
@@ -143,6 +144,16 @@ struct OnboardingView: View {
             OnboardingPage(title: "Welcome", text: "Choose the language of the app. You can change it later in Settings.") {
                 OnboardingWelcomeStep()
             }
+        case .start:
+            OnboardingStartStep(
+                topic: { leave(.topicSet) },
+                ownWords: {
+                    // An empty line instead of the sample.
+                    if store.words.isEmpty { store.entry = OnboardingWord() }
+                    go()
+                },
+                importList: { leave(.importList) }
+            )
         case .words:
             OnboardingPage(title: "Your words", text: "Type a word and its translation. If you already have it, you will be told.", hidesText: isKeyboardUp) {
                 OnboardingWordsStep()
@@ -200,6 +211,9 @@ struct OnboardingView: View {
                     PrimaryActionButton(title: "Turn on", isWorking: isAsking, action: turnOnReminders)
                         .accessibilityIdentifier("onboarding.reminders")
                 }
+            case .start:
+                TextLinkButton(title: "See the app with examples") { go() }
+                    .accessibilityIdentifier("onboarding.next")
             case .ready:
                 PrimaryActionButton(title: savesWords ? "Start learning" : "Add my first word") {
                     leave(savesWords ? .look : .addWord)

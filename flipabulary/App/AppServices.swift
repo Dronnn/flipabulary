@@ -157,14 +157,18 @@ final class AppServices {
 
     private static func makeTopicSets(defaults: UserDefaults, reset: Bool) -> TopicSets {
         #if DEBUG
-        // -DebugTopicSets ok|offline|over|subscribed|closed: no App Store, no internet.
+        // -DebugTopicSets ok|slow|offline|senseless|down|over|month|subscribed|closed: no App Store, no internet.
         let state = DebugLaunch.value(of: "-DebugTopicSets")
         if state != nil || DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") {
             let store = PreviewTopicStore(), service = PreviewTopicSetService()
             if state == nil || state == "closed" { store.country = "CHN" }
-            if state == "subscribed" { store.isOwned = true }
+            if state == "subscribed" || state == "month" { store.isOwned = true }
+            if state == "slow" { service.delay = .seconds(600) }
             if state == "offline" { service.error = .offline }
-            if state == "over" { service.error = .freeSetsOver }
+            if state == "senseless" { service.error = .notUnderstood }
+            if state == "down" { service.error = .unavailable }
+            if state == "over" { service.used = TopicSets.freeSets }
+            if state == "month" { service.used = TopicSets.setsAMonth }
             let sets = TopicSets(store: store, service: service, parent: PreviewParent(), defaults: defaults, reset: reset)
             if DebugLaunch.has("-DebugTopicSetsOpen") {
                 sets.answer(.adult)
