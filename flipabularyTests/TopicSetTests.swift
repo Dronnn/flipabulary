@@ -8,6 +8,7 @@ final class TopicSetTests: XCTestCase {
     private let suite = "TopicSetTests"
     private let store = PreviewTopicStore()
     private let service = PreviewTopicSetService()
+    private let parent = PreviewParent()
 
     override func setUp() async throws {
         defaults = UserDefaults(suiteName: suite)
@@ -17,7 +18,7 @@ final class TopicSetTests: XCTestCase {
     override func tearDown() async throws { defaults.removePersistentDomain(forName: suite) }
 
     private func sets(open: Bool = true) -> TopicSets {
-        let sets = TopicSets(store: store, service: service, defaults: defaults)
+        let sets = TopicSets(store: store, service: service, parent: parent, defaults: defaults)
         if open {
             sets.answer(.adult)
             sets.agree()
@@ -98,19 +99,53 @@ final class TopicSetTests: XCTestCase {
         XCTAssertEqual(sets.gate, .tooYoung, "no consent opens it for a child")
         sets.withdrawConsent()
         sets.answer(.teen)
-        XCTAssertEqual(sets.gate, .parent)
-        sets.parentWasAsked()
-        XCTAssertEqual(sets.gate, .parent)
         sets.agree()
-        XCTAssertEqual(sets.gate, .open)
-        sets.parentDeclined()
-        XCTAssertEqual(sets.gate, .parent)
+        XCTAssertEqual(sets.gate, .parent, "a teen cannot agree alone")
+        sets.withdrawConsent()
         sets.answer(.adult)
         XCTAssertEqual(sets.gate, .consent)
         sets.agree()
         XCTAssertEqual(self.sets(open: false).gate, .open, "kept after a restart")
         sets.withdrawConsent()
         XCTAssertEqual(self.sets(open: false).gate, .age)
+    }
+
+    func testTheParentAnswersLaterOrInPerson() async {
+        let sets = sets(open: false)
+        sets.answer(.teen)
+        parent.result = .impossible
+        var answer = await sets.askParent(inPerson: false)
+        XCTAssertEqual(answer, .impossible)
+        XCTAssertFalse(sets.asksParent)
+        parent.result = .sent
+        answer = await sets.askParent(inPerson: false)
+        XCTAssertEqual(answer, .sent)
+        XCTAssertTrue(sets.asksParent)
+        XCTAssertEqual(sets.gate, .parent)
+        parent.answer(true)
+        XCTAssertEqual(sets.gate, .open)
+        XCTAssertFalse(sets.asksParent)
+        parent.answer(false)
+        XCTAssertEqual(sets.gate, .parent, "taken back")
+        parent.result = .approved
+        _ = await sets.askParent(inPerson: true)
+        XCTAssertEqual(sets.gate, .open)
+    }
+
+    func testTheAgeOfTheSystemCountsMore() {
+        let sets = sets()
+        XCTAssertEqual(sets.gate, .open)
+        sets.systemTold(from: nil, to: nil)
+        XCTAssertEqual(sets.gate, .open, "nothing was shared")
+        sets.systemTold(from: 13, to: 15)
+        XCTAssertEqual(sets.gate, .parent)
+        sets.systemTold(from: nil, to: 12)
+        XCTAssertEqual(sets.gate, .tooYoung)
+        sets.withdrawConsent()
+        sets.answer(.adult)
+        XCTAssertEqual(self.sets(open: false).gate, .tooYoung, "another answer does not help")
+        sets.systemTold(from: 18, to: nil)
+        XCTAssertEqual(sets.gate, .consent)
     }
 
     func testNothingIsSentWithoutConsent() async {

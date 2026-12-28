@@ -60,6 +60,13 @@ extension AppEnvironment {
             (cards.first { $0.word == "ephemeral" } ?? cards.first).map { router.presentEditor(.edit($0.id)) }
         case "donationLock": router.donationOffer = DonationOffer(learnedWords: nil)
         case "donation": router.donationOffer = DonationOffer(learnedWords: 24)
+        case "topic":
+            openTopicSets()
+            if DebugLaunch.has("-DebugTopicSetsReady") {
+                services.topicSets.request.learned = TopicLanguage(code: "en")
+                services.topicSets.request.translation = TopicLanguage(code: "ru")
+                services.topicSets.request.topic = "Еду в отпуск: отель, ресторан, транспорт"
+            }
         case "support": router.supportVisible = true
         case "import":
             router.push(.importExport)

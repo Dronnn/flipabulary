@@ -215,10 +215,20 @@ struct WordsView: View {
             .accessibilityLabel("More")
             .accessibilityIdentifier("words.more")
 
-            CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {
-                addWord()
+            if app.services.topicSets.isOffered {
+                Menu {
+                    Button("New word", systemImage: "plus", action: addWord)
+                        .accessibilityIdentifier("words.add.word")
+                    Button("Words by topic", systemImage: "sparkles") { app.openTopicSets() }
+                        .accessibilityIdentifier("words.add.topic")
+                } label: {
+                    CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {}
+                }
+                .accessibilityIdentifier("words.add")
+            } else {
+                CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true, action: addWord)
+                    .accessibilityIdentifier("words.add")
             }
-            .accessibilityIdentifier("words.add")
         }
     }
 
@@ -440,7 +450,26 @@ struct WordsView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if summary.saved == 0 {
+        if summary.saved == 0, app.services.topicSets.isOffered {
+            VStack(spacing: 10) {
+                Text("Your word list is empty")
+                    .font(AppFont.font(18, .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Write a topic and get 20 words with translations and examples.")
+                    .font(AppFont.body())
+                    .foregroundStyle(AppColor.textSecondary)
+                PrimaryActionButton(title: "Words by topic", systemImage: "sparkles") { app.openTopicSets() }
+                    .padding(.top, 14)
+                    .accessibilityIdentifier("words.empty.topic")
+                TextLinkButton(title: "Add a word myself", action: addWord)
+                    .accessibilityIdentifier("words.empty.add")
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("words.empty")
+        } else if summary.saved == 0 {
             EmptyStateView(
                 title: "Your word list is empty",
                 message: "Save a word and its translation to start practicing.",

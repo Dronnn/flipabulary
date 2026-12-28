@@ -4,6 +4,7 @@ import SwiftData
 struct SavedTopicSet: Equatable, Sendable {
     let stackID: UUID
     let stackName: String
+    let isNewStack: Bool
     let count: Int
     /// New words that may come today by the daily limit of the stack.
     let today: Int
@@ -52,7 +53,8 @@ extension LibraryService {
         if let error = saveError("The words could not be saved. %@") { return .failure(error) }
         maintenance.refresh()
         return .success(SavedTopicSet(
-            stackID: stack.id, stackName: stack.displayName, count: cards.count, today: min(cards.count, stack.newCardsPerDay)
+            stackID: stack.id, stackName: stack.displayName, isNewStack: existing == nil,
+            count: cards.count, today: min(cards.count, stack.newCardsPerDay)
         ))
     }
 }

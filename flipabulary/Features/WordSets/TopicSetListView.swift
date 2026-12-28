@@ -1,0 +1,385 @@
+import SwiftUI
+
+/// What the AI has chosen. The learner keeps what is wanted, corrects a word or adds an own one.
+struct TopicSetListView: View {
+    let close: () -> Void
+    let save: () -> Void
+
+    @Environment(AppEnvironment.self) private var app
+    @State private var editing: Editing?
+    @State private var isRenaming = false
+    @State private var name = ""
+
+    private struct Editing: Identifiable {
+        /// Nil for a new line.
+        var itemID: UUID?
+        var draft: CardDraft
+        let id = UUID()
+    }
+
+    private var sets: TopicSets { app.services.topicSets }
+
+    var body: some View {
+        // Gone for a moment while the next screen comes in.
+        if let set = sets.unsaved { content(set) }
+    }
+
+    private func content(_ set: TopicSet) -> some View {
+        let isWords = set.request.kind == .words
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 0) {
+                    Button {
+                        name = set.title
+                        isRenaming = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            Text(verbatim: set.title)
+                                .font(AppFont.font(28, .bold, relativeTo: .title))
+                                .foregroundStyle(AppColor.textPrimary)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.6)
+                                .multilineTextAlignment(.leading)
+                            Image(systemName: "pencil")
+                                .font(.system(size: 18, weight: .medium))
+                                .foregroundStyle(AppColor.accentStrong)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Rename")
+                    .accessibilityIdentifier("topic.title")
+                    Spacer(minLength: 12)
+                    CircleIconButton(systemName: "xmark", accessibilityLabel: "Close", action: close)
+                        .accessibilityIdentifier("topic.close")
+                }
+                .padding(.top, 6)
+                AdaptiveRow {
+                    Text(verbatim: countText(set))
+                        .font(AppFont.font(13, .regular))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .accessibilityIdentifier("topic.count")
+                    Spacer(minLength: 0)
+                    Button(set.chosen.isEmpty ? "Select all" : "Deselect all") { chooseAll(set.chosen.isEmpty) }
+                        .font(AppFont.font(13, .semibold))
+                        .foregroundStyle(AppColor.accentStrong)
+                        .buttonStyle(TapAreaStyle())
+                        .accessibilityIdentifier("topic.all")
+                }
+                GroupedSurface {
+                    ForEach(set.items) { item in
+                        row(item)
+                        SettingsDivider(inset: 48)
+                    }
+                    ActionRow(title: isWords ? "Add your own word" : "Add your own phrase", systemImage: "plus") {
+                        editing = Editing(draft: CardDraft())
+                    }
+                    .accessibilityIdentifier("topic.add")
+                }
+                if !isWords, set.found < 20 {
+                    Text(verbatim: L10n.format("The topic is narrow, %lld phrases were found. Try a wider one if you need more.", set.found))
+                        .font(AppFont.font(13, .regular))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 6)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottom(set) }
+        .onAppear(perform: compare)
+        .onLibraryChange(perform: compare)
+        .alert("Stack name", isPresented: $isRenaming) {
+            TextField("Stack name", text: $name)
+            Button("Cancel", role: .cancel) {}
+            Button("Done") {
+                let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !name.isEmpty { sets.unsaved?.title = String(name.prefix(60)) }
+            }
+        }
+        .fullScreenCover(item: $editing) { editing in
+            TopicLineEditor(draft: editing.draft, isNew: editing.itemID == nil, isWords: isWords) { draft in
+                change(editing.itemID, to: draft)
+            }
+            .environment(app)
+        }
+    }
+
+    private func countText(_ set: TopicSet) -> String {
+        guard set.savedCount == 0 else {
+            return L10n.format("%lld new", set.items.count - set.savedCount) + ", " + L10n.format("%lld already saved", set.savedCount)
+        }
+        return L10n.format(set.request.kind == .words ? "%lld words" : "%lld phrases", set.items.count)
+            + ", " + L10n.format("%lld chosen", set.chosen.count)
+    }
+
+    private func row(_ item: TopicSet.Item) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            Button {
+                app.haptics.selection()
+                update(item.id) { $0.isChosen.toggle() }
+            } label: {
+                Image(systemName: item.isChosen ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 23))
+                    .foregroundStyle(item.isChosen ? AppColor.accentStrong : AppColor.textMuted.opacity(0.5))
+                    .frame(width: 48)
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: item.line.word))
+            .accessibilityAddTraits(item.isChosen ? .isSelected : [])
+            .accessibilityIdentifier("topic.tick")
+            Button {
+                editing = Editing(itemID: item.id, draft: item.line.draft)
+            } label: {
+                HStack(alignment: .top, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: item.line.word)
+                            .font(AppFont.font(16, .bold))
+                            .foregroundStyle(AppColor.textPrimary)
+                        Text(verbatim: item.line.translation)
+                            .font(AppFont.font(14, .regular))
+                            .foregroundStyle(AppColor.textPrimary)
+                        if !item.line.example.isEmpty {
+                            Text(verbatim: item.line.example)
+                                .font(AppFont.font(12.5, .regular))
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
+                        if item.state == .otherMeaning {
+                            Text("You have this word with another translation.")
+                                .font(AppFont.caption())
+                                .foregroundStyle(AppColor.accentInk)
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if item.state == .saved {
+                        Text("already saved")
+                            .font(AppFont.font(11, .semibold))
+                            .foregroundStyle(AppColor.success)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(AppColor.success.opacity(0.14), in: Capsule())
+                    }
+                }
+                .opacity(item.isChosen ? 1 : 0.5)
+                .padding(.vertical, 12)
+                .padding(.trailing, 14)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Edit")
+            .accessibilityIdentifier("topic.row")
+        }
+    }
+
+    private func bottom(_ set: TopicSet) -> some View {
+        let isWords = set.request.kind == .words
+        let stacks = app.library.stacks()
+        let stack = set.stackID.flatMap { id in stacks.first { $0.id == id } }
+        return VStack(spacing: 8) {
+            Text(isWords ? "Chosen by AI. If something is wrong, tap the word." : "Chosen by AI. If something is wrong, tap the phrase.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
+                .multilineTextAlignment(.center)
+            if let stack, hasOtherLanguages(stack, set) {
+                InlineMessage(text: "This stack has words in other languages.", kind: .info)
+            }
+            Menu {
+                stackButton(L10n.format("New: %@", set.title), id: nil, isChosen: stack == nil)
+                Divider()
+                ForEach(stacks) { stackButton($0.displayName, id: $0.id, isChosen: $0.id == stack?.id) }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "square.stack.3d.up")
+                        .foregroundStyle(AppColor.accentStrong)
+                    Text("Stack")
+                        .font(AppFont.font(15, .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                    Spacer(minLength: 8)
+                    Text(verbatim: stack?.displayName ?? L10n.format("new: %@", set.title))
+                        .font(AppFont.font(14, .regular))
+                        .foregroundStyle(AppColor.textSecondary)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(AppColor.textMuted)
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 48)
+                .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("topic.stack")
+            PrimaryActionButton(
+                title: L10n.format(isWords ? "Save %lld words" : "Save %lld phrases", set.chosen.count),
+                isEnabled: !set.chosen.isEmpty, action: save
+            )
+            .accessibilityIdentifier("topic.save")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .overlay(alignment: .top) { Rectangle().fill(AppColor.divider).frame(height: 1) }
+    }
+
+    private func stackButton(_ name: String, id: UUID?, isChosen: Bool) -> some View {
+        Button {
+            app.haptics.selection()
+            sets.unsaved?.stackID = id
+        } label: {
+            if isChosen { Label(name, systemImage: "checkmark") } else { Text(verbatim: name) }
+        }
+    }
+
+    private func hasOtherLanguages(_ stack: VocabularyStack, _ set: TopicSet) -> Bool {
+        guard let code = stack.wordLanguageCode, let learned = set.request.learned else { return false }
+        return TopicLanguage(code: code) != learned
+    }
+
+    // MARK: Changes
+
+    private func compare() {
+        guard var set = sets.unsaved else { return }
+        set.compare(with: app.library.savedPairs)
+        if set != sets.unsaved { sets.unsaved = set }
+    }
+
+    private func update(_ id: UUID, _ change: (inout TopicSet.Item) -> Void) {
+        guard var set = sets.unsaved, let index = set.items.firstIndex(where: { $0.id == id }) else { return }
+        change(&set.items[index])
+        sets.unsaved = set
+    }
+
+    private func chooseAll(_ isChosen: Bool) {
+        guard var set = sets.unsaved else { return }
+        app.haptics.selection()
+        for index in set.items.indices { set.items[index].isChosen = isChosen && set.items[index].state != .saved }
+        sets.unsaved = set
+    }
+
+    /// Nil takes the line out of the set.
+    private func change(_ id: UUID?, to draft: CardDraft?) {
+        guard var set = sets.unsaved else { return }
+        if let id, let index = set.items.firstIndex(where: { $0.id == id }) {
+            if let draft {
+                set.items[index].line = TopicSetLine(draft)
+                set.items[index].isChosen = true
+            } else {
+                set.items.remove(at: index)
+            }
+        } else if let draft {
+            set.items.append(TopicSet.Item(line: TopicSetLine(draft)))
+        }
+        sets.unsaved = set
+        compare()
+    }
+}
+
+// MARK: - One word
+
+/// The fields of the word editor, without the parts that belong to a saved card.
+private struct TopicLineEditor: View {
+    @State var draft: CardDraft
+    let isNew: Bool
+    let isWords: Bool
+    let done: (CardDraft?) -> Void
+
+    @Environment(AppEnvironment.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var showsErrors = false
+
+    private var validation: CardValidation { draft.validateBasic(stackExists: true) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    GroupedSurface {
+                        field(isWords ? "Word" : "Phrase", $draft.word, validation.wordError, isMain: true, "topic.edit.word")
+                        SettingsDivider()
+                        field("Example", $draft.sourceExample, validation.sourceExampleError, "topic.edit.example")
+                        SettingsDivider()
+                        field("Translation", $draft.translation, validation.translationError, isMain: true, "topic.edit.translation")
+                        SettingsDivider()
+                        field("Translated example", $draft.translatedExample, validation.translatedExampleError, "topic.edit.translatedExample")
+                    }
+                    if !isNew {
+                        Button(role: .destructive) {
+                            app.haptics.warning()
+                            done(nil)
+                            dismiss()
+                        } label: {
+                            Label("Take out of the set", systemImage: "trash")
+                                .font(AppFont.font(15, .semibold))
+                                .foregroundStyle(AppColor.danger)
+                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .background(AppColor.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("topic.edit.remove")
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .pageBackground()
+            .navigationTitle(L10n.text(isNew ? (isWords ? "New word" : "New phrase") : (isWords ? "Edit word" : "Edit phrase")))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .accessibilityIdentifier("topic.edit.close")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") {
+                        guard validation.isValid else {
+                            showsErrors = true
+                            return app.haptics.error()
+                        }
+                        done(draft)
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("topic.edit.done")
+                }
+            }
+        }
+    }
+
+    private func field(
+        _ label: String, _ text: Binding<String>, _ error: String?, isMain: Bool = false, _ identifier: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(LocalizedStringKey(label))
+                .font(AppFont.sectionLabel())
+                .foregroundStyle(AppColor.textSecondary)
+            TextField("", text: text, axis: .vertical)
+                .font(AppFont.font(17, isMain ? .semibold : .regular))
+                .foregroundStyle(AppColor.textPrimary)
+                .lineLimit(1...5)
+                .accessibilityLabel(Text(LocalizedStringKey(label)))
+                .accessibilityIdentifier(identifier)
+            if showsErrors, let error {
+                Text(verbatim: error)
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.danger)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

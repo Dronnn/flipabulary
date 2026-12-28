@@ -108,6 +108,11 @@ struct RootView: View {
             SupportView(purchasing: app.purchasing)
                 .environment(app)
         }
+        .fullScreenCover(isPresented: $router.topicSetVisible, onDismiss: router.openNext) {
+            TopicSetView()
+                .showsToasts(at: .top)
+                .environment(app)
+        }
         .sheet(item: $router.scopePicker) { picker in
             ReviewScopePickerView(picker: picker)
                 .environment(app)

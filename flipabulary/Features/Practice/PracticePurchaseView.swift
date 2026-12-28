@@ -74,6 +74,7 @@ struct PracticePurchaseView: View {
                 case .unavailable: unavailable
                 default: tariffs
                 }
+                if app.services.topicSets.isOffered { setsNote }
                 if isLargeText { notes }
             }
             .padding(.horizontal, 20)
@@ -139,6 +140,25 @@ struct PracticePurchaseView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .raisedSurface()
+    }
+
+    /// Said before the purchase, so that nobody finds it out after paying.
+    private var setsNote: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "sparkles")
+                .foregroundStyle(AppColor.accentStrong)
+                .accessibilityHidden(true)
+            Text("Word sets by topic are not included: they are made by an AI service outside the app.")
+                .font(AppFont.font(13, .regular))
+                .foregroundStyle(AppColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("purchase.setsNote")
     }
 
     private var loading: some View {
@@ -360,21 +380,9 @@ struct PracticePurchaseView: View {
             if !isLargeText { Text(verbatim: "·").accessibilityHidden(true) }
             Link("Privacy", destination: Self.privacy)
         }
-        .buttonStyle(LinkRowStyle())
+        .buttonStyle(PurchaseLinkStyle())
         .font(AppFont.caption())
         .foregroundStyle(AppColor.textSecondary)
-    }
-
-    private struct LinkRowStyle: ButtonStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .padding(.horizontal, 6)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-                .opacity(configuration.isPressed ? 0.5 : 1)
-        }
     }
 
     private func buttonTitle(_ offer: PracticeOffer) -> String {
@@ -419,7 +427,7 @@ struct PracticePurchaseView: View {
                     .font(AppFont.font(13.5, .semibold))
                     .foregroundStyle(AppColor.textPrimary)
                 Button("Manage subscription") { managesSubscription = true }
-                    .buttonStyle(LinkRowStyle())
+                    .buttonStyle(PurchaseLinkStyle())
                     .font(AppFont.font(16, .semibold))
                     .foregroundStyle(AppColor.accentInk)
                     .accessibilityIdentifier("purchase.manage")
@@ -489,6 +497,19 @@ struct PracticePurchaseView: View {
         let isBought = phase == .bought
         dismiss()
         if isBought { onUnlocked() }
+    }
+}
+
+/// The small links under a purchase.
+struct PurchaseLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.5 : 1)
     }
 }
 

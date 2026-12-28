@@ -4,7 +4,7 @@ import DeclaredAgeRange
 #endif
 
 /// Some regions, as California from 2027, want every app to ask the system once for the age range of its user.
-/// Nothing in Flipabulary depends on age: the answer is neither read, kept nor sent.
+/// Only the word sets by AI depend on it: `TopicSets` keeps the group (under 13, teen, adult), on this device.
 @MainActor
 final class AgeSignal {
     private let marker: URL
@@ -97,7 +97,9 @@ private struct AgeSignalQuestion: ViewModifier {
             // Its own task: the window of the system makes the app inactive, which must not stop the question.
             Task {
                 await app.services.ageSignal.askIfRequired(mayAsk: { app.isActive && app.isMainScreenFree }) {
-                    _ = try await requestAgeRange(ageGates: 13, 16, 18)
+                    if case .sharing(let range) = try await requestAgeRange(ageGates: 13, 16, 18) {
+                        app.services.topicSets.systemTold(from: range.lowerBound, to: range.upperBound)
+                    }
                 }
             }
         }

@@ -368,6 +368,16 @@ final class AppEnvironment {
         }
     }
 
+    /// Words by topic, with the languages of the stack on the screen.
+    func openTopicSets() {
+        let stack = selectedStackID.flatMap { library.stack(id: $0) }
+        services.topicSets.prepareRequest(
+            wordLanguage: stack?.wordLanguageCode, translationLanguage: stack?.translationLanguageCode,
+            interface: OnboardingSample.interfaceLanguage.rawValue
+        )
+        router.topicSetVisible = true
+    }
+
     /// Own word sets serve widgets and Practice.
     @discardableResult
     func createWordSet(name: String, cardIDs: [UUID]) -> WidgetWordSet {

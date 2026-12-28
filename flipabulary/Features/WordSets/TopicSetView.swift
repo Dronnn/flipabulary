@@ -1,0 +1,225 @@
+import SwiftUI
+
+/// Words by topic: the request, the wait, the list to choose from, and the way to the first review.
+struct TopicSetView: View {
+    @Environment(AppEnvironment.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Screen: Equatable {
+        case request, gate, making, trouble(TopicSetError), list, saved(SavedTopicSet, [String], TopicSetKind)
+    }
+
+    @State private var screen = Screen.request
+    @State private var work: Task<Void, Never>?
+    @State private var showsPurchase = false
+    @State private var asksToClose = false
+
+    private var sets: TopicSets { app.services.topicSets }
+
+    var body: some View {
+        ZStack {
+            AppColor.page.ignoresSafeArea()
+            switch screen {
+            case .request:
+                TopicSetRequestView(close: close, send: send) { showsPurchase = true }
+            case .gate:
+                TopicSetGateView(close: close, addWord: addWord, importList: importList, goBack: { screen = .request })
+            case .making:
+                making
+            case .trouble(let error):
+                TopicSetTroubleView(error: error, close: close, retry: send, change: { screen = .request }, addWord: addWord)
+            case .list:
+                TopicSetListView(close: { asksToClose = true }, save: save)
+            case .saved(let saved, let words, let kind):
+                TopicSetSavedView(saved: saved, words: words, kind: kind, review: { review(saved) }, close: close)
+            }
+        }
+        .onAppear { if sets.unsaved != nil, screen == .request { screen = .list } }
+        .onDisappear { work?.cancel() }
+        .onChange(of: sets.gate) { _, gate in
+            // A parent may have answered meanwhile.
+            if gate == .open, screen == .gate { send() }
+        }
+        .fullScreenCover(isPresented: $showsPurchase) {
+            TopicSetPurchaseView { send() }
+                .environment(app)
+        }
+        .confirmationDialog("What about these words?", isPresented: $asksToClose, titleVisibility: .visible) {
+            Button("Keep them for later") { close() }
+            Button("Discard the words", role: .destructive) {
+                sets.unsaved = nil
+                close()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("They are not saved yet.")
+        }
+    }
+
+    // MARK: The wait
+
+    private var making: some View {
+        VStack(spacing: 0) {
+            TopicSetHeader(close: close)
+            Text(verbatim: sets.request.trimmedTopic)
+                .font(AppFont.body())
+                .foregroundStyle(AppColor.textPrimary)
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .raisedSurface()
+                .padding(.top, 14)
+            Spacer(minLength: 16)
+            TopicSetCards(topic: sets.request.trimmedTopic)
+                .padding(.bottom, 44)
+            Text(sets.request.kind == .words ? "Choosing words" : "Choosing phrases")
+                .font(AppFont.font(22, .bold))
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("topic.making")
+            Text(sets.request.kind == .words ? "This usually takes up to 20 seconds." : "This can take up to a minute.")
+                .font(AppFont.body())
+                .foregroundStyle(AppColor.textSecondary)
+                .padding(.top, 4)
+            Spacer(minLength: 16)
+            Spacer(minLength: 0)
+            SecondaryActionButton(title: "Cancel") {
+                work?.cancel()
+                screen = .request
+            }
+            .accessibilityIdentifier("topic.cancel")
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Actions
+
+    private func send() {
+        guard sets.request.problem == nil else { return screen = .request }
+        guard sets.gate == .open else { return screen = .gate }
+        guard !sets.isUsedUp else {
+            if sets.isSubscribed { screen = .trouble(.monthOver) } else {
+                screen = .request
+                showsPurchase = true
+            }
+            return
+        }
+        screen = .making
+        work?.cancel()
+        work = Task {
+            do {
+                try await sets.make { app.library.savedPairs }
+                guard !Task.isCancelled else { return }
+                app.haptics.success()
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { screen = .list }
+            } catch let error as TopicSetError {
+                guard !Task.isCancelled else { return }
+                app.haptics.error()
+                if error == .freeSetsOver {
+                    screen = .request
+                    showsPurchase = true
+                } else {
+                    screen = .trouble(error)
+                }
+            } catch {
+                if !Task.isCancelled { screen = .request }
+            }
+        }
+    }
+
+    private func save() {
+        guard let set = sets.unsaved else { return }
+        switch app.library.save(set) {
+        case .success(let saved):
+            app.haptics.success()
+            sets.unsaved = nil
+            sets.request.topic = ""
+            app.showWords(stackID: saved.stackID)
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                screen = .saved(saved, set.chosen.prefix(3).map(\.line.word), set.request.kind)
+            }
+        case .failure(let error):
+            app.haptics.error()
+            if case .missingStack = error { sets.unsaved?.stackID = nil }
+            app.router.showToast(error.localizedDescription)
+        }
+    }
+
+    private func close() { app.router.topicSetVisible = false }
+
+    private func closeAnd(_ next: @escaping @MainActor () -> Void) {
+        app.router.afterClosing = next
+        close()
+    }
+
+    private func review(_ saved: SavedTopicSet) {
+        closeAnd { [app] in app.startReview(scopeID: saved.stackID) }
+    }
+
+    private func addWord() {
+        closeAnd { [app] in app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id)) }
+    }
+
+    private func importList() {
+        closeAnd { [app] in app.router.path = [.importExport] }
+    }
+}
+
+// MARK: - Saved
+
+private struct TopicSetSavedView: View {
+    let saved: SavedTopicSet
+    let words: [String]
+    let kind: TopicSetKind
+    let review: () -> Void
+    let close: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        TopicSetNotice(
+            icon: "checkmark", title: kind == .words ? "Words saved" : "Phrases saved", text: text
+        ) {
+            let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
+            layout {
+                ForEach(Array(words.enumerated()), id: \.offset) { index, word in
+                    Text(verbatim: word)
+                        .font(AppFont.font(16, .semibold))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.6)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, minHeight: 76)
+                        .background(
+                            [AppColor.lavender, AppColor.sand, AppColor.mint][index % 3],
+                            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        )
+                        .shadow(color: AppColor.shadow.opacity(0.08), radius: 12, y: 8)
+                }
+            }
+            .padding(.top, 24)
+            .accessibilityHidden(true)
+        } actions: {
+            if saved.today > 0 {
+                PrimaryActionButton(title: L10n.format(kind == .words ? "Review %lld words" : "Review %lld phrases", saved.today), action: review)
+                    .accessibilityIdentifier("topic.review")
+            }
+            TextLinkButton(title: "Done", action: close)
+                .accessibilityIdentifier("topic.done")
+        }
+    }
+
+    private var text: String {
+        let count = L10n.format(kind == .words ? "%lld words" : "%lld phrases", saved.count)
+        let first = L10n.format(saved.isNewStack ? "%1$@ in the new stack “%2$@”." : "%1$@ in the stack “%2$@”.", count, saved.stackName)
+        guard saved.today > 0, saved.today < saved.count else { return first }
+        let isTomorrow = saved.count - saved.today <= saved.today
+        return first + "\n" + L10n.format(
+            isTomorrow ? "Start with %lld, the rest comes tomorrow." : "Start with %lld, the rest comes in the next days.", saved.today
+        )
+    }
+}

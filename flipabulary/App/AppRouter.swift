@@ -75,6 +75,7 @@ final class AppRouter {
     var path: [AppRoute] = []
     var editorTarget: EditorTarget?
     var supportVisible = false
+    var topicSetVisible = false
     var whatsNewVisible = false
     /// A question of the word list itself is open.
     var listAsks = false
@@ -121,6 +122,7 @@ final class AppRouter {
         practice = nil
         scopePicker = nil
         supportVisible = false
+        topicSetVisible = false
         whatsNewVisible = false
         donationOffer = nil
         afterClosing = nil
@@ -129,7 +131,7 @@ final class AppRouter {
 
     var isCovered: Bool {
         editorTarget != nil || reviewLaunch != nil || practice != nil || scopePicker != nil || supportVisible || whatsNewVisible
-            || donationOffer != nil
+            || donationOffer != nil || topicSetVisible
     }
 
     /// A link that came while text was typed opens when nothing of this is left.

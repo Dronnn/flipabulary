@@ -165,7 +165,7 @@ final class AppServices {
             if state == "subscribed" { store.isOwned = true }
             if state == "offline" { service.error = .offline }
             if state == "over" { service.error = .freeSetsOver }
-            let sets = TopicSets(store: store, service: service, defaults: defaults, reset: reset)
+            let sets = TopicSets(store: store, service: service, parent: PreviewParent(), defaults: defaults, reset: reset)
             if DebugLaunch.has("-DebugTopicSetsOpen") {
                 sets.answer(.adult)
                 sets.agree()
@@ -173,7 +173,10 @@ final class AppServices {
             return sets
         }
         #endif
-        return TopicSets(store: StoreKitTopicStore(), service: RemoteTopicSetService(), defaults: defaults, reset: reset)
+        return TopicSets(
+            store: StoreKitTopicStore(), service: RemoteTopicSetService(), parent: SystemParentAsking(),
+            defaults: defaults, reset: reset
+        )
     }
 
     private static func supportStore() -> SupportPurchasing {

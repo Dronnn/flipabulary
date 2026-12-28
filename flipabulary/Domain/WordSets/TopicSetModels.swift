@@ -21,7 +21,12 @@ struct TopicLanguage: Codable, Hashable, Sendable {
     var code: String?
     private var typedName: String?
 
-    init(code: String) { self.code = code }
+    /// Any tag of a stack or of the system: "pt-BR" is Portuguese here, only Chinese keeps its two scripts.
+    init(code: String) {
+        let language = Locale.Language(identifier: code)
+        let base = language.languageCode?.identifier ?? code
+        self.code = base == "zh" ? "zh-" + (language.script?.identifier ?? "Hans") : base
+    }
 
     init?(typed: String) {
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -29,9 +34,14 @@ struct TopicLanguage: Codable, Hashable, Sendable {
         typedName = String(name.prefix(40))
     }
 
-    /// In the language of the interface, with a capital letter as in a list.
+    /// As it stands in a sentence of the interface language.
+    func nameInLine(in locale: Locale = L10n.locale) -> String {
+        code.flatMap { locale.localizedString(forIdentifier: $0) } ?? typedName ?? code ?? ""
+    }
+
+    /// With a capital letter, as in a list.
     func name(in locale: Locale = L10n.locale) -> String {
-        let name = code.flatMap { locale.localizedString(forIdentifier: $0) } ?? typedName ?? code ?? ""
+        let name = nameInLine(in: locale)
         return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
 
@@ -76,10 +86,27 @@ struct TopicSetRequest: Codable, Equatable, Sendable {
 struct TopicSetLine: Codable, Equatable, Sendable {
     var word: String
     var translation: String
-    var example = ""
-    var exampleTranslation = ""
-    var phonetic = ""
-    var partOfSpeech = ""
+    var example: String
+    var exampleTranslation: String
+    var phonetic: String
+    var partOfSpeech: String
+
+    init(word: String, translation: String, example: String = "", exampleTranslation: String = "", phonetic: String = "", partOfSpeech: String = "") {
+        self.word = word
+        self.translation = translation
+        self.example = example
+        self.exampleTranslation = exampleTranslation
+        self.phonetic = phonetic
+        self.partOfSpeech = partOfSpeech
+    }
+
+    /// After the learner has changed it.
+    init(_ draft: CardDraft) {
+        self.init(
+            word: draft.trimmedWord, translation: draft.trimmedTranslation, example: draft.trimmedSourceExample,
+            exampleTranslation: draft.translatedExample.nonBlank ?? "", phonetic: draft.phonetic, partOfSpeech: draft.partOfSpeech
+        )
+    }
 
     var draft: CardDraft {
         var draft = CardDraft()
@@ -112,6 +139,8 @@ struct TopicSet: Codable, Equatable, Sendable {
     var request: TopicSetRequest
     var title: String
     var items: [Item]
+    /// How many came. A narrow topic has fewer than twenty phrases.
+    let found: Int
     /// Nil makes a new stack with the title.
     var stackID: UUID?
 
@@ -121,12 +150,12 @@ struct TopicSet: Codable, Equatable, Sendable {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         self.title = String((title.isEmpty ? request.trimmedTopic : title).prefix(60))
         var seen = Set<String>()
-        items = lines.compactMap { line in
-            guard line.draft.validateBasic(stackExists: true).isValid,
-                  seen.insert(SearchNormalizer.normalize(line.word)).inserted else { return nil }
-            return Item(line: line)
+        let items = lines.filter { line in
+            line.draft.validateBasic(stackExists: true).isValid && seen.insert(SearchNormalizer.normalize(line.word)).inserted
         }
-        .prefix(limit).map { $0 }
+        .prefix(limit).map { Item(line: $0) }
+        self.items = items
+        found = items.count
     }
 
     var chosen: [Item] { items.filter(\.isChosen) }

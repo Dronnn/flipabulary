@@ -28,6 +28,17 @@ final class PreviewTopicStore: TopicSubscribing {
 }
 
 @MainActor
+final class PreviewParent: ParentAsking {
+    var canAskInPerson = true
+    var result = ParentAnswer.sent
+    private var onAnswer: (@MainActor (Bool) -> Void)?
+
+    func ask(_ description: String, inPerson: Bool) async -> ParentAnswer { result }
+    func observe(_ onAnswer: @escaping @MainActor (Bool) -> Void) { self.onAnswer = onAnswer }
+    func answer(_ allowed: Bool) { onAnswer?(allowed) }
+}
+
+@MainActor
 final class PreviewTopicSetService: TopicSetMaking {
     var error: TopicSetError?
     var used = 0
