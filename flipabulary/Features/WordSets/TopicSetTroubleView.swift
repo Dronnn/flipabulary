@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TopicSetTroubleView: View {
     let error: TopicSetError
+    let kind: TopicSetKind
     let close: () -> Void
     let retry: () -> Void
     let change: () -> Void
@@ -28,7 +29,7 @@ struct TopicSetTroubleView: View {
             }
         case .notUnderstood:
             TopicSetNotice(
-                icon: "questionmark.circle", title: "No words were found",
+                icon: "questionmark.circle", title: kind == .words ? "No words were found" : "No phrases were found",
                 text: "Describe the topic in other words, for example “food and cooking”. No set was used up.", top: Self.top
             ) {
                 PrimaryActionButton(title: "Change the request", action: change)

@@ -50,7 +50,8 @@ final class TopicSets {
         }
     }
 
-    @ObservationIgnored private var destination: UUID?
+    /// The stack the question was asked from.
+    @ObservationIgnored private var destination: UUID? { didSet { defaults.set(destination?.uuidString, forKey: Key.destination) } }
     /// Sent, and the answer never came: the service may have the set ready.
     private var sent: UUID? { didSet { defaults.set(sent?.uuidString, forKey: Key.sent) } }
 
@@ -59,6 +60,7 @@ final class TopicSets {
 
     private enum Key {
         static let sent = "flipabulary.sets.sent.v1"
+        static let destination = "flipabulary.sets.destination.v1"
         static let recent = "flipabulary.sets.languages.v1"
         static let offered = "flipabulary.sets.offered.v1"
         static let left = "flipabulary.sets.left.v1"
@@ -68,7 +70,7 @@ final class TopicSets {
         static let asksParent = "flipabulary.sets.asksParent.v1"
         static let unsaved = "flipabulary.sets.unsaved.v1"
         static let request = "flipabulary.sets.request.v1"
-        static let all = [offered, left, age, systemAge, consent, asksParent, unsaved, request, recent, sent]
+        static let all = [offered, left, age, systemAge, consent, asksParent, unsaved, request, recent, sent, destination]
     }
 
     init(store: TopicSubscribing, service: TopicSetMaking, parent: ParentAsking, defaults: UserDefaults = .standard, reset: Bool = false) {
@@ -87,7 +89,12 @@ final class TopicSets {
         request = Self.read(Key.request, defaults) ?? TopicSetRequest()
         recentLanguages = Self.read(Key.recent, defaults) ?? []
         sent = defaults.string(forKey: Key.sent).flatMap(UUID.init)
-        parent.observe { [weak self] in self?.parentAnswered($0) }
+        destination = defaults.string(forKey: Key.destination).flatMap(UUID.init)
+        parent.observe { [weak self] allowed in
+            // A "yes" to a question taken back meanwhile opens nothing. A "no" always counts.
+            guard let self, self.asksParent || !allowed else { return }
+            self.parentAnswered(allowed)
+        }
         store.observe { [weak self] in await self?.refresh() }
         Task { await refresh() }
     }
@@ -121,9 +128,9 @@ final class TopicSets {
         defer { isPurchasing = false }
         await refresh()
         guard !isSubscribed else { return .bought }
-        // Nobody pays where the service refuses.
-        await readLeft()
-        guard isOffered else { throw TopicSetError.notOffered }
+        // Nobody pays for what cannot be used: without consent, where the service refuses, or while it does not answer.
+        guard gate == .open else { throw TopicSetError.unavailable }
+        try await askLeft()
         let outcome = try await store.purchase()
         isPending = outcome == .pending
         if outcome == .bought {
@@ -174,7 +181,7 @@ final class TopicSets {
 
     func askParent(inPerson: Bool) async -> ParentAnswer {
         let answer = await parent.ask(
-            L10n.text("Word sets by AI: your child writes a topic, the text goes to OpenAI in the USA, and a list of words comes back. Name and saved words are not sent."),
+            L10n.text("Word sets by AI: your child writes a topic, the text, the languages and the level go to OpenAI in the USA, and a list of words comes back. Name and saved words are not sent."),
             inPerson: inPerson
         )
         switch answer {
@@ -227,11 +234,16 @@ final class TopicSets {
 
     func readLeft() async {
         guard gate == .open else { return }
+        try? await askLeft()
+    }
+
+    private func askLeft() async throws {
         do {
             setLeft(try await service.left(subscription: await store.proof()))
         } catch TopicSetError.notOffered {
             isOffered = false
-        } catch {}
+            throw TopicSetError.notOffered
+        }
     }
 
     /// The request keeps its number until its set has arrived, so a repeat after a lost connection costs nothing.

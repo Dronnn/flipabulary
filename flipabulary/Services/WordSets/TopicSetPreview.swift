@@ -41,7 +41,9 @@ final class PreviewParent: ParentAsking {
 @MainActor
 final class PreviewTopicSetService: TopicSetMaking {
     var error: TopicSetError?
+    /// Free sets and those of the month are counted apart.
     var used = 0
+    var paid = 0
     /// Every number is counted once, as by the real service.
     private(set) var answered: [UUID: TopicSetAnswer] = [:]
     private(set) var asked: [TopicSetRequest] = []
@@ -53,18 +55,21 @@ final class PreviewTopicSetService: TopicSetMaking {
     var losesAnswer = false
     var lines: [TopicSetLine]?
     var delay = Duration.zero
+    /// No answer until it is let go.
+    var holds = false
 
     func make(_ request: TopicSetRequest, subscription: String?) async throws -> TopicSetAnswer {
         asked.append(request)
         if delay > .zero { try await Task.sleep(for: delay) }
+        while holds { try await Task.sleep(for: .milliseconds(5)) }
         if let error { throw error }
         if forgotten.contains(request.id) { throw TopicSetError.gone }
         if let answer = answered[request.id] { return answer }
         let limit = subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth
-        guard used < limit else { throw subscription == nil ? TopicSetError.freeSetsOver : .monthOver }
-        used += 1
+        guard count(subscription) < limit else { throw subscription == nil ? TopicSetError.freeSetsOver : .monthOver }
+        if subscription == nil { used += 1 } else { paid += 1 }
         let answer = TopicSetAnswer(
-            title: request.kind == .words ? "On holiday" : "About money", words: lines ?? Self.sample(request.kind), left: limit - used
+            title: request.kind == .words ? "On holiday" : "About money", words: lines ?? Self.sample(request.kind), left: limit - count(subscription)
         )
         answered[request.id] = answer
         if losesAnswer { throw TopicSetError.offline }
@@ -74,8 +79,10 @@ final class PreviewTopicSetService: TopicSetMaking {
     func left(subscription: String?) async throws -> Int {
         leftCalls += 1
         if let error { throw error }
-        return (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - used
+        return (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - count(subscription)
     }
+
+    private func count(_ subscription: String?) -> Int { subscription == nil ? used : paid }
 
     func drop(_ request: TopicSetRequest, subscription: String?) async { dropped.append(request.id) }
 

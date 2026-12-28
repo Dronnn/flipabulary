@@ -24,18 +24,26 @@ final class AgeSignal {
     var wasAsked: Bool { FileManager.default.fileExists(atPath: marker.path) }
 
     /// Asks at most once on a device. A failure is silent and never keeps anybody from the app.
-    func askIfRequired(mayAsk: () -> Bool, request: () async throws -> Void) async {
-        guard !isAsking, !wasAsked else { return }
+    /// False when the question is still open: the law wants an answer, and only the connection or the moment was wrong.
+    @discardableResult
+    func askIfRequired(mayAsk: () -> Bool, request: () async throws -> Void) async -> Bool {
+        // The other window waits for the same answer.
+        while isAsking {
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return false }
+        }
+        guard !wasAsked else { return true }
         isAsking = true
         defer { isAsking = false }
         // Another screen may have opened while the system was looking up the region.
-        guard (try? await isRequired()) == true, mayAsk() else { return }
+        guard (try? await isRequired()) == true else { return true }
+        guard mayAsk() else { return false }
         do {
             try await request()
         } catch {
-            guard Self.isAnswer(error) else { return }
+            guard Self.isAnswer(error) else { return !Self.isConnection(error) }
         }
         remember()
+        return true
     }
 
     private func remember() {
@@ -57,6 +65,14 @@ final class AgeSignal {
         #else
         return false
         #endif
+    }
+
+    /// Worth another try. With any other error the system cannot tell the age, and our own question counts.
+    nonisolated static func isConnection(_ error: any Error) -> Bool {
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 27.0, *), let error = error as? AgeRangeService.Error { return error == .network }
+        #endif
+        return error is URLError
     }
 
     /// The system reports a refusal as an error too. Any other error leaves the question for later.
@@ -85,8 +101,9 @@ extension View {
 
 extension View {
     /// Before the first request for a set: where the system has to be asked for the age, its answer comes before ours.
+    /// Goes on with false when that answer is still open.
     @ViewBuilder
-    func checksAge(_ isChecking: Binding<Bool>, then go: @escaping @MainActor () -> Void) -> some View {
+    func checksAge(_ isChecking: Binding<Bool>, then go: @escaping @MainActor (Bool) -> Void) -> some View {
         #if canImport(DeclaredAgeRange)
         if #available(iOS 26.4, *) { modifier(AgeCheck(isChecking: isChecking, go: go)) } else { modifier(NoAgeCheck(isChecking: isChecking, go: go)) }
         #else
@@ -97,13 +114,13 @@ extension View {
 
 private struct NoAgeCheck: ViewModifier {
     @Binding var isChecking: Bool
-    let go: @MainActor () -> Void
+    let go: @MainActor (Bool) -> Void
 
     func body(content: Content) -> some View {
         content.onChange(of: isChecking) { _, isOn in
             guard isOn else { return }
             isChecking = false
-            go()
+            go(true)
         }
     }
 }
@@ -114,17 +131,18 @@ private struct AgeCheck: ViewModifier {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.requestAgeRange) private var requestAgeRange
     @Binding var isChecking: Bool
-    let go: @MainActor () -> Void
+    let go: @MainActor (Bool) -> Void
 
     func body(content: Content) -> some View {
         content.onChange(of: isChecking) { _, isOn in
             guard isOn else { return }
             Task {
+                var isSettled = true
                 if !DebugLaunch.has("-UITestInMemory") {
-                    await app.services.ageSignal.askIfRequired(mayAsk: { true }) { try await app.tellAge(requestAgeRange) }
+                    isSettled = await app.services.ageSignal.askIfRequired(mayAsk: { true }) { try await app.tellAge(requestAgeRange) }
                 }
                 isChecking = false
-                go()
+                go(isSettled)
             }
         }
     }

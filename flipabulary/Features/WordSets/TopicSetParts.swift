@@ -28,8 +28,14 @@ struct TopicSetNotice<Content: View, Actions: View>: View {
     /// Shown as it is when it holds a date or a number.
     let text: String
     var top: CGFloat = 36
+    /// In the largest type the buttons come after everything that has to be read first.
+    var isReadFirst = false
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var scrollsButtons: Bool { isReadFirst && dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         ScrollView {
@@ -51,6 +57,7 @@ struct TopicSetNotice<Content: View, Actions: View>: View {
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
                 content.padding(.top, 14)
+                if scrollsButtons { VStack(spacing: 8) { actions }.padding(.top, 14) }
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -61,12 +68,14 @@ struct TopicSetNotice<Content: View, Actions: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) { actions }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-                .background(AppColor.page)
+            if !scrollsButtons {
+                VStack(spacing: 8) { actions }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                    .background(AppColor.page)
+            }
         }
     }
 }

@@ -108740,7 +108740,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Elternteil ist hier"
+            "value" : "Ein Elternteil ist hier"
           }
         },
         "es" : {
@@ -108930,7 +108930,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Warten auf den Elternteil"
+            "value" : "Warten auf die Zustimmung"
           }
         },
         "es" : {
@@ -117799,101 +117799,6 @@
       },
       "comment" : "%@ is the reason"
     },
-    "Word sets by AI: your child writes a topic, the text goes to OpenAI in the USA, and a list of words comes back. Name and saved words are not sent." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wörtersets von KI: Dein Kind schreibt ein Thema, der Text geht an OpenAI in die USA, und eine Wortliste kommt zurück. Name und gespeicherte Wörter werden nicht gesendet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conjuntos con IA: tu hijo o tu hija escribe un tema, el texto se envía a OpenAI en Estados Unidos y vuelve una lista de palabras. No se envían el nombre ni las palabras guardadas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ensembles de mots par IA : votre enfant écrit un thème, le texte part vers OpenAI aux États-Unis et une liste de mots revient. Le nom et les mots enregistrés ne sont pas envoyés."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set kata dari AI: anak Anda menulis topik, teksnya dikirim ke OpenAI di AS, lalu daftar kata dikirim balik. Nama dan kata yang tersimpan tidak dikirim."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set di parole con IA: tuo figlio o tua figlia scrive un argomento, il testo va a OpenAI negli Stati Uniti e torna una lista di parole. Il nome e le parole salvate non vengono inviati."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI単語セット：お子さまがトピックを入力すると、そのテキストが米国のOpenAIに送信され、単語リストが返ってきます。名前と保存済みの単語は送信されません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 단어 세트: 자녀가 주제를 쓰면 그 텍스트가 미국의 OpenAI로 전송되고, 단어 목록을 돌려받아요. 이름과 저장된 단어는 전송되지 않아요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Woordensets van AI: je kind typt een onderwerp, de tekst gaat naar OpenAI in de VS en er komt een woordenlijst terug. Naam en opgeslagen woorden worden niet verstuurd."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zbiory słów od AI: Twoje dziecko pisze temat, tekst trafia do OpenAI w USA, a w odpowiedzi przychodzi lista słów. Imię i zapisane słowa nie są wysyłane."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conjuntos de palavras com IA: seu filho ou sua filha escreve um tema, o texto vai para a OpenAI nos Estados Unidos e uma lista de palavras volta. O nome e as palavras salvas não são enviados."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Наборы слов от ИИ: ребёнок пишет тему, текст уходит в OpenAI в США, обратно приходит список слов. Имя и сохранённые слова не отправляются."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yapay zeka kelime setleri: çocuğunuz bir konu yazar, metin ABD'deki OpenAI'a gider ve karşılığında bir kelime listesi gelir. Ad ve kayıtlı kelimeler gönderilmez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Набори слів від ШІ: ваша дитина пише тему, текст надходить в OpenAI у США, а у відповідь приходить список слів. Ім’я та збережені слова не надсилаються."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bộ từ bằng AI: con bạn viết một chủ đề, nội dung được gửi đến OpenAI tại Mỹ và danh sách từ được gửi trả về. Tên và các từ đã lưu không được gửi đi."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 单词集：你的孩子写下主题，文字会发送到美国的 OpenAI，然后返回一份单词列表。姓名和已保存的单词不会被发送。"
-          }
-        }
-      },
-      "comment" : "shown to the parent on their phone"
-    },
     "%lld phrases" : {
       "localizations" : {
         "de" : {
@@ -120649,6 +120554,289 @@
         }
       },
       "comment" : "Family Sharing = the feature of Apple"
+    },
+    "A shorter list counts as one set too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch eine kürzere Liste zählt als ein Set."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una lista más corta también cuenta como un conjunto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une liste plus courte compte aussi comme un ensemble."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daftar yang lebih pendek juga dihitung sebagai satu set."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche un elenco più breve conta come un set."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短いリストも1セットとして数えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 짧은 목록도 한 세트로 계산돼요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een kortere lijst telt ook als één set."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krótsza lista też liczy się jako jeden zbiór."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma lista mais curta também conta como um conjunto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Короткий список тоже считается за один набор."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha kısa bir liste de bir set sayılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коротший список теж рахується як один набір."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danh sách ngắn hơn cũng được tính là một bộ từ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较短的列表也算一个单词集。"
+          }
+        }
+      }
+    },
+    "No phrases were found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Wendungen gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron frases"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune phrase trouvée"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frasa tidak ditemukan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna frase trovata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フレーズが見つかりませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표현을 찾지 못했습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen zinnen gevonden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się dobrać zwrotów"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma frase encontrada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не получилось подобрать фразы"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İfade seçilemedi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося підібрати фрази"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm được cụm từ nào"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到短语"
+          }
+        }
+      }
+    },
+    "Word sets by AI: your child writes a topic, the text, the languages and the level go to OpenAI in the USA, and a list of words comes back. Name and saved words are not sent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörtersets von KI: Dein Kind schreibt ein Thema, Text, Sprachen und Niveau gehen an OpenAI in die USA, und eine Wortliste kommt zurück. Name und gespeicherte Wörter werden nicht gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conjuntos con IA: tu hijo o tu hija escribe un tema, el texto, los idiomas y el nivel se envían a OpenAI en Estados Unidos y vuelve una lista de palabras. No se envían el nombre ni las palabras guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensembles de mots par IA : votre enfant écrit un thème, le texte, les langues et le niveau partent vers OpenAI aux États-Unis et une liste de mots revient. Le nom et les mots enregistrés ne sont pas envoyés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set kata dari AI: anak Anda menulis topik, teks, bahasa, dan levelnya dikirim ke OpenAI di AS, lalu daftar kata dikirim balik. Nama dan kata yang tersimpan tidak dikirim."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set di parole con IA: tuo figlio o tua figlia scrive un argomento, il testo, le lingue e il livello vanno a OpenAI negli Stati Uniti e torna una lista di parole. Il nome e le parole salvate non vengono inviati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI単語セット：お子さまがトピックを入力すると、そのテキスト、言語、レベルが米国のOpenAIに送信され、単語リストが返ってきます。名前と保存済みの単語は送信されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 단어 세트: 자녀가 주제를 쓰면 그 텍스트와 언어, 수준이 미국의 OpenAI로 전송되고, 단어 목록을 돌려받아요. 이름과 저장된 단어는 전송되지 않아요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woordensets van AI: je kind typt een onderwerp, de tekst, de talen en het niveau gaan naar OpenAI in de VS en er komt een woordenlijst terug. Naam en opgeslagen woorden worden niet verstuurd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zbiory słów od AI: Twoje dziecko pisze temat, tekst, języki i poziom trafiają do OpenAI w USA, a w odpowiedzi przychodzi lista słów. Imię i zapisane słowa nie są wysyłane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conjuntos de palavras com IA: seu filho ou sua filha escreve um tema, o texto, os idiomas e o nível vão para a OpenAI nos Estados Unidos e uma lista de palavras volta. O nome e as palavras salvas não são enviados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наборы слов от ИИ: ребёнок пишет тему, текст, языки и уровень уходят в OpenAI в США, обратно приходит список слов. Имя и сохранённые слова не отправляются."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay zeka kelime setleri: çocuğunuz bir konu yazar, metin, diller ve seviye ABD'deki OpenAI'a gider ve karşılığında bir kelime listesi gelir. Ad ve kayıtlı kelimeler gönderilmez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Набори слів від ШІ: ваша дитина пише тему, текст, мови та рівень надходять в OpenAI у США, а у відповідь приходить список слів. Ім’я та збережені слова не надсилаються."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ từ bằng AI: con bạn viết một chủ đề, nội dung, ngôn ngữ và trình độ được gửi đến OpenAI tại Mỹ và danh sách từ được gửi trả về. Tên và các từ đã lưu không được gửi đi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 单词集：你的孩子写下主题，文字、语言和难度会发送到美国的 OpenAI，然后返回一份单词列表。姓名和已保存的单词不会被发送。"
+          }
+        }
+      },
+      "comment" : "shown to the parent on their phone"
     }
   },
   "version" : "1.1"

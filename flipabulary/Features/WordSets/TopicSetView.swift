@@ -23,13 +23,15 @@ struct TopicSetView: View {
             AppColor.page.ignoresSafeArea()
             switch screen {
             case .request:
-                TopicSetRequestView(close: close, send: send, isWorking: checksAge || sets.isMaking) { showsPurchase = true }
+                TopicSetRequestView(close: close, send: send, isWorking: checksAge || sets.isMaking) {
+                    if sets.gate == .open { showsPurchase = true } else { screen = .gate }
+                }
             case .gate:
                 TopicSetGateView(close: close, addWord: addWord, importList: importList, goBack: { screen = .request })
             case .making:
                 making
             case .trouble(let error):
-                TopicSetTroubleView(error: error, close: close, retry: send, change: { screen = .request }, addWord: addWord)
+                TopicSetTroubleView(error: error, kind: sets.request.kind, close: close, retry: send, change: { screen = .request }, addWord: addWord)
             case .list:
                 TopicSetListView(close: { asksToClose = true }, save: save)
             case .saved(let saved, let words, let kind):
@@ -37,7 +39,8 @@ struct TopicSetView: View {
             }
         }
         .onAppear { if sets.unsaved != nil, screen == .request { screen = sets.gate == .open ? .list : .gate } }
-        .checksAge($checksAge) {
+        .checksAge($checksAge) { isSettled in
+            guard isSettled else { return screen = .trouble(.offline) }
             hasCheckedAge = true
             send()
         }

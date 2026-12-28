@@ -29,46 +29,7 @@ struct TopicSetListView: View {
         let isWords = set.request.kind == .words
         return ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 0) {
-                    Button {
-                        name = set.title
-                        isRenaming = true
-                    } label: {
-                        HStack(spacing: 10) {
-                            Text(verbatim: set.title)
-                                .font(AppFont.font(28, .bold, relativeTo: .title))
-                                .foregroundStyle(AppColor.textPrimary)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.6)
-                                .multilineTextAlignment(.leading)
-                            Image(systemName: "pencil")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(AppColor.accentStrong)
-                                .accessibilityHidden(true)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Rename")
-                    .accessibilityIdentifier("topic.title")
-                    Spacer(minLength: 12)
-                    CircleIconButton(systemName: "xmark", accessibilityLabel: "Close", action: close)
-                        .accessibilityIdentifier("topic.close")
-                }
-                .padding(.top, 6)
-                AdaptiveRow {
-                    Text(verbatim: countText(set))
-                        .font(AppFont.font(13, .regular))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .accessibilityIdentifier("topic.count")
-                    Spacer(minLength: 0)
-                    Button(set.chosen.isEmpty ? "Select all" : "Deselect all") { chooseAll(set.chosen.isEmpty) }
-                        .font(AppFont.font(13, .semibold))
-                        .foregroundStyle(AppColor.accentStrong)
-                        .buttonStyle(TapAreaStyle())
-                        .accessibilityIdentifier("topic.all")
-                }
+                if dynamicTypeSize.isAccessibilitySize { header(set) }
                 if dynamicTypeSize.isAccessibilitySize { madeByAI(isWords).padding(.bottom, 10) }
                 GroupedSurface {
                     ForEach(set.items) { item in
@@ -94,6 +55,16 @@ struct TopicSetListView: View {
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // It stays while the list moves; in the largest type it leaves the room to the words.
+            if !dynamicTypeSize.isAccessibilitySize {
+                header(set)
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                    .background(AppColor.page)
+            }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottom(set) }
         .onAppear(perform: compare)
         .onLibraryChange(perform: compare)
@@ -110,6 +81,51 @@ struct TopicSetListView: View {
                 change(editing.itemID, to: draft)
             }
             .environment(app)
+        }
+    }
+
+    private func header(_ set: TopicSet) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 0) {
+                Button {
+                    name = set.title
+                    isRenaming = true
+                } label: {
+                    HStack(spacing: 10) {
+                        Text(verbatim: set.title)
+                            .font(AppFont.font(28, .bold, relativeTo: .title))
+                            .foregroundStyle(AppColor.textPrimary)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.6)
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "pencil")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(AppColor.accentStrong)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Rename")
+                .accessibilityIdentifier("topic.title")
+                Spacer(minLength: 12)
+                CircleIconButton(systemName: "xmark", accessibilityLabel: "Close", action: close)
+                    .accessibilityIdentifier("topic.close")
+            }
+            .padding(.top, 6)
+            AdaptiveRow {
+                Text(verbatim: countText(set))
+                    .font(AppFont.font(13, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .accessibilityIdentifier("topic.count")
+                Spacer(minLength: 0)
+                Button(set.chosen.isEmpty ? "Select all" : "Deselect all") { chooseAll(set.chosen.isEmpty) }
+                    .font(AppFont.font(13, .semibold))
+                    .foregroundStyle(AppColor.accentStrong)
+                    .buttonStyle(TapAreaStyle())
+                    .accessibilityIdentifier("topic.all")
+            }
         }
     }
 
@@ -208,7 +224,8 @@ struct TopicSetListView: View {
                     Text(verbatim: stack?.displayName ?? L10n.format("New: %@", set.title))
                         .font(AppFont.font(14, .regular))
                         .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .multilineTextAlignment(.trailing)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(AppColor.textMuted)
@@ -263,6 +280,8 @@ struct TopicSetListView: View {
     private func compare() {
         guard var set = sets.unsaved else { return }
         set.compare(with: app.library.savedPairs)
+        // The stack may have been deleted meanwhile.
+        if let id = set.stackID, app.library.stack(id: id) == nil { set.stackID = nil }
         if set != sets.unsaved { sets.unsaved = set }
     }
 

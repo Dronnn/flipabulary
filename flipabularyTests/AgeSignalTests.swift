@@ -82,6 +82,37 @@ final class AgeSignalTests: XCTestCase {
         XCTAssertEqual(requests, 1)
     }
 
+    /// The request for a set waits for it: an answer still open must not let anybody through.
+    func testTheOtherWindowWaitsForTheAnswer() async {
+        let signal = AgeSignal(marker: marker, isRequired: { true })
+        var isAnswered = false
+        let first = Task {
+            await signal.askIfRequired(mayAsk: { true }) {
+                try await Task.sleep(for: .milliseconds(300))
+                isAnswered = true
+            }
+        }
+        await Task.yield()
+        let second = await signal.askIfRequired(mayAsk: { true }) { requests += 1 }
+        XCTAssertTrue(second)
+        XCTAssertTrue(isAnswered)
+        XCTAssertEqual(requests, 0)
+        _ = await first.value
+    }
+
+    func testOnlyAFailedConnectionLeavesTheQuestionOpen() async {
+        let signal = AgeSignal(marker: marker, isRequired: { true })
+        let offline = await signal.askIfRequired(mayAsk: { true }) { throw URLError(.notConnectedToInternet) }
+        XCTAssertFalse(offline)
+        let unknown = await signal.askIfRequired(mayAsk: { true }) { throw CocoaError(.featureUnsupported) }
+        XCTAssertTrue(unknown, "the system cannot tell, our own question counts")
+        let covered = await signal.askIfRequired(mayAsk: { false }) { requests += 1 }
+        XCTAssertFalse(covered)
+        let elsewhere = await AgeSignal(marker: marker, isRequired: { false }).askIfRequired(mayAsk: { true }) { requests += 1 }
+        XCTAssertTrue(elsewhere)
+        XCTAssertEqual(requests, 0)
+    }
+
     func testTheMarkerIsEmptyAndStaysOnThisDevice() async throws {
         await launch()
         XCTAssertEqual(try Data(contentsOf: marker), Data())

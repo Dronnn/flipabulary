@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var purchase: PurchaseWindow?
     @State private var managesSubscription = false
     @State private var asksForConsent = false
+    @State private var buysAfterConsent = false
     @State private var setsPrice: String?
 
     private var sets: TopicSets { app.services.topicSets }
@@ -311,7 +312,15 @@ struct SettingsView: View {
                             title: "Words by topic", value: L10n.text(sets.isSubscribed ? "purchased" : "not purchased"),
                             detail: sets.isSubscribed ? "Manage subscription" : setsPrice.map { L10n.format("%@ a month", $0) }
                         ) {
-                            if sets.isSubscribed { managesSubscription = true } else { purchase = .sets }
+                            if sets.isSubscribed {
+                                managesSubscription = true
+                            } else if sets.gate == .open {
+                                purchase = .sets
+                            } else {
+                                // Age and consent first: nobody pays for what stays closed.
+                                buysAfterConsent = true
+                                asksForConsent = true
+                            }
                         }
                         .accessibilityIdentifier("settings.sets")
                     }
@@ -373,7 +382,12 @@ struct SettingsView: View {
             }
             .environment(app)
         }
-        .fullScreenCover(isPresented: $asksForConsent) { consent }
+        .fullScreenCover(isPresented: $asksForConsent) {
+            if buysAfterConsent, sets.gate == .open { purchase = .sets }
+            buysAfterConsent = false
+        } content: {
+            consent
+        }
         .task {
             await access.refresh()
             guard sets.isOffered else { return }

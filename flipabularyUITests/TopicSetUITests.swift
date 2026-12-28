@@ -111,6 +111,8 @@ final class TopicSetUITests: XCTestCase {
         tap("topic.kind.phrases")
         tap("topic.get")
         see("topic.save")
+        XCTAssertTrue(any("topic.row").label.contains("to cost an arm and a leg"), any("topic.row").label)
+        XCTAssertTrue(any("topic.count").label.contains("3"), any("topic.count").label)
         shot("07c-phrases")
         tap("topic.close")
         shot("07-close")
@@ -120,6 +122,7 @@ final class TopicSetUITests: XCTestCase {
         shot("02-menu")
         tap("words.add.topic")
         see("topic.save")
+        XCTAssertTrue(any("topic.count").label.contains("3"), any("topic.count").label)
         tap("topic.close")
         tap("topic.discard")
         see("words.add")
@@ -200,14 +203,20 @@ final class TopicSetUITests: XCTestCase {
         shot("13-settings")
         consent.tap()
         XCTAssertEqual(consent.value as? String, "0")
-        consent.tap()
+        // Nobody pays before age and consent.
+        let row = any("settings.sets"), bar = app.navigationBars.firstMatch
+        for _ in 0..<4 where row.frame.minY < bar.frame.maxY { app.swipeDown(velocity: 300) }
+        row.tap()
         tap("topic.age.adult")
         tap("topic.agree")
-        XCTAssertTrue(any("topic.agree").waitForNonExistence(timeout: 5))
+        see("topic.purchase.price")
+        tap("topic.purchase.close")
+        XCTAssertTrue(any("topic.purchase.close").waitForNonExistence(timeout: 5))
         XCTAssertEqual(consent.value as? String, "1")
-        // After the way down the row may lie half under the bar at the top, which takes the tap.
-        app.swipeDown(velocity: 300)
-        any("settings.practice").tap()
+        // The bar at the top takes the tap when the row lies half under it.
+        let cram = any("settings.practice")
+        for _ in 0..<4 where cram.frame.minY < bar.frame.maxY { app.swipeDown(velocity: 300) }
+        cram.tap()
         see("purchase.setsNote")
         shot("11b-cram")
     }
@@ -222,7 +231,16 @@ final class TopicSetUITests: XCTestCase {
         tap("onboarding.next")
         see("onboarding.topic")
         shot("12-start")
+        // A word typed and not added is not lost by going back and taking the other way.
+        tap("onboarding.ownWords")
+        tap("onboarding.words.word")
+        app.textFields["onboarding.words.word"].typeText("sunrise")
+        tap("onboarding.words.translation")
+        app.textFields["onboarding.words.translation"].typeText("dawn")
+        tap("onboarding.back")
         tap("onboarding.topic")
         see("topic.text")
+        tap("topic.close")
+        XCTAssertTrue(app.staticTexts["sunrise"].firstMatch.waitForExistence(timeout: 8))
     }
 }

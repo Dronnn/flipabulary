@@ -178,7 +178,7 @@ struct TopicSetPurchaseView: View {
                     isEnabled: price != nil && !sets.isPurchasing, isWorking: sets.isPurchasing
                 ) { Task { await buy() } }
                     .accessibilityIdentifier("topic.purchase.buy")
-                if !isLargeText { renewalNote }
+                renewalNote
             }
             if !isLargeText { links }
         }
@@ -195,7 +195,6 @@ struct TopicSetPurchaseView: View {
     private var notes: some View {
         VStack(spacing: 10) {
             freeNote
-            renewalNote
             links
         }
         .multilineTextAlignment(.center)
@@ -253,6 +252,9 @@ struct TopicSetPurchaseView: View {
         } catch TopicSetError.notOffered {
             app.haptics.error()
             tell("Words by topic are not offered in your country.", .error)
+        } catch let error as TopicSetError {
+            app.haptics.error()
+            tell(error == .offline ? "No internet" : "The service does not answer", .error)
         } catch {
             app.haptics.error()
             tell(error.localizedDescription, .error)

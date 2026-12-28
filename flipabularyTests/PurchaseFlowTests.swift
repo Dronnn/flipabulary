@@ -98,6 +98,16 @@ final class PurchaseFlowTests: XCTestCase {
         }
         let proof = await store.proof()
         XCTAssertNil(proof)
+
+        // Two groups: one subscription must not end the other.
+        let products = try await Product.products(for: [month, StoreKitTopicStore.productID])
+        XCTAssertEqual(Set(products.compactMap(\.subscription?.subscriptionGroupID)).count, 2)
+        try await session.buyProduct(identifier: StoreKitTopicStore.productID)
+        try await wait("both are paid") {
+            var paid: Set<String> = []
+            for await item in Transaction.currentEntitlements { paid.insert(item.unsafePayloadValue.productID) }
+            return paid.isSuperset(of: [self.month, StoreKitTopicStore.productID])
+        }
     }
 
     func testAPurchaseOfTheSetsOutsideTheAppIsHeardAndFinished() async throws {

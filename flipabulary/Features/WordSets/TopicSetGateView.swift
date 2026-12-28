@@ -175,7 +175,7 @@ struct TopicSetGateView: View {
     private var consent: some View {
         TopicSetNotice(
             icon: "cloud", title: "Your request goes to OpenAI",
-            text: "This is an AI service from the USA. It chooses the words and sends a list back."
+            text: "This is an AI service from the USA. It chooses the words and sends a list back.", isReadFirst: true
         ) {
             VStack(spacing: 14) {
                 TitledGroup(title: "Sent") {

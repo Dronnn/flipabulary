@@ -127,7 +127,7 @@ struct TopicSetRequestView: View {
         VStack(spacing: 8) {
             PrimaryActionButton(
                 title: isWords ? "Get 20 words" : "Get up to 20 phrases", isEnabled: !sets.request.trimmedTopic.isEmpty,
-                isWorking: isWorking
+                isWorking: isWorking, isQuietWhenDisabled: true
             ) {
                 isTyping = false
                 switch sets.request.problem {
@@ -137,7 +137,13 @@ struct TopicSetRequestView: View {
                 }
             }
             .accessibilityIdentifier("topic.get")
-            if sets.left == 0, !sets.isSubscribed {
+            // Said before the set is spent, not after it.
+            if !isWords {
+                Text("A shorter list counts as one set too.")
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+            if sets.isUsedUp {
                 TextLinkButton(title: "The free sets are used up", action: buy)
                     .accessibilityIdentifier("topic.buy")
             } else {

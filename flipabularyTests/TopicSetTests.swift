@@ -34,6 +34,14 @@ final class TopicSetTests: XCTestCase {
         return nil
     }
 
+    private func wait(_ what: String, until isTrue: () -> Bool) async throws {
+        let end = ContinuousClock.now + .seconds(10)
+        while !isTrue() {
+            guard ContinuousClock.now < end else { return XCTFail(what) }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
     // MARK: The answer
 
     func testLinesThatCannotBeSavedAndDoublesAreDropped() {
@@ -187,7 +195,6 @@ final class TopicSetTests: XCTestCase {
         XCTAssertEqual(outcome, .bought)
         XCTAssertTrue(sets.isSubscribed)
         XCTAssertFalse(sets.isUsedUp, "the free number does not count any more")
-        service.used = 0
         try await sets.make { [] }
         XCTAssertEqual(sets.left, 99)
     }
@@ -255,7 +262,7 @@ final class TopicSetTests: XCTestCase {
     /// The month may be a new one: only the service knows.
     func testASubscriberIsNeverStoppedByAnOldNumber() async throws {
         store.isOwned = true
-        service.used = TopicSets.setsAMonth
+        service.paid = TopicSets.setsAMonth
         let sets = sets()
         await sets.refresh()
         await sets.readLeft()
@@ -263,7 +270,7 @@ final class TopicSetTests: XCTestCase {
         XCTAssertFalse(sets.isUsedUp)
         let error = await failure { try await sets.make { [] } }
         XCTAssertEqual(error, .monthOver)
-        service.used = 0
+        service.paid = 0
         try await sets.make { [] }
         XCTAssertEqual(sets.left, 99)
     }
@@ -277,13 +284,50 @@ final class TopicSetTests: XCTestCase {
         XCTAssertFalse(sets.isOffered)
     }
 
+    func testNobodyPaysWithoutConsentOrAnAnswer() async {
+        let closed = sets(open: false)
+        closed.answer(.child)
+        var error = await failure { _ = try await closed.purchase() }
+        XCTAssertEqual(error, .unavailable)
+        service.error = .offline
+        let sets = sets()
+        error = await failure { _ = try await sets.purchase() }
+        XCTAssertEqual(error, .offline)
+        XCTAssertFalse(store.isOwned)
+        XCTAssertFalse(sets.isPurchasing)
+    }
+
+    func testALateYesDoesNotUndoTheWithdrawal() async {
+        let sets = sets(open: false)
+        sets.systemTold(from: 13, to: 17)
+        _ = await sets.askParent(inPerson: false)
+        sets.withdrawConsent()
+        parent.answer(true)
+        XCTAssertEqual(sets.gate, .parent)
+        XCTAssertNil(sets.consent)
+    }
+
+    func testALostSetKeepsItsStackOverARestart() async throws {
+        service.losesAnswer = true
+        let stack = UUID(), before = sets()
+        before.prepareRequest(wordLanguage: "en", translationLanguage: "ru", interface: "ru", stackID: stack)
+        _ = await failure { try await before.make { [] } }
+        service.losesAnswer = false
+        let sets = sets(open: false)
+        sets.prepareRequest(wordLanguage: "de", translationLanguage: "fr", interface: "en", stackID: UUID())
+        try await sets.make { [] }
+        XCTAssertEqual(sets.unsaved?.stackID, stack)
+        XCTAssertEqual(service.used, 1)
+    }
+
     func testTwoWindowsMakeOneSet() async throws {
-        service.delay = .milliseconds(100)
+        service.holds = true
         let sets = sets()
         async let first: Void = sets.make { [] }
-        while !sets.isMaking { await Task.yield() }
+        try await wait("the first has asked") { !service.asked.isEmpty }
         let second = await failure { try await sets.make { [] } }
         XCTAssertEqual(second, .unavailable)
+        service.holds = false
         try await first
         XCTAssertEqual(service.used, 1)
         XCTAssertFalse(sets.isMaking)
@@ -310,14 +354,14 @@ final class TopicSetTests: XCTestCase {
     }
 
     func testGivingUpTellsTheService() async throws {
-        service.delay = .seconds(5)
+        service.holds = true
         let sets = sets()
         let id = sets.request.id
         let work = Task { try await sets.make { [] } }
-        while service.asked.isEmpty { await Task.yield() }
+        try await wait("asked") { !service.asked.isEmpty }
         work.cancel()
         _ = await work.result
-        for _ in 0..<100 where service.dropped.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait("told") { !service.dropped.isEmpty }
         XCTAssertEqual(service.dropped, [id])
         XCTAssertNil(sets.unsaved)
     }
@@ -411,6 +455,29 @@ final class TopicSetTests: XCTestCase {
 
     // MARK: The connection
 
+    /// Giving up has to name the same question to the service, or the set is counted.
+    func testTheQuestionAndGivingUpAsTheyAreSent() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RecordingProtocol.self]
+        RecordingProtocol.bodies = [:]
+        let remote = RemoteTopicSetService(
+            address: URL(string: "https://sets.invalid/v1/")!, session: URLSession(configuration: configuration), appProof: { "app" }
+        )
+        let request = sets().request
+        let left = try await remote.left(subscription: nil)
+        XCTAssertEqual(left, 2)
+        _ = try? await remote.make(request, subscription: "paid")
+        await remote.drop(request, subscription: "paid")
+        let bodies = RecordingProtocol.bodies
+        XCTAssertEqual(Set(bodies.keys), ["/v1/left", "/v1/set", "/v1/drop"])
+        XCTAssertEqual(bodies["/v1/left"], ["app": "app"], "nothing about the learner")
+        XCTAssertEqual(bodies["/v1/set"], [
+            "id": request.id.uuidString, "kind": "words", "topic": "holiday", "learned": "English", "translation": "Russian",
+            "level": request.level.rawValue, "app": "app", "subscription": "paid"
+        ])
+        XCTAssertEqual(bodies["/v1/drop"], ["id": request.id.uuidString, "app": "app", "subscription": "paid"])
+    }
+
     func testReasonsOfTheService() {
         XCTAssertEqual(RemoteTopicSetService.error(for: "not_understood"), .notUnderstood)
         XCTAssertEqual(RemoteTopicSetService.error(for: "free_over"), .freeSetsOver)
@@ -419,5 +486,26 @@ final class TopicSetTests: XCTestCase {
         XCTAssertEqual(RemoteTopicSetService.error(for: "gone"), .gone)
         XCTAssertEqual(RemoteTopicSetService.error(for: "anything"), .unavailable)
         XCTAssertEqual(RemoteTopicSetService.error(for: nil), .unavailable)
+    }
+}
+
+/// Keeps what was sent and answers that two sets are left.
+private final class RecordingProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var bodies: [String: [String: String]] = [:]
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        guard let url = request.url, let stream = request.httpBodyStream else { return }
+        var data = Data(), buffer = [UInt8](repeating: 0, count: 4_096)
+        stream.open()
+        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 { data.append(buffer, count: count) }
+        stream.close()
+        Self.bodies[url.path()] = try? JSONDecoder().decode([String: String].self, from: data)
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"left":2}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

@@ -168,7 +168,7 @@ final class AppServices {
             if state == "senseless" { service.error = .notUnderstood }
             if state == "down" { service.error = .unavailable }
             if state == "over" { service.used = TopicSets.freeSets }
-            if state == "month" { service.used = TopicSets.setsAMonth }
+            if state == "month" { service.paid = TopicSets.setsAMonth }
             let sets = TopicSets(store: store, service: service, parent: PreviewParent(), defaults: defaults, reset: reset)
             if DebugLaunch.has("-DebugTopicSetsOpen") {
                 sets.answer(.adult)
