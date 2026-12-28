@@ -81,7 +81,8 @@ final class LocalizationGlossaryTests: XCTestCase {
         for (key, localizations) in try entries() {
             let english = key.lowercased()
             // Anki "decks" are a third idea; their sentences mention stacks and sets loosely.
-            guard !english.contains("deck") else { continue }
+            // The Smart Stack of the watch is a name of Apple's.
+            guard !english.contains("deck"), !english.contains("smart stack") else { continue }
             let mentionsStack = matches(#"\bstacks?\b"#, english)
             let mentionsWordSet = matches(#"\bword ?sets?\b|\bsets?\b(?! up)"#, english)
             guard mentionsStack || mentionsWordSet else { continue }
@@ -103,7 +104,7 @@ final class LocalizationGlossaryTests: XCTestCase {
 
     func testRetiredTermsDoNotComeBack() throws {
         var problems: [String] = []
-        for (key, localizations) in try entries() {
+        for (key, localizations) in try entries() where !key.contains("Smart Stack") {
             for (language, pattern) in Self.retired {
                 guard let localization = localizations[language] else { continue }
                 for text in texts(localization) where matches(pattern, text) {
