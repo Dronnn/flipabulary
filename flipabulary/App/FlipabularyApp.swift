@@ -114,7 +114,14 @@ struct RootView: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $router.whatsNewVisible, onDismiss: router.openNext) {
-            WhatsNewView()
+            WhatsNewView { destination in
+                router.afterClosing = {
+                    switch destination {
+                    case .lockScreen: router.push(.lockScreen(.overview))
+                    case .practice: app.startPractice()
+                    }
+                }
+            }
                 .environment(app)
         }
         .sheet(item: $router.donationOffer, onDismiss: router.openNext) { offer in
@@ -191,6 +198,8 @@ struct RootView: View {
             RemindersView()
         case .importExport:
             ImportExportView()
+        case .watch:
+            WatchGuideView()
         case .statistics(let stackID, let rangeDays):
             StatisticsView(stackID: stackID, rangeDays: rangeDays)
         }

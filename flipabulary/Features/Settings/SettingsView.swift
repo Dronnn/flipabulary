@@ -185,10 +185,15 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.onboarding")
                     SettingsDivider(inset: 16)
-                    SettingsRow(title: "What’s New", detail: "What the latest version brought.") {
+                    SettingsRow(title: "What’s New", detail: "What each version brought.") {
                         app.router.whatsNewVisible = true
                     }
                     .accessibilityIdentifier("settings.whatsNew")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "Apple Watch", detail: "Try it out and see everything the watch can show.") {
+                        app.router.push(.watch)
+                    }
+                    .accessibilityIdentifier("settings.watch")
                 }
 
                 TitledGroup(title: "Cram") {

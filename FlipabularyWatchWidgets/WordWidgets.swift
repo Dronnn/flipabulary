@@ -112,7 +112,11 @@ struct WordWidgetView: View {
                 Label { Text(verbatim: line(card)) } icon: { Image(systemName: WatchSymbol.cards) }
                     .containerBackground(for: .widget) { Color.clear }
             case .accessoryCircular:
-                ShortWordView(word: card.word).containerBackground(for: .widget) { Color.clear }
+                ZStack {
+                    AccessoryWidgetBackground()
+                    WatchShortWord(word: card.word)
+                }
+                .containerBackground(for: .widget) { Color.clear }
             case .accessoryCorner:
                 Image(systemName: WatchSymbol.cards).font(.title3).foregroundStyle(WatchColor.accent).widgetAccentable()
                     .widgetLabel { Text(verbatim: card.word) }
@@ -122,7 +126,7 @@ struct WordWidgetView: View {
                     StackCardView(card: card, turns: isDimmed ? 0 : turns)
                         .containerBackground(for: .widget) { isDimmed ? WatchColor.ink : WatchColor.tile(card.id) }
                 } else {
-                    face(card).containerBackground(for: .widget) { Color.clear }
+                    WatchFaceWord(card: card, showsTranslation: showsTranslation, note: note).containerBackground(for: .widget) { Color.clear }
                 }
             }
         } else {
@@ -130,27 +134,12 @@ struct WordWidgetView: View {
         }
     }
 
-    private func line(_ card: WidgetCardSnapshot) -> String { showsTranslation ? "\(card.word) - \(card.translation)" : card.word }
-
-    /// On the watch face: there are no buttons, a tap opens the card.
-    private func face(_ card: WidgetCardSnapshot) -> some View {
-        HStack(spacing: 7) {
-            Capsule().fill(WatchColor.tile(card.id)).frame(width: 4).widgetAccentable()
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: card.word).font(WatchFont.font(18, .bold)).lineLimit(showsTranslation ? 1 : 2).minimumScaleFactor(0.6)
-                    .foregroundStyle(WatchColor.text).widgetAccentable()
-                if showsTranslation {
-                    Text(verbatim: card.translation).font(WatchFont.font(16, .medium)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(WatchColor.text)
-                }
-                Group {
-                    if let name = entry.sourceName { Text(verbatim: showsTranslation ? name : "\(name)  \(entry.position)") } else { Text(verbatim: entry.position) }
-                }
-                .font(WatchFont.font(12, .semibold)).lineLimit(1).foregroundStyle(WatchColor.secondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
+    private var note: String {
+        guard let name = entry.sourceName else { return entry.position }
+        return showsTranslation ? name : "\(name)  \(entry.position)"
     }
+
+    private func line(_ card: WidgetCardSnapshot) -> String { showsTranslation ? "\(card.word) - \(card.translation)" : card.word }
 }
 
 /// In the Smart Stack: a tap turns the card, the round button goes on.
@@ -166,16 +155,7 @@ private struct StackCardView: View {
     var body: some View {
         HStack(spacing: 6) {
             Button(intent: TurnWatchWordIntent(turning: card.id)) {
-                GeometryReader { room in
-                    ZStack {
-                        front.mask { window(isOpen: !showsBack, room: room.size) }
-                        back.mask { window(isOpen: showsBack, room: room.size) }
-                            .rotation3DEffect(.degrees(180), axis: (0, 1, 0))
-                    }
-                }
-                .contentShape(.rect)
-                .rotation3DEffect(.degrees(Double(turns) * 180), axis: (0, 1, 0), perspective: 0.4)
-                .animation(.easeInOut(duration: 0.6), value: turns)
+                WatchTurningWord(card: card, turns: turns)
                 .id(card.id)
                 .transition(.push(from: .trailing))
             }
@@ -183,9 +163,7 @@ private struct StackCardView: View {
             .accessibilityHint("Turn over")
             if !isDimmed {
                 Button(intent: TurnWatchWordIntent(turning: nil)) {
-                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold))
-                        .frame(width: 34, height: 34)
-                        .background(ink.opacity(0.14), in: .circle)
+                    WatchNextSymbol(ink: ink)
                 }
                 .accessibilityLabel("Next")
             }
@@ -195,79 +173,17 @@ private struct StackCardView: View {
     }
 }
 
-private extension StackCardView {
-    var front: some View {
-        Text(verbatim: card.word).font(WatchFont.font(18, .bold)).lineLimit(2).minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    var back: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: card.word).font(WatchFont.font(14, .semibold)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.8)
-            Text(verbatim: card.translation).font(WatchFont.font(21, .bold)).lineLimit(2).minimumScaleFactor(0.6)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    /// The end of a very wide mask passes the words just while the card stands on its edge, as in the widget of the phone.
-    func window(isOpen: Bool, room: CGSize) -> some View {
-        Color.black.frame(width: room.width * 20, height: room.height).offset(x: isOpen ? 0 : room.width * 20)
-    }
-}
-
-/// "der Zug": the small word above, the one that matters large.
-private struct ShortWordView: View {
-    let word: String
-
-    var body: some View {
-        let parts = word.split(separator: " ", maxSplits: 1)
-        ZStack {
-            AccessoryWidgetBackground()
-            VStack(spacing: -2) {
-                if parts.count == 2, parts[0].count <= 4 {
-                    Text(verbatim: String(parts[0])).font(WatchFont.font(10, .semibold)).foregroundStyle(WatchColor.secondary)
-                    main(String(parts[1]))
-                } else {
-                    main(word)
-                }
-            }
-            .padding(.horizontal, 4)
-        }
-    }
-
-    private func main(_ text: String) -> some View {
-        Text(verbatim: text).font(WatchFont.font(16, .bold)).lineLimit(1).minimumScaleFactor(0.45).foregroundStyle(WatchColor.text).widgetAccentable()
-    }
-}
-
 private struct TwoWordsView: View {
     let entry: WordEntry
 
     var body: some View {
         if case .words(let cards, _) = entry.content {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(cards) { card in
-                    HStack(spacing: 6) {
-                        Capsule().fill(WatchColor.tile(card.id)).frame(width: 4).widgetAccentable()
-                        Text(verbatim: card.word).font(WatchFont.font(15, .bold)).foregroundStyle(WatchColor.text).widgetAccentable().layoutPriority(1)
-                        Text(verbatim: card.translation).font(WatchFont.font(13, .medium)).foregroundStyle(WatchColor.secondary)
-                        Spacer(minLength: 0)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxHeight: 26)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .containerBackground(for: .widget) { WatchColor.ink }
+            WatchTwoWords(cards: cards)
+                .containerBackground(for: .widget) { WatchColor.ink }
         } else {
             WidgetNoticeView(content: entry.content)
         }
     }
-}
-
-enum WatchSymbol {
-    static let cards = "rectangle.portrait.on.rectangle.portrait.angled.fill"
 }
 
 struct WidgetNoticeView: View {

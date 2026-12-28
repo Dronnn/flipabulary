@@ -95,7 +95,10 @@ private struct WaitingView: View {
                     .widgetLabel { ProgressView(value: entry.progress).tint(WatchColor.accent) }
                     .containerBackground(for: .widget) { Color.clear }
             case .accessoryRectangular:
-                WeekView(entry: entry, waiting: waiting).containerBackground(for: .widget) { WatchColor.ink }
+                WatchWeek(waiting: waiting, caption: Text("waiting"), week: entry.week)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Waiting for review: \(waiting)")
+                    .containerBackground(for: .widget) { WatchColor.ink }
             default:
                 circle(waiting)
                     .widgetLabel { if let word = entry.word { Text(verbatim: "\(word.word) - \(word.translation)") } }
@@ -113,7 +116,7 @@ private struct WaitingView: View {
                 Image(systemName: "checkmark").font(.system(size: 22, weight: .bold)).foregroundStyle(WatchColor.success).widgetAccentable()
                     .accessibilityLabel("All reviewed")
             } else if hasLabel {
-                RingView(value: entry.progress, color: WatchColor.accent)
+                WatchRing(value: entry.progress, color: WatchColor.accent)
                 number(waiting, 17)
             } else {
                 VStack(spacing: -1) {
@@ -132,44 +135,6 @@ private struct WaitingView: View {
     }
 }
 
-private struct WeekView: View {
-    @Environment(\.locale) private var locale
-    let entry: CountEntry
-    let waiting: Int
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: "\(waiting)").font(WatchFont.font(28, .bold)).lineLimit(1).minimumScaleFactor(0.5)
-                    .foregroundStyle(WatchColor.accent).widgetAccentable()
-                Text("waiting").font(WatchFont.font(12, .semibold)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(WatchColor.secondary)
-            }
-            .frame(width: 48, alignment: .leading)
-            chart
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Waiting for review: \(waiting)")
-    }
-
-    private var chart: some View {
-        let most = max(1, entry.week.map(\.answers).max() ?? 1)
-        return HStack(alignment: .bottom, spacing: 5) {
-            ForEach(Array(entry.week.enumerated()), id: \.offset) { index, day in
-                VStack(spacing: 2) {
-                    GeometryReader { room in
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(index == entry.week.count - 1 ? WatchColor.accent : WatchColor.success)
-                            .frame(height: max(3, room.size.height * CGFloat(day.answers) / CGFloat(most)))
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                    }
-                    Text(day.day, format: .dateTime.weekday(.narrow).locale(locale)).font(WatchFont.font(9, .semibold)).foregroundStyle(WatchColor.secondary)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-}
-
 private struct LearnedView: View {
     let entry: CountEntry
 
@@ -179,7 +144,7 @@ private struct LearnedView: View {
         } else {
             ZStack {
                 AccessoryWidgetBackground()
-                RingView(value: entry.learned, color: WatchColor.success)
+                WatchRing(value: entry.learned, color: WatchColor.success)
                 Text(entry.learned, format: .percent.precision(.fractionLength(0))).font(WatchFont.font(13, .bold)).lineLimit(1).minimumScaleFactor(0.5)
                     .foregroundStyle(WatchColor.text).padding(.horizontal, 8)
             }
@@ -188,21 +153,6 @@ private struct LearnedView: View {
             .accessibilityValue(Text(entry.learned, format: .percent.precision(.fractionLength(0))))
             .containerBackground(for: .widget) { Color.clear }
         }
-    }
-}
-
-private struct RingView: View {
-    @Environment(\.widgetRenderingMode) private var renderingMode
-    let value: Double
-    let color: Color
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(WatchColor.track.opacity(renderingMode == .fullColor ? 1 : 0.35), lineWidth: 4.5)
-            Circle().trim(from: 0, to: value).stroke(color, style: StrokeStyle(lineWidth: 4.5, lineCap: .round)).rotationEffect(.degrees(-90))
-                .widgetAccentable()
-        }
-        .padding(3)
     }
 }
 

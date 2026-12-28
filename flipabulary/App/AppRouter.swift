@@ -11,6 +11,7 @@ enum AppRoute: Hashable {
     case lockScreen(LockScreenPage)
     case reminders
     case importExport
+    case watch
     case statistics(UUID?, rangeDays: Int = 30)
 }
 

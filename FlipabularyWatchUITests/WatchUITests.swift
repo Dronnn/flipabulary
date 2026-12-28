@@ -60,4 +60,22 @@ final class WatchUITests: XCTestCase {
         expect(card, says: "to look forward to something")
         XCTAssertTrue(app.buttons["cards.choice"].label.contains("1/2"))
     }
+
+    /// A turned card that is swiped away stays away: it does not turn back in sight.
+    func testATurnedCardLeavesInBothDirections() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WatchDemo"]
+        app.launch()
+        let card = app.descendants(matching: .any)["cards.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        for swipe in [card.swipeLeft(velocity:), card.swipeLeft(velocity:), card.swipeRight(velocity:)] {
+            card.tap()
+            Thread.sleep(forTimeInterval: 1.2)
+            let back = card.label
+            swipe(.default)
+            Thread.sleep(forTimeInterval: 1.2)
+            XCTAssertFalse(card.label.contains(", "), "the next card shows its front: \(card.label)")
+            XCTAssertFalse(back.hasPrefix(card.label + ","), "it is another card")
+        }
+    }
 }

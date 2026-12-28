@@ -232,6 +232,12 @@ final class ScreensUITests: XCTestCase {
         shot("donation-lock")
     }
 
+    @MainActor
+    func testWatch() {
+        open("-DebugRoute", "watch")
+        shots("watch", pages: 6)
+    }
+
     /// On a simulator that has not been asked yet: the explanation, the question and the switched on reminders.
     @MainActor
     func testRemindersOn() {

@@ -358,21 +358,115 @@ final class OnboardingUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
     }
 
-    func testWhatsNewOpensAfterAnUpdateAndCloses() {
+    /// The newest version first, the earlier ones to the side, everything in it can be read to the end.
+    func testWhatsNewOpensAfterAnUpdateAndShowsEarlierVersions() {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestInMemory", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let button = app.buttons["whatsNew.continue"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
-        app.swipeUp()
-        let last = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Write to the developer'")).firstMatch
-        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        func item(_ text: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+        }
+        func keep(_ name: String) {
+            let picture = XCTAttachment(screenshot: app.screenshot())
+            picture.name = name
+            picture.lifetime = .keepAlways
+            add(picture)
+        }
+        XCTAssertTrue(app.buttons["whatsNew.version.1.9"].isSelected)
+        // The first finger begins on the card of the watch: the page has to move all the same.
+        let card = app.descendants(matching: .any)["whatsNew.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        let top = card.frame.minY
+        card.swipeUp()
+        XCTAssertTrue(!card.exists || card.frame.minY < top - 40, "a swipe up on the card scrolls the page")
+        let last = item("Write to the developer")
+        for page in 1...12 where !(last.exists && last.frame.maxY <= button.frame.minY) {
+            keep("watch-\(page)")
+            app.swipeUp()
+        }
         XCTAssertLessThanOrEqual(last.frame.maxY, button.frame.minY, "the last item can be read whole")
-        let picture = XCTAttachment(screenshot: app.screenshot())
-        picture.name = "whats-new-end"
-        picture.lifetime = .keepAlways
-        add(picture)
+        keep("watch-end")
+        last.swipeLeft()
+        XCTAssertTrue(app.buttons["whatsNew.version.1.8"].wait(for: \.isSelected, toEqual: true, timeout: 5), "a swipe to the side shows the version before")
+        XCTAssertTrue(item("Live words").waitForExistence(timeout: 5))
+        keep("version-1.8")
+        for (version, text) in [("1.7", "Your own voice"), ("1.6", "Helpful hints")] {
+            app.buttons["whatsNew.version.\(version)"].tap()
+            XCTAssertTrue(item(text).waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            keep("version-\(version)")
+        }
         button.tap()
         XCTAssertTrue(button.waitForNonExistence(timeout: 5))
+    }
+
+    /// From the settings: the same watch on a page of its own.
+    func testTheHelpShowsTheWatch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-DebugRoute", "settings", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let row = app.descendants(matching: .any)["settings.watch"].firstMatch
+        XCTAssertTrue(app.descendants(matching: .any)["settings.whatsNew"].firstMatch.waitForExistence(timeout: 10) || row.exists)
+        for _ in 1...6 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let card = app.descendants(matching: .any)["whatsNew.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        let front = card.label
+        card.tap()
+        XCTAssertTrue(card.wait(for: \.label, toEqual: card.label, timeout: 1) && card.label != front, "the card turns here too")
+        let stack = app.buttons["watchGuide.stack"]
+        for _ in 1...8 where !stack.isHittable { app.swipeUp() }
+        let word = stack.label
+        stack.tap()
+        XCTAssertTrue(stack.label.hasPrefix(word + ", "), "the card of the Smart Stack turns")
+        app.buttons["watchGuide.next"].tap()
+        XCTAssertFalse(stack.label.hasPrefix(word), "the arrow brings the next word")
+    }
+
+    /// The small watch in What's New does what the real one does.
+    func testTheWatchInWhatsNewCanBeTriedOut() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let card = app.descendants(matching: .any)["whatsNew.card"].firstMatch
+        let hint = app.descendants(matching: .any)["whatsNew.hint"].firstMatch
+        let crown = app.descendants(matching: .any)["whatsNew.crown"].firstMatch
+        func expect(_ text: String) {
+            let found = expectation(for: NSPredicate(format: "label CONTAINS %@", text), evaluatedWith: hint)
+            wait(for: [found], timeout: 5)
+            let picture = XCTAttachment(screenshot: app.screenshot())
+            picture.name = text
+            picture.lifetime = .keepAlways
+            add(picture)
+        }
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        expect("Tap the card")
+        let front = card.label
+        card.tap()
+        expect("Swipe the card")
+        XCTAssertTrue(card.label.hasPrefix(front + ", "), "the back shows the translation too: \(card.label)")
+        card.swipeLeft()
+        expect("Open the word list")
+        XCTAssertNotEqual(card.label, front)
+        XCTAssertTrue(app.buttons["whatsNew.version.1.9"].isSelected, "the swipe is for the card, not for the versions")
+        app.buttons["whatsNew.list"].tap()
+        expect("Turn the crown")
+        let first = app.descendants(matching: .any)["list.row"].firstMatch
+        let top = first.frame.minY
+        let middle = crown.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 40)))
+        expect("Tap the eye")
+        XCTAssertLessThan(first.frame.minY, top, "turning down goes down the list")
+        app.buttons["whatsNew.eye"].tap()
+        expect("Press the crown")
+        crown.tap()
+        expect("Tap the word")
+        app.buttons["whatsNew.word"].tap()
+        expect("That is how it works")
+        XCTAssertTrue(card.exists)
+        app.buttons["whatsNew.continue"].tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
     }
 }
