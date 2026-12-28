@@ -205,6 +205,8 @@ final class TopicSetUITests: XCTestCase {
         tap("topic.agree")
         XCTAssertTrue(any("topic.agree").waitForNonExistence(timeout: 5))
         XCTAssertEqual(consent.value as? String, "1")
+        // After the way down the row may lie half under the bar at the top, which takes the tap.
+        app.swipeDown(velocity: 300)
         any("settings.practice").tap()
         see("purchase.setsNote")
         shot("11b-cram")
