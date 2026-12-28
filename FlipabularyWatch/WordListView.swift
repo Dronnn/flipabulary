@@ -34,6 +34,9 @@ struct WordListView: View {
         .overlay(alignment: .bottomTrailing) { if !isDimmed { eye } }
         .ignoresSafeArea(edges: .bottom)
         .onChange(of: isDimmed) { if isDimmed { opened = [] } }
+        #if DEBUG
+        .onAppear { if WatchDebug.shows("one"), let first = model.round.first { opened = [first.id] } }
+        #endif
     }
 
     private func toggle(_ id: UUID) {
