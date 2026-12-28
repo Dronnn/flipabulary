@@ -459,8 +459,10 @@ final class OnboardingUITests: XCTestCase {
         let top = first.frame.minY
         let middle = crown.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 40)))
+        XCTAssertEqual(first.frame.minY, top, accuracy: 1, "above the first word there is nothing")
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -40)))
         expect("Tap the eye")
-        XCTAssertLessThan(first.frame.minY, top, "turning down goes down the list")
+        XCTAssertLessThan(first.frame.minY, top, "the words go up with the finger")
         app.buttons["whatsNew.eye"].tap()
         expect("Press the crown")
         crown.tap()
@@ -470,5 +472,22 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(card.exists)
         app.buttons["whatsNew.continue"].tap()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+    }
+
+    /// A turned card in the small watch leaves as it is, also while it is still turning.
+    func testATurnedCardOfTheSmallWatchLeaves() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let card = app.descendants(matching: .any)["whatsNew.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let middle = card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), side = card.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        for (wait, speed) in [(1.2, XCUIGestureVelocity.default), (1.2, .slow), (0, .fast), (0, .default)] {
+            middle.tap()
+            Thread.sleep(forTimeInterval: wait)
+            middle.press(forDuration: 0, thenDragTo: side, withVelocity: speed, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertFalse(card.label.contains(", "), "the next card shows its front: \(card.label)")
+        }
     }
 }

@@ -78,4 +78,20 @@ final class WatchUITests: XCTestCase {
             XCTAssertFalse(back.hasPrefix(card.label + ","), "it is another card")
         }
     }
+
+    /// Swiped away while it is still turning.
+    func testACardLeavesWhileItTurns() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WatchDemo"]
+        app.launch()
+        let card = app.descendants(matching: .any)["cards.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        let middle = card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), side = card.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        for speed in [XCUIGestureVelocity.fast, .slow, .default] {
+            middle.tap()
+            middle.press(forDuration: 0, thenDragTo: side, withVelocity: speed, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertFalse(card.label.contains(", "), "the next card shows its front: \(card.label)")
+        }
+    }
 }

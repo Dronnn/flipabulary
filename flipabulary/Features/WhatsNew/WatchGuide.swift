@@ -194,7 +194,7 @@ private struct WatchGuideStack: View {
             .frame(maxWidth: .infinity)
             .background(.black, in: .rect(cornerRadius: 28, style: .continuous))
             .environment(\.dynamicTypeSize, .large)
-            Text("Turn the crown down on the watch face. A tap turns the card, the arrow brings the next word.")
+            Text("Turn the crown up on the watch face. A tap turns the card, the arrow brings the next word.")
                 .font(AppFont.body())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

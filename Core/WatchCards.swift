@@ -20,6 +20,9 @@ struct WatchCardPager: View {
 
     /// How far the cards are pulled aside.
     @State private var pull: CGFloat = 0
+    /// The step from which `pull` counts, while a card leaves. When the next word becomes the current one,
+    /// no card changes its place: there is nothing that could be seen moving once more.
+    @State private var origin: Int?
 
     private static let gap: CGFloat = 10
 
@@ -44,11 +47,14 @@ struct WatchCardPager: View {
                 // Another word in the same place does not turn, it is simply there.
                 // A turned card that was swiped away does not turn back in sight either: beside the current one it is a new card.
                 .id(Place(cardID: card.id, isCurrent: isCurrent))
-                .offset(x: CGFloat(step - self.step) * (width + Self.gap) + pull)
+                .geometryGroup()
+                .offset(x: CGFloat(step - (origin ?? self.step)) * (width + Self.gap) + pull)
                 .accessibilityHidden(!isCurrent)
             }
         }
         .frame(width: width)
+        // The same places, counted from the new word.
+        .onChange(of: step) { (origin, pull) = (nil, 0) }
         .contentShape(.rect)
         .onTapGesture { if !isMoving { turn() } }
         .sidewaysSwipe { pulled(by: $0) } ended: { released(by: $0, goal: $1, width: width) }
@@ -76,12 +82,16 @@ struct WatchCardPager: View {
 
     private func move(by step: Int, width: CGFloat) {
         isMoving = true
+        origin = self.step
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
             pull = -CGFloat(step) * (width + Self.gap)
         } completion: {
-            if step > 0 { goOn() } else { goBack() }
-            pull = 0
-            isMoving = false
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                if step > 0 { goOn() } else { goBack() }
+                isMoving = false
+            }
         }
     }
 }

@@ -99438,106 +99438,6 @@
         }
       }
     },
-    "Turn the crown down on the watch face. A tap turns the card, the arrow brings the next word." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drehe die Digital Crown auf dem Zifferblatt nach unten. Antippen dreht die Karte, der Pfeil zeigt das nächste Wort."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn the crown down on the watch face. A tap turns the card, the arrow brings the next word."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gira la Corona Digital hacia abajo en la esfera. Un toque gira la tarjeta y la flecha muestra la palabra siguiente."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournez la Digital Crown vers le bas sur le cadran. Touchez pour retourner la carte, la flèche amène le mot suivant."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Putar Digital Crown ke bawah pada wajah jam. Ketuk untuk membalik kartu, panah menunjukkan kata berikutnya."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruota la Digital Crown verso il basso sul quadrante. Tocca per girare la carta, la freccia porta alla parola successiva."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字盤でDigital Crownを下に回します。タップでカードがめくれ、矢印で次の単語に進みます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시계 페이스에서 Digital Crown을 아래로 돌리세요. 탭하면 카드가 뒤집히고, 화살표를 누르면 다음 단어가 나와요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Draai de Digital Crown omlaag op de wijzerplaat. Tik om de kaart om te draaien, de pijl toont het volgende woord."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obróć Digital Crown w dół na tarczy. Dotknij, aby obrócić kartę, strzałka pokaże następne słowo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gire a Digital Crown para baixo no mostrador. Toque para virar o cartão, a seta traz a próxima palavra."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На циферблате прокрутите колёсико вниз. Касание переворачивает карточку, стрелка показывает следующее слово."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saat kadranında Digital Crown’u aşağı çevirin. Dokununca kart döner, okla sonraki kelime gelir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На циферблаті прокрутіть коліщатко вниз. Дотик перевертає картку, стрілка показує наступне слово."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xoay Digital Crown xuống trên mặt đồng hồ. Chạm để lật thẻ, mũi tên đưa tới từ tiếp theo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在表盘上向下转动数码表冠。轻点翻转卡片，箭头切到下一个单词。"
-          }
-        }
-      }
-    },
     "Touch and hold the watch face, tap Edit and choose Flipabulary for a free place. This is what it can show:" : {
       "localizations" : {
         "de" : {
@@ -105135,6 +105035,106 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iPad 双窗口"
+          }
+        }
+      }
+    },
+    "Turn the crown up on the watch face. A tap turns the card, the arrow brings the next word." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drehe die Digital Crown auf dem Zifferblatt nach oben. Antippen dreht die Karte, der Pfeil zeigt das nächste Wort."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn the crown up on the watch face. A tap turns the card, the arrow brings the next word."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gira la Corona Digital hacia arriba en la esfera. Un toque gira la tarjeta y la flecha muestra la palabra siguiente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournez la Digital Crown vers le haut sur le cadran. Touchez pour retourner la carte, la flèche amène le mot suivant."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Putar Digital Crown ke atas pada wajah jam. Ketuk untuk membalik kartu, panah menunjukkan kata berikutnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruota la Digital Crown verso l'alto sul quadrante. Tocca per girare la carta, la freccia porta alla parola successiva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字盤でDigital Crownを上に回します。タップでカードがめくれ、矢印で次の単語に進みます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시계 페이스에서 Digital Crown을 위로 돌리세요. 탭하면 카드가 뒤집히고, 화살표를 누르면 다음 단어가 나와요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draai de Digital Crown omhoog op de wijzerplaat. Tik om de kaart om te draaien, de pijl toont het volgende woord."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obróć Digital Crown w górę na tarczy. Dotknij, aby obrócić kartę, strzałka pokaże następne słowo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gire a Digital Crown para cima no mostrador. Toque para virar o cartão, a seta traz a próxima palavra."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На циферблате прокрутите колёсико вверх. Касание переворачивает карточку, стрелка показывает следующее слово."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat kadranında Digital Crown’u yukarı çevirin. Dokununca kart döner, okla sonraki kelime gelir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На циферблаті прокрутіть коліщатко вгору. Дотик перевертає картку, стрілка показує наступне слово."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoay Digital Crown lên trên mặt đồng hồ. Chạm để lật thẻ, mũi tên đưa tới từ tiếp theo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在表盘上向上转动数码表冠。轻点翻转卡片，箭头切到下一个单词。"
           }
         }
       }

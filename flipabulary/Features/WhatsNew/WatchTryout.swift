@@ -321,7 +321,7 @@ private struct WatchTryoutCase: View {
         .accessibilityLabel("Digital Crown")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { watch.pressCrown() }
-        .accessibilityAdjustableAction { turnCrown(by: $0 == .increment ? 40 : -40) }
+        .accessibilityAdjustableAction { turnCrown(by: $0 == .increment ? -40 : 40) }
         .accessibilityIdentifier("whatsNew.crown")
     }
 
@@ -345,8 +345,10 @@ private struct WatchTryoutCase: View {
         let notch = Int(crown / 12)
         crown += way
         guard watch.screen == .list else { return }
-        // Downwards goes down the list, as on the watch.
-        list.scrollTo(y: min(max(0, listOffset + way * 2.5), listEnd))
+        // The words follow the finger, as on the watch: upwards brings the next ones.
+        let goal = min(max(0, listOffset - way * 2.5), listEnd)
+        guard goal != listOffset else { return }
+        list.scrollTo(y: goal)
         if Int(crown / 12) != notch { app.haptics.selection() }
         watch.scrolled()
     }
