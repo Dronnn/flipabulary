@@ -73,8 +73,9 @@ struct ToastMessage: Identifiable {
     var text: String
     var secondText: String? = nil
     var action: ToastAction? = nil
+    var secondAction: ToastAction? = nil
 
-    var duration: TimeInterval { secondText != nil ? 8 : action != nil ? 5 : 3 }
+    var duration: TimeInterval { secondText != nil || secondAction != nil ? 8 : action != nil ? 5 : 3 }
 }
 
 @MainActor
@@ -112,8 +113,8 @@ final class AppRouter {
         path.removeAll()
     }
 
-    func showToast(_ text: String, secondText: String? = nil, action: ToastAction? = nil) {
-        let message = ToastMessage(text: text, secondText: secondText, action: action)
+    func showToast(_ text: String, secondText: String? = nil, action: ToastAction? = nil, secondAction: ToastAction? = nil) {
+        let message = ToastMessage(text: text, secondText: secondText, action: action, secondAction: secondAction)
         toast = message
         let spoken = [text, secondText].compactMap { $0 }.map(L10n.text).joined(separator: " ")
         AccessibilityNotification.Announcement(spoken).post()

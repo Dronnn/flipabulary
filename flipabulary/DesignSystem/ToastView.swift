@@ -7,18 +7,16 @@ struct ToastView: View {
     var body: some View {
         Group {
             if let action = toast.action {
-                HStack(spacing: 14) {
+                // Two buttons stand under the text, one beside it.
+                let layout = toast.secondAction == nil ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 0))
+                layout {
                     texts
-                        .padding(.vertical, 10)
-                    Button(LocalizedStringKey(action.title)) {
-                        onTap()
-                        action.perform()
+                        .padding(.top, 10)
+                        .padding(.bottom, toast.secondAction == nil ? 10 : 0)
+                    HStack(spacing: 24) {
+                        if let second = toast.secondAction { button(second, "toast.second") }
+                        button(action, "toast.action")
                     }
-                    .font(AppFont.font(14, .bold))
-                    .underline()
-                    .buttonStyle(TapAreaStyle())
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityIdentifier("toast.action")
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 2)
@@ -37,6 +35,18 @@ struct ToastView: View {
         .multilineTextAlignment(.center)
         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .onTapGesture(perform: onTap)
+    }
+
+    private func button(_ action: ToastAction, _ identifier: String) -> some View {
+        Button(LocalizedStringKey(action.title)) {
+            onTap()
+            action.perform()
+        }
+        .font(AppFont.font(14, .bold))
+        .underline()
+        .buttonStyle(TapAreaStyle())
+        .frame(minWidth: 44, minHeight: 44)
+        .accessibilityIdentifier(identifier)
     }
 
     private var texts: some View {

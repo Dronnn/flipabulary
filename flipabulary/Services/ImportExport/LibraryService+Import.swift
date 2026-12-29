@@ -17,6 +17,7 @@ extension LibraryService {
         var waiting: [UUID: [WaitingWord]] = [:]
         var usedStacks = Set<String>()
         var newStacks: [VocabularyStack] = []
+        var summary = ImportSummary(imported: 0, skipped: 0, stacks: [])
         let importDate = clock.now
         let topSortOrder = (stacks().map(\.sortOrder).min() ?? 0) - 1
 
@@ -105,6 +106,7 @@ extension LibraryService {
                     taggedCards[tag.id, default: (tag, [])].cards.append(model)
                 }
                 imported += 1
+                summary.cardIDs.insert(model.id)
                 usedStacks.insert(stack.name)
             }
             duplicateKeys[stackID] = keys
@@ -159,20 +161,68 @@ extension LibraryService {
             tag.cards.append(contentsOf: cards)
         }
 
-        for stack in newStacks where !usedStacks.contains(stack.name) {
-            modelContext.delete(stack)
+        for stack in newStacks {
+            if usedStacks.contains(stack.name) { summary.newStackIDs.insert(stack.id) } else { modelContext.delete(stack) }
+        }
+        summary.stackIDs = Set(newCards.keys).union(waiting.keys)
+        // The learner has said what they are; a stack that knows its languages keeps them.
+        for id in summary.stackIDs.subtracting(summary.newStackIDs) {
+            guard plan.wordLanguageCode != nil, let stack = self.stack(id: id),
+                  stack.wordLanguageCode == nil, stack.translationLanguageCode == nil else { continue }
+            stack.wordLanguageCode = plan.wordLanguageCode
+            stack.translationLanguageCode = plan.translationLanguageCode
+            summary.stacksWithNewLanguages.insert(id)
         }
 
         if let error = saveError("The imported words could not be saved. %@") { return .failure(error) }
 
         maintenance.refresh()
-        return .success(
-            ImportSummary(
-                imported: imported,
-                skipped: skipped,
-                stacks: usedStacks.sorted(),
-                waiting: waiting
-            )
-        )
+        summary.imported = imported
+        summary.skipped = skipped
+        summary.stacks = usedStacks.sorted()
+        summary.waiting = waiting
+        return .success(summary)
+    }
+
+    /// Cards changed or learned since then stay, and their stack with them. Returns how many stayed.
+    func takeBack(_ summary: ImportSummary) -> Result<Int, LibraryWriteError> {
+        let stacks = stacks().filter { summary.stackIDs.contains($0.id) }
+        var stayed = 0
+        for stack in stacks {
+            let made = stack.cards.filter { summary.cardIDs.contains($0.id) }
+            let doomed = made.filter {
+                $0.updatedAt == $0.createdAt && $0.reviewEvents.isEmpty && $0.practiceAnswers.isEmpty && $0.recording == nil
+            }
+            stayed += made.count - doomed.count
+            let rest = stack.cards.count - doomed.count
+            deleteCards(doomed)
+            if summary.newStackIDs.contains(stack.id), rest == 0 {
+                modelContext.delete(stack)
+            } else if summary.stacksWithNewLanguages.contains(stack.id) {
+                stack.wordLanguageCode = nil
+                stack.translationLanguageCode = nil
+            }
+        }
+        if let error = saveError("The words could not be saved. %@") { return .failure(error) }
+        removeUnusedTags()
+        maintenance.refresh()
+        return .success(stayed)
+    }
+
+    /// How many of these words the stacks have already, or the list has twice.
+    func duplicates(in plan: ImportPlan, destinationStackID: UUID?) -> Int {
+        func key(_ word: String, _ translation: String) -> String {
+            SearchNormalizer.normalize(word) + "\u{1f}" + SearchNormalizer.normalize(translation)
+        }
+        var known: [String: Set<String>] = [:]
+        var count = 0
+        for deck in plan.decks {
+            let stack = plan.usesDeckNames ? stack(named: deck.name) : stack(id: destinationStackID)
+            let place = plan.usesDeckNames ? SearchNormalizer.normalize(deck.name) : ""
+            var keys = known[place] ?? Set((stack?.cards ?? []).map { key($0.word, $0.translation) })
+            count += deck.cards.count { !keys.insert(key($0.word, $0.translation)).inserted }
+            known[place] = keys
+        }
+        return count
     }
 }

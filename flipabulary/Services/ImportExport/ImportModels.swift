@@ -25,9 +25,11 @@ extension ImportedCard {
         return draft
     }
 
-    /// The four texts of the small editor; the rest stays.
+    /// The four texts of the small editor; tags and part of speech stay.
     func changed(by draft: CardDraft) -> ImportedCard {
         var card = self
+        // The transcription belongs to the word that came.
+        if card.word != draft.trimmedWord { card.phonetic = nil }
         card.word = draft.trimmedWord
         card.translation = draft.trimmedTranslation
         card.example = draft.trimmedSourceExample.nonBlank
@@ -124,6 +126,12 @@ struct ImportSummary: Equatable, Sendable {
     var stacks: [String]
     /// Words that wait for a translation, by stack.
     var waiting: [UUID: [WaitingWord]] = [:]
+    /// What this import made, to take it back.
+    var stackIDs: Set<UUID> = []
+    var cardIDs: Set<UUID> = []
+    var newStackIDs: Set<UUID> = []
+    /// Stacks that had no languages before.
+    var stacksWithNewLanguages: Set<UUID> = []
 }
 
 enum ImportExportError: Error, Equatable {

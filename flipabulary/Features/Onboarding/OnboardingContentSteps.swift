@@ -146,6 +146,9 @@ struct OnboardingAIStep: View {
             .accessibilityIdentifier("onboarding.ai.paste")
         if let error = flow.errorMessage { InlineMessage(text: error) }
         if let result = flow.result { InlineMessage(text: result, kind: .success).accessibilityIdentifier("onboarding.ai.result") }
+        if let undo = flow.undo {
+            SecondaryActionButton(title: "Undo the import", systemImage: "arrow.uturn.backward", action: undo).accessibilityIdentifier("import.undo")
+        }
         Text("Our limits are not used")
             .font(AppFont.caption())
             .foregroundStyle(AppColor.textSecondary)

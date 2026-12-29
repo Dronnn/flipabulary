@@ -42,6 +42,9 @@ struct OwnAIView: View {
                 }
                 if let error = flow.errorMessage { InlineMessage(text: error) }
                 if let result = flow.result { InlineMessage(text: result, kind: .success).accessibilityIdentifier("ownAI.result") }
+                if let undo = flow.undo {
+                    SecondaryActionButton(title: "Undo the import", systemImage: "arrow.uturn.backward", action: undo).accessibilityIdentifier("import.undo")
+                }
                 Text("An AI makes mistakes: look at the words before the import. Write nothing personal into the request.")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)

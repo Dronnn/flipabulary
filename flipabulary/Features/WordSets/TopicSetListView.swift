@@ -328,7 +328,12 @@ struct TopicSetListView: View {
                 set.items[index].line = TopicSetLine(draft)
                 set.items[index].isChosen = true
             } else {
-                set.items.remove(at: index)
+                let item = set.items.remove(at: index), request = set.request
+                app.router.showToast(L10n.format("“%@” is taken out.", item.line.word), action: ToastAction(title: "Undo") {
+                    guard sets.unsaved?.request == request, let count = sets.unsaved?.items.count else { return }
+                    sets.unsaved?.items.insert(item, at: min(index, count))
+                    compare()
+                })
             }
         } else if let draft {
             set.items.append(TopicSet.Item(line: TopicSetLine(draft)))
@@ -345,12 +350,17 @@ struct TopicLineEditor: View {
     @State var draft: CardDraft
     let isNew: Bool
     let isWords: Bool
+    var removeTitle: LocalizedStringKey = "Take out of the set"
     let done: (CardDraft?) -> Void
 
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var showsErrors = false
+    /// As it was opened.
+    @State private var original: CardDraft?
+    @State private var asksToClose = false
 
+    private var hasChanges: Bool { original.map { $0 != draft } ?? false }
     private var validation: CardValidation { draft.validateBasic(stackExists: true) }
 
     var body: some View {
@@ -373,7 +383,7 @@ struct TopicLineEditor: View {
                             done(nil)
                             dismiss()
                         } label: {
-                            Label("Take out of the set", systemImage: "trash")
+                            Label(removeTitle, systemImage: "trash")
                                 .font(AppFont.font(15, .semibold))
                                 .foregroundStyle(AppColor.danger)
                                 .frame(maxWidth: .infinity, minHeight: 52)
@@ -388,13 +398,18 @@ struct TopicLineEditor: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .onAppear { if original == nil { original = draft } }
             .pageBackground()
             .navigationTitle(L10n.text(isNew ? (isWords ? "New word" : "New phrase") : (isWords ? "Edit word" : "Edit phrase")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Close", systemImage: "xmark") { if hasChanges { asksToClose = true } else { dismiss() } }
                         .accessibilityIdentifier("topic.edit.close")
+                        .confirmationDialog("Close without saving?", isPresented: $asksToClose, titleVisibility: .visible) {
+                            Button("Discard the changes", role: .destructive) { dismiss() }
+                            Button("Keep editing", role: .cancel) { }
+                        }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {

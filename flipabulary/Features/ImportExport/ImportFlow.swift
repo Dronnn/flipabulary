@@ -14,6 +14,8 @@ final class ImportFlow {
     /// Said on the page itself when it lies over other windows, where no toast is seen.
     var staysOnPage = false
     fileprivate(set) var result: String?
+    /// Takes the last import back, on a page that says its result itself.
+    fileprivate(set) var undo: (@MainActor () -> Void)?
     private(set) var loading: Task<Void, Never>?
     /// Opens when the preview is closed.
     fileprivate var stackToFill: UUID?
@@ -29,6 +31,7 @@ final class ImportFlow {
     func paste(name: String = L10n.text("Imported words")) {
         errorMessage = nil
         result = nil
+        undo = nil
         guard let text = UIPasteboard.general.string.nonBlank else {
             errorMessage = L10n.text("There is no text to paste. Copy the list first.")
             return
@@ -39,6 +42,7 @@ final class ImportFlow {
     func open(_ url: URL, format: ImportFormat) {
         errorMessage = nil
         result = nil
+        undo = nil
         read { try Self.plan(from: url, format: format) }
     }
 
@@ -133,15 +137,52 @@ private struct ImportWindows: ViewModifier {
 
     private func report(_ summary: ImportSummary) {
         summary.waiting.forEach { app.services.stackFills.keep($1, for: $0) }
-        if summary.waiting.count == 1, !flow.staysOnPage { return flow.stackToFill = summary.waiting.keys.first }
+        // Everything waits for the AI: straight to it. Otherwise the result comes first.
+        if summary.waiting.count == 1, summary.imported == 0, !flow.staysOnPage { return flow.stackToFill = summary.waiting.keys.first }
+        let waiting = summary.waiting.count == 1 ? summary.waiting.first : nil
         var message = L10n.format("Imported %lld words.", summary.imported)
-        if !summary.waiting.isEmpty { message += " " + L10n.text("Words without a translation wait in the settings of their stacks.") }
+        if let waiting {
+            message += " " + L10n.format("%lld words wait for a translation.", waiting.value.count)
+        } else if !summary.waiting.isEmpty { message += " " + L10n.text("Words without a translation wait in the settings of their stacks.") }
         if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
         if flow.staysOnPage {
             flow.result = message
+            flow.undo = { takeBack(summary) }
             return AccessibilityNotification.Announcement(message).post()
         }
         let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
-        app.router.showToast(message, action: ToastAction(title: "Show words") { [app] in app.showWords(stackID: stackID) })
+        let show = ToastAction(title: "Show words") { [app] in app.showWords(stackID: stackID) }
+        let fill = waiting.map { waiting in
+            ToastAction(title: "Fill in with the AI") { [app] in app.router.stackFill = StackFillLaunch(id: waiting.key) }
+        }
+        app.router.showToast(message, action: fill ?? show, secondAction: ToastAction(title: "Undo") { takeBack(summary) })
+    }
+
+    private func takeBack(_ summary: ImportSummary) {
+        flow.undo = nil
+        let message: String
+        switch app.library.takeBack(summary) {
+        case .success(let stayed):
+            app.haptics.success()
+            for (stackID, words) in summary.waiting {
+                if app.library.stack(id: stackID) == nil {
+                    app.services.stackFills.stackIsGone(stackID, movedTo: nil)
+                } else {
+                    app.services.stackFills.forgetWords(Set(words.map(\.id)), of: stackID)
+                }
+            }
+            app.dropMissingStack()
+            message = stayed == 0 ? L10n.text("Everything is as it was.")
+                : L10n.format("%lld words stay: they were changed or learned meanwhile.", stayed)
+        case .failure(let error):
+            app.haptics.error()
+            message = error.localizedDescription
+        }
+        if flow.staysOnPage {
+            flow.result = message
+            AccessibilityNotification.Announcement(message).post()
+        } else {
+            app.router.showToast(message)
+        }
     }
 }

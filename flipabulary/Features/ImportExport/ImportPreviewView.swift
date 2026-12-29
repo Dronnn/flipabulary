@@ -4,8 +4,14 @@ struct ImportPreviewView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    let plan: ImportPlan
+    /// With the corrections made here.
+    @State private var plan: ImportPlan
     let onImported: (ImportSummary) -> Void
+
+    init(plan: ImportPlan, onImported: @escaping (ImportSummary) -> Void) {
+        _plan = State(initialValue: plan)
+        self.onImported = onImported
+    }
 
     @State private var destinationStackID: UUID?
     private enum Way { case skip, phone, ai }
@@ -15,10 +21,14 @@ struct ImportPreviewView: View {
     @State private var hasPhone = false
     @State private var phoneProblem: String?
     @State private var isTranslating = false
-    /// Translated by the phone, "deck.card" of the words without a translation. What is taken out is not imported.
+    /// Translated by the phone, "deck.card" of the words without a translation.
     @State private var phoneCards: [String: ImportedCard] = [:]
-    /// Taken out by hand: not translated again.
-    @State private var removed: Set<String> = []
+    /// Taken out by hand, a tap brings them back. Words with a translation have the id "=deck.card".
+    @State private var left: Set<String> = []
+    /// Corrected by hand: another stack does not throw them away.
+    @State private var corrected: Set<String> = []
+    @State private var duplicates = 0
+    @State private var asksToClose = false
     @State private var translatedPair: TranslationPair?
     @State private var translation: Task<Void, Never>?
     @State private var hasDestination = false
@@ -41,10 +51,21 @@ struct ImportPreviewView: View {
     private var findsTranslations: Bool { way == .ai }
     private var untranslated: Int { sets.isOffered || hasPhone ? plan.untranslatedCount : 0 }
     /// Words without a translation that are imported all the same.
-    private var kept: Int { way == .ai ? untranslated : way == .phone ? phoneCards.count : 0 }
+    private var kept: Int { way == .ai ? untranslated : way == .phone ? phoneCards.keys.count { !left.contains($0) } : 0 }
+    private var leftWithTranslation: Int { left.count { $0.hasPrefix("=") } }
     /// Left out on purpose is said by the choice itself.
-    private var skipped: Int { isTranslating ? 0 : plan.skippedRows - (way == .skip ? untranslated : kept) }
-    private var importedCount: Int { plan.totalCards + kept }
+    private var skipped: Int { isTranslating ? 0 : plan.skippedRows - (way == .skip ? untranslated : way == .phone ? phoneCards.count : kept) }
+    private var importedCount: Int { max(0, plan.totalCards - leftWithTranslation + kept - duplicates) }
+    private var hasChanges: Bool { !corrected.isEmpty || !left.isEmpty }
+
+    /// What the number of repeats depends on.
+    private struct Counted: Equatable {
+        let stackID: UUID?, left: Set<String>, corrected: Set<String>, way: Way, translated: Int, isTranslating: Bool
+    }
+
+    private var counted: Counted {
+        Counted(stackID: destinationStackID, left: left, corrected: corrected, way: way, translated: phoneCards.count, isTranslating: isTranslating)
+    }
 
     /// "New stack" must be a new one, so its name may not be taken.
     private var newStackName: String { app.library.unusedStackName(plan.suggestedStackName) }
@@ -63,6 +84,10 @@ struct ImportPreviewView: View {
                     }
                     if untranslated > 0 { translationOffer }
                     preview
+                    if duplicates > 0, !isTranslating {
+                        InlineMessage(text: L10n.format("%lld words are already there and are not added again.", duplicates), kind: .info)
+                            .accessibilityIdentifier("import.duplicates")
+                    }
                     if skipped > 0 {
                         InlineMessage(
                             text: L10n.format("%lld rows were skipped.", skipped),
@@ -83,8 +108,14 @@ struct ImportPreviewView: View {
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             }
-            .interactiveDismissDisabled(isImporting)
-            .onDisappear { if editing == nil { translation?.cancel() } }
+            .interactiveDismissDisabled(isImporting || hasChanges)
+            .onDisappear {
+                guard editing == nil else { return }
+                translation?.cancel()
+                app.router.hasUnsavedText = false
+            }
+            .onChange(of: hasChanges) { app.router.hasUnsavedText = hasChanges }
+            .onChange(of: counted, initial: true) { countDuplicates() }
             .onAppear {
                 // The file was probably imported before: go on with that stack and skip what it already has.
                 // Only once: the page appears again after the editor of a row.
@@ -112,18 +143,17 @@ struct ImportPreviewView: View {
                     learned: sets.recentLanguages.first { $0.code != nil }, translation: TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue),
                     action: "Translate", onlyListed: true
                 ) { learned, translation in
+                    // The stack keeps them when the words are imported.
                     languages = (learned, translation)
-                    if let stack = app.library.stack(id: destinationStackID) {
-                        _ = app.library.setLanguages(of: stack, word: learned, translation: translation)
-                    }
                     goesOnTranslating = true
                 }
                 .environment(app)
             }
             .fullScreenCover(item: $editing) { row in
-                TopicLineEditor(draft: row.card.draft, isNew: false, isWords: true) { draft in
-                    phoneCards[row.id] = draft.map { row.card.changed(by: $0) }
-                    if draft == nil { removed.insert(row.id) }
+                TopicLineEditor(draft: row.card.draft, isNew: false, isWords: true, removeTitle: "Do not import this word") { draft in
+                    guard let draft else { return _ = left.insert(row.id) }
+                    guard draft != row.card.draft else { return }
+                    change(row.id, to: row.card.changed(by: draft))
                 }
                 .environment(app)
             }
@@ -131,11 +161,15 @@ struct ImportPreviewView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { if hasChanges { asksToClose = true } else { dismiss() } }
                         .disabled(isImporting)
+                        .confirmationDialog("Close without importing?", isPresented: $asksToClose, titleVisibility: .visible) {
+                            Button("Discard the changes", role: .destructive) { dismiss() }
+                            Button("Keep editing", role: .cancel) { }
+                        }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Import") { importPlan() }
+                    Button(importedCount > 0 ? L10n.format("Import %lld", importedCount) : L10n.text("Import")) { importPlan() }
                         .disabled(importedCount == 0 || isImporting || way == .phone && isTranslating)
                         .accessibilityIdentifier("import.confirm")
                 }
@@ -271,7 +305,7 @@ struct ImportPreviewView: View {
                             }
                             ForEach(Array(deck.cards.enumerated()), id: \.offset) { cardIndex, card in
                                 // Its own id: the lazy stack mixed up word 0 with deck 0 and left the row empty.
-                                wordPairRow(card).id("\(deckIndex).\(cardIndex)")
+                                wordPairRow(card, id: "=\(deckIndex).\(cardIndex)").id("\(deckIndex).\(cardIndex)")
                                 if cardIndex < deck.cards.count - 1 {
                                     SettingsDivider(inset: 16)
                                 }
@@ -287,17 +321,26 @@ struct ImportPreviewView: View {
     }
 
     private func deckPreviewHeader(_ deck: ImportedDeck, _ index: Int) -> some View {
-        let added = way == .ai ? deck.untranslated.count : way == .phone ? phoneCards.keys.filter { $0.hasPrefix("\(index).") }.count : 0
+        let added = way == .ai ? deck.untranslated.count : way == .phone ? phoneCards.keys.count { $0.hasPrefix("\(index).") && !left.contains($0) } : 0
+        let out = left.count { $0.hasPrefix("=\(index).") }
+        let goesInto = plan.usesDeckNames ? app.library.stack(named: deck.name) : nil
         return HStack(spacing: 8) {
             Image(systemName: "square.stack.3d.up.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(AppColor.accentStrong)
-            Text(deck.name)
-                .font(AppFont.font(13, .semibold))
-                .foregroundStyle(AppColor.textPrimary)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(deck.name)
+                    .font(AppFont.font(13, .semibold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .lineLimit(2)
+                if let goesInto {
+                    Text(L10n.format("Into your stack “%@”", goesInto.displayName))
+                        .font(AppFont.caption())
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+            }
             Spacer(minLength: 8)
-            Text(L10n.format("%lld words", deck.cards.count + added))
+            Text(L10n.format("%lld words", deck.cards.count - out + added))
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize()
@@ -307,8 +350,8 @@ struct ImportPreviewView: View {
         .background(AppColor.accentSoft)
     }
 
-    private func wordPairRow(_ card: ImportedCard) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+    private func wordPairRow(_ card: ImportedCard, id: String) -> some View {
+        editable(card, id: id, name: "import.row") {
             side(card.word, weight: .semibold, example: card.example)
             Image(systemName: "arrow.right")
                 .font(.system(size: 11, weight: .semibold))
@@ -316,32 +359,61 @@ struct ImportPreviewView: View {
                 .padding(.top, 4)
             side(card.translation, weight: .regular, example: card.translatedExample)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+    }
+
+    /// A tap opens the word, or brings back one that was taken out.
+    private func editable(_ card: ImportedCard, id: String, name: String, @ViewBuilder row: () -> some View) -> some View {
+        let isLeft = left.contains(id)
+        return Button {
+            guard isLeft else { return editing = EditedRow(id: id, card: card) }
+            app.haptics.selection()
+            left.remove(id)
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                row()
+                Image(systemName: isLeft ? "arrow.uturn.backward" : "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppColor.textMuted)
+                    .padding(.top, 5)
+            }
+            .strikethrough(isLeft)
+            .opacity(isLeft ? 0.45 : 1)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // The editor covers the page, and without the page nothing is translated.
+        .disabled(isTranslating)
+        .accessibilityValue(isLeft ? Text("not imported") : Text(verbatim: ""))
+        .accessibilityHint(isLeft ? "Put back" : "Edit")
+        .accessibilityIdentifier(name)
+    }
+
+    private func change(_ id: String, to card: ImportedCard) {
+        corrected.insert(id)
+        guard id.hasPrefix("=") else { return phoneCards[id] = card }
+        let place = id.dropFirst().split(separator: ".").compactMap { Int($0) }
+        plan.decks[place[0]].cards[place[1]] = card
+    }
+
+    private func countDuplicates() {
+        guard !isTranslating else { return }
+        duplicates = app.library.duplicates(in: chosen, destinationStackID: destinationStackID)
     }
 
     @ViewBuilder
     private func untranslatedRow(_ card: ImportedCard, id: String) -> some View {
         if way == .phone, let translated = phoneCards[id] {
-            Button { editing = EditedRow(id: id, card: translated) } label: {
-                HStack(alignment: .top, spacing: 12) {
-                    side(translated.word, weight: .semibold, example: translated.example)
-                    Image(systemName: "iphone")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(AppColor.accentStrong)
-                        .padding(.top, 3)
-                        .accessibilityLabel("Translated on the device")
-                    side(translated.translation, weight: .bold, example: translated.translatedExample)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .contentShape(Rectangle())
+            editable(translated, id: id, name: "import.translated") {
+                side(translated.word, weight: .semibold, example: translated.example)
+                Image(systemName: "iphone")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppColor.accentStrong)
+                    .padding(.top, 3)
+                    .accessibilityLabel("Translated on the device")
+                side(translated.translation, weight: .bold, example: translated.translatedExample)
             }
-            .buttonStyle(.plain)
-            // The editor covers the page, and without the page nothing is translated.
-            .disabled(isTranslating)
-            .accessibilityHint("Edit")
-            .accessibilityIdentifier("import.translated")
         } else {
             HStack(alignment: .top, spacing: 12) {
                 side(card.word, weight: .semibold, example: card.example)
@@ -407,8 +479,7 @@ struct ImportPreviewView: View {
         translation?.cancel()
         translation = nil
         isTranslating = false
-        phoneCards = [:]
-        removed = []
+        phoneCards = phoneCards.filter { corrected.contains($0.key) || left.contains($0.key) }
         self.translatedPair = nil
         if way == .phone { translate(mayLoad: true) }
     }
@@ -435,7 +506,7 @@ struct ImportPreviewView: View {
             for (deckIndex, deck) in plan.decks.enumerated() {
                 // In parts: the first words are seen soon.
                 let missing = deck.untranslated.enumerated().map { (id: "\(deckIndex).\($0.offset)", card: $0.element) }
-                    .filter { phoneCards[$0.id] == nil && !removed.contains($0.id) }
+                    .filter { phoneCards[$0.id] == nil }
                 for start in stride(from: 0, to: missing.count, by: 40) {
                     let part = missing[start..<min(start + 40, missing.count)]
                     let answers = await translator.translate(part.map(\.card.word), pair)
@@ -461,15 +532,20 @@ struct ImportPreviewView: View {
         AccessibilityNotification.Announcement(L10n.text(problem)).post()
     }
 
-    /// The translated words join the others of their deck.
-    private func withPhoneCards(_ plan: ImportPlan) -> ImportPlan {
+    /// What is imported: without the words taken out, the translated ones among the others of their deck.
+    private var chosen: ImportPlan {
         var plan = plan
         for index in plan.decks.indices {
+            let cards = plan.decks[index].cards
+            if leftWithTranslation > 0 {
+                plan.decks[index].cards = cards.indices.filter { !left.contains("=\(index).\($0)") }.map { cards[$0] }
+            }
+            guard way == .phone else { continue }
             let all = plan.decks[index].untranslated
-            plan.decks[index].cards += all.indices.compactMap { phoneCards["\(index).\($0)"] }
+            plan.decks[index].cards += all.indices.map { "\(index).\($0)" }.filter { !left.contains($0) }.compactMap { phoneCards[$0] }
             plan.decks[index].untranslated = all.indices.filter { phoneCards["\(index).\($0)"] == nil }.map { all[$0] }
         }
-        plan.skippedRows -= phoneCards.count
+        if way == .phone { plan.skippedRows -= phoneCards.count }
         return plan
     }
 
@@ -477,11 +553,10 @@ struct ImportPreviewView: View {
         guard !isImporting else { return }
         isImporting = true
         errorMessage = nil
-        var plan = plan
+        var plan = chosen
         plan.newStackName = newStackName
         plan.keepsUntranslated = findsTranslations && untranslated > 0
         if way == .phone, let translatedPair {
-            plan = withPhoneCards(plan)
             plan.wordLanguageCode = translatedPair.source
             plan.translationLanguageCode = translatedPair.target
         }

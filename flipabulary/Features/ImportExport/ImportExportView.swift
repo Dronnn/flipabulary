@@ -28,13 +28,12 @@ struct ImportExportView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     intro
                     importSection
+                    if let problem = flow.errorMessage { InlineMessage(text: problem).accessibilityIdentifier("import.problem") }
                     withoutList
                     supportedFormats
                     exportSection
+                    if let errorMessage { InlineMessage(text: errorMessage) }
                     notes
-                    if let errorMessage = flow.errorMessage ?? errorMessage {
-                        InlineMessage(text: errorMessage)
-                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, mode.inset)
@@ -150,7 +149,7 @@ struct ImportExportView: View {
     private var exportSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Export")
-            Text("Choose one stack. The export includes word, translation, examples, phonetic, part of speech, and tags where available.")
+            Text("Choose one stack. Each format says what it takes along.")
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -166,15 +165,15 @@ struct ImportExportView: View {
                 .accessibilityIdentifier("export.stack")
 
                 SettingsDivider(inset: 16)
-                actionRow(title: "Export CSV", subtitle: "Opens in any spreadsheet.", systemImage: "tablecells") {
+                actionRow(title: "Export CSV", subtitle: "Everything: words, examples, transcription, tags. Opens in any spreadsheet and comes back whole.", systemImage: "tablecells") {
                     export(.csv)
                 }
                 SettingsDivider(inset: 16)
-                actionRow(title: "Anki text (.txt)", subtitle: "Import into Anki with File > Import.", systemImage: "rectangle.stack") {
+                actionRow(title: "Anki text (.txt)", subtitle: "Word, translation and tags. Import into Anki with File > Import.", systemImage: "rectangle.stack") {
                     export(.anki)
                 }
                 SettingsDivider(inset: 16)
-                actionRow(title: "Quizlet / Memrise (.txt)", subtitle: "Plain tab-separated word and translation.", systemImage: "text.alignleft") {
+                actionRow(title: "Quizlet / Memrise (.txt)", subtitle: "Word and translation only, separated by a tab.", systemImage: "text.alignleft") {
                     export(.plain)
                 }
             }
