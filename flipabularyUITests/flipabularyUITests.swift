@@ -966,6 +966,8 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.textFields["card.word"].waitForNonExistence(timeout: 5))
         app.swipeUp()
         XCTAssertTrue(app.staticTexts[word].waitForExistence(timeout: 5))
+        // "Word added" lies over the end of the list for some seconds.
+        XCTAssertTrue(app.staticTexts["Word added."].waitForNonExistence(timeout: 8))
         app.staticTexts[word].tap()
     }
 
@@ -1180,6 +1182,9 @@ final class FlipabularyUITests: XCTestCase {
     func testAccessibilityAuditOnWords() throws {
         let app = launch()
         XCTAssertTrue(app.staticTexts["Words"].waitForExistence(timeout: 5))
+        // A short list: what the edge of the screen cuts or blurs cannot be measured, and the audit does not name it.
+        app.buttons["words.filter.learned"].tap()
+        XCTAssertTrue(app.staticTexts["mitigate"].waitForNonExistence(timeout: 3))
         try app.auditScreen()
     }
 
