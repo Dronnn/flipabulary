@@ -106,6 +106,9 @@ extension AppEnvironment {
             router.push(.importExport)
             router.fileToImport = DebugLaunch.value(of: "-DebugImport").map { URL(fileURLWithPath: $0) }
         case "review": startReview(scopeID: selectedScopeID(), singleCardID: DebugLaunch.has("-DebugLongPhrase") ? saveLongPhrase() : nil)
+        case "stacksWithWords":
+            saveGameWords()
+            router.push(.stacks)
         case "games":
             saveGameWords()
             router.push(.games)

@@ -141,10 +141,15 @@ final class GameUITests: XCTestCase {
             let button = any((step == 2) != isRight ? "sprint.right" : "sprint.wrong")
             guard button.exists, button.isHittable else { continue }
             button.tap()
-            if step == 2 { shot("sprint-2-wrong", after: 0.2) }
+            // The right translation is shown for a moment.
+            if step == 2 {
+                shot("sprint-2-wrong", after: 0.2)
+                Thread.sleep(forTimeInterval: 1.6)
+            }
             if step == 11 { shot("sprint-3-double", after: 0.2) }
         }
         XCTAssertTrue(any("game.stars").waitForExistence(timeout: 70))
+        XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "game.word").count, 2, "Only the mistake made on purpose")
         seeResult("sprint-4-result")
     }
 
@@ -309,5 +314,30 @@ final class GameUITests: XCTestCase {
         XCTAssertTrue(any("games.pairs").waitForExistence(timeout: 8))
         XCTAssertFalse(any("games.results").exists, "A game that was not finished has no result")
         shot("list", after: 0.8)
+    }
+
+    @MainActor
+    func testANewStackFromMyWords() {
+        launch("memory")
+        app.terminate()
+        app.launchArguments[app.launchArguments.firstIndex(of: "game")!] = "stacksWithWords"
+        app.launch()
+        tap("stacks.fromWords")
+        XCTAssertTrue(any("gather.word").waitForExistence(timeout: 10))
+        shot("gather-1-words", after: 0.6)
+        XCTAssertFalse(app.buttons["gather.next"].isEnabled)
+        any("gather.search").tap()
+        any("gather.search").typeText("tr")
+        tap("gather.selectAll")
+        shot("gather-2-search", after: 0.4)
+        app.buttons["Clear search"].firstMatch.exists ? app.buttons["Clear search"].firstMatch.tap() : ()
+        app.buttons.matching(identifier: "gather.word").element(boundBy: 0).tap()
+        tap("gather.next")
+        XCTAssertTrue(any("gather.name").waitForExistence(timeout: 5))
+        any("gather.name").typeText("For the test")
+        shot("gather-3-name", after: 0.8)
+        any("gather.create").tap()
+        XCTAssertTrue(app.staticTexts["For the test"].waitForExistence(timeout: 8))
+        shot("gather-4-done", after: 0.6)
     }
 }
