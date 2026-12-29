@@ -703,6 +703,8 @@ struct CardEditorView: View {
         let known = languages(of: stack)
         guard let languages = fill.languages ?? known.learned.flatMap({ learned in known.translation.map { (learned, $0) } }) else {
             focus = nil
+            // With the languages known the service decides: a card filled in today costs nothing more.
+            guard !sets.areCardsUsedUp else { return showsPurchase = true }
             return asksForLanguages = true
         }
         fill.start(draft, cardID: existingCard?.id ?? session.draftID, languages: languages, sets: sets) { filling in

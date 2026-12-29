@@ -33,6 +33,8 @@ final class LibraryService {
     weak var games: GameStore?
     /// Test hook: throws as a library that cannot be read right now.
     var readOverride: (() throws -> Void)?
+    /// Test hook: throws as a library that cannot be written.
+    var saveOverride: (() throws -> Void)?
     /// Progress of words moved on their ladder or marked as fully learned by hand, so that it can be taken back. Memory only.
     var progressBeforeMark: [UUID: ProgressBeforeMark] = [:]
 
@@ -198,7 +200,7 @@ final class LibraryService {
     /// Nil when everything is saved. Otherwise everything is as before; `message` has a place for the reason.
     func saveError(_ message: String) -> LibraryWriteError? {
         do {
-            try modelContext.save()
+            if let saveOverride { try saveOverride() } else { try modelContext.save() }
             return nil
         } catch {
             return unsaved(message, error)
@@ -256,7 +258,7 @@ final class LibraryService {
     }
 
     func deleteCard(_ card: VocabularyCard) -> Result<Void, LibraryWriteError> {
-        modelContext.delete(card)
+        deleteCards([card])
         if let error = saveError("The card could not be deleted. %@") { return .failure(error) }
         removeUnusedTags()
         maintenance.publishSnapshot()
@@ -395,13 +397,24 @@ final class LibraryService {
         }
     }
 
-    /// Deletes many cards. Tags let go of them in one step first; otherwise every card updates its tags alone.
+    /// Deletes cards with their progress and answers. Tags and stacks let go of them in one step first; otherwise every
+    /// card updates them alone, which takes minutes for thousands.
     func deleteCards(_ cards: [VocabularyCard]) {
         let doomed = Set(cards.map(\.id))
         for tag in tags() where tag.cards.contains(where: { doomed.contains($0.id) }) {
             tag.cards = tag.cards.filter { !doomed.contains($0.id) }
         }
-        cards.forEach(modelContext.delete)
+        for stack in Set(cards.compactMap(\.stack)) {
+            stack.cards = stack.cards.filter { !doomed.contains($0.id) }
+        }
+        for card in cards {
+            // What goes with the card is read first: when the deletion cannot be saved, SwiftData brings back only what
+            // it has read, and ends the app over the rest.
+            _ = card.learningState?.lifecycleRaw
+            for event in card.reviewEvents { _ = event.timestamp }
+            for answer in card.practiceAnswers { _ = answer.timestamp }
+            modelContext.delete(card)
+        }
     }
 
     func deleteStack(_ stack: VocabularyStack, mode: StackDeletionMode) -> Result<Void, LibraryWriteError> {

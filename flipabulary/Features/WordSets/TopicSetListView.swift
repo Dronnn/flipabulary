@@ -398,7 +398,12 @@ struct TopicLineEditor: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onAppear { if original == nil { original = draft } }
+            .onAppear {
+                if original == nil { original = draft }
+                app.router.hasUnsavedLine = hasChanges
+            }
+            .onChange(of: hasChanges) { app.router.hasUnsavedLine = hasChanges }
+            .onDisappear { app.router.hasUnsavedLine = false }
             .pageBackground()
             .navigationTitle(L10n.text(isNew ? (isWords ? "New word" : "New phrase") : (isWords ? "Edit word" : "Edit phrase")))
             .navigationBarTitleDisplayMode(.inline)

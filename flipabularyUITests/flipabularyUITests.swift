@@ -1180,7 +1180,12 @@ final class FlipabularyUITests: XCTestCase {
     func testAccessibilityAuditOnWords() throws {
         let app = launch()
         XCTAssertTrue(app.staticTexts["Words"].waitForExistence(timeout: 5))
-        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped])
+        let screen = app.windows.firstMatch.frame
+        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped]) { issue in
+            // What the edge of the screen cuts off has no picture to measure: the rest of it is black.
+            guard issue.auditType == .contrast, let element = issue.element else { return false }
+            return !screen.contains(element.frame)
+        }
     }
 
     @MainActor

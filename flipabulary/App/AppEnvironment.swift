@@ -251,7 +251,7 @@ final class AppEnvironment {
         // Nothing opens under the onboarding.
         guard !onboarding.isPresented else { return postponedLink = destination }
         // Typed text comes first: the learner stays in the editor, the link opens when the editor closes.
-        guard !router.hasUnsavedText else {
+        guard !router.holdsText else {
             postponedLink = destination
             router.showToast("Save or close this word first. What you tapped opens right after.")
             return
@@ -261,7 +261,7 @@ final class AppEnvironment {
             // The next cover can open only after the previous one is gone.
             guard (try? await Task.sleep(for: .milliseconds(600))) != nil else { return }
             // A newer link wins, and so does text typed meanwhile.
-            guard number == linkNumber, !router.hasUnsavedText else { return }
+            guard number == linkNumber, !router.holdsText else { return }
         }
         switch destination {
         case .settings: router.path = [.settings]

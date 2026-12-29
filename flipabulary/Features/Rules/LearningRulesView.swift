@@ -5,7 +5,6 @@ struct LearningRulesView: View {
     @Environment(\.dismiss) private var dismiss
     let stackID: UUID
     var showsClose: Bool = false
-    @State private var showSupport = false
 
     private var rules: LearningRules {
         app.library.stack(id: stackID)?.effectiveRules(global: app.preferences.preferences.rules)
@@ -67,9 +66,6 @@ struct LearningRulesView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("rules.sequence")
-                GroupedSurface {
-                    SettingsRow(title: "Support Flipabulary", showsChevron: true) { showSupport = true }
-                }
             }
             .font(AppFont.body())
             .foregroundStyle(AppColor.textSecondary)
@@ -78,9 +74,6 @@ struct LearningRulesView: View {
             .frame(maxWidth: .infinity)
         }
         .pageBackground()
-        .fullScreenCover(isPresented: $showSupport) {
-            SupportView(purchasing: app.purchasing).environment(app)
-        }
         .navigationTitle("Learning rules")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {

@@ -164,7 +164,7 @@ private struct RuleScene: View {
         scene
             .frame(width: 132, height: 104)
             .environment(\.layoutDirection, .leftToRight)
-            .task {
+            .task(id: reduceMotion) {
                 guard !reduceMotion else { return on = true }
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(on ? 2000 : 800 + step * 250))

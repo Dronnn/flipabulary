@@ -151,6 +151,8 @@ struct PracticeWordPickerView: View {
     let cards: [CardDisplayModel]
     let index: CardListIndex
     let modes: Set<PracticeMode>
+    /// Another one when the words have changed.
+    let revision: Int
     let done: ([UUID]) -> Void
     @State private var picked: Set<UUID>
     /// Words none of the chosen modes can ask, with the reason. Nil until it is known.
@@ -158,11 +160,12 @@ struct PracticeWordPickerView: View {
     @State private var search = ""
 
     init(
-        cards: [CardDisplayModel], index: CardListIndex, picked: [UUID], modes: Set<PracticeMode>, done: @escaping ([UUID]) -> Void
+        cards: [CardDisplayModel], index: CardListIndex, picked: [UUID], modes: Set<PracticeMode>, revision: Int, done: @escaping ([UUID]) -> Void
     ) {
         self.cards = cards
         self.index = index
         self.modes = modes
+        self.revision = revision
         self.done = done
         _picked = State(initialValue: Set(picked))
     }
@@ -239,7 +242,7 @@ struct PracticeWordPickerView: View {
                 }
             }
         }
-        .task { await findUnfit() }
+        .task(id: revision) { await findUnfit() }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(AppColor.page)
@@ -284,7 +287,8 @@ struct PracticeWordPickerView: View {
     }
 
     private func findUnfit() async {
-        guard unfit == nil else { return }
+        // A word may be gone meanwhile.
+        picked.formIntersection(cards.map(\.id))
         // Without a mode every word can still be picked.
         guard !modes.isEmpty, let pool = await app.practice.loadPool(wordIDs: cards.map(\.id)) else { return unfit = [:] }
         let modes = modes

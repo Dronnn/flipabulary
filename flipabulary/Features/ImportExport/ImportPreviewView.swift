@@ -4,27 +4,18 @@ struct ImportPreviewView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    @State private var selection: ImportSelection
+    @State private var words: ImportTranslation
     let onImported: (ImportSummary) -> Void
 
     init(plan: ImportPlan, onImported: @escaping (ImportSummary) -> Void) {
-        _selection = State(initialValue: ImportSelection(plan: plan))
+        _words = State(initialValue: ImportTranslation(plan: plan))
         self.onImported = onImported
     }
 
     @State private var destinationStackID: UUID?
-    @State private var hasPhone = false
-    @State private var phoneProblem: String?
-    @State private var isTranslating = false
     @State private var duplicates = 0
     @State private var asksToClose = false
-    @State private var translatedPair: TranslationPair?
-    @State private var translation: Task<Void, Never>?
     @State private var hasDestination = false
-    @State private var translator = PhoneTranslator()
-    @State private var languages: (learned: TopicLanguage, translation: TopicLanguage)?
-    @State private var asksForLanguages = false
-    @State private var goesOnTranslating = false
     @State private var editing: ImportSelection.Row?
     @State private var isImporting = false
     @State private var errorMessage: String?
@@ -32,9 +23,11 @@ struct ImportPreviewView: View {
     private var stacks: [VocabularyStack] { app.library.stacks() }
     private var sets: TopicSets { app.services.topicSets }
 
+    private var selection: ImportSelection { words.selection }
+    private var isTranslating: Bool { words.isRunning }
     private var plan: ImportPlan { selection.plan }
     private var way: ImportSelection.Way { selection.way }
-    private var untranslated: Int { sets.isOffered || hasPhone ? plan.untranslatedCount : 0 }
+    private var untranslated: Int { sets.isOffered || words.isOffered ? plan.untranslatedCount : 0 }
     /// Left out on purpose is said by the choice itself.
     private var skipped: Int {
         isTranslating ? 0 : plan.skippedRows - (way == .phone ? selection.translated.count : untranslated)
@@ -67,7 +60,7 @@ struct ImportPreviewView: View {
                         destinationPicker
                     }
                     if untranslated > 0 { translationOffer }
-                    ImportWordList(selection: $selection, importedCount: importedCount, isTranslating: isTranslating) { editing = $0 }
+                    ImportWordList(selection: $words.selection, importedCount: importedCount, isTranslating: isTranslating) { editing = $0 }
                     if duplicates > 0, !isTranslating {
                         InlineMessage(text: L10n.format("%lld words are already there and are not added again.", duplicates), kind: .info)
                             .accessibilityIdentifier("import.duplicates")
@@ -95,7 +88,7 @@ struct ImportPreviewView: View {
             .interactiveDismissDisabled(isImporting || selection.hasChanges)
             .onDisappear {
                 guard editing == nil else { return }
-                translation?.cancel()
+                words.stop()
                 app.router.hasUnsavedText = false
             }
             .onChange(of: selection.hasChanges) { app.router.hasUnsavedText = selection.hasChanges }
@@ -108,43 +101,30 @@ struct ImportPreviewView: View {
                     destinationStackID = app.library.stack(named: plan.suggestedStackName)?.id
                 }
             }
-            .phoneTranslation(translator)
-            .onChange(of: destinationStackID) { changeLanguages() }
-            .task {
-                guard plan.untranslatedCount > 0 else { return }
-                hasPhone = await PhoneTranslator.isThere
-                await checkPair()
-                // Nothing to ask and nothing to load: the translations are there at once.
-                guard hasPhone, way == .skip, let languages = knownLanguages, let pair = TranslationPair(languages.learned, languages.translation),
-                      await PhoneTranslator.readiness(of: pair) == .ready, way == .skip else { return }
-                selection.way = .phone
-                translate(mayLoad: false)
+            .phoneTranslation(words.translator)
+            .onChange(of: destinationStackID) {
+                let stack = app.library.stack(id: destinationStackID)
+                words.changeStack(word: stack?.wordLanguageCode, translation: stack?.translationLanguageCode)
             }
-            .sheet(isPresented: $asksForLanguages, onDismiss: {
-                if goesOnTranslating { translate(mayLoad: true) } else if languages == nil { selection.way = .skip }
-                goesOnTranslating = false
-            }) {
+            .task { await words.begin() }
+            .sheet(isPresented: $words.asksForLanguages, onDismiss: words.languagesClosed) {
                 StackLanguagesSheet(
                     learned: sets.recentLanguages.first { $0.code != nil }, translation: TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue),
-                    action: "Translate", onlyListed: true
-                ) { learned, translation in
-                    // The stack keeps them when the words are imported.
-                    languages = (learned, translation)
-                    goesOnTranslating = true
-                }
+                    action: "Translate", onlyListed: true, done: words.answer
+                )
                 .environment(app)
             }
             .fullScreenCover(item: $editing) { row in
                 if let card = row.isAlone ? selection.card(for: row) : plan.decks[row.deck].cards[row.card] {
                     TopicLineEditor(draft: card.draft, isNew: false, isWords: true, removeTitle: "Do not import this word") { draft in
-                        guard let draft else { return selection.leaveOut(row) }
-                        if draft != card.draft { selection.correct(row, to: card.changed(by: draft)) }
+                        guard let draft else { return words.selection.leaveOut(row) }
+                        if draft != card.draft { words.selection.correct(row, to: card.changed(by: draft)) }
                     }
                     .environment(app)
                 }
             }
             .onChange(of: sets.isOffered) { _, isOffered in
-                if !isOffered, way == .ai { selection.way = .skip }
+                if !isOffered, way == .ai { words.choose(.skip) }
             }
             .navigationTitle("Preview")
             .navigationBarTitleDisplayMode(.inline)
@@ -194,10 +174,10 @@ struct ImportPreviewView: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             GroupedSurface {
-                if hasPhone {
+                if words.isOffered {
                     way(
                         .phone, "iphone", L10n.text("Translation by Apple"),
-                        phoneProblem.map(L10n.text) ?? L10n.text("On this device, free. Only the translation, not always exact.")
+                        words.problem.map(L10n.text) ?? L10n.text("On this device, free. Only the translation, not always exact.")
                     )
                     .accessibilityIdentifier("import.phone")
                     SettingsDivider(inset: 58)
@@ -221,7 +201,7 @@ struct ImportPreviewView: View {
     private func way(_ way: ImportSelection.Way, _ icon: String, _ title: String, _ text: String) -> some View {
         Button {
             app.haptics.selection()
-            choose(way)
+            words.choose(way)
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: self.way == way ? "checkmark.circle.fill" : "circle")
@@ -266,95 +246,6 @@ struct ImportPreviewView: View {
         duplicates = app.library.duplicates(in: selection.chosen, destinationStackID: destinationStackID, alreadyWaiting: app.services.stackFills.words)
     }
 
-    // MARK: Translated by the phone
-
-    private var knownLanguages: (learned: TopicLanguage, translation: TopicLanguage)? {
-        if let languages { return languages }
-        let stack = app.library.stack(id: destinationStackID)
-        guard let learned = stack?.wordLanguageCode ?? plan.wordLanguageCode,
-              let translation = stack?.translationLanguageCode ?? plan.translationLanguageCode else { return nil }
-        return (TopicLanguage(code: learned), TopicLanguage(code: translation))
-    }
-
-    private func choose(_ way: ImportSelection.Way) {
-        selection.way = way
-        guard way == .phone, selection.translated.count == selection.corrected.count(where: \.isAlone) || phoneProblem != nil else { return }
-        translate(mayLoad: true)
-    }
-
-    /// Another stack may have other languages: what was translated does not fit there.
-    private func changeLanguages() {
-        if let stack = app.library.stack(id: destinationStackID), stack.wordLanguageCode != nil, stack.translationLanguageCode != nil { languages = nil }
-        let pair = knownLanguages.flatMap { TranslationPair($0.learned, $0.translation) }
-        Task {
-            hasPhone = plan.untranslatedCount > 0 ? await PhoneTranslator.isThere : false
-            await checkPair()
-        }
-        guard let translatedPair, pair != translatedPair else { return }
-        translation?.cancel()
-        translation = nil
-        isTranslating = false
-        selection.forgetTranslations()
-        self.translatedPair = nil
-        if way == .phone { translate(mayLoad: true) }
-    }
-
-    /// Languages this device cannot translate: then it is not offered.
-    private func checkPair() async {
-        guard hasPhone, let languages = knownLanguages else { return }
-        if let pair = TranslationPair(languages.learned, languages.translation), await PhoneTranslator.readiness(of: pair) != .impossible { return }
-        hasPhone = false
-    }
-
-    private func translate(mayLoad: Bool) {
-        guard !isTranslating else { return }
-        guard let languages = knownLanguages else { return asksForLanguages = true }
-        phoneProblem = nil
-        guard let pair = TranslationPair(languages.learned, languages.translation) else { return fail("This device does not translate these languages.") }
-        isTranslating = true
-        translatedPair = pair
-        translation = Task {
-            defer { if !Task.isCancelled { isTranslating = false } }
-            let readiness = await PhoneTranslator.readiness(of: pair)
-            guard !Task.isCancelled else { return }
-            switch readiness {
-            case .ready: break
-            case .impossible: return fail("This device does not translate these languages.")
-            case .needsDownload:
-                let isLoaded = mayLoad ? await translator.load(pair) : false
-                guard !Task.isCancelled else { return }
-                guard isLoaded else { return fail("The languages were not loaded.") }
-            }
-            for deck in plan.decks.indices {
-                // In parts: the first words are seen soon.
-                let missing = selection.missing(in: deck).map { (row: $0, card: plan.decks[deck].untranslated[$0.card]) }
-                for start in stride(from: 0, to: missing.count, by: 40) {
-                    let part = missing[start..<min(start + 40, missing.count)]
-                    let answers = await translator.translate(part.map(\.card.word), pair)
-                    guard !Task.isCancelled else { return }
-                    guard let answers else { return fail("The translation did not work.") }
-                    var translated: [ImportSelection.Row: ImportedCard] = [:]
-                    for (word, answer) in zip(part, answers) {
-                        let text = TranslationCase.fitted(
-                            answer.trimmingCharacters(in: .whitespacesAndNewlines), to: word.card.word, language: pair.target
-                        )
-                        guard !text.isEmpty, text.caseInsensitiveCompare(word.card.word) != .orderedSame else { continue }
-                        var card = word.card
-                        card.translation = text
-                        if card.fitsCardLimits { translated[word.row] = card }
-                    }
-                    selection.add(translated)
-                }
-            }
-        }
-    }
-
-    private func fail(_ problem: String) {
-        phoneProblem = problem
-        if selection.translated.isEmpty { selection.way = .skip }
-        AccessibilityNotification.Announcement(L10n.text(problem)).post()
-    }
-
     private func importPlan() {
         guard !isImporting else { return }
         isImporting = true
@@ -363,9 +254,9 @@ struct ImportPreviewView: View {
         var plan = selection.chosen
         let destination = plan.usesDeckNames ? nil : destinationStackID
         if !plan.usesDeckNames, destination == nil { plan.newStackName = plan.suggestedStackName }
-        if way == .phone, let translatedPair {
-            plan.wordLanguageCode = translatedPair.source
-            plan.translationLanguageCode = translatedPair.target
+        if way == .phone, let pair = words.pair {
+            plan.wordLanguageCode = pair.source
+            plan.translationLanguageCode = pair.target
         }
         Task {
             // Lets the progress appear: the words are written in one step that cannot stop halfway.

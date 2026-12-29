@@ -127,7 +127,7 @@ struct TopicSetCards: View {
         }
         .shadow(color: AppColor.shadow.opacity(0.12), radius: 14, y: 8)
         .accessibilityHidden(true)
-        .task {
+        .task(id: reduceMotion) {
             guard !reduceMotion else { return }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(1.8)) } catch { return }

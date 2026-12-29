@@ -33,7 +33,8 @@ struct ReviewScopePickerView: View {
                                         .foregroundStyle(AppColor.textMuted)
                                 }
                                 .padding(.horizontal, 16)
-                                .frame(height: 64)
+                                .padding(.vertical, 8)
+                                .frame(minHeight: 64)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

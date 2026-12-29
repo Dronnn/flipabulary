@@ -17,6 +17,8 @@ struct PracticeSessionView: View {
     @State private var asksToStop = false
     /// The question behind "Stop here?" is done and moves on when the learner stays.
     @State private var waitsToGoOn = false
+    /// The app is not in use: an answer stays on the screen.
+    @State private var isAway = false
     /// The dictionary lies over the question.
     @State private var isCovered = false
     @State private var unlockedRun: PracticeRun?
@@ -52,6 +54,11 @@ struct PracticeSessionView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, !asksToStop, !isCovered { run.resume() } else { run.pause() }
+            isAway = phase != .active
+            // The time to look at the answer begins anew.
+            guard !isAway, !asksToStop, waitsToGoOn else { return }
+            waitsToGoOn = false
+            advance()
         }
         .fullScreenCover(item: $lockedRun, onDismiss: {
             guard let next = unlockedRun else { return }
@@ -243,7 +250,7 @@ struct PracticeSessionView: View {
         advanceTask = Task {
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
             guard app.preferences.preferences.practiceGoesOn, !UIAccessibility.isVoiceOverRunning, run.current?.id == question else { return }
-            guard !asksToStop else { return waitsToGoOn = true }
+            guard !asksToStop, !isAway else { return waitsToGoOn = true }
             withAnimation(.easeInOut(duration: 0.2)) { run.next() }
         }
     }

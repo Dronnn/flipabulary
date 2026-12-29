@@ -169,7 +169,7 @@ extension View {
 /// `-DebugTranslation ok|load`: the simulator cannot translate.
 @MainActor
 final class PreviewTranslation {
-    static let current = DebugLaunch.value(of: "-DebugTranslation").map { PreviewTranslation(needsDownload: $0 == "load") }
+    static var current = DebugLaunch.value(of: "-DebugTranslation").map { PreviewTranslation(needsDownload: $0 == "load") }
 
     private static let words = [
         "ladder": "лестница", "стремянка": "stepladder", "hammer": "молоток", "nail": "гвоздь", "wrench": "гаечный ключ",
@@ -177,7 +177,7 @@ final class PreviewTranslation {
     ]
     private var needsDownload: Bool
 
-    private init(needsDownload: Bool) { self.needsDownload = needsDownload }
+    init(needsDownload: Bool) { self.needsDownload = needsDownload }
 
     var readiness: PhoneTranslator.Readiness { needsDownload ? .needsDownload : .ready }
 

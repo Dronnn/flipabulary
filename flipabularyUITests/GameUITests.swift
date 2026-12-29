@@ -114,14 +114,16 @@ final class GameUITests: XCTestCase {
         button("pairs.word", first).tap()
         wrong?.tap()
         shot("pairs-2-wrong")
-        var tries = 0
+        var tries = 0, done: [String] = []
         while !any("game.stars").exists, tries < 30 {
             tries += 1
-            let free = app.buttons.matching(identifier: "pairs.word").matching(NSPredicate(format: "value != 'Pair found'")).firstMatch
+            // By the word, not by the value of the tile: that one is in the language of the app.
+            let free = app.buttons.matching(identifier: "pairs.word").matching(NSPredicate(format: "NOT (label IN %@)", done)).firstMatch
             guard free.exists, free.isHittable else { Thread.sleep(forTimeInterval: 0.3); continue }
             let word = free.label
             free.tap()
             button("pairs.translation", words[word] ?? "").tap()
+            done.append(word)
             if tries == 3 { shot("pairs-3-half") }
         }
         seeResult("pairs-4-result")

@@ -376,6 +376,20 @@ final class AppFlowTests: XCTestCase {
 
     // MARK: Links
 
+    func testALinkLeavesALineOfAListAlone() async throws {
+        let word = try addWord("first")
+        app.router.topicSetVisible = true
+        app.router.hasUnsavedLine = true
+        await app.handle(url: AppLinks.card(id: word.id))
+        XCTAssertTrue(app.router.topicSetVisible)
+        XCTAssertNil(app.router.editorTarget)
+
+        app.router.hasUnsavedLine = false
+        app.router.topicSetVisible = false
+        await app.openPostponedLink()?.value
+        XCTAssertEqual(app.router.editorTarget, .edit(word.id))
+    }
+
     func testALinkLeavesTypedTextAloneAndOpensWhenNothingIsInItsWay() async throws {
         let first = try addWord("first"), second = try addWord("second")
         app.router.presentEditor(.new(stackID: nil))

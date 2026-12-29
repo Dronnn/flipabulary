@@ -13,6 +13,7 @@ struct WidgetWordSetEditorView: View {
     @State private var stored: WidgetWordSet?
     @State private var isPicking = false
     @State private var asksToDelete = false
+    @State private var isDeleting = false
 
     private var savedName: String { name.nonBlank ?? L10n.text("Word set") }
 
@@ -69,6 +70,7 @@ struct WidgetWordSetEditorView: View {
         .confirmationDialog("Delete word set?", isPresented: $asksToDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 app.haptics.warning()
+                isDeleting = true
                 app.library.deleteWordSet(setID)
                 dismiss()
             }
@@ -82,6 +84,12 @@ struct WidgetWordSetEditorView: View {
                 .environment(app)
         }
         .task { load() }
+        .onChange(of: app.preferences.preferences.widgetWordSet(id: setID) == nil) { _, isGone in
+            guard isGone, !isDeleting else { return }
+            app.router.showToast("This word set was deleted.")
+            isPicking = false
+            dismiss()
+        }
         .onDisappear(perform: persist)
     }
 
@@ -109,6 +117,7 @@ struct WidgetWordSetEditorView: View {
     private func change(_ edit: (inout [WordSetRow]) -> Void) {
         edit(&rows)
         cardIDs = rows.map(\.id)
+        persist()
     }
 
     private func persist() {

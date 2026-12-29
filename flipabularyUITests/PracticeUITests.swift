@@ -78,6 +78,18 @@ final class PracticeUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnAnsweredQuestionWaitsForTheApp() throws {
+        let app = launch("quiz")
+        app.buttons["practice.choice.right"].firstMatch.tap()
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 4)
+        app.activate()
+        assertPosition(app, "1 of 5")
+        // Then the time to look at the answer begins anew.
+        assertPosition(app, "2 of 5")
+    }
+
+    @MainActor
     func testTheXAsksWhatToEnd() throws {
         let app = launch("quiz,letters")
         assertPosition(app, "1 of 10")
@@ -749,8 +761,11 @@ final class PracticeUITests: XCTestCase {
         app.buttons["purchase.restore"].tap()
         XCTAssertTrue(app.buttons["purchase.done"].waitForExistence(timeout: 5))
         app.buttons["purchase.done"].tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertFalse(row.label.contains("not purchased"), row.label)
+        // Bought for good there is nothing left to do: the row is no button any more.
+        let bought = app.descendants(matching: .any)["settings.practice"].firstMatch
+        XCTAssertTrue(bought.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.exists)
+        XCTAssertFalse(bought.label.contains("not purchased"), bought.label)
         shot(app, "settings-owned")
         // The purchase window does not open any more; the policy and the terms stay within reach.
         for id in ["settings.write", "settings.rate", "settings.privacy", "settings.terms"] {
@@ -794,7 +809,7 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["purchase.manage"].waitForExistence(timeout: 5))
         shot(app, "purchase-forever-done")
         app.buttons["purchase.done"].tap()
-        XCTAssertTrue(app.buttons["settings.practice"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.practice"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(forever.exists)
     }
 

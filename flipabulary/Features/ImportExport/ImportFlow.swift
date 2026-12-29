@@ -13,9 +13,9 @@ final class ImportFlow {
     @ObservationIgnored var isAIOffered = false
     /// Said on the page itself when it lies over other windows, where no toast is seen.
     var staysOnPage = false
-    fileprivate(set) var result: String?
+    private(set) var result: String?
     /// Takes the last import back, on a page that says its result itself.
-    fileprivate(set) var undo: (@MainActor () -> Void)?
+    private(set) var undo: (@MainActor () -> Void)?
     private(set) var loading: Task<Void, Never>?
     /// Opens when the preview is closed.
     fileprivate var stackToFill: UUID?
@@ -58,11 +58,14 @@ final class ImportFlow {
             guard !Task.isCancelled else { return }
             switch result {
             case .success(var new):
-                if new.totalCards == 0, !isAIOffered, await !PhoneTranslator.isThere {
-                    errorMessage = Self.message(for: ImportExportError.noValidRows)
-                    break
+                if new.totalCards == 0, !isAIOffered {
+                    let isTranslatorThere = await PhoneTranslator.isThere
+                    guard !Task.isCancelled else { return }
+                    guard isTranslatorThere else {
+                        errorMessage = Self.message(for: ImportExportError.noValidRows)
+                        break
+                    }
                 }
-                guard !Task.isCancelled else { return }
                 new.wordLanguageCode = languages?.word?.code
                 new.translationLanguageCode = languages?.translation?.code
                 plan = new
@@ -99,61 +102,28 @@ final class ImportFlow {
         case .invalidAnki, .unsupportedArchive: L10n.text("This file is not a supported Anki package.")
         }
     }
-}
 
-extension View {
-    func importsLists(_ flow: ImportFlow) -> some View { modifier(ImportWindows(flow: flow)) }
-}
+    // MARK: After the import
 
-private struct ImportWindows: ViewModifier {
-    @Bindable var flow: ImportFlow
-    @Environment(AppEnvironment.self) private var app
-
-    private static let textTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, .plainText, .text]
-    private static let ankiTypes = ["apkg", "colpkg"].compactMap { UTType(filenameExtension: $0) } + [.zip, .data]
-
-    func body(content: Content) -> some View {
-        content
-            .overlay {
-                if flow.loading != nil {
-                    ProgressView()
-                        .padding(20)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-            }
-            .fileImporter(isPresented: $flow.isPickingFile, allowedContentTypes: flow.format == .csv ? Self.textTypes : Self.ankiTypes) { result in
-                if case .success(let url) = result { flow.open(url, format: flow.format) } else { flow.cannotRead() }
-            }
-            .onChange(of: app.services.topicSets.isOffered, initial: true) { _, isOffered in flow.isAIOffered = isOffered }
-            .sheet(item: $flow.plan, onDismiss: {
-                guard let stackID = flow.stackToFill else { return }
-                flow.stackToFill = nil
-                app.router.stackFill = StackFillLaunch(id: stackID)
-            }) { plan in
-                ImportPreviewView(plan: plan, onImported: report)
-                    .environment(app)
-            }
-    }
-
-    private func report(_ imported: ImportSummary) {
+    func report(_ imported: ImportSummary, in app: AppEnvironment) {
         var summary = imported
         for (stackID, words) in imported.waiting {
             let new = app.services.stackFills.keep(words, for: stackID)
             summary.waiting[stackID] = new.isEmpty ? nil : new
             summary.skipped += words.count - new.count
         }
-        if !summary.waiting.isEmpty, app.services.stackFills.isUnsaved { return warn(summary) }
+        if !summary.waiting.isEmpty, app.services.stackFills.isUnsaved { return warn(summary, in: app) }
         // Everything waits for the AI: straight to it. Otherwise the result comes first.
-        if summary.waiting.count == 1, summary.imported == 0, !flow.staysOnPage { return flow.stackToFill = summary.waiting.keys.first }
+        if summary.waiting.count == 1, summary.imported == 0, !staysOnPage { return stackToFill = summary.waiting.keys.first }
         let waiting = summary.waiting.count == 1 ? summary.waiting.first : nil
         var message = L10n.format("Imported %lld words.", summary.imported)
         if let waiting {
             message += " " + L10n.format("%lld words wait for a translation.", waiting.value.count)
         } else if !summary.waiting.isEmpty { message += " " + L10n.text("Words without a translation wait in the settings of their stacks.") }
         if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
-        if flow.staysOnPage {
-            flow.result = message
-            flow.undo = { takeBack(summary) }
+        if staysOnPage {
+            result = message
+            undo = { [weak self] in self?.takeBack(summary, in: app) }
             return AccessibilityNotification.Announcement(message).post()
         }
         let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
@@ -161,24 +131,25 @@ private struct ImportWindows: ViewModifier {
         let fill = waiting.map { waiting in
             ToastAction(title: "Fill in with the AI") { [app] in app.router.stackFill = StackFillLaunch(id: waiting.key) }
         }
-        app.router.showToast(message, action: fill ?? show, secondAction: ToastAction(title: "Undo") { takeBack(summary) })
+        app.router.showToast(message, action: fill ?? show, secondAction: ToastAction(title: "Undo") { self.takeBack(summary, in: app) })
     }
 
-    /// Stays until the words that wait are on the phone.
-    private func warn(_ summary: ImportSummary) {
+    /// The page says it above everything until the words that wait are on the phone. Here is the other way out.
+    private func warn(_ summary: ImportSummary, in app: AppEnvironment) {
         app.haptics.error()
-        app.router.showToast(
-            L10n.text("The words could not be saved on this phone. Do not close the app, make some room and try again."),
-            action: ToastAction(title: "Try again") { [app] in
-                app.services.stackFills.saveAgain()
-                if app.services.stackFills.isUnsaved { warn(summary) }
-            },
-            secondAction: ToastAction(title: "Undo") { takeBack(summary) }
-        )
+        offerUndo(of: summary, in: app, summary.imported > 0 ? L10n.format("Imported %lld words.", summary.imported)
+            : L10n.format("%lld words wait for a translation.", summary.waiting.values.joined().count))
     }
 
-    private func takeBack(_ summary: ImportSummary) {
-        flow.undo = nil
+    private func offerUndo(of summary: ImportSummary, in app: AppEnvironment, _ message: String) {
+        guard staysOnPage else {
+            return app.router.showToast(message, action: ToastAction(title: "Undo") { self.takeBack(summary, in: app) })
+        }
+        undo = { [weak self] in self?.takeBack(summary, in: app) }
+    }
+
+    private func takeBack(_ summary: ImportSummary, in app: AppEnvironment) {
+        errorMessage = nil
         let message: String
         let mine = summary.cardIDs.union(summary.waiting.values.joined().map(\.id)), fills = app.services.stackFills
         // Words that came into the new stack since then, and what the AI does with them.
@@ -200,13 +171,52 @@ private struct ImportWindows: ViewModifier {
                 : L10n.format("%lld words stay: they were changed or learned meanwhile.", stayed)
         case .failure(let error):
             app.haptics.error()
-            message = error.localizedDescription
+            // Nothing was taken back: it can be tried again.
+            if staysOnPage { (result, errorMessage) = (nil, error.localizedDescription) }
+            return offerUndo(of: summary, in: app, error.localizedDescription)
         }
-        if flow.staysOnPage {
-            flow.result = message
+        undo = nil
+        if staysOnPage {
+            result = message
             AccessibilityNotification.Announcement(message).post()
         } else {
             app.router.showToast(message)
         }
+    }
+}
+
+extension View {
+    func importsLists(_ flow: ImportFlow) -> some View { modifier(ImportWindows(flow: flow)) }
+}
+
+private struct ImportWindows: ViewModifier {
+    @Bindable var flow: ImportFlow
+    @Environment(AppEnvironment.self) private var app
+
+    private static let textTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, .plainText, .text]
+    private static let ankiTypes = ["apkg", "colpkg"].compactMap { UTType(filenameExtension: $0) } + [.zip, .data]
+
+    func body(content: Content) -> some View {
+        content
+            .warnsOfUnsavedWords()
+            .overlay {
+                if flow.loading != nil {
+                    ProgressView()
+                        .padding(20)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+            }
+            .fileImporter(isPresented: $flow.isPickingFile, allowedContentTypes: flow.format == .csv ? Self.textTypes : Self.ankiTypes) { result in
+                if case .success(let url) = result { flow.open(url, format: flow.format) } else { flow.cannotRead() }
+            }
+            .onChange(of: app.services.topicSets.isOffered, initial: true) { _, isOffered in flow.isAIOffered = isOffered }
+            .sheet(item: $flow.plan, onDismiss: {
+                guard let stackID = flow.stackToFill else { return }
+                flow.stackToFill = nil
+                app.router.stackFill = StackFillLaunch(id: stackID)
+            }) { plan in
+                ImportPreviewView(plan: plan) { flow.report($0, in: app) }
+                    .environment(app)
+            }
     }
 }

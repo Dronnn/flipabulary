@@ -53,20 +53,7 @@ struct StackFillView: View {
                 )
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if fills.isUnsaved {
-                HStack(spacing: 10) {
-                    InlineMessage(text: "The words could not be saved on this phone. Do not close the app, make some room and try again.")
-                    Button("Try again") { fills.saveAgain() }
-                        .font(AppFont.font(13, .semibold))
-                        .buttonStyle(TapAreaStyle(pill: (AppColor.accentSoft, 14)))
-                        .accessibilityIdentifier("fill.saveAgain")
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
-                .background(AppColor.page)
-            }
-        }
+        .warnsOfUnsavedWords()
         .onAppear(perform: prepare)
         .checksAge($checksAge) { isSettled in
             guard isSettled else { return app.router.showToast(L10n.text("No internet")) }

@@ -53,6 +53,8 @@ struct CardListIndex: Sendable {
     let entries: [Entry]
     let all: LibraryAggregate
     let byStack: [UUID: LibraryAggregate]
+    /// Where a word is in `entries`.
+    private let places: [UUID: Int]
 
     init(cards: [CardDisplayModel] = []) {
         let sorted = cards.sorted { lhs, rhs in
@@ -69,6 +71,7 @@ struct CardListIndex: Sendable {
 
     private init(entries: [Entry]) {
         self.entries = entries
+        places = Dictionary(entries.enumerated().map { ($1.card.id, $0) }, uniquingKeysWith: { first, _ in first })
         var all = LibraryAggregate()
         var byStack: [UUID: LibraryAggregate] = [:]
         for entry in entries {
@@ -91,10 +94,10 @@ struct CardListIndex: Sendable {
     /// The words of a set in the order of the set.
     func cards(ids: [UUID], search: String) -> [CardDisplayModel] {
         let query = Data(SearchNormalizer.normalize(search).utf8)
-        let wanted = Set(ids)
-        let found = entries.filter { wanted.contains($0.card.id) && (query.isEmpty || $0.matches(query)) }
-        let byID = Dictionary(found.map { ($0.card.id, $0.card) }, uniquingKeysWith: { first, _ in first })
-        return ids.compactMap { byID[$0] }
+        return ids.compactMap { id in
+            guard let place = places[id], query.isEmpty || entries[place].matches(query) else { return nil }
+            return entries[place].card
+        }
     }
 
     func filter(

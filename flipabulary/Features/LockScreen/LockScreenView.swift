@@ -105,7 +105,9 @@ struct LockScreenPageBody<Content: View>: View {
     private struct Trigger: Equatable {
         let sets: [WidgetWordSet]
         let isActive: Bool
+        let dataVersion: Int
     }
+    @State private var dataVersion = 0
 
     var body: some View {
         ScrollView {
@@ -121,7 +123,8 @@ struct LockScreenPageBody<Content: View>: View {
         .pageBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.large)
-        .task(id: Trigger(sets: app.preferences.preferences.widgetWordSets, isActive: app.isActive)) {
+        .onLibraryChange { dataVersion += 1 }
+        .task(id: Trigger(sets: app.preferences.preferences.widgetWordSets, isActive: app.isActive, dataVersion: dataVersion)) {
             guard let built = try? await app.maintenance.buildSnapshot().get(), !Task.isCancelled else { return }
             snapshot = built
         }

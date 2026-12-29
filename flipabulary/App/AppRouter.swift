@@ -112,6 +112,8 @@ final class AppRouter {
     var fileToImport: URL?
     /// An open editor holds text that is not saved yet.
     var hasUnsavedText = false
+    /// The same for the window with one line of a list that is not saved itself.
+    var hasUnsavedLine = false
     /// The settings sheet is open over a review, so its time does not run.
     var reviewIsCovered = false
 
@@ -160,7 +162,8 @@ final class AppRouter {
     }
 
     /// A link that came while text was typed opens when nothing of this is left.
-    var keepsLinksWaiting: Bool { hasUnsavedText || isCovered }
+    var keepsLinksWaiting: Bool { holdsText || isCovered }
+    var holdsText: Bool { hasUnsavedText || hasUnsavedLine }
 
     func openNext() {
         let next = afterClosing

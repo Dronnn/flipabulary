@@ -111,7 +111,7 @@ struct PracticeSetupView: View {
                             path = []
                         }
                     case .words:
-                        PracticeWordPickerView(cards: scopeCards, index: index, picked: picked ?? candidates, modes: chosenModes) { ids in
+                        PracticeWordPickerView(cards: scopeCards, index: index, picked: picked ?? candidates, modes: chosenModes, revision: revision) { ids in
                             picked = ids
                             path = []
                         }

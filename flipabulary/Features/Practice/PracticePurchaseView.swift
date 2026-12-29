@@ -108,7 +108,7 @@ struct PracticePurchaseView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
-        .task {
+        .task(id: reduceMotion) {
             guard !reduceMotion else { return }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(1.6)) } catch { return }

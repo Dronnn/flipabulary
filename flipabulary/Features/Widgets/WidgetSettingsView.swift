@@ -8,6 +8,12 @@ struct WidgetSettingsView: View {
     @State private var editor: WordSetEditing?
     /// Nil until it is ready for the first time.
     @State private var snapshot: WidgetSnapshot?
+    @State private var dataVersion = 0
+
+    private struct Trigger: Equatable {
+        let sets: [WidgetWordSet]
+        let dataVersion: Int
+    }
 
     private var defaults: WidgetDefaults { app.preferences.preferences.widgetDefaults }
 
@@ -56,7 +62,8 @@ struct WidgetSettingsView: View {
                 .padding(.bottom, 28)
             }
             .pageBackground()
-            .task(id: wordSets) {
+            .onLibraryChange { dataVersion += 1 }
+            .task(id: Trigger(sets: wordSets, dataVersion: dataVersion)) {
                 guard let built = try? await app.maintenance.buildSnapshot().get(), !Task.isCancelled else { return }
                 snapshot = built
             }

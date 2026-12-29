@@ -147,6 +147,7 @@ struct TapAreaStyle: ButtonStyle {
             .padding(.horizontal, pill?.padding ?? 0)
             .frame(minHeight: pill == nil ? 44 : 40)
             .background(pill?.color ?? .clear, in: Capsule())
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : isEnabled ? 1 : 0.5)
     }
@@ -226,7 +227,7 @@ struct SearchField: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(AppColor.textMuted)
-                        .frame(width: 28, height: 44)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -234,7 +235,6 @@ struct SearchField: View {
             }
         }
         .padding(.leading, 14)
-        .padding(.trailing, 6)
         .frame(height: 44)
         .background(
             RoundedRectangle(cornerRadius: AppMetrics.fieldRadius, style: .continuous)
@@ -477,7 +477,7 @@ struct SettingsRow: View {
                 }
                     .buttonStyle(.plain)
             } else {
-                rowContent
+                rowContent.accessibilityElement(children: .combine)
             }
         }
         .frame(minHeight: 52)
@@ -902,6 +902,7 @@ extension Binding {
 /// Seven round days. One always stays: switching everything off has a switch of its own.
 struct WeekdayPicker: View {
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiates
     let weekdays: Set<Int>
     let choose: (Set<Int>) -> Void
 
@@ -910,7 +911,7 @@ struct WeekdayPicker: View {
             Text("Days")
                 .font(AppFont.fieldValue())
                 .foregroundStyle(AppColor.textPrimary)
-            HStack(spacing: 6) {
+            HStack(spacing: 0) {
                 ForEach(L10n.weekdays, id: \.self) { weekday in
                     let isChosen = weekdays.contains(weekday)
                     Button {
@@ -926,6 +927,10 @@ struct WeekdayPicker: View {
                                 Circle()
                                     .fill(isChosen ? AppColor.accentStrong : AppColor.accentSoft)
                                     .frame(width: 36, height: 36)
+                            }
+                            // Not by the colour alone.
+                            .overlay(alignment: .bottom) {
+                                if isChosen, differentiates { Capsule().fill(AppColor.accentStrong).frame(width: 14, height: 3) }
                             }
                     }
                     .buttonStyle(.plain)

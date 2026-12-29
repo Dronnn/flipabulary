@@ -48,6 +48,7 @@ final class AppServices {
         purchasing: SupportPurchasing? = nil,
         practiceStore: PracticePurchasing? = nil,
         topicSets: TopicSets? = nil,
+        stackFills: StackFills? = nil,
         asksForRating: Bool = !DebugLaunch.has("-UITestInMemory") && !DebugLaunch.hostsUnitTests,
         inbox: NotificationInbox = .shared,
         lockScreenUsage: @escaping () -> LockScreenUsage = { .load() }
@@ -103,7 +104,7 @@ final class AppServices {
             store: practiceStore ?? Self.practiceStore(), defaults: defaults, clock: clock, calendar: { maintenance.calendar }, reset: resetPreferences
         )
         self.topicSets = topicSets ?? Self.makeTopicSets(defaults: defaults, reset: resetPreferences)
-        stackFills = StackFills(
+        self.stackFills = stackFills ?? StackFills(
             sets: self.topicSets, file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : StackFills.defaultFile
         )
         games = GameStore(file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : GameStore.defaultFile)

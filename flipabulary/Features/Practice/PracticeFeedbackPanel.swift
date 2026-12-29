@@ -21,6 +21,7 @@ struct PracticeFeedbackPanel: View {
     /// The window of the dictionary lies over the exercise.
     let covered: (Bool) -> Void
     @Environment(AppEnvironment.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var isFocused: Bool
     @State private var speechProblem: SpeechProblem?
 
@@ -64,7 +65,7 @@ struct PracticeFeedbackPanel: View {
                 .shadow(color: AppColor.shadow.opacity(0.12), radius: 14, y: -4)
                 .ignoresSafeArea(edges: .bottom)
         }
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         .task { isFocused = true }
         .speechProblem($speechProblem)
         .onChange(of: speechProblem == nil) { _, isGone in covered(!isGone) }
