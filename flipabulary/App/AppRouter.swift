@@ -10,6 +10,9 @@ enum AppRoute: Hashable {
     case widgets
     case lockScreen(LockScreenPage)
     case reminders
+    case voice
+    /// The voices of one language, by its code.
+    case voices(String)
     case importExport
     /// The same page with this stack chosen.
     case export(UUID)

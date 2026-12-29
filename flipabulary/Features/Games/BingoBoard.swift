@@ -72,8 +72,8 @@ struct BingoBoard: View {
                     .id(game.number)
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
                     .accessibilityIdentifier("bingo.call")
-                if let id = word?.id, stage.hasRecording(id) {
-                    Button { stage.say(id) } label: { Image(systemName: "speaker.wave.2").font(.system(size: 18, weight: .semibold)).foregroundStyle(palette.ink).frame(width: 44, height: 44) }
+                if let heard = word.flatMap({ stage.heard($0.id) }) {
+                    Button { Task { _ = await stage.app.voice.toggle(heard) } } label: { Image(systemName: "speaker.wave.2").font(.system(size: 18, weight: .semibold)).foregroundStyle(palette.ink).frame(width: 44, height: 44) }
                         .accessibilityLabel("Listen")
                 } else if !stage.isCalm { Color.clear.frame(width: 30, height: 1) }
             }
@@ -134,8 +134,8 @@ struct BingoBoard: View {
                     .opacity(game.nearPlaces.contains(index) && !isClosed && !isShown ? 1 : 0)
             }
             .overlay(alignment: .topTrailing) {
-                if isClosed { SignBadge.wrong(22).offset(x: 6, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
-                if isShown { SignBadge.right(22).offset(x: 6, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
+                if isClosed { SignBadge.wrong(22).offset(x: 6, y: -6).transition(.pop(0.3)) }
+                if isShown { SignBadge.right(22).offset(x: 6, y: -6).transition(.pop(0.3)) }
             }
             .pieceShadow(!isStamped || isInLine, lifted: isInLine)
         }
@@ -156,7 +156,8 @@ struct BingoBoard: View {
     }
 
     private func tap(_ index: Int) {
-        guard stage.isRunning, stoodAt == nil else { return }
+        // A tap that was meant for the call before does not count for the new one.
+        guard stage.isRunning, stoodAt == nil, game.number == 0 || stage.elapsed - calledAt > 0.15 else { return }
         let called = game.called
         let event = withAnimation(.spring(response: 0.22, dampingFraction: 0.65)) { game.tap(index) }
         switch event {

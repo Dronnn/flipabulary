@@ -47,7 +47,7 @@ struct OddBoard: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .id(game.number)
-            .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.96))))
+            .transition(.asymmetric(insertion: .opacity, removal: .pop(0.96)))
         }
         ZStack {
             GameHint(text: hint, palette: palette).opacity(isAnswered ? 0 : 1)
@@ -117,17 +117,17 @@ struct OddBoard: View {
             .frame(width: size.width, height: size.height)
             .background(isOdd ? palette.ink : isPale ? palette.tile.opacity(0.4) : GamePalette.piece, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(alignment: .topTrailing) {
-                if isOdd || isMissed { SignBadge.right(isOdd ? 34 : 24).offset(x: 4, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
+                if isOdd || isMissed { SignBadge.right(isOdd ? 34 : 24).offset(x: 4, y: -6).transition(.pop(0.3)) }
             }
             .pieceShadow(!isPale, lifted: isOdd)
-            .scaleEffect(isOdd ? 1.03 : 1)
+            .scaleEffect(isOdd && !UIAccessibility.isReduceMotionEnabled ? 1.03 : 1)
         }
         .buttonStyle(GamePressStyle())
         .disabled(isAnswered)
         .shake(shakes[tile.id] ?? 0)
         .hop(isOdd ? happy : 0, to: 1.06)
         .dealt(index, of: 4)
-        .accessibilityLabel(Text(verbatim: tile.word + " - " + tile.translation))
+        .accessibilityLabel(Text(verbatim: tile.word + " - " + (isOdd ? question.right : tile.translation)))
         .accessibilityIdentifier("odd.tile")
         .accessibilityValue(DebugLaunch.has("-UITestInMemory") && tile.id == question.oddID ? Text(verbatim: "odd") : isMissed ? Text("Right") : Text(verbatim: ""))
     }

@@ -53,8 +53,11 @@ struct GameResult: Codable, Equatable, Identifiable, Sendable {
     /// Seconds are compared as they are shown, in tenths.
     private var shown: Double { (value * 10).rounded() / 10 }
 
+    /// The number that is seen is the same.
+    func looks(like other: GameResult) -> Bool { shown == other.shown }
+
     func isBetter(than other: GameResult) -> Bool {
-        if shown != other.shown { return kind.fewerIsBetter ? shown < other.shown : shown > other.shown }
+        if !looks(like: other) { return kind.fewerIsBetter ? shown < other.shown : shown > other.shown }
         return extra > other.extra
     }
 

@@ -194,18 +194,13 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.reminders")
                     SettingsDivider(inset: 16)
-                    SettingsToggleRow(
-                        title: "Play words automatically",
-                        detail: "Your recording plays by itself every time the word appears on a card.",
-                        isOn: Binding(
-                            get: { app.preferences.preferences.playsRecordings },
-                            set: { newValue in
-                                app.preferences.preferences.playsRecordings = newValue
-                                app.haptics.selection()
-                            }
-                        ),
-                        accessibilityIdentifier: "settings.playsRecordings"
-                    )
+                    SettingsRow(
+                        title: "Voice", value: L10n.text(app.preferences.preferences.speech.engine.title),
+                        detail: "Who reads the words, how fast, and what plays by itself."
+                    ) {
+                        app.router.push(.voice)
+                    }
+                    .accessibilityIdentifier("settings.voice")
                     SettingsDivider(inset: 16)
                     goesOnRow
                     SettingsDivider(inset: 16)

@@ -90,6 +90,8 @@ struct GuessGame: Sendable {
         /// What the learner can tap: the alphabet, or a bank of signs with those of the word among them.
         let keys: [Character]
         let alphabet: GuessAlphabet
+        /// Open from the start where several words have this translation.
+        var given: Character?
 
         /// Spaces, hyphens and apostrophes are there from the start.
         func isOpen(_ place: Int, _ tried: Set<Character>) -> Bool {
@@ -124,30 +126,39 @@ struct GuessGame: Sendable {
         words: GameWords, after seen: Set<UUID> = [], where fits: (PracticeWord) -> Bool = { _ in true },
         using generator: inout some RandomNumberGenerator
     ) {
-        // Two words with one translation: nobody could know which is meant.
-        let picked = words.pick(5, after: seen, where: { Self.letters(of: $0) != nil && !words.isAmbiguous($0.id) && fits($0) }, using: &generator)
+        var picked = words.pick(5, after: seen, where: { Self.letters(of: $0) != nil && !words.isAmbiguous($0.id) && fits($0) }, using: &generator)
+        // Two words with one translation: the first letter tells which is meant.
+        if picked.count < 5 {
+            let shared = words.pick(5, after: seen, where: { word in
+                Self.letters(of: word).map { Set($0.filter(\.isLetter)).count > 2 } == true && words.isAmbiguous(word.id) && fits(word)
+            }, using: &generator)
+            picked += shared.filter { word in !picked.contains { words.collide($0.id, word.id) } }.prefix(5 - picked.count)
+        }
         guard picked.count >= GameKind.guess.leastWords else { return nil }
         // One alphabet for all words of a language. A part of a big library shows its letters as well.
         let known = picked + words.words.prefix(400)
         let alphabets = Dictionary(grouping: known, by: \.wordLanguage).mapValues { group in
             GuessAlphabet(language: group[0].wordLanguage, words: group.filter { Self.letters(of: $0) != nil }.map(WordSearchGrid.withoutArticle))
         }
-        puzzles = picked.compactMap { word in
+        puzzles = picked.compactMap { word -> Puzzle? in
             guard let letters = Self.letters(of: word), var alphabet = alphabets[word.wordLanguage] else { return nil }
             // Without a language the words of one stack can be written in two ways.
             if alphabet.isBank == false, letters.contains(where: { $0.isLetter && alphabet.key(for: $0) == nil }) || alphabet.isBank && word.wordLanguage == nil {
                 alphabet = GuessAlphabet(language: word.wordLanguage, words: [WordSearchGrid.withoutArticle(word)])
             }
-            guard alphabet.isBank else { return Puzzle(word: word, letters: letters, keys: alphabet.keys, alphabet: alphabet) }
+            let given = words.isAmbiguous(word.id) ? letters.lazy.compactMap(alphabet.key).first : nil
+            guard alphabet.isBank else { return Puzzle(word: word, letters: letters, keys: alphabet.keys, alphabet: alphabet, given: given) }
             let own = Set(letters.compactMap(alphabet.key)), kind = letters.first(where: \.isLetter).flatMap(WordSearchGrid.Script.init)
             let others = Set(known.flatMap { Array(WordSearchGrid.withoutArticle($0)) }.filter {
                 $0.isLetter && WordSearchGrid.Script($0) == kind
             }.compactMap(alphabet.key)).subtracting(own).sorted().shuffled(using: &generator)
             let keys = (own.sorted() + others.prefix(max(0, Self.bank - own.count))).shuffled(using: &generator)
-            return Puzzle(word: word, letters: letters, keys: keys, alphabet: alphabet)
+            return Puzzle(word: word, letters: letters, keys: keys, alphabet: alphabet, given: given)
         }
+        tried = given
     }
 
+    private var given: Set<Character> { puzzle.given.map { [$0] } ?? [] }
     var puzzle: Puzzle { puzzles[min(number, puzzles.count - 1)] }
     var isWordOver: Bool { log.count > number }
     var isOver: Bool { log.count == puzzles.count }
@@ -182,7 +193,7 @@ struct GuessGame: Sendable {
     mutating func next() {
         guard isWordOver, number + 1 < puzzles.count else { return }
         number += 1
-        tried = []
+        tried = given
         petals = Self.petals
     }
 

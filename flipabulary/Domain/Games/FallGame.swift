@@ -34,7 +34,8 @@ struct FallGame: Sendable {
         words: GameWords, after seen: Set<UUID> = [], where fits: (PracticeWord) -> Bool = { _ in true },
         using generator: inout some RandomNumberGenerator
     ) {
-        let picked = words.pick(150, after: seen, where: fits, using: &generator)
+        // Only words with three wrong answers: the game must not run dry with hearts left.
+        let picked = words.pick(150, after: seen, where: fits, using: &generator).filter { words.wrongTranslations(3, for: $0, using: &generator).count == 3 }
         guard picked.count >= GameKind.fall.leastWords, let first = picked.first else { return nil }
         self.words = words
         ids = picked.map(\.id)

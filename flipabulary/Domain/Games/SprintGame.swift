@@ -20,6 +20,8 @@ struct SprintGame: Sendable {
     private var queue: [UUID] = []
     private var last: [UUID] = []
     private var truths: [Bool] = []
+    /// The last three, so that two blocks together keep the rule as well.
+    private var asked: [Bool] = []
     private var again: [(id: UUID, at: Int)] = []
     private var shownWrong: [UUID: Set<UUID>] = [:]
     private(set) var question: Question
@@ -55,7 +57,7 @@ struct SprintGame: Sendable {
         guard isKnown else {
             inARow = 0
             wrong.append(id)
-            again.append((id, answered + 5))
+            again.append((id, answered + 7))
             return nil
         }
         let worth = isDouble ? 2 : 1
@@ -68,10 +70,10 @@ struct SprintGame: Sendable {
     }
 
     mutating func next(using generator: inout some RandomNumberGenerator) {
-        if truths.isEmpty { truths = Self.block(using: &generator) }
+        if truths.isEmpty { truths = Self.block(after: asked, using: &generator) }
         let gap = min(8, ids.count - 1)
         var id: UUID?, isAgain = false
-        if let index = again.firstIndex(where: { $0.at <= answered && !last.suffix(4).contains($0.id) }) {
+        if let index = again.firstIndex(where: { $0.at <= answered && !last.suffix(gap).contains($0.id) }) {
             id = again.remove(at: index).id
             isAgain = true
         }
@@ -94,14 +96,15 @@ struct SprintGame: Sendable {
                 isRight = true
             }
         }
+        asked = (asked + [isRight]).suffix(3)
         question = Question(id: question.id + 1, word: word, shown: shown, isRight: isRight, isAgain: isAgain)
     }
 
     /// Ten right and ten wrong, never more than three of a kind in a row.
-    static func block(using generator: inout some RandomNumberGenerator) -> [Bool] {
+    static func block(after last: [Bool] = [], using generator: inout some RandomNumberGenerator) -> [Bool] {
         while true {
-            let block = (0..<20).map { $0 < 10 }.shuffled(using: &generator)
-            if zip(zip(block, block.dropFirst()), zip(block.dropFirst(2), block.dropFirst(3))).allSatisfy({ !($0.0 == $0.1 && $0.1 == $1.0 && $1.0 == $1.1) }) { return block }
+            let new = (0..<20).map { $0 < 10 }.shuffled(using: &generator), block = last + new
+            if zip(zip(block, block.dropFirst()), zip(block.dropFirst(2), block.dropFirst(3))).allSatisfy({ !($0.0 == $0.1 && $0.1 == $1.0 && $1.0 == $1.1) }) { return new }
         }
     }
 

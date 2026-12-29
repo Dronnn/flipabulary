@@ -99,7 +99,7 @@ struct FallBoard: View {
                         .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                         .padding(.horizontal, 24).padding(.vertical, 9)
                         .background(AppColor.success, in: Capsule())
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        .transition(.pop(0.6))
                 } else if !isStill {
                     HStack(alignment: .bottom, spacing: 12) {
                         ForEach([44, 60, 40], id: \.self) { Capsule().fill(palette.ink.opacity(0.22)).frame(width: 4, height: $0) }
@@ -180,8 +180,8 @@ struct FallBoard: View {
                         .opacity(isClosed || lost != nil && isRight ? 1 : 0)
                 }
                 .overlay(alignment: .topTrailing) {
-                    if isClosed { SignBadge.wrong().offset(x: 4, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
-                    if lost != nil, isRight { SignBadge.right().offset(x: 4, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
+                    if isClosed { SignBadge.wrong().offset(x: 4, y: -6).transition(.pop(0.3)) }
+                    if lost != nil, isRight { SignBadge.right().offset(x: 4, y: -6).transition(.pop(0.3)) }
                 }
                 .pieceShadow(!isClosed)
         }
@@ -196,8 +196,11 @@ struct FallBoard: View {
         .accessibilityValue(isClosed ? Text("Wrong") : Text(verbatim: ""))
     }
 
+    @State private var cameAt: TimeInterval = -1
+
     private func tap(_ option: PracticeWord) {
-        guard stage.isRunning else { return }
+        // The answers have just been changed: this tap was meant for the ones before.
+        guard stage.isRunning, stage.elapsed - cameAt > 0.15 else { return }
         let now = share(), before = game.level
         let event = withAnimation(.gameMove) { game.tap(option.id) }
         guard event != .none else { return }
@@ -246,6 +249,7 @@ struct FallBoard: View {
             lost = nil
             shakes = [:]
             way = (0, stage.elapsed)
+            cameAt = stage.elapsed
             if !game.next(using: &generator) { finish() }
         }
         stage.announce(game.drop.word.word)
@@ -264,10 +268,10 @@ struct FallBoard: View {
     }
 
     private func finish() {
-        let marks = game.missed.map { ($0, GameEnd.Mark.wrong) } + game.answers.map { ($0.wordID, .right) }
+        let marks = game.answers.map { ($0.wordID, $0.outcome == .known ? GameEnd.Mark.right : .wrong) }.sorted { $0.1 == .wrong && $1.1 != .wrong }
         stage.finish(
-            size: 0, value: Double(game.caught), extra: Double(game.longestRow), stars: stage.isCalm ? game.calmStars : game.stars,
-            detail: L10n.text("words caught") + " · " + L10n.format("longest row %lld", game.longestRow),
+            size: 0, value: Double(game.caught), stars: stage.isCalm ? game.calmStars : game.stars,
+            detail: L10n.text("words caught") + " · " + L10n.format("%lld missed", game.missed.count) + " · " + L10n.format("longest row %lld", game.longestRow),
             answers: game.answers, lines: marks, onlyMistakes: true
         )
     }

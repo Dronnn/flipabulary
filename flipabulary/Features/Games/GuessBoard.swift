@@ -88,7 +88,7 @@ struct GuessBoard: View {
                         Text(verbatim: isSign ? String(letter) : shown(letter))
                             .font(AppFont.font(side * 0.52, .bold, upTo: side * 0.52))
                             .foregroundStyle(isGiven ? AppColor.danger : AppColor.textPrimary)
-                            .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
+                            .transition(reduceMotion ? .opacity : .pop(0.3))
                     }
                 }
                 .frame(width: side, height: isSign ? side : side * 1.25)
@@ -247,10 +247,11 @@ struct GuessBoard: View {
         case .solved:
             inARow = 0
             stage.stamp()
+            let solved = puzzle.word.id
             stage.after(0.2) {
                 wave += 1
                 stage.play(.win)
-                stage.say(puzzle.word.id)
+                if puzzle.word.id == solved, game.isWordOver { stage.say(solved) }
             }
             hint = L10n.format("%lld petals are yours", game.petals)
             stage.announce(L10n.format("Right, it is “%@”", puzzle.word.word))
@@ -433,12 +434,13 @@ private struct PhoneKeyboard: UIViewRepresentable {
             pending?.cancel()
             let text = Array(field.text ?? "")
             guard !text.isEmpty else { return }
+            let isBeingMade = field.markedTextRange != nil
             // A right sign counts even while it is being put together.
-            if let right = text.first(where: { parent.alphabet.key(for: $0).map(parent.needed.contains) == true }) {
+            if isBeingMade || text.count == 1, let right = text.first(where: { parent.alphabet.key(for: $0).map(parent.needed.contains) == true }) {
                 field.text = ""
                 return parent.onLetter(right)
             }
-            guard field.markedTextRange == nil else { return }
+            guard !isBeingMade else { return }
             let isHangul = text.last.map { WordSearchGrid.Script($0) == .hangul || (0x3130...0x318F).contains($0.unicodeScalars.first?.value ?? 0) } == true
             guard isHangul else { return take(field) }
             // A syllable is finished when the next one begins or nothing follows.

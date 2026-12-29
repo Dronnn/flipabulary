@@ -58,6 +58,7 @@ struct ReviewCardView: View {
     /// Only for a word that has an entry.
     @State private var term: String?
     @State private var showsDictionary = false
+    @State private var speechProblem: SpeechProblem?
     @State private var offset: CGSize = .zero
     @State private var axis = SwipeAxisLock()
     @State private var isPastThreshold = false
@@ -81,7 +82,7 @@ struct ReviewCardView: View {
             showsBack: showsBack,
             partOfSpeech: card.partOfSpeech,
             size: size,
-            sound: { card.recording.map { CardSoundButton(recording: $0, owner: card.id) } },
+            sound: { heard.map { CardSoundButton(word: $0, problem: $speechProblem) } },
             lookUp: term == nil ? nil : { showsDictionary = true }
         )
         .swiped(by: offset, threshold: threshold)
@@ -103,8 +104,9 @@ struct ReviewCardView: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, flip)
         .accessibilityActions {
-            if let recording = card.recording, !translationFirst || showsBack {
-                Button("Play recording") { app.toggleSound(recording, owner: card.id) }
+            if let heard, !translationFirst || showsBack {
+                Button("Listen") { app.toggleVoice(heard, problem: $speechProblem) }
+                Button("Listen slowly") { app.toggleVoice(heard, slowly: true, problem: $speechProblem) }
             }
             if term != nil, showsBack { Button("Show the dictionary entry") { showsDictionary = true } }
         }
@@ -115,6 +117,17 @@ struct ReviewCardView: View {
         }
         .dictionaryWindow(term, isPresented: $showsDictionary)
         .onChange(of: showsDictionary) { _, isOpen in covered(isOpen) }
+        .speechProblem($speechProblem)
+        .onChange(of: speechProblem == nil) { _, isGone in covered(!isGone) }
+    }
+
+    /// Nil when there is nothing to hear: no speaker then.
+    private var heard: HeardWord? {
+        let word = app.heard(card)
+        switch app.voice.source(of: word) {
+        case .recording, .speech, .needsLanguage: return word
+        case .noVoice, .silent, .nothing: return nil
+        }
     }
 
     private var stateTitle: String {

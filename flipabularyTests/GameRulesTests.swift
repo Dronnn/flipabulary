@@ -316,4 +316,60 @@ final class GameRulesTests: XCTestCase {
         clock.add(2)
         XCTAssertEqual(clock.elapsed(at: start + 61), 8)
     }
+
+    // MARK: Found in the review
+
+    func testNeverFourOfAKindInARowAndAMissedWordKeepsItsDistance() throws {
+        for seed in 1...20 {
+            var random = SeededGenerator(seed: UInt64(seed))
+            var game = try XCTUnwrap(SprintGame(words: GameWords(words), using: &random))
+            var truths: [Bool] = [], ids: [UUID] = []
+            for index in 0..<100 {
+                truths.append(game.question.isRight)
+                XCTAssertFalse(ids.suffix(min(8, words.count - 1)).contains(game.question.word.id))
+                ids.append(game.question.word.id)
+                _ = game.answer(index % 4 == 0 ? !game.question.isRight : game.question.isRight)
+                game.next(using: &random)
+            }
+            for index in 0..<(truths.count - 3) { XCTAssertGreaterThan(Set(truths[index..<index + 4]).count, 1, "place \(index)") }
+        }
+    }
+
+    func testACardThatWasNotSeenYetIsNoMistake() {
+        var random = SeededGenerator(seed: 2)
+        let four = Array(words.prefix(4))
+        var game = MemoryGame(words: four, using: &random)
+        func place(_ word: Int, _ isWord: Bool) -> Int { game.cards.firstIndex { $0.wordID == four[word].id && $0.isWord == isWord }! }
+        _ = game.tap(place(0, true), at: 1)
+        _ = game.tap(place(1, false), at: 1.2)
+        // Closed again before its face was up.
+        _ = game.tap(place(1, true), at: 1.25)
+        _ = game.tap(place(2, true), at: 1.5)
+        XCTAssertEqual(game.mistakes, 0)
+        _ = game.tap(place(0, false), at: 3)
+        _ = game.tap(place(2, false), at: 3.3)
+        XCTAssertEqual(game.mistakes, 1, "the first word lay open long enough")
+    }
+
+    func testTwoWordsWithOneTranslationShowTheirFirstLetter() throws {
+        var random = SeededGenerator(seed: 4)
+        let all = [word("begin", "начать"), word("start", "начать"), word("bridge", "мост"), word("ticket", "билет")]
+        var game = try XCTUnwrap(GuessGame(words: GameWords(all), using: &random))
+        XCTAssertEqual(game.puzzles.count, 3, "never both of the same translation")
+        while !game.isOver {
+            let isShared = game.puzzle.word.translation == "начать"
+            XCTAssertEqual(game.isOpen(0), isShared)
+            XCTAssertEqual(game.petals, GuessGame.petals)
+            for key in game.puzzle.needed.sorted() { _ = game.guess(key) }
+            game.next()
+        }
+        XCTAssertTrue(game.helped.isEmpty)
+        XCTAssertEqual(game.kept, 18)
+    }
+
+    func testEqualPointsAreNoRecord() {
+        func result(_ kind: GameKind, _ value: Double) -> GameResult { GameResult(kind: kind, size: 0, date: .now, value: value, stars: 2) }
+        XCTAssertFalse(result(.sprint, 20).isBetter(than: result(.sprint, 20)))
+        XCTAssertTrue(result(.pairs, 20.04).looks(like: result(.pairs, 20.01)))
+    }
 }

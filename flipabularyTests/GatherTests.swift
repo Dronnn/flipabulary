@@ -151,4 +151,25 @@ final class GatherTests: XCTestCase {
         XCTAssertEqual(travel.cards.count, 3_000)
         XCTAssertLessThan(Date().timeIntervalSince(start), 20)
     }
+
+    func testStacksWithOneRhythmHandItOnAndNoWordChangesItsDay() throws {
+        (travel.steps, kitchen.steps) = ([3_600, 86_400, 604_800], [3_600, 86_400, 604_800])
+        let ticket = word("ticket", in: travel, step: 1), spoon = word("spoon", in: kitchen, step: 1)
+        let due = [ticket.snapshot.nextDueAt, spoon.snapshot.nextDueAt]
+        let (made, stack) = try gather([ticket, spoon], moves: true)
+        XCTAssertEqual(stack.steps, travel.steps)
+        XCTAssertEqual([ticket.snapshot.nextDueAt, spoon.snapshot.nextDueAt], due)
+        harness.clock.now += 60
+        XCTAssertEqual(try harness.library.takeBack(made).get(), 0)
+        XCTAssertEqual([ticket.snapshot.nextDueAt, spoon.snapshot.nextDueAt], due)
+    }
+
+    func testACopyThatWasPutIntoASetStaysAtTheUndo() throws {
+        let ticket = word("ticket", in: travel), spoon = word("spoon", in: kitchen)
+        let (made, stack) = try gather([ticket, spoon], moves: false)
+        let copy = try XCTUnwrap(stack.cards.first { $0.word == "ticket" })
+        harness.preferences.preferences.widgetWordSets = [WidgetWordSet(id: UUID(), name: "Set", cardIDs: [copy.id])]
+        XCTAssertEqual(try harness.library.takeBack(made).get(), 1)
+        XCTAssertEqual(harness.library.stack(id: made.stackID)?.cards.map(\.word), ["ticket"])
+    }
 }

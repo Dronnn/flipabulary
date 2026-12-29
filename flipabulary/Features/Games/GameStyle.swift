@@ -84,8 +84,15 @@ extension GameKind {
     }
 
     /// What three, two and one star are given for.
-    func starRules(size: Int) -> [String] {
+    /// - Parameter isCalm: with VoiceOver, without the clock.
+    func starRules(size: Int, isCalm: Bool = false) -> [String] {
         switch self {
+        case .sprint where isCalm:
+            return [L10n.format("%@ right", L10n.percent(0.9)), L10n.format("%@ right", L10n.percent(0.75)), L10n.text("All questions answered")]
+        case .fall where isCalm:
+            return [L10n.format("%@ right at the first try", L10n.percent(0.9)), L10n.format("%@ right at the first try", L10n.percent(0.6)), L10n.text("The game is played to its end")]
+        case .pairs where isCalm:
+            return [L10n.format("%lld mistakes at most", 1), L10n.format("%lld mistakes at most", 3), L10n.text("All pairs found")]
         case .memory:
             let limits = MemoryGame.limits(cards: size)
             func most(_ count: Int) -> String { count == 0 ? L10n.text("No mistakes") : L10n.format("%lld mistakes at most", count) }
@@ -106,6 +113,9 @@ extension GameKind {
             return [L10n.format("%lld words at the first try", limits.three), L10n.format("%lld words at the first try", limits.two), L10n.text("All questions answered")]
         }
     }
+
+    /// Where nothing was chosen yet.
+    var usualSize: Int { self == .memory ? 12 : self == .odd ? 10 : sizes.first ?? 0 }
 
     /// The main number alone.
     func number(_ value: Double) -> String {
@@ -494,5 +504,12 @@ struct GameConfetti: View {
             try? await Task.sleep(for: .seconds(Self.length))
             papers = []
         }
+    }
+}
+
+extension AnyTransition {
+    /// Comes out of a larger or smaller size; with reduced motion it only fades in.
+    @MainActor static func pop(_ scale: CGFloat) -> AnyTransition {
+        UIAccessibility.isReduceMotionEnabled ? .opacity : .scale(scale: scale).combined(with: .opacity)
     }
 }

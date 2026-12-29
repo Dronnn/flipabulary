@@ -145491,62 +145491,12 @@
         }
       }
     },
-    "Draw over the word: to the right, down or at an angle." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Проведите пальцем по слову: вправо, вниз или наискосок."
-          }
-        }
-      }
-    },
-    "Tap a translation to see where its word begins." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите на перевод, и увидите, где начинается слово."
-          }
-        }
-      }
-    },
-    "Is this translation right? Tap or swipe the card." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перевод верный? Нажмите ответ или смахните карточку."
-          }
-        }
-      }
-    },
-    "Five right in a row, and every answer gives two points." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пять верных подряд, и каждый ответ даёт два очка."
-          }
-        }
-      }
-    },
     "After a mistake the right translation is shown and the row begins anew." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "После ошибки покажем верный перевод, а ряд начнётся сначала."
-          }
-        }
-      }
-    },
-    "Tap a word, then its translation." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите слово, потом его перевод."
           }
         }
       }
@@ -145581,26 +145531,6 @@
         }
       }
     },
-    "A wrong letter costs a petal. There are six." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Неверная буква стоит лепестка. Их шесть."
-          }
-        }
-      }
-    },
-    "Too hard? A petal opens a letter." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Трудно? За лепесток откроем букву."
-          }
-        }
-      }
-    },
     "A word is called. Tap its translation before the ring is empty." : {
       "localizations" : {
         "ru" : {
@@ -145621,32 +145551,12 @@
         }
       }
     },
-    "Four stars in a line are a bingo. The game goes on to the last word." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Четыре звезды в ряд - бинго! Игра идёт до последнего слова."
-          }
-        }
-      }
-    },
     "A word falls. Tap its translation." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Слово падает. Нажмите его перевод."
-          }
-        }
-      }
-    },
-    "Every eight words it falls faster." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Каждые восемь слов оно падает быстрее."
           }
         }
       }
@@ -145721,16 +145631,6 @@
         }
       }
     },
-    "you had seen the pair already" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "вы уже видели, где пара"
-          }
-        }
-      }
-    },
     "Record" : {
       "localizations" : {
         "ru" : {
@@ -145757,16 +145657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "идёт, но не торопит"
-          }
-        }
-      }
-    },
-    "costs a star" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "минус звезда"
           }
         }
       }
@@ -145817,16 +145707,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "больше всего очков"
-          }
-        }
-      }
-    },
-    "stands between two boards" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "стоит между двумя полями"
           }
         }
       }
@@ -145901,16 +145781,6 @@
         }
       }
     },
-    "12 seconds, later 8" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "12 секунд, потом 8"
-          }
-        }
-      }
-    },
     "three wrong tiles lose the word" : {
       "localizations" : {
         "ru" : {
@@ -145941,26 +145811,6 @@
         }
       }
     },
-    "a missed word caught later gives one back" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "поймали пропущенное слово - сердце вернулось"
-          }
-        }
-      }
-    },
-    "a wrong answer makes it fall faster" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "слово упадёт ближе к земле"
-          }
-        }
-      }
-    },
     "most words" : {
       "localizations" : {
         "ru" : {
@@ -145987,16 +145837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вопросы"
-          }
-        }
-      }
-    },
-    "ten, or as many as you have words" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "десять или по числу ваших слов"
           }
         }
       }
@@ -149329,6 +149169,268 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Draw over the word: to the right, down or at an angle. Or tap its first and its last letter." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проведите по слову: вправо, вниз или наискосок. Или нажмите на первую и последнюю букву."
+          }
+        }
+      }
+    },
+    "Tap a translation to see where its word begins. Tap again for the direction." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на перевод, чтобы увидеть, где начинается слово. Ещё раз - куда оно идёт."
+          }
+        }
+      }
+    },
+    "Is this translation right? Tap a button or swipe the card: right for yes, left for no." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод верный? Нажмите кнопку или смахните карточку: вправо - да, влево - нет."
+          }
+        }
+      }
+    },
+    "Five right in a row, and every next answer gives two points." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пять верных подряд, и каждый следующий ответ даёт два очка."
+          }
+        }
+      }
+    },
+    "Tap a word, then its translation. The other way round works too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на слово, потом на перевод. Можно и наоборот."
+          }
+        }
+      }
+    },
+    "A wrong letter costs a petal. Every word has six." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неверная буква стоит лепестка. У каждого слова их шесть."
+          }
+        }
+      }
+    },
+    "Too hard? A petal opens a letter. The last petal stays." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сложно? За лепесток откроется буква. Последний лепесток не тратится."
+          }
+        }
+      }
+    },
+    "Four stars in a row, a column or a diagonal are a bingo. The game goes on to the last word." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Четыре звезды в ряд, в столбик или наискосок - бинго. Игра идёт до последнего слова."
+          }
+        }
+      }
+    },
+    "After every eight words you catch, it falls faster." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После каждых восьми пойманных слов оно падает быстрее."
+          }
+        }
+      }
+    },
+    "you saw the partner of the first card before, but opened another one" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "пару к первой карточке вы уже видели, но открыли другую"
+          }
+        }
+      }
+    },
+    "one word with help costs a star, more words cost two" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "одно слово с подсказкой - минус звезда, больше слов - минус две"
+          }
+        }
+      }
+    },
+    "with 12 pairs, stands still between the two boards" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "при 12 парах стоит, пока меняется поле"
+          }
+        }
+      }
+    },
+    "12 seconds, after eight words 8" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "12 секунд, после восьми слов - 8"
+          }
+        }
+      }
+    },
+    "a missed word comes again: caught at once, it gives a heart back, one in a game" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "упущенное слово вернётся: поймаете сразу - вернёт сердце, одно за игру"
+          }
+        }
+      }
+    },
+    "the first lets the word drop lower, the second costs a heart" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "первая опускает слово ниже, вторая стоит сердца"
+          }
+        }
+      }
+    },
+    "6 to 10, as many as your words allow" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "от 6 до 10, на сколько хватит слов"
+          }
+        }
+      }
+    },
+    "%lld missed" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld missed"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld missed"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld упущено"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld упущено"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld упущено"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld упущено"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The words have changed. Please try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова изменились. Попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Three stars" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Три звезды"
+          }
+        }
+      }
+    },
+    "With VoiceOver there is no clock: answer in peace. Such a game sets no record." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С VoiceOver времени нет: отвечайте спокойно. Рекорд в такой игре не ставится."
+          }
+        }
+      }
+    },
+    "%@ right at the first try" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ верно с первого раза"
+          }
+        }
+      }
+    },
+    "%@ right" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ верно"
           }
         }
       }

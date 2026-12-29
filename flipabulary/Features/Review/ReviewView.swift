@@ -439,10 +439,9 @@ struct ReviewView: View {
 
     private func wordChanged(from old: SpokenWord, to new: SpokenWord) {
         if old.presentationID != new.presentationID || !new.isVisible { app.sound.stopPlaying() }
-        guard new.isVisible, app.preferences.preferences.playsRecordings,
-              let session, let card = app.review.currentCard(for: session), let recording = card.recording else { return }
-        let id = card.id
-        Task { await app.sound.playUnasked(recording, owner: id) }
+        guard new.isVisible, let session, let card = app.review.currentCard(for: session) else { return }
+        let word = app.heard(card), recordings = app.preferences.preferences.playsRecordings
+        Task { await app.voice.playUnasked(word, recordings: recordings) }
     }
 
     // MARK: Waiting / errors

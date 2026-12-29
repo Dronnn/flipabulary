@@ -5,12 +5,12 @@ extension GameKind {
     var steps: [String] {
         switch self {
         case .memory: ["Open two cards, one after the other.", "A word and its translation are a pair. It stays open.", "No pair? The cards close. Remember where they lie."]
-        case .search: ["The translations are below the letters. Look for the words.", "Draw over the word: to the right, down or at an angle.", "Tap a translation to see where its word begins."]
-        case .sprint: ["Is this translation right? Tap or swipe the card.", "Five right in a row, and every answer gives two points.", "After a mistake the right translation is shown and the row begins anew."]
-        case .pairs: ["Tap a word, then its translation.", "A right pair is joined. Go on at once.", "A mistake adds two seconds to the clock."]
-        case .guess: ["You see the translation. Tap the letters of the word.", "A wrong letter costs a petal. There are six.", "Too hard? A petal opens a letter."]
-        case .bingo: ["A word is called. Tap its translation before the ring is empty.", "Found in time, the tile gets a star.", "Four stars in a line are a bingo. The game goes on to the last word."]
-        case .fall: ["A word falls. Tap its translation.", "Every eight words it falls faster.", "On the ground it costs a heart. You have three."]
+        case .search: ["The translations are below the letters. Look for the words.", "Draw over the word: to the right, down or at an angle. Or tap its first and its last letter.", "Tap a translation to see where its word begins. Tap again for the direction."]
+        case .sprint: ["Is this translation right? Tap a button or swipe the card: right for yes, left for no.", "Five right in a row, and every next answer gives two points.", "After a mistake the right translation is shown and the row begins anew."]
+        case .pairs: ["Tap a word, then its translation. The other way round works too.", "A right pair is joined. Go on at once.", "A mistake adds two seconds to the clock."]
+        case .guess: ["You see the translation. Tap the letters of the word.", "A wrong letter costs a petal. Every word has six.", "Too hard? A petal opens a letter. The last petal stays."]
+        case .bingo: ["A word is called. Tap its translation before the ring is empty.", "Found in time, the tile gets a star.", "Four stars in a row, a column or a diagonal are a bingo. The game goes on to the last word."]
+        case .fall: ["A word falls. Tap its translation.", "After every eight words you catch, it falls faster.", "On the ground it costs a heart. You have three."]
         case .odd: ["Four words with translations. One translation is wrong.", "Tap the card with the mistake.", "You have two tries. Then the right translation is shown."]
         }
     }
@@ -18,14 +18,14 @@ extension GameKind {
     /// What is counted, in a few words.
     var facts: [(String, String)] {
         switch self {
-        case .memory: [("Move", "two open cards"), ("Mistake", "you had seen the pair already"), ("Record", "fewest moves")]
-        case .search: [("Time", "runs, but does not hurry you"), ("Hint", "costs a star"), ("Record", "only without help")]
+        case .memory: [("Move", "two open cards"), ("Mistake", "you saw the partner of the first card before, but opened another one"), ("Record", "fewest moves")]
+        case .search: [("Time", "runs, but does not hurry you"), ("Hint", "one word with help costs a star, more words cost two"), ("Record", "only without help")]
         case .sprint: [("Points", "one, or two after five in a row"), ("Time", "60 seconds"), ("Record", "most points")]
-        case .pairs: [("Time", "stands between two boards"), ("Mistake", "+2 seconds"), ("Record", "shortest time")]
+        case .pairs: [("Time", "with 12 pairs, stands still between the two boards"), ("Mistake", "+2 seconds"), ("Record", "shortest time")]
         case .guess: [("Petals", "what is left counts"), ("Keys", "ours or the keyboard of the phone"), ("Record", "only without opened letters")]
-        case .bingo: [("Time", "12 seconds, later 8"), ("Mistake", "three wrong tiles lose the word"), ("Record", "most words at the first try")]
-        case .fall: [("Hearts", "a missed word caught later gives one back"), ("Mistake", "a wrong answer makes it fall faster"), ("Record", "most words")]
-        case .odd: [("Time", "no clock"), ("Question", "ten, or as many as you have words"), ("Record", "most at the first try")]
+        case .bingo: [("Time", "12 seconds, after eight words 8"), ("Mistake", "three wrong tiles lose the word"), ("Record", "most words at the first try")]
+        case .fall: [("Hearts", "a missed word comes again: caught at once, it gives a heart back, one in a game"), ("Mistake", "the first lets the word drop lower, the second costs a heart"), ("Record", "most words")]
+        case .odd: [("Time", "no clock"), ("Question", "6 to 10, as many as your words allow"), ("Record", "most at the first try")]
         }
     }
 }
@@ -34,6 +34,8 @@ extension GameKind {
 struct GameRulesView: View {
     let kind: GameKind
     var button: LocalizedStringKey = "Got it"
+    /// Of the round that is open or chosen.
+    var size: Int?
     let action: () -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -69,12 +71,16 @@ struct GameRulesView: View {
                     .background(GamePalette.piece, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .accessibilityElement(children: .combine)
                 }
+                if kind.hasClock, UIAccessibility.isVoiceOverRunning {
+                    Text("With VoiceOver there is no clock: answer in peace. Such a game sets no record.")
+                        .font(AppFont.font(14.5, .medium)).foregroundStyle(AppColor.textPrimary)
+                }
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(kind.facts, id: \.0) { fact in
+                    ForEach(kind.facts.map { ($0.0, L10n.text($0.1)) } + [("Three stars", kind.starRules(size: size ?? kind.usualSize, isCalm: UIAccessibility.isVoiceOverRunning)[0])], id: \.0) { fact in
                         AdaptiveRow(alignment: .firstTextBaseline, spacing: 10) {
                             Text(LocalizedStringKey(fact.0)).font(AppFont.font(13.5, .bold)).foregroundStyle(palette.ink)
                                 .frame(width: typeSize.isAccessibilitySize ? nil : 104, alignment: .leading)
-                            Text(LocalizedStringKey(fact.1)).font(AppFont.font(13.5, .medium)).foregroundStyle(AppColor.textPrimary)
+                            Text(verbatim: fact.1).font(AppFont.font(13.5, .medium)).foregroundStyle(AppColor.textPrimary)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -238,7 +244,7 @@ private struct RuleScene: View {
                 if step > 0 { Flower(left: step == 1 ? on ? 5 : 6 : on ? 4 : 5, size: 56) } else { text("🐈", 22) }
                 HStack(spacing: 4) {
                     ForEach(Array("CAT".enumerated()), id: \.offset) { index, letter in
-                        let isOpen = step == 0 ? index == 0 || on && index == 1 : step == 2 && (index == 0 || on)
+                        let isOpen = step == 0 ? index == 0 || on && index == 1 : step == 2 && (index == 0 || on && index == 1)
                         RoundedRectangle(cornerRadius: 6).fill(isOpen ? GamePalette.piece : palette.tile).pieceShadow(isOpen)
                             .overlay { text(String(letter), 13).opacity(isOpen ? 1 : 0) }
                             .frame(width: 22, height: 27)
@@ -270,7 +276,7 @@ private struct RuleScene: View {
                     Spacer()
                     Rectangle().fill(palette.tile).frame(height: 34).overlay {
                         HStack(spacing: 6) {
-                            ForEach(0..<2, id: \.self) { index in RoundedRectangle(cornerRadius: 6).fill(step == 0 && on && index == 1 ? palette.ink : GamePalette.piece).frame(width: 46, height: 18) }
+                            ForEach(0..<4, id: \.self) { index in RoundedRectangle(cornerRadius: 5).fill(step == 0 && on && index == 2 ? palette.ink : GamePalette.piece).frame(width: 24, height: 18) }
                         }
                     }
                 }

@@ -88,8 +88,8 @@ struct PairsBoard: View {
                 .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppColor.danger, lineWidth: 3).opacity(isRed ? 1 : 0) }
                 .overlay(alignment: tile.side == .word ? .topTrailing : .topLeading) {
                     let edge: CGFloat = tile.side == .word ? 6 : -6
-                    if isRed { SignBadge.wrong().offset(x: edge, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
-                    if isFound { SignBadge.right(isFlat ? 20 : 24).offset(x: edge, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
+                    if isRed { SignBadge.wrong().offset(x: edge, y: -6).transition(.pop(0.3)) }
+                    if isFound { SignBadge.right(isFlat ? 20 : 24).offset(x: edge, y: -6).transition(.pop(0.3)) }
                 }
                 .scaleEffect(isChosen ? 1.04 : 1)
                 .pieceShadow(!isFlat, lifted: isChosen)
@@ -99,7 +99,7 @@ struct PairsBoard: View {
         .hop(happy[tile.id] ?? 0, to: 1.05)
         .dealt(row, of: board.words.count)
         .accessibilityLabel(Text(verbatim: text ?? ""))
-        .accessibilityValue(isFound ? Text("Pair found") : Text(verbatim: ""))
+        .accessibilityValue(isFound ? Text("Pair found") : Text(verbatim: L10n.format("Row %lld, column %lld", row + 1, tile.side == .word ? 1 : 2)))
         .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityIdentifier(tile.side == .word ? "pairs.word" : "pairs.translation")
     }

@@ -11,6 +11,7 @@ final class AppServices {
     let drafts: DraftStore
     let haptics: HapticsService
     let sound: WordSoundService
+    let voice: WordVoice
     let maintenance: MaintenanceService
     let library: LibraryService
     let review: ReviewService
@@ -80,6 +81,7 @@ final class AppServices {
         }
         haptics = HapticsService(preferences: preferences)
         sound = WordSoundService(device: Self.soundDevice())
+        voice = WordVoice(preferences: preferences, sound: sound)
         maintenance = MaintenanceService(
             modelContext: modelContext, preferences: preferences, clock: clock, calendar: calendar, snapshotStore: snapshotStore
         )
@@ -215,6 +217,7 @@ final class AppServices {
         preferences.reconcile(validStackIDs: stackIDs)
         await review.repairIfNeeded()
         practice.endInterrupted()
+        if !preferences.preferences.speech.words.isEmpty { preferences.forgetVoices(except: Set(library.cards().map(\.id))) }
         // Reminders wait on iOS notification settings, which can answer late; launch work must not wait for them.
         Task { await reminders.reconcile() }
         return true

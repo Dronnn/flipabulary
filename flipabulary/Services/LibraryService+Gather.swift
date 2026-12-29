@@ -12,6 +12,8 @@ struct GatheredStack {
 
     let stackID: UUID
     let count: Int
+    /// The moment written on the cards.
+    let date: Date
     /// Copies by their card, or where the moved cards were.
     var copies: Set<UUID> = []
     var moved: [UUID: Origin] = [:]
@@ -36,8 +38,10 @@ extension LibraryService {
         let stack = newStack(named: rawName, above: allStacks)
         stack.wordLanguageCode = Self.shared(sources.map(\.wordLanguageCode))
         stack.translationLanguageCode = Self.shared(sources.map(\.translationLanguageCode))
-        var result = GatheredStack(stackID: stack.id, count: words.count)
+        // One rhythm for all: the new stack keeps it, and no word changes its day.
+        if Set(sources.map(\.steps)).count == 1, let steps = sources.first?.steps { stack.steps = steps }
         let now = clock.now
+        var result = GatheredStack(stackID: stack.id, count: words.count, date: now)
 
         if moves {
             let moving = Set(words.map(\.id))
@@ -61,6 +65,7 @@ extension LibraryService {
                     phonetic: source.phonetic, partOfSpeech: source.partOfSpeech, stack: nil, createdAt: now
                 )
                 copy.recording = source.recording
+                preferences.copyVoice(from: source.id, to: copy.id)
                 copy.updatedAt = now
                 modelContext.insert(copy)
                 copy.tags = source.tags
@@ -81,9 +86,11 @@ extension LibraryService {
     /// Copies nobody touched are gone, moved cards go back to their stacks. Returns how many words stayed.
     func takeBack(_ gathered: GatheredStack) -> Result<Int, LibraryWriteError> {
         guard let stack = stack(id: gathered.stackID) else { return .failure(.missingStack) }
+        // A copy that was put into a word set is wanted.
+        let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
         let doomed = stack.cards.filter {
             gathered.copies.contains($0.id) && $0.updatedAt == $0.createdAt && $0.reviewEvents.isEmpty && $0.practiceAnswers.isEmpty
-                && games?.words[$0.id] == nil
+                && games?.words[$0.id] == nil && !chosen.contains($0.id)
         }
         let doomedIDs = Set(doomed.map(\.id))
         var kept = stack.cards.filter { !doomedIDs.contains($0.id) }
@@ -100,7 +107,7 @@ extension LibraryService {
                 } else if origin.before != origin.after, let state = card.learningState {
                     state.apply(origin.before, rulesVersion: state.rulesVersion)
                 }
-                if card.updatedAt == stack.createdAt { card.updatedAt = origin.updatedAt }
+                if card.updatedAt == gathered.date { card.updatedAt = origin.updatedAt }
             }
             stack.cards = kept
             source.cards.append(contentsOf: cards)

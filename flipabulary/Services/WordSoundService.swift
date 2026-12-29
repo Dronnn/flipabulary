@@ -19,6 +19,8 @@ protocol WordSoundDevice: AnyObject {
     /// Ends the recording and hands it over.
     func finishRecording() -> Data?
     func startPlaying(_ data: Data) async throws
+    /// Says a word with the voice of the system. What comes by itself is quiet when the phone is.
+    func startSpeaking(_ speech: Speech, isUnasked: Bool) async throws
     var isPlaying: Bool { get }
     /// 0...1
     var playedShare: Double { get }
@@ -156,12 +158,21 @@ final class WordSoundService {
     // MARK: Playing
 
     func play(_ data: Data, owner: UUID) async -> Bool {
+        await play(owner: owner) { try await $0.startPlaying(data) }
+    }
+
+    /// The same for the voice of the system.
+    func say(_ speech: Speech, owner: UUID) async -> Bool {
+        await play(owner: owner) { try await $0.startSpeaking(speech, isUnasked: false) }
+    }
+
+    private func play(owner: UUID, _ start: (WordSoundDevice) async throws -> Void) async -> Bool {
         stop()
         request += 1
         let request = request
         activity = .playing(owner: owner)
         do {
-            try await device.startPlaying(data)
+            try await start(device)
         } catch {
             guard request == self.request else { return true }
             end()
@@ -179,6 +190,11 @@ final class WordSoundService {
     func playUnasked(_ data: Data, owner: UUID) async {
         if case .recording = activity { return }
         _ = await play(data, owner: owner)
+    }
+
+    func sayUnasked(_ speech: Speech, owner: UUID) async {
+        if case .recording = activity { return }
+        _ = await play(owner: owner) { try await $0.startSpeaking(speech, isUnasked: true) }
     }
 
     private func end() {
@@ -246,6 +262,8 @@ final class SystemWordSoundDevice: WordSoundDevice {
     private let session = AudioSessionSwitch()
     private var recorder: AVAudioRecorder?
     private var player: AVAudioPlayer?
+    /// One for all words: a new one takes long to begin.
+    private lazy var speaker = Speaker()
     /// Counts starts and stops: what was called off while the audio system was switching does not begin.
     private var turn = 0
 
@@ -310,7 +328,16 @@ final class SystemWordSoundDevice: WordSoundDevice {
         self.player = player
     }
 
-    var isPlaying: Bool { player?.isPlaying ?? false }
+    func startSpeaking(_ speech: Speech, isUnasked: Bool) async throws {
+        turn += 1
+        let turn = turn
+        guard let voice = speech.voiceID.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? AVSpeechSynthesisVoice(language: speech.languageCode) else { throw Failure() }
+        try await session.activate(isUnasked ? .ambient : .playback)
+        guard turn == self.turn else { throw CancellationError() }
+        speaker.say(speech, with: voice)
+    }
+
+    var isPlaying: Bool { player?.isPlaying ?? speaker.isSpeaking }
 
     var playedShare: Double {
         guard let player, player.duration > 0 else { return 0 }
@@ -321,9 +348,49 @@ final class SystemWordSoundDevice: WordSoundDevice {
         turn += 1
         player?.stop()
         player = nil
+        speaker.stop()
     }
 
     func release() async { await session.deactivate() }
+}
+
+/// The voice of the system.
+@MainActor
+private final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
+    private let synthesizer = AVSpeechSynthesizer()
+    private var spoken: AVSpeechUtterance?
+
+    var isSpeaking: Bool { spoken != nil }
+
+    override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    func say(_ speech: Speech, with voice: AVSpeechSynthesisVoice) {
+        stop()
+        let utterance = AVSpeechUtterance(string: speech.text)
+        utterance.voice = voice
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * (speech.pace == .slow ? 0.65 : speech.pace == .fast ? 1.06 : 0.88)
+        spoken = utterance
+        synthesizer.speak(utterance)
+    }
+
+    func stop() {
+        guard spoken != nil else { return }
+        spoken = nil
+        synthesizer.stopSpeaking(at: .immediate)
+    }
+
+    private nonisolated func ended(_ utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in
+            if spoken.map(ObjectIdentifier.init) == id { spoken = nil }
+        }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { ended(utterance) }
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { ended(utterance) }
 }
 
 #if DEBUG
@@ -335,6 +402,8 @@ final class PreviewWordSoundDevice: WordSoundDevice {
     var answer = MicrophoneAccess.granted
     var playingTime: TimeInterval = 3
     private(set) var played: [Data] = []
+    private(set) var spoken: [Speech] = []
+    private(set) var unasked = 0
     private var recordingSince: Date?
     private var playingSince: Date?
     private var limit: TimeInterval = 0
@@ -359,6 +428,12 @@ final class PreviewWordSoundDevice: WordSoundDevice {
 
     func startPlaying(_ data: Data) async throws {
         played.append(data)
+        playingSince = Date()
+    }
+
+    func startSpeaking(_ speech: Speech, isUnasked: Bool) async throws {
+        spoken.append(speech)
+        if isUnasked { unasked += 1 }
         playingSince = Date()
     }
 

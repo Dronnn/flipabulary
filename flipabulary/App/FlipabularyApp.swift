@@ -217,6 +217,10 @@ struct RootView: View {
             LockScreenView(page: page)
         case .reminders:
             RemindersView()
+        case .voice:
+            VoiceSettingsView()
+        case .voices(let code):
+            LanguageVoicesView(code: code)
         case .importExport:
             ImportExportView()
         case .export(let id):

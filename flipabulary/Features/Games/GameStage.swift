@@ -56,7 +56,9 @@ final class GameStage {
 
     @ObservationIgnored private var clock = GameClock()
     @ObservationIgnored private var hasActed = false
-    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var tasks: [UUID: Task<Void, Never>] = [:]
+    /// Only the newest 3, 2, 1 goes on.
+    @ObservationIgnored private var counting = 0
     @ObservationIgnored private let sounds = GameSounds()
     @ObservationIgnored private var lastWords: Set<UUID> = []
 
@@ -88,7 +90,10 @@ final class GameStage {
         var made = await hall.round(of: kind, size: size, only: only)
         // A word was changed or deleted meanwhile.
         if made == nil, only != nil { made = await hall.round(of: kind, size: size) }
-        guard let made else { return }
+        guard let made else {
+            hall.reload()
+            return app.router.showToast("The words have changed. Please try again.")
+        }
         sounds.prepare()
         stopTasks()
         lastWords = made.wordIDs
@@ -102,22 +107,33 @@ final class GameStage {
     }
 
     private func countDown() {
-        let id = roundID
+        counting += 1
+        let mine = counting
         count = 3
-        tasks.append(Task {
-            while let now = count, !Task.isCancelled, id == roundID {
+        keep { [self] in
+            while let now = count, !Task.isCancelled, mine == counting {
                 play(now == 1 ? .go : .tick)
                 AccessibilityNotification.Announcement(String(now)).post()
                 try? await Task.sleep(for: .milliseconds(600))
-                guard !Task.isCancelled, id == roundID, count == now else { return }
+                guard !Task.isCancelled, mine == counting, count == now else { return }
                 withAnimation(.gameMove) { count = now > 1 ? now - 1 : nil }
             }
-            if count == nil, id == roundID, cover == nil { goOn() }
-        })
+            if count == nil, mine == counting, cover == nil { goOn() }
+        }
+    }
+
+    /// Ends with the round.
+    private func keep(_ work: @escaping @MainActor () async -> Void) {
+        let id = UUID()
+        tasks[id] = Task {
+            await work()
+            tasks[id] = nil
+        }
     }
 
     func skipCount() {
         guard count != nil else { return }
+        counting += 1
         withAnimation(.gameFade) { count = nil }
         goOn()
     }
@@ -144,16 +160,19 @@ final class GameStage {
     /// Later in this round; a pause makes it wait, a new round forgets it.
     func after(_ seconds: TimeInterval, _ action: @escaping @MainActor () -> Void) {
         let id = roundID
-        tasks.append(Task {
+        keep { [self] in
             await wait(seconds)
+            // The pause can begin at the very end of the waiting.
+            while isPaused, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
             guard !Task.isCancelled, id == roundID, phase == .playing else { return }
             action()
-        })
+        }
     }
 
     private func stopTasks() {
-        tasks.forEach { $0.cancel() }
-        tasks = []
+        tasks.values.forEach { $0.cancel() }
+        tasks = [:]
+        counting += 1
         count = nil
     }
 
@@ -167,7 +186,9 @@ final class GameStage {
     private func stand(under cover: Cover) {
         clock.stop(at: .now)
         isPaused = true
+        counting += 1
         count = nil
+        app.sound.stopPlaying()
         withAnimation(.gameFade) { self.cover = cover }
     }
 
@@ -179,6 +200,7 @@ final class GameStage {
     /// True when the game can be left at once.
     func close() -> Bool {
         guard phase == .playing, hasActed, cover != .end else {
+            app.sound.stopPlaying()
             leave()
             return true
         }
@@ -233,13 +255,22 @@ final class GameStage {
 
     func touch() { app.haptics.selection() }
 
-    /// The learner's own recording, where there is one.
+    /// The learner's own recording; the voice of the phone only when it may speak by itself.
     func say(_ id: UUID) {
-        guard hasSound, let recording = app.library.card(id: id)?.recording else { return }
-        Task { await app.services.sound.playUnasked(recording, owner: id) }
+        guard hasSound, let card = app.library.card(id: id) else { return }
+        let word = app.heard(card)
+        Task { await app.voice.playUnasked(word, recordings: true) }
     }
 
-    func hasRecording(_ id: UUID) -> Bool { app.library.card(id: id)?.recording != nil }
+    /// What a tap on the speaker can play at once; in a game nothing is asked.
+    func heard(_ id: UUID) -> HeardWord? {
+        guard let card = app.library.card(id: id) else { return nil }
+        let word = app.heard(card)
+        switch app.voice.source(of: word) {
+        case .recording, .speech: return word
+        case .needsLanguage, .noVoice, .silent, .nothing: return nil
+        }
+    }
 
     func announce(_ text: String) { AccessibilityNotification.Announcement(text).post() }
 
@@ -267,6 +298,8 @@ final class GameStage {
             hasOnlyMistakes: onlyMistakes && !mistakes.isEmpty
         )
         store.add(result, answers: answers)
+        // Games whose words come one by one tell only now which they were.
+        if lastWords.isEmpty { store.seen[kind] = Set(answers.map(\.wordID)) }
         leave()
         withAnimation(.spring(response: 0.45, dampingFraction: 0.86)) { phase = .result }
     }

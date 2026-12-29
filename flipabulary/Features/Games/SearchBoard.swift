@@ -107,7 +107,7 @@ struct SearchBoard: View {
                         }
                     }
                     .position(point(ring.place))
-                    .transition(.scale(scale: 1.8).combined(with: .opacity))
+                    .transition(.pop(1.8))
             }
             ForEach(0..<(grid.size * grid.size), id: \.self) { index in
                 let place = WordSearchGrid.Place(row: index / grid.size, column: index % grid.size), isSelected = selected.contains(place)
@@ -194,6 +194,8 @@ struct SearchBoard: View {
         if start != place, let drawn = grid.line(from: start, to: place) { check(drawn) }
     }
 
+    @State private var doneAt: TimeInterval?
+
     private func check(_ drawn: [WordSearchGrid.Place]) {
         stage.act()
         guard let id = game.draw(drawn) else {
@@ -210,7 +212,11 @@ struct SearchBoard: View {
         stage.right(game.found.count)
         stage.say(id)
         if let word = stage.hall.words?.word(id) { stage.announce(L10n.format("Found: %@", word.word)) }
-        if game.isOver { stage.after(1.1, finish) }
+        if game.isOver {
+            // The time of the last word, not of the celebration.
+            doneAt = stage.elapsed
+            stage.after(1.1, finish)
+        }
     }
 
     // MARK: Slips
@@ -249,14 +255,16 @@ struct SearchBoard: View {
         stage.touch()
         withAnimation(.gameMove) { helped = word.id }
         let first = word.places[0]
-        stage.announce(hint + ". " + L10n.format("Row %lld, column %lld", first.row + 1, first.column + 1))
+        // The second letter tells the direction.
+        let shown = game.hints[word.id] == 2 ? [first, word.places[1]] : [first]
+        stage.announce(([hint] + shown.map { L10n.format("Row %lld, column %lld", $0.row + 1, $0.column + 1) }).joined(separator: ". "))
     }
 
     private func finish() {
         let answers = game.answers
         let help = game.hints.isEmpty ? L10n.text("No help") : L10n.format("Help with %lld words", game.hints.count)
         stage.finish(
-            size: game.size, value: stage.elapsed.rounded(.down), stars: game.stars, isAided: !game.hints.isEmpty, detail: help,
+            size: game.size, value: (doneAt ?? stage.elapsed).rounded(.down), stars: game.stars, isAided: !game.hints.isEmpty, detail: help,
             answers: answers, lines: answers.map { ($0.wordID, $0.outcome == .helped ? .helped : .right) }
         )
     }

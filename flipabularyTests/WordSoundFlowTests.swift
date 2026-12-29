@@ -21,6 +21,7 @@ final class WordSoundFlowTests: XCTestCase {
         var isPlaying = false
         var playedShare = 0.0
         private(set) var played: [Data] = []
+        func startSpeaking(_ speech: Speech, isUnasked: Bool) async throws { isPlaying = true }
         private(set) var releases = 0
         /// The audio system answers when the test says so.
         var isSlow = false

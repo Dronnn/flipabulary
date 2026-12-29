@@ -202,6 +202,7 @@ private extension LibraryService {
         )
         copy.difficultOverride = source.difficultOverride
         copy.recording = source.recording
+        preferences.copyVoice(from: source.id, to: copy.id)
         copy.updatedAt = now
         modelContext.insert(copy)
 
@@ -237,6 +238,7 @@ private extension LibraryService {
                 target.phonetic = target.phonetic.nonBlank ?? card.phonetic.nonBlank
                 target.partOfSpeech = target.partOfSpeech.nonBlank ?? card.partOfSpeech.nonBlank
                 target.recording = target.recording ?? card.recording
+                preferences.copyVoice(from: card.id, to: target.id)
             } else if word == winnerTranslation && translation == winnerWord {
                 target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.translatedExample)
                 target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.sourceExample)

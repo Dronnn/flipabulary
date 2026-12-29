@@ -40,6 +40,9 @@ struct CardEditorView: View {
     @State private var soundOwner = UUID()
     @State private var asksForMicrophone = false
     @State private var needsMicrophone = false
+    /// What is heard for this word; saved with it.
+    @State private var voiceChoice: WordVoiceChoice?
+    @State private var speechProblem: SpeechProblem?
 
     @State private var fill = CardFill()
     @State private var phone = CardTranslation()
@@ -72,7 +75,13 @@ struct CardEditorView: View {
     }
 
     private var isEditing: Bool { existingCard != nil }
-    private var isDirty: Bool { draft != initialDraft }
+    private var isDirty: Bool { draft != initialDraft || voiceChoice != savedVoiceChoice }
+    private var savedVoiceChoice: WordVoiceChoice? { existingCard.flatMap { app.preferences.preferences.speech.words[$0.id] } }
+    private var heard: HeardWord {
+        HeardWord(
+            id: soundOwner, word: draft.trimmedWord, stackID: draft.stackID, languageCode: stack?.wordLanguageCode, recording: draft.recording, choice: voiceChoice
+        )
+    }
     private var stack: VocabularyStack? { app.library.stack(id: draft.stackID) }
     private var stackName: String { stack?.displayName ?? L10n.text("Choose a stack") }
 
@@ -124,6 +133,8 @@ struct CardEditorView: View {
                         .accessibilityIdentifier("card.save.toolbar")
                 }
             }
+            .speechProblem($speechProblem)
+            .onChange(of: existingCard?.id, initial: true) { voiceChoice = savedVoiceChoice }
             .onChange(of: draft) {
                 // "Enter a word" goes away with the first letter.
                 if !validation.isValid { validation = app.library.validate(draft) }
@@ -412,7 +423,7 @@ struct CardEditorView: View {
                 .overlay(alignment: .topTrailing) {
                     WordSoundButtons(
                         recording: $draft.recording, owner: soundOwner,
-                        asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone
+                        asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone, word: heard, problem: $speechProblem
                     )
                     .padding(.top, 15)
                     .padding(.trailing, 12)
@@ -420,6 +431,9 @@ struct CardEditorView: View {
                 offer(.word)
                 if !draft.isBlank(.word) {
                     DictionaryButton(word: draft.trimmedWord)
+                }
+                if !app.sound.isRecording(soundOwner), draft.recording != nil || Speech.text(of: draft.trimmedWord) != nil {
+                    WordVoiceRow(word: heard, choice: $voiceChoice)
                 }
                 WordSoundStatus(hasRecording: draft.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
                 if offersFilling {
@@ -661,7 +675,7 @@ struct CardEditorView: View {
                 .accessibilityLabel(Text(LocalizedStringKey(label)))
                 .accessibilityIdentifier(identifier ?? "")
                 // Room for the round buttons of the sound.
-                .padding(.trailing, field == .word ? (draft.recording == nil || app.sound.isRecording(soundOwner) ? 48 : 94) : isFilled ? 32 : 0)
+                .padding(.trailing, field == .word ? (hasTwoSoundButtons ? 94 : 48) : isFilled ? 32 : 0)
                 .overlay(alignment: .leading) {
                     if isWaiting { CardFillPlaceholder(isLong: axis == .vertical) }
                 }
@@ -883,6 +897,15 @@ struct CardEditorView: View {
         }
     }
 
+    private var hasTwoSoundButtons: Bool {
+        guard !app.sound.isRecording(soundOwner) else { return false }
+        if draft.recording != nil { return true }
+        switch app.voice.source(of: heard) {
+        case .speech, .needsLanguage: return true
+        case .recording, .noVoice, .silent, .nothing: return false
+        }
+    }
+
     private func attemptClose() {
         // Kept first: "Keep editing" must not lose it.
         app.sound.stop(owner: soundOwner)
@@ -916,6 +939,7 @@ struct CardEditorView: View {
         case .success(let card):
             // An answer on the way has nowhere to go any more.
             fill.reset()
+            if app.preferences.preferences.speech.words[card.id] != voiceChoice { app.preferences.preferences.speech.words[card.id] = voiceChoice }
             existingCard = card
             initialDraft = draft
             onSaved?(card)
@@ -970,6 +994,7 @@ struct CardEditorView: View {
         initialDraft.tagNames = draft.tagNames
         draft = initialDraft
         existingCard = nil
+        voiceChoice = nil
         wordStats = nil
         validation = .valid
         savedFeedback = "Saved. Add another word."
@@ -982,6 +1007,7 @@ struct CardEditorView: View {
         case .success:
             app.haptics.warning()
             draft = initialDraft
+            voiceChoice = savedVoiceChoice
             dismiss()
             app.router.showToast("Word deleted.")
         case .failure(let error):

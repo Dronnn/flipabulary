@@ -220,6 +220,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
     var gameRulesSeen: [GameKind] = []
     /// Languages whose words are guessed with the keyboard of the phone, and those with our keys.
     var gameKeyboards: [String: Bool] = [:]
+    var speech = SpeechSettings()
 
     /// Widgets that showed the set go back to all words.
     mutating func deleteWordSet(_ id: UUID) {
@@ -262,6 +263,7 @@ extension AppPreferences {
         saved.read(.gamesHaveSound, into: &gamesHaveSound)
         gameRulesSeen = saved.readList(.gameRulesSeen) ?? gameRulesSeen
         saved.read(.gameKeyboards, into: &gameKeyboards)
+        saved.read(.speech, into: &speech)
     }
 }
 
@@ -317,6 +319,19 @@ final class PreferencesStore {
         if updated != preferences {
             preferences = updated
         }
+    }
+
+    /// Words that are gone need no voice. An empty library is one that could not be read.
+    func forgetVoices(except known: Set<UUID>) {
+        guard !known.isEmpty else { return }
+        let left = preferences.speech.words.filter { known.contains($0.key) }
+        if left.count < preferences.speech.words.count { preferences.speech.words = left }
+    }
+
+    /// What is heard for the first word is heard for the second as well.
+    func copyVoice(from old: UUID, to new: UUID) {
+        guard let choice = preferences.speech.words[old], preferences.speech.words[new] == nil else { return }
+        preferences.speech.words[new] = choice
     }
 
     func reset() {

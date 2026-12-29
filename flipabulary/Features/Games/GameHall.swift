@@ -10,6 +10,8 @@ final class GameHall: Identifiable {
     /// Words that do not go into the grid of letters.
     private(set) var unfitForSearch = 0
     private(set) var words: GameWords?
+    /// Of Odd one out with these words; a round can differ by one or two.
+    private(set) var questions = 10
     /// Exactly these words, from the results. Forgotten with the hall.
     private(set) var picked: [UUID]?
     var room = GameRoom() { didSet { if room != oldValue { reload() } } }
@@ -76,18 +78,22 @@ final class GameHall: Identifiable {
         guard let pool = await app.practice.loadPool(wordIDs: library.cards.map(\.id)), !Task.isCancelled else { return }
         let made = await Task.detached(priority: .userInitiated) {
             let all = pool.words, mine = all.filter { chosen.contains($0.id) }
-            let words = GameWords(mine.filter { room.fits($0) }, knowing: all.count == mine.count ? [] : all.filter { !chosen.contains($0.id) })
+            // What is too long for the board is still a right translation.
+            let words = GameWords(mine.filter { room.fits($0) }, knowing: all.filter { !chosen.contains($0.id) || !room.fits($0) })
             var generator = SystemRandomNumberGenerator()
             var sizes: [GameKind: [Int]] = [:]
+            var questions = 10
             for kind in GameKind.allCases {
                 sizes[kind] = (kind.sizes.isEmpty ? [0] : kind.sizes).filter {
-                    GameRound.make(kind, size: $0, words: words, room: room, using: &generator) != nil
+                    let round = GameRound.make(kind, size: $0, words: words, room: room, using: &generator)
+                    if case .odd(let game)? = round { questions = game.questions.count }
+                    return round != nil
                 }
             }
-            return (words, sizes, mine.count { WordSearchGrid.letters(of: $0) == nil })
+            return (words, sizes, questions, mine.count { WordSearchGrid.letters(of: $0) == nil })
         }.value
         guard !Task.isCancelled else { return }
-        (words, sizes, unfitForSearch) = made
+        (words, sizes, questions, unfitForSearch) = made
     }
 
     func canPlay(_ kind: GameKind) -> Bool { sizes?[kind]?.isEmpty == false }

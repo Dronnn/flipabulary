@@ -11,6 +11,8 @@ final class GameStore {
     }
 
     private var stored: Stored
+    /// The old file can neither be read nor put aside: nothing is written over it.
+    @ObservationIgnored private var isBlocked = false
     /// The last result would be gone with the app.
     private(set) var isUnsaved = false
     /// Words of the last game of each kind; they rest in the next one.
@@ -22,25 +24,26 @@ final class GameStore {
     init(file: URL?, clock: DateProviding = SystemClock()) {
         self.file = file
         self.clock = clock
-        stored = file.map(Self.read) ?? Stored()
+        stored = Stored()
+        if let file { (stored, isBlocked) = Self.read(file) }
     }
 
     static var defaultFile: URL { URL.applicationSupportDirectory.appending(path: "games.json") }
 
     /// A file that cannot be read is put aside: the next save must not write over it.
-    private static func read(_ file: URL) -> Stored {
-        guard FileManager.default.fileExists(atPath: file.path) else { return Stored() }
+    private static func read(_ file: URL) -> (Stored, isBlocked: Bool) {
+        guard FileManager.default.fileExists(atPath: file.path) else { return (Stored(), false) }
         do {
-            return try JSONDecoder().decode(Stored.self, from: Data(contentsOf: file))
+            return try (JSONDecoder().decode(Stored.self, from: Data(contentsOf: file)), false)
         } catch {
             let aside = file.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: file, to: aside)
-            return Stored()
+            return (Stored(), (try? FileManager.default.moveItem(at: file, to: aside)) == nil)
         }
     }
 
     private func save() {
         guard let file else { return }
+        guard !isBlocked else { return isUnsaved = true }
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(stored).write(to: file, options: .atomic)

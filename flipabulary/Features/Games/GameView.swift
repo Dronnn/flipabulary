@@ -50,7 +50,7 @@ struct GameView: View {
             startsAfterRules = false
             begin()
         }) { shown in
-            GameRulesView(kind: stage.kind, button: shown.isFirst ? "Play" : "Got it") {
+            GameRulesView(kind: stage.kind, button: shown.isFirst ? "Play" : "Got it", size: stage.kind == .odd ? stage.hall.questions : stage.hall.size(of: stage.kind)) {
                 startsAfterRules = shown.isFirst
                 rules = nil
             }
@@ -432,7 +432,7 @@ private struct GameStartView: View {
             .accessibilityIdentifier("game.words")
             Divider().overlay(AppColor.divider)
             VStack(alignment: .leading, spacing: 9) {
-                ForEach(Array(kind.starRules(size: kind == .odd && shownSize == 0 ? 10 : shownSize == 0 ? size : shownSize).enumerated()), id: \.offset) { index, rule in
+                ForEach(Array(kind.starRules(size: kind.sizes.isEmpty ? kind == .odd ? stage.hall.questions : shownSize : size, isCalm: UIAccessibility.isVoiceOverRunning).enumerated()), id: \.offset) { index, rule in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         GameStars(count: 3 - index, palette: palette)
                         Text(verbatim: rule).font(AppFont.font(13.5, .regular)).foregroundStyle(AppColor.textPrimary)
@@ -530,7 +530,7 @@ private struct GameResultView: View {
                     .scaleEffect(showsRecord || reduceMotion ? 1 : 1.35)
                     .opacity(showsRecord ? 1 : 0)
                 if end.result.stars < 3 {
-                    Text(verbatim: L10n.format("For three stars: %@", kind.starRules(size: end.result.size)[0]))
+                    Text(verbatim: L10n.format("For three stars: %@", kind.starRules(size: end.result.size, isCalm: stage.isCalm)[0]))
                         .font(AppFont.font(13, .regular))
                         .foregroundStyle(palette.text)
                         .multilineTextAlignment(.center)
@@ -575,8 +575,8 @@ private struct GameResultView: View {
             return stage.isCalm ? L10n.text("Without the clock, no record") : L10n.text("With help, no record")
         }
         guard let record = end.record else { return end.isVeryFirst ? L10n.text("Your first result") : L10n.format("First result: %@", kind.sizeText(end.result.size)) }
-        if end.isRecord { return record.value == end.result.value ? L10n.text("New record!") : L10n.format("New record! Before: %@", text(record)) }
-        return record.value == end.result.value ? L10n.text("The same as your record") : L10n.format("Your record: %@", text(record))
+        if end.isRecord { return record.looks(like: end.result) ? L10n.text("New record!") : L10n.format("New record! Before: %@", text(record)) }
+        return record.looks(like: end.result) ? L10n.text("The same as your record") : L10n.format("Your record: %@", text(record))
     }
 
     @ViewBuilder

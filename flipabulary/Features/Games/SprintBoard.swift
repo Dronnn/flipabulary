@@ -53,7 +53,7 @@ struct SprintBoard: View {
                     .overlay { hintOfDrag(size) }
                     .gesture(swipe(size))
                     .id(game.question.id)
-                    .transition(.asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .identity))
+                    .transition(.asymmetric(insertion: .pop(0.95), removal: .identity))
                 ForEach(leaving) { item in
                     LeavingCard(from: item.from, isRight: item.isRight, width: size.width) {
                         card(item.question, size: size, corrects: false)
@@ -97,7 +97,7 @@ struct SprintBoard: View {
                     Text(verbatim: "×2").font(AppFont.font(16, .bold, upTo: 20)).foregroundStyle(GamePalette.onInk)
                         .padding(.horizontal, 13).padding(.vertical, 7)
                         .background(palette.ink, in: Capsule())
-                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                        .transition(.pop(0.3))
                 }
             }
             HStack(spacing: 5) {
@@ -155,10 +155,15 @@ struct SprintBoard: View {
         }
     }
 
+    /// The minute is over; only a card that is being swiped may still be let go.
+    @State private var isClosing = false
+    /// A tap that was meant for the card before does not answer the new one.
+    @State private var cameAt: TimeInterval = -1
+
     private func swipe(_ size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
-                guard stage.isRunning, !corrects else { return }
+                guard stage.isRunning, !corrects, !isClosing || isDragging else { return }
                 isDragging = true
                 drag = value.translation
             }
@@ -166,7 +171,7 @@ struct SprintBoard: View {
                 isDragging = false
                 guard !corrects else { return drag = .zero }
                 if abs(value.translation.width) > size.width * 0.3 || abs(value.predictedEndTranslation.width) > size.width * 0.75 {
-                    reply(value.predictedEndTranslation.width > 0)
+                    reply(value.predictedEndTranslation.width > 0, isSwipe: true)
                 } else {
                     withAnimation(.gameMove) { drag = .zero }
                 }
@@ -189,14 +194,15 @@ struct SprintBoard: View {
         .accessibilityIdentifier(isRight ? "sprint.right" : "sprint.wrong")
     }
 
-    private func reply(_ isRight: Bool) {
-        guard stage.isRunning, !isOver else { return }
+    private func reply(_ isRight: Bool, isSwipe: Bool = false) {
+        guard stage.isRunning, !isOver, isSwipe || !isClosing && stage.elapsed - cameAt > 0.15 else { return }
         // A tap while the right translation is shown goes on.
         if corrects { return goOn() }
         stage.act()
         let question = game.question
         if game.answer(isRight) != nil {
             stage.right(game.inARow)
+            guard !isClosing else { return }
             fly(question, isRight, isWell: true)
             advance()
         } else {
@@ -228,6 +234,7 @@ struct SprintBoard: View {
         quiet.disablesAnimations = true
         withTransaction(quiet) { drag = .zero }
         if stage.isCalm, game.answered >= SprintGame.calmQuestions { return finish() }
+        cameAt = stage.elapsed
         withAnimation(.gameMove) { game.next(using: &generator) }
     }
 
@@ -243,6 +250,7 @@ struct SprintBoard: View {
             }
             if left <= 0 {
                 // A card that is being swiped may still be let go.
+                isClosing = true
                 if isDragging { await stage.wait(0.25) }
                 return finish()
             }
@@ -256,7 +264,7 @@ struct SprintBoard: View {
         let marks = game.wrong.map { ($0, GameEnd.Mark.wrong) } + game.answers.map { ($0.wordID, .right) }
         let corrected = game.corrected.compactMap { stage.hall.words?.word($0)?.word }
         stage.finish(
-            size: 0, value: Double(game.points), extra: game.share, stars: stage.isCalm ? game.calmStars : game.stars,
+            size: 0, value: Double(game.points), stars: stage.isCalm ? game.calmStars : game.stars,
             detail: L10n.text("points") + " · " + L10n.format("%lld right", game.right) + ", " + GameEnd.mistakes(game.wrong.count),
             note: corrected.isEmpty ? nil : L10n.format("Put right on the way: %@", corrected.joined(separator: ", ")),
             answers: game.answers, lines: marks, onlyMistakes: true

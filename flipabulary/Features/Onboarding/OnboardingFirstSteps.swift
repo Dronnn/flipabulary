@@ -453,7 +453,7 @@ struct OnboardingCardsStep: View {
             showsBack: showsBack,
             size: .compact
         ) {
-            PlaySoundButton(share: app.sound.isPlaying(soundOwner) ? app.sound.playedShare : nil, action: playSound)
+            PlaySoundButton(share: app.sound.isPlaying(soundOwner) ? app.sound.playedShare : nil, label: L10n.text("Play recording"), action: playSound)
         }
         .onTapGesture {
             if demo.isRevealed {

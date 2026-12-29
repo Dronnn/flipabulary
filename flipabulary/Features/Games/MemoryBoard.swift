@@ -57,7 +57,7 @@ struct MemoryBoard: View {
             for card in game.cards where card.wordID == id { happy[card.id, default: 0] += 1 }
             return stage.say(id)
         }
-        let event = withAnimation(.easeInOut(duration: 0.32)) { game.tap(index) }
+        let event = withAnimation(.easeInOut(duration: 0.32)) { game.tap(index, at: stage.elapsed) }
         guard event != .none else { return }
         stage.act()
         stage.announce(game.cards[index].text)
@@ -121,8 +121,8 @@ private struct MemoryCard: View {
         }
         .frame(width: size.width, height: size.height)
         .overlay(alignment: .topTrailing) {
-            if isWrong { SignBadge.wrong(22).offset(x: 7, y: -7).transition(.scale(scale: 0.3).combined(with: .opacity).animation(.gameMove.delay(0.28))) }
-            if isFound { SignBadge.right(22).offset(x: 5, y: -5).transition(.scale(scale: 0.3).combined(with: .opacity).animation(.gameMove.delay(0.3))) }
+            if isWrong { SignBadge.wrong(22).offset(x: 7, y: -7).transition(.pop(0.3).animation(.gameMove.delay(0.28))) }
+            if isFound { SignBadge.right(22).offset(x: 5, y: -5).transition(.pop(0.3).animation(.gameMove.delay(0.3))) }
         }
     }
 

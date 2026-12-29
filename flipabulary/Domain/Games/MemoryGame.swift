@@ -27,10 +27,20 @@ struct MemoryGame: Equatable, Sendable {
     var isOver: Bool { found.count * 2 == cards.count }
     func isFound(_ card: Int) -> Bool { found.contains(cards[card].wordID) }
 
-    mutating func tap(_ card: Int) -> Event {
+    /// When the second of two cards was opened, and which of them were new then.
+    private var openedAt: TimeInterval = 0
+    private var fresh: Set<Int> = []
+    /// Half of the turn: before that the face was not seen.
+    static let turn: TimeInterval = 0.16
+
+    /// - Parameter time: of the round.
+    mutating func tap(_ card: Int, at time: TimeInterval = .infinity) -> Event {
         guard cards.indices.contains(card), !isFound(card), !(open.count == 1 && open[0] == card) else { return .none }
         // The next tap closes a wrong pair and opens at once.
-        if open.count == 2 { open = [] }
+        if open.count == 2 {
+            if time - openedAt < Self.turn { seen.subtract(fresh.intersection(open.suffix(1))) }
+            open = []
+        }
         open.append(card)
         guard open.count == 2 else { return .opened }
         moves += 1
@@ -40,6 +50,8 @@ struct MemoryGame: Equatable, Sendable {
         if !isPair, let partner, seen.contains(partner) {
             mistakes += 1
         }
+        fresh = Set(open).subtracting(seen)
+        openedAt = time == .infinity ? 0 : time
         seen.formUnion(open)
         guard isPair else { return .noPair }
         found.append(first.wordID)
