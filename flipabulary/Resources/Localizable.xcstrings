@@ -123501,6 +123501,126 @@
           }
         }
       }
+    },
+    "Name a topic, and the AI finds 20 words with examples. The first three sets are free." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назовите тему, и ИИ подберёт 20 слов с примерами. Первые три набора бесплатно."
+          }
+        }
+      }
+    },
+    "The AI completes cards" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ дополняет карточки"
+          }
+        }
+      }
+    },
+    "You write the word, it adds the translation and an example. It can complete a whole stack too. 20 cards are free." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы пишете слово, он добавляет перевод и пример. Может дополнить и всю колоду сразу. 20 карточек бесплатно."
+          }
+        }
+      }
+    },
+    "Copy our request into any chat with an AI and bring its answer back as a stack. Free." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте наш запрос в любой чат с ИИ, а его ответ верните сюда колодой. Бесплатно."
+          }
+        }
+      }
+    },
+    "Translation on your device" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод прямо на устройстве"
+          }
+        }
+      }
+    },
+    "Write a word in one of your two languages, and Apple translates it into the other. Lists you import too. Free, but not always exact." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напишите слово на одном из двух языков колоды, и Apple переведёт его на другой. Импортированные списки тоже. Бесплатно, но бывает неточно."
+          }
+        }
+      }
+    },
+    "Dictionary" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Словарь"
+          }
+        }
+      }
+    },
+    "Open the dictionary entry of a word: in its card, in a review or after an answer in Cram." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывайте словарную статью: в карточке слова, на повторении или после ответа в Зубрёжке."
+          }
+        }
+      }
+    },
+    "Paste a list" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставить список"
+          }
+        }
+      }
+    },
+    "Words from a note, a chat or Quizlet: copy them and paste them in." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова из заметки, чата или Quizlet: скопируйте и вставьте."
+          }
+        }
+      }
+    },
+    "Every stack has its own settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У каждой колоды свои настройки"
+          }
+        }
+      }
+    },
+    "Languages, name, rules and export are in the settings of the stack, everything else in the settings of the app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Языки, название, правила и экспорт - в настройках колоды, всё остальное - в настройках приложения."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

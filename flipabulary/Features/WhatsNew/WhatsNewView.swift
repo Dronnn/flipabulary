@@ -3,11 +3,14 @@ import SwiftUI
 /// Decides who sees the "What's New" screen: learners who used an earlier version, once.
 enum WhatsNew {
     /// Raise it together with a new release below when a version brings something to show.
-    static let version = "1.9"
+    static let version = "2.0"
     static let seenKey = "flipabulary.whatsNew.seen"
 
     /// What can be tried at once.
-    enum Destination { case lockScreen, practice }
+    enum Destination { case lockScreen, practice, topicSet, ownAI, importExport }
+
+    /// Not everything is offered in every country.
+    enum Need { case ai, ownAI }
 
     struct Item: Identifiable {
         let icon: String
@@ -15,6 +18,7 @@ enum WhatsNew {
         let text: LocalizedStringKey
         var opens: Destination?
         var onlyPad = false
+        var needs: Need?
 
         var id: String { icon }
     }
@@ -28,6 +32,33 @@ enum WhatsNew {
 
     /// The newest first. The first version had nothing new to tell.
     static let releases = [
+        Release(version: "2.0", items: [
+            Item(
+                icon: "sparkles", title: "Words by topic",
+                text: "Name a topic, and the AI finds 20 words with examples. The first three sets are free.", opens: .topicSet, needs: .ai
+            ),
+            Item(
+                icon: "square.and.pencil", title: "The AI completes cards",
+                text: "You write the word, it adds the translation and an example. It can complete a whole stack too. 20 cards are free.", needs: .ai
+            ),
+            Item(
+                icon: "bubble.left", title: "A stack from your own AI",
+                text: "Copy our request into any chat with an AI and bring its answer back as a stack. Free.", opens: .ownAI, needs: .ownAI
+            ),
+            Item(
+                icon: "character.bubble", title: "Translation on your device",
+                text: "Write a word in one of your two languages, and Apple translates it into the other. Lists you import too. Free, but not always exact."
+            ),
+            Item(icon: "book", title: "Dictionary", text: "Open the dictionary entry of a word: in its card, in a review or after an answer in Cram."),
+            Item(
+                icon: "doc.on.clipboard", title: "Paste a list",
+                text: "Words from a note, a chat or Quizlet: copy them and paste them in.", opens: .importExport
+            ),
+            Item(
+                icon: "gearshape", title: "Every stack has its own settings",
+                text: "Languages, name, rules and export are in the settings of the stack, everything else in the settings of the app."
+            )
+        ]),
         Release(version: "1.9", items: [
             Item(icon: "envelope", title: "Write to the developer", text: "Questions and ideas are welcome. You find this in the settings.")
         ]),
@@ -98,6 +129,7 @@ enum WhatsNew {
 
 /// The newest version first; a swipe to the side or a tap on a number shows what an earlier one brought.
 struct WhatsNewView: View {
+    @Environment(AppEnvironment.self) private var app
     @Environment(\.dismiss) private var dismiss
     let open: (WhatsNew.Destination) -> Void
     @State private var version = WhatsNew.version
@@ -125,8 +157,10 @@ struct WhatsNewView: View {
                 .font(AppFont.screenTitle())
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
-                ForEach(WhatsNew.releases) { release in number(release.version) }
+            // Five numbers in large type are wider than the screen.
+            ViewThatFits(in: .horizontal) {
+                numbers
+                ScrollView(.horizontal) { numbers }.scrollIndicators(.hidden)
             }
         }
         .frame(maxWidth: 480, alignment: .leading)
@@ -134,6 +168,20 @@ struct WhatsNewView: View {
         .padding(.horizontal, 24)
         .padding(.top, 32)
         .padding(.bottom, 12)
+    }
+
+    private var numbers: some View {
+        HStack(spacing: 8) {
+            ForEach(WhatsNew.releases) { release in number(release.version) }
+        }
+    }
+
+    private func isOffered(_ item: WhatsNew.Item) -> Bool {
+        switch item.needs {
+        case .ai: app.services.topicSets.isOffered
+        case .ownAI: app.services.topicSets.showsOwnAI
+        case nil: !item.onlyPad || UIDevice.current.userInterfaceIdiom == .pad
+        }
     }
 
     private func number(_ version: String) -> some View {
@@ -164,7 +212,7 @@ struct WhatsNewView: View {
                     LockScreenDemo().frame(maxWidth: .infinity)
                 default: EmptyView()
                 }
-                ForEach(release.items.filter { !$0.onlyPad || UIDevice.current.userInterfaceIdiom == .pad }, content: row)
+                ForEach(release.items.filter(isOffered), content: row)
             }
             .frame(maxWidth: 480, alignment: .leading)
             .frame(maxWidth: .infinity)
@@ -192,7 +240,7 @@ struct WhatsNewView: View {
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let destination = item.opens {
-                    TextLinkButton(title: destination == .practice ? "Try it now" : "Set up") {
+                    TextLinkButton(title: destination == .lockScreen ? "Set up" : "Try it now") {
                         open(destination)
                         dismiss()
                     }

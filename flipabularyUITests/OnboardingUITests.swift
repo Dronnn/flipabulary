@@ -374,7 +374,7 @@ final class OnboardingUITests: XCTestCase {
     /// The newest version first, the earlier ones to the side, everything in it can be read to the end.
     func testWhatsNewOpensAfterAnUpdateAndShowsEarlierVersions() {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-DebugTopicSets", "ok", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let button = app.buttons["whatsNew.continue"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
@@ -387,7 +387,12 @@ final class OnboardingUITests: XCTestCase {
             picture.lifetime = .keepAlways
             add(picture)
         }
-        XCTAssertTrue(app.buttons["whatsNew.version.1.9"].isSelected)
+        XCTAssertTrue(app.buttons["whatsNew.version.2.0"].isSelected)
+        XCTAssertTrue(item("Words by topic").waitForExistence(timeout: 5))
+        keep("version-2.0")
+        app.swipeUp()
+        keep("version-2.0-end")
+        app.buttons["whatsNew.version.1.9"].tap()
         // The first finger begins on the card of the watch: the page has to move all the same.
         let card = app.descendants(matching: .any)["whatsNew.card"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5))
@@ -441,8 +446,10 @@ final class OnboardingUITests: XCTestCase {
     /// The small watch in What's New does what the real one does.
     func testTheWatchInWhatsNewCanBeTriedOut() {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-DebugTopicSets", "ok", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        XCTAssertTrue(app.buttons["whatsNew.version.1.9"].waitForExistence(timeout: 10))
+        app.buttons["whatsNew.version.1.9"].tap()
         let card = app.descendants(matching: .any)["whatsNew.card"].firstMatch
         let hint = app.descendants(matching: .any)["whatsNew.hint"].firstMatch
         let crown = app.descendants(matching: .any)["whatsNew.crown"].firstMatch
@@ -490,8 +497,10 @@ final class OnboardingUITests: XCTestCase {
     /// A turned card in the small watch leaves as it is, also while it is still turning.
     func testATurnedCardOfTheSmallWatchLeaves() {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-UITestWhatsNew", "-DebugTopicSets", "ok", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        XCTAssertTrue(app.buttons["whatsNew.version.1.9"].waitForExistence(timeout: 10))
+        app.buttons["whatsNew.version.1.9"].tap()
         let card = app.descendants(matching: .any)["whatsNew.card"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         let middle = card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)), side = card.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))

@@ -133,6 +133,9 @@ struct RootView: View {
                     switch destination {
                     case .lockScreen: router.push(.lockScreen(.overview))
                     case .practice: app.startPractice()
+                    case .topicSet: app.openTopicSets()
+                    case .ownAI: router.push(.ownAI)
+                    case .importExport: router.push(.importExport)
                     }
                 }
             }
