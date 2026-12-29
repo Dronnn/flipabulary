@@ -2198,7 +2198,7 @@
    "id": "a1b.red",
    "word": "red",
    "partOfSpeech": "adjective",
-   "meaning": "having the colour of blood",
+   "meaning": "having the colour of a ripe tomato",
    "example": "She is wearing a red dress."
   },
   {
@@ -2226,7 +2226,7 @@
    "id": "a1b.black",
    "word": "black",
    "partOfSpeech": "adjective",
-   "meaning": "having the darkest colour, like coal",
+   "meaning": "having the darkest colour",
    "example": "I need black shoes."
   },
   {
@@ -2240,21 +2240,21 @@
    "id": "a1b.music",
    "word": "music",
    "partOfSpeech": "noun",
-   "meaning": "sounds that people sing or play on instruments",
+   "meaning": "sounds put together in a way that people enjoy listening to",
    "example": "I listen to music every day."
   },
   {
    "id": "a1b.city",
    "word": "city",
    "partOfSpeech": "noun",
-   "meaning": "a large and important town",
+   "meaning": "a large town",
    "example": "London is a big city."
   },
   {
    "id": "a1b.place",
    "word": "place",
    "partOfSpeech": "noun",
-   "meaning": "a particular point, area or building",
+   "meaning": "an area or building where someone or something is",
    "example": "This is a good place to eat."
   },
   {
@@ -2289,7 +2289,7 @@
    "id": "a1b.story",
    "word": "story",
    "partOfSpeech": "noun",
-   "meaning": "a description of real or imagined events",
+   "meaning": "an account of what happened to someone, real or imagined",
    "example": "Tell me a story."
   },
   {
@@ -2310,7 +2310,7 @@
    "id": "a1b.birthday",
    "word": "birthday",
    "partOfSpeech": "noun",
-   "meaning": "the day of the year when a person was born",
+   "meaning": "the day each year when you celebrate the day you were born",
    "example": "My birthday is in May."
   },
   {
@@ -2332,7 +2332,7 @@
    "word": "to play",
    "partOfSpeech": "verb",
    "meaning": "to take part in a game or sport",
-   "example": "The children want to play outside."
+   "example": "The children want to play football."
   },
   {
    "id": "a1b.to-sing",
@@ -2346,7 +2346,7 @@
    "word": "to start",
    "partOfSpeech": "verb",
    "meaning": "to begin",
-   "example": "The lessons start at nine."
+   "example": "Our classes start at nine."
   },
   {
    "id": "a1b.to-stop",
@@ -2401,7 +2401,7 @@
    "id": "a1b.maybe",
    "word": "maybe",
    "partOfSpeech": "adverb",
-   "meaning": "possibly, but not certainly",
+   "meaning": "used when you are not sure about something",
    "example": "Maybe he is at home."
   }
  ],
@@ -2417,15 +2417,15 @@
    "id": "a2b.choice",
    "word": "choice",
    "partOfSpeech": "noun",
-   "meaning": "the act or possibility of choosing",
-   "example": "You have to make a choice."
+   "meaning": "a decision between two or more things",
+   "example": "You have to make a choice between the two colours."
   },
   {
    "id": "a2b.danger",
    "word": "danger",
    "partOfSpeech": "noun",
-   "meaning": "the possibility of harm or death",
-   "example": "The dog is in danger."
+   "meaning": "the possibility that someone may get hurt",
+   "example": "There is a danger of falling on the ice."
   },
   {
    "id": "a2b.fact",
@@ -2459,7 +2459,7 @@
    "id": "a2b.success",
    "word": "success",
    "partOfSpeech": "noun",
-   "meaning": "a good result that you wanted",
+   "meaning": "something that turns out very well",
    "example": "The concert was a great success."
   },
   {
@@ -2480,7 +2480,7 @@
    "id": "a2b.situation",
    "word": "situation",
    "partOfSpeech": "noun",
-   "meaning": "what is happening in a particular place and time",
+   "meaning": "what is happening in a particular place at a particular time",
    "example": "We are in a difficult situation."
   },
   {
@@ -2494,7 +2494,7 @@
    "id": "a2b.to-lend",
    "word": "to lend",
    "partOfSpeech": "verb",
-   "meaning": "to give something to someone for a short time",
+   "meaning": "to let someone use something that they must give back",
    "example": "Can you lend me your umbrella?"
   },
   {
@@ -2508,21 +2508,21 @@
    "id": "a2b.to-continue",
    "word": "to continue",
    "partOfSpeech": "verb",
-   "meaning": "to keep doing something without stopping",
-   "example": "We can continue after lunch."
+   "meaning": "to go on doing something without stopping",
+   "example": "Please continue reading."
   },
   {
    "id": "a2b.to-avoid",
    "word": "to avoid",
    "partOfSpeech": "verb",
-   "meaning": "to try not to do or meet something",
+   "meaning": "to stay away from someone or something",
    "example": "I avoid busy roads."
   },
   {
    "id": "a2b.to-repair",
    "word": "to repair",
    "partOfSpeech": "verb",
-   "meaning": "to make something broken work again",
+   "meaning": "to make something work again when it is broken",
    "example": "Can you repair my bike?"
   },
   {
@@ -2550,15 +2550,15 @@
    "id": "a2b.to-belong-to",
    "word": "to belong to",
    "partOfSpeech": "verb",
-   "meaning": "to be someone's property",
+   "meaning": "to be owned by someone",
    "example": "Do these keys belong to you?"
   },
   {
    "id": "a2b.brave",
    "word": "brave",
    "partOfSpeech": "adjective",
-   "meaning": "not afraid of danger",
-   "example": "The firefighter was very brave."
+   "meaning": "ready to do something difficult even when you are afraid",
+   "example": "It was brave of her to sing in front of the whole school."
   },
   {
    "id": "a2b.crowded",
@@ -2585,14 +2585,14 @@
    "id": "a2b.familiar",
    "word": "familiar",
    "partOfSpeech": "adjective",
-   "meaning": "well known to you",
+   "meaning": "known to you because you have seen or heard it before",
    "example": "Your face looks familiar."
   },
   {
    "id": "a2b.modern",
    "word": "modern",
    "partOfSpeech": "adjective",
-   "meaning": "new and using the latest ideas",
+   "meaning": "having the style of the present time",
    "example": "They live in a modern building."
   },
   {
@@ -2613,7 +2613,7 @@
    "id": "a2b.perhaps",
    "word": "perhaps",
    "partOfSpeech": "adverb",
-   "meaning": "possibly",
+   "meaning": "used to make a suggestion when you are not sure",
    "example": "Perhaps we should wait."
   }
  ],
@@ -2650,8 +2650,8 @@
    "id": "b1b.discovery",
    "word": "discovery",
    "partOfSpeech": "noun",
-   "meaning": "the act of finding something for the first time",
-   "example": "The discovery changed medicine."
+   "meaning": "something that someone finds or learns about for the first time",
+   "example": "The discovery of a new planet excited the scientists."
   },
   {
    "id": "b1b.improvement",
@@ -2665,7 +2665,7 @@
    "word": "obstacle",
    "partOfSpeech": "noun",
    "meaning": "something that makes it hard to reach a goal",
-   "example": "Money is the main obstacle."
+   "example": "A lack of money is the main obstacle."
   },
   {
    "id": "b1b.relationship",
@@ -2707,14 +2707,14 @@
    "word": "to convince",
    "partOfSpeech": "verb",
    "meaning": "to make someone believe that something is true",
-   "example": "You will never convince me."
+   "example": "I tried to convince him that my answer was correct."
   },
   {
    "id": "b1b.to-support",
    "word": "to support",
    "partOfSpeech": "verb",
-   "meaning": "to help someone or agree with them",
-   "example": "My parents always support me."
+   "meaning": "to give someone help or encouragement",
+   "example": "My parents always support me when I try something new."
   },
   {
    "id": "b1b.to-ignore",
@@ -2727,7 +2727,7 @@
    "id": "b1b.to-interrupt",
    "word": "to interrupt",
    "partOfSpeech": "verb",
-   "meaning": "to stop someone while they are speaking",
+   "meaning": "to start speaking while someone else is still talking",
    "example": "Please don't interrupt me."
   },
   {
@@ -2755,7 +2755,7 @@
    "id": "b1b.to-suffer",
    "word": "to suffer",
    "partOfSpeech": "verb",
-   "meaning": "to feel pain or great sadness",
+   "meaning": "to feel pain or have a health problem",
    "example": "Many people suffer from headaches."
   },
   {
@@ -2769,8 +2769,8 @@
    "id": "b1b.generous",
    "word": "generous",
    "partOfSpeech": "adjective",
-   "meaning": "happy to give money, help or time",
-   "example": "It was generous of you to pay for us."
+   "meaning": "willing to give a lot of your money, time or help",
+   "example": "It was generous of you to pay for all of us."
   },
   {
    "id": "b1b.honest",
@@ -2862,21 +2862,21 @@
    "id": "b2.dilemma",
    "word": "dilemma",
    "partOfSpeech": "noun",
-   "meaning": "a difficult choice between two things",
-   "example": "She was in a dilemma about the job."
+   "meaning": "a difficult choice between two or more possibilities",
+   "example": "She was in a dilemma about which job to take."
   },
   {
    "id": "b2.expectation",
    "word": "expectation",
    "partOfSpeech": "noun",
    "meaning": "a belief about what will happen",
-   "example": "The result was beyond every expectation."
+   "example": "There was a general expectation that our team would win."
   },
   {
    "id": "b2.investment",
    "word": "investment",
    "partOfSpeech": "noun",
-   "meaning": "money that you spend hoping to get more back",
+   "meaning": "something you buy because you hope it will earn you money or become more valuable",
    "example": "A house can be a good investment."
   },
   {
@@ -2897,7 +2897,7 @@
    "id": "b2.to-anticipate",
    "word": "to anticipate",
    "partOfSpeech": "verb",
-   "meaning": "to expect something and prepare for it",
+   "meaning": "to expect something to happen",
    "example": "We did not anticipate any problems."
   },
   {
@@ -2912,13 +2912,13 @@
    "word": "to collapse",
    "partOfSpeech": "verb",
    "meaning": "to fall down suddenly",
-   "example": "The old bridge could collapse."
+   "example": "The tower of toy bricks began to collapse."
   },
   {
    "id": "b2.to-compensate",
    "word": "to compensate",
    "partOfSpeech": "verb",
-   "meaning": "to pay someone for damage or loss",
+   "meaning": "to give someone money for a loss or problem they have experienced",
    "example": "The airline will compensate us for the delay."
   },
   {
@@ -2974,7 +2974,7 @@
    "id": "b2.to-struggle",
    "word": "to struggle",
    "partOfSpeech": "verb",
-   "meaning": "to try very hard to do something difficult",
+   "meaning": "to find something very difficult to do",
    "example": "Many students struggle with grammar."
   },
   {
@@ -3030,7 +3030,7 @@
    "id": "b2.sincere",
    "word": "sincere",
    "partOfSpeech": "adjective",
-   "meaning": "really meaning what you say",
+   "meaning": "expressing what you really feel",
    "example": "Please accept my sincere thanks."
   },
   {
@@ -3038,7 +3038,7 @@
    "word": "deliberately",
    "partOfSpeech": "adverb",
    "meaning": "on purpose",
-   "example": "He deliberately broke the window."
+   "example": "She deliberately chose the brightest colour."
   }
  ],
  "family": [
@@ -3060,7 +3060,7 @@
    "id": "family.parents",
    "word": "parents",
    "partOfSpeech": "noun",
-   "meaning": "a person's mother and father",
+   "meaning": "the people who are your mother or father or who bring you up as their own child",
    "example": "My parents live in the country."
   },
   {
@@ -3109,14 +3109,14 @@
    "id": "family.uncle",
    "word": "uncle",
    "partOfSpeech": "noun",
-   "meaning": "the brother of your mother or father",
+   "meaning": "a brother of one of your parents or the husband of your aunt",
    "example": "My uncle has a farm."
   },
   {
    "id": "family.aunt",
    "word": "aunt",
    "partOfSpeech": "noun",
-   "meaning": "the sister of your mother or father",
+   "meaning": "a sister of one of your parents or the wife of your uncle",
    "example": "My aunt lives in Paris."
   },
   {
@@ -3172,15 +3172,15 @@
    "id": "family.neighbour",
    "word": "neighbour",
    "partOfSpeech": "noun",
-   "meaning": "a person who lives next to you",
+   "meaning": "a person who lives near you",
    "example": "Our neighbour has two cats."
   },
   {
-   "id": "family.guest",
-   "word": "guest",
+   "id": "family.cousin",
+   "word": "cousin",
    "partOfSpeech": "noun",
-   "meaning": "a person you invite to your home",
-   "example": "We have a guest for dinner."
+   "meaning": "a child of your aunt or uncle",
+   "example": "My cousin and I go to the same school."
   }
  ],
  "home": [
@@ -3209,14 +3209,14 @@
    "id": "home.living-room",
    "word": "living room",
    "partOfSpeech": "noun",
-   "meaning": "the room where people relax and watch TV",
+   "meaning": "a room where people sit and relax together at home",
    "example": "We watch films in the living room."
   },
   {
    "id": "home.garden",
    "word": "garden",
    "partOfSpeech": "noun",
-   "meaning": "a piece of land next to a house with grass and flowers",
+   "meaning": "an area next to a house where you can grow plants",
    "example": "The children are in the garden."
   },
   {
@@ -3265,14 +3265,14 @@
    "id": "home.shelf",
    "word": "shelf",
    "partOfSpeech": "noun",
-   "meaning": "a flat board on a wall for books and other things",
+   "meaning": "a flat board where you put books or other things",
    "example": "Put the book back on the shelf."
   },
   {
    "id": "home.wardrobe",
    "word": "wardrobe",
    "partOfSpeech": "noun",
-   "meaning": "a tall piece of furniture for clothes",
+   "meaning": "a tall cupboard where you hang clothes",
    "example": "Your coat is in the wardrobe."
   },
   {
@@ -3300,8 +3300,8 @@
    "id": "home.pillow",
    "word": "pillow",
    "partOfSpeech": "noun",
-   "meaning": "a soft thing you put your head on in bed",
-   "example": "This pillow is too hard."
+   "meaning": "a soft cushion for your head when you sleep",
+   "example": "I like a soft pillow."
   },
   {
    "id": "home.blanket",
@@ -3314,7 +3314,7 @@
    "id": "home.oven",
    "word": "oven",
    "partOfSpeech": "noun",
-   "meaning": "the part of a cooker where you bake food",
+   "meaning": "a closed space that gets hot inside and is used for cooking food",
    "example": "The cake is in the oven."
   },
   {
@@ -3337,21 +3337,21 @@
    "id": "food.fish",
    "word": "fish",
    "partOfSpeech": "noun",
-   "meaning": "a water animal that people eat",
+   "meaning": "the meat of a fish eaten as food",
    "example": "We had fish and rice for lunch."
   },
   {
    "id": "food.chicken",
    "word": "chicken",
    "partOfSpeech": "noun",
-   "meaning": "the meat of a chicken",
-   "example": "I would like chicken with potatoes."
+   "meaning": "the meat of a common farm bird that lays eggs",
+   "example": "I'd like chicken and potatoes, please."
   },
   {
    "id": "food.egg",
    "word": "egg",
    "partOfSpeech": "noun",
-   "meaning": "a round food with a shell, from a hen",
+   "meaning": "an oval thing with a shell that a hen lays and people eat",
    "example": "I eat an egg every morning."
   },
   {
@@ -3372,42 +3372,42 @@
    "id": "food.rice",
    "word": "rice",
    "partOfSpeech": "noun",
-   "meaning": "small white grains that people cook and eat",
+   "meaning": "small white or brown grains that people cook and eat",
    "example": "Rice is cheap and easy to cook."
   },
   {
    "id": "food.flour",
    "word": "flour",
    "partOfSpeech": "noun",
-   "meaning": "a powder made from grain, used for bread",
+   "meaning": "a powder made from grain and used to make bread and cakes",
    "example": "We need flour for the cake."
   },
   {
    "id": "food.sugar",
    "word": "sugar",
    "partOfSpeech": "noun",
-   "meaning": "a sweet white food added to drinks and cakes",
+   "meaning": "small white or brown grains used to make food and drinks sweet",
    "example": "Do you take sugar in your tea?"
   },
   {
    "id": "food.salt",
    "word": "salt",
    "partOfSpeech": "noun",
-   "meaning": "a white powder that makes food taste better",
+   "meaning": "small white crystals used to add flavour to food",
    "example": "Could you pass the salt?"
   },
   {
    "id": "food.oil",
    "word": "oil",
    "partOfSpeech": "noun",
-   "meaning": "a thick liquid used for cooking",
+   "meaning": "a liquid fat used in cooking",
    "example": "Fry the onions in a little oil."
   },
   {
    "id": "food.vegetables",
    "word": "vegetables",
    "partOfSpeech": "noun",
-   "meaning": "plants such as carrots and potatoes that people eat",
+   "meaning": "plants or parts of plants that people eat, such as carrots and potatoes",
    "example": "Eat more vegetables."
   },
   {
@@ -3429,7 +3429,7 @@
    "word": "onion",
    "partOfSpeech": "noun",
    "meaning": "a round vegetable with a strong taste and smell",
-   "example": "This onion makes me cry."
+   "example": "Cut the onion into small pieces."
   },
   {
    "id": "food.carrot",
@@ -3449,7 +3449,7 @@
    "id": "food.garlic",
    "word": "garlic",
    "partOfSpeech": "noun",
-   "meaning": "a small white plant with a strong taste, used in cooking",
+   "meaning": "a strong-smelling food that grows underground in small white sections",
    "example": "There is too much garlic in this sauce."
   },
   {
@@ -3480,7 +3480,7 @@
    "word": "head",
    "partOfSpeech": "noun",
    "meaning": "the top part of the body, with the face and brain",
-   "example": "My head hurts."
+   "example": "She wore a hat on her head."
   },
   {
    "id": "body.face",
@@ -3508,7 +3508,7 @@
    "word": "ear",
    "partOfSpeech": "noun",
    "meaning": "one of the two parts of the head that you hear with",
-   "example": "She told me something in my ear."
+   "example": "She whispered something in my ear."
   },
   {
    "id": "body.nose",
@@ -3550,7 +3550,7 @@
    "word": "arm",
    "partOfSpeech": "noun",
    "meaning": "the part of the body between the shoulder and the hand",
-   "example": "She broke her arm."
+   "example": "Raise your arm if you know the answer."
   },
   {
    "id": "body.hand",
@@ -3563,36 +3563,36 @@
    "id": "body.finger",
    "word": "finger",
    "partOfSpeech": "noun",
-   "meaning": "one of the five long parts of the hand",
-   "example": "I cut my finger."
+   "meaning": "one of the long parts at the end of your hand",
+   "example": "She pointed at the picture with her finger."
   },
   {
    "id": "body.back",
    "word": "back",
    "partOfSpeech": "noun",
-   "meaning": "the part of the body from the neck to the bottom",
-   "example": "My back hurts when I sit."
+   "meaning": "the part of your body behind your chest and stomach",
+   "example": "He carried a bag on his back."
   },
   {
    "id": "body.stomach",
    "word": "stomach",
    "partOfSpeech": "noun",
-   "meaning": "the part inside the body where food goes",
-   "example": "Don't run on a full stomach."
+   "meaning": "the part inside your body where food goes after you swallow it",
+   "example": "My stomach is full."
   },
   {
    "id": "body.leg",
    "word": "leg",
    "partOfSpeech": "noun",
-   "meaning": "one of the parts of the body used for walking",
-   "example": "My left leg is tired."
+   "meaning": "one of the parts of the body used for standing and walking",
+   "example": "Can you stand on one leg?"
   },
   {
    "id": "body.knee",
    "word": "knee",
    "partOfSpeech": "noun",
-   "meaning": "the middle of the leg, where it bends",
-   "example": "I fell and hurt my knee."
+   "meaning": "the part in the middle of your leg where it bends",
+   "example": "The baby sat on my knee."
   },
   {
    "id": "body.foot",
@@ -3605,8 +3605,8 @@
    "id": "body.heart",
    "word": "heart",
    "partOfSpeech": "noun",
-   "meaning": "the part of the body that moves the blood",
-   "example": "His heart is strong."
+   "meaning": "the part of your body that pumps blood around it",
+   "example": "I can feel my heart beating."
   }
  ],
  "clothes": [
@@ -3621,28 +3621,28 @@
    "id": "clothes.dress",
    "word": "dress",
    "partOfSpeech": "noun",
-   "meaning": "a piece of clothing for women and girls, with a top and skirt in one",
+   "meaning": "a piece of clothing with a top and a skirt joined together",
    "example": "What a beautiful dress!"
   },
   {
    "id": "clothes.skirt",
    "word": "skirt",
    "partOfSpeech": "noun",
-   "meaning": "a piece of clothing that hangs from the waist",
+   "meaning": "a piece of clothing that hangs from the waist without separate parts for the legs",
    "example": "She is wearing a long skirt."
   },
   {
    "id": "clothes.trousers",
    "word": "trousers",
    "partOfSpeech": "noun",
-   "meaning": "clothing that covers both legs",
+   "meaning": "a piece of clothing that covers you from the waist down, with a separate part for each leg",
    "example": "These trousers are too short."
   },
   {
    "id": "clothes.jeans",
    "word": "jeans",
    "partOfSpeech": "noun",
-   "meaning": "strong blue cotton trousers",
+   "meaning": "trousers made of strong cotton cloth, usually blue",
    "example": "He always wears jeans."
   },
   {
@@ -3657,13 +3657,13 @@
    "word": "sweater",
    "partOfSpeech": "noun",
    "meaning": "a warm knitted top with long sleeves",
-   "example": "Take a sweater, it is cold."
+   "example": "Take a sweater. It's cold outside."
   },
   {
    "id": "clothes.jacket",
    "word": "jacket",
    "partOfSpeech": "noun",
-   "meaning": "a short light coat",
+   "meaning": "a short coat that covers the upper part of your body",
    "example": "Put your jacket on."
   },
   {
@@ -3684,7 +3684,7 @@
    "id": "clothes.hat",
    "word": "hat",
    "partOfSpeech": "noun",
-   "meaning": "a thing that you wear on your head",
+   "meaning": "a covering for your head that you wear for protection or style",
    "example": "You need a hat in the sun."
   },
   {
@@ -3698,7 +3698,7 @@
    "id": "clothes.gloves",
    "word": "gloves",
    "partOfSpeech": "noun",
-   "meaning": "things that keep your hands warm",
+   "meaning": "coverings for your hands with a separate part for each finger and thumb",
    "example": "I have lost my gloves."
   },
   {
@@ -3719,28 +3719,28 @@
    "id": "clothes.belt",
    "word": "belt",
    "partOfSpeech": "noun",
-   "meaning": "a long thin piece of leather worn round the waist",
+   "meaning": "a long strip of material worn round the waist, often to hold trousers up",
    "example": "These trousers are too big without a belt."
   },
   {
    "id": "clothes.button",
    "word": "button",
    "partOfSpeech": "noun",
-   "meaning": "a small round thing that closes a shirt or coat",
-   "example": "A button is missing on my shirt."
+   "meaning": "a small round object used to fasten clothes",
+   "example": "A button is missing from my shirt."
   },
   {
    "id": "clothes.pocket",
    "word": "pocket",
    "partOfSpeech": "noun",
-   "meaning": "a small bag in clothes for keys and money",
-   "example": "The phone is in my pocket."
+   "meaning": "a small part of a piece of clothing where you can carry things",
+   "example": "My phone is in my pocket."
   },
   {
    "id": "clothes.glasses",
    "word": "glasses",
    "partOfSpeech": "noun",
-   "meaning": "two pieces of glass that help you see better",
+   "meaning": "a pair of lenses in a frame that you wear to see better",
    "example": "I can't read without my glasses."
   },
   {
@@ -3770,15 +3770,15 @@
    "id": "town.bus-stop",
    "word": "bus stop",
    "partOfSpeech": "noun",
-   "meaning": "a place where a bus stops",
+   "meaning": "a place where people wait to get on a bus",
    "example": "I'll meet you at the bus stop."
   },
   {
    "id": "town.underground",
    "word": "underground",
    "partOfSpeech": "noun",
-   "meaning": "a railway under a city",
-   "example": "The underground is the fastest way."
+   "meaning": "a railway that runs mainly under a city",
+   "example": "The underground is the fastest way to get across the city."
   },
   {
    "id": "town.station",
@@ -3812,21 +3812,21 @@
    "id": "town.traffic-lights",
    "word": "traffic lights",
    "partOfSpeech": "noun",
-   "meaning": "red, yellow and green lights that control cars",
+   "meaning": "red, amber and green lights that tell drivers when to stop and go",
    "example": "Turn left at the traffic lights."
   },
   {
    "id": "town.crossing",
    "word": "crossing",
    "partOfSpeech": "noun",
-   "meaning": "a place where you can walk across a road",
-   "example": "Use the crossing, it is safer."
+   "meaning": "a place marked for people to walk across a road",
+   "example": "Use the crossing. It's safer."
   },
   {
    "id": "town.park",
    "word": "park",
    "partOfSpeech": "noun",
-   "meaning": "a large public garden in a town",
+   "meaning": "a public area with grass and trees where people can walk or play",
    "example": "We walk in the park on Sundays."
   },
   {
@@ -3872,13 +3872,6 @@
    "example": "The museum is free on Sundays."
   },
   {
-   "id": "town.church",
-   "word": "church",
-   "partOfSpeech": "noun",
-   "meaning": "a building where Christians pray",
-   "example": "The church is very old."
-  },
-  {
    "id": "town.straight-ahead",
    "word": "straight ahead",
    "partOfSpeech": "phrase",
@@ -3889,8 +3882,15 @@
    "id": "town.on-the-left",
    "word": "on the left",
    "partOfSpeech": "phrase",
-   "meaning": "on the left side",
+   "meaning": "on the side opposite the right",
    "example": "The hotel is on the left."
+  },
+  {
+   "id": "town.on-the-right",
+   "word": "on the right",
+   "partOfSpeech": "phrase",
+   "meaning": "on the side opposite the left",
+   "example": "The bank is on the right."
   }
  ],
  "nature": [
@@ -3912,8 +3912,8 @@
    "id": "nature.star",
    "word": "star",
    "partOfSpeech": "noun",
-   "meaning": "a small bright point in the night sky",
-   "example": "The first star is already in the sky."
+   "meaning": "a large ball of hot gas that looks like a bright point in the night sky",
+   "example": "Look! I can see a star."
   },
   {
    "id": "nature.sky",
@@ -3926,7 +3926,7 @@
    "id": "nature.cloud",
    "word": "cloud",
    "partOfSpeech": "noun",
-   "meaning": "a white or grey mass in the sky that can bring rain",
+   "meaning": "a white or grey shape in the sky made of tiny drops of water or bits of ice",
    "example": "There isn't a cloud in the sky."
   },
   {
@@ -3940,7 +3940,7 @@
    "id": "nature.snow",
    "word": "snow",
    "partOfSpeech": "noun",
-   "meaning": "soft white frozen water that falls in winter",
+   "meaning": "soft white pieces of ice that fall from the sky in cold weather",
    "example": "There is snow on the mountains."
   },
   {
@@ -3954,15 +3954,15 @@
    "id": "nature.storm",
    "word": "storm",
    "partOfSpeech": "noun",
-   "meaning": "very bad weather with strong wind and rain",
-   "example": "The storm broke many trees."
+   "meaning": "bad weather with strong winds and often heavy rain",
+   "example": "We stayed indoors during the storm."
   },
   {
    "id": "nature.ice",
    "word": "ice",
    "partOfSpeech": "noun",
    "meaning": "water that is frozen and hard",
-   "example": "Be careful, there is ice on the road."
+   "example": "Be careful. There's ice on the road."
   },
   {
    "id": "nature.sea",
@@ -3975,7 +3975,7 @@
    "id": "nature.river",
    "word": "river",
    "partOfSpeech": "noun",
-   "meaning": "a long line of water that flows to the sea",
+   "meaning": "a natural flow of water across land into a lake, the sea or another river",
    "example": "The river is very deep here."
   },
   {
@@ -4010,14 +4010,14 @@
    "id": "nature.beach",
    "word": "beach",
    "partOfSpeech": "noun",
-   "meaning": "an area of sand next to the sea",
+   "meaning": "an area of sand or small stones beside the sea or a lake",
    "example": "The children are playing on the beach."
   },
   {
    "id": "nature.tree",
    "word": "tree",
    "partOfSpeech": "noun",
-   "meaning": "a tall plant with a wooden trunk and branches",
+   "meaning": "a tall plant with a thick main stem called a trunk and many branches",
    "example": "There is an apple tree in the garden."
   },
   {
@@ -4047,8 +4047,8 @@
    "id": "animals.dog",
    "word": "dog",
    "partOfSpeech": "noun",
-   "meaning": "an animal that people keep as a pet or to guard a house",
-   "example": "I walk with my dog every morning."
+   "meaning": "an animal that people often keep as a pet or to guard a house",
+   "example": "I walk my dog every morning."
   },
   {
    "id": "animals.cat",
@@ -4075,28 +4075,28 @@
    "id": "animals.cow",
    "word": "cow",
    "partOfSpeech": "noun",
-   "meaning": "a large farm animal that gives milk",
+   "meaning": "a large female farm animal often kept for its milk",
    "example": "The cow is eating grass."
   },
   {
    "id": "animals.pig",
    "word": "pig",
    "partOfSpeech": "noun",
-   "meaning": "a fat farm animal with a flat nose",
+   "meaning": "a farm animal with a broad flat nose and a short curly tail",
    "example": "The farmer has one pig."
   },
   {
    "id": "animals.sheep",
    "word": "sheep",
    "partOfSpeech": "noun",
-   "meaning": "a farm animal kept for its wool",
-   "example": "A sheep gives us wool."
+   "meaning": "a farm animal often kept for its wool",
+   "example": "There is a sheep in the field."
   },
   {
    "id": "animals.goat",
    "word": "goat",
    "partOfSpeech": "noun",
-   "meaning": "a farm animal with horns and a beard",
+   "meaning": "a farm animal that often has horns and a small beard",
    "example": "The goat is on the hill."
   },
   {
@@ -4117,7 +4117,7 @@
    "id": "animals.duck",
    "word": "duck",
    "partOfSpeech": "noun",
-   "meaning": "a bird that swims on water",
+   "meaning": "a bird with a wide flat beak and feet made for swimming",
    "example": "A duck is swimming on the lake."
   },
   {
@@ -4145,21 +4145,21 @@
    "id": "animals.lion",
    "word": "lion",
    "partOfSpeech": "noun",
-   "meaning": "a large wild cat from Africa",
+   "meaning": "a large wild cat whose males usually have thick hair around their heads",
    "example": "The lion is asleep under a tree."
   },
   {
    "id": "animals.elephant",
    "word": "elephant",
    "partOfSpeech": "noun",
-   "meaning": "a very large grey animal with a long nose",
-   "example": "An elephant never forgets."
+   "meaning": "a very large animal with big ears and a long nose called a trunk",
+   "example": "The elephant picked up an apple with its trunk."
   },
   {
    "id": "animals.monkey",
    "word": "monkey",
    "partOfSpeech": "noun",
-   "meaning": "an animal with a long tail that climbs trees",
+   "meaning": "an animal with hands like ours that often climbs trees and usually has a tail",
    "example": "The monkey took my banana."
   },
   {
@@ -4173,8 +4173,8 @@
    "id": "animals.bee",
    "word": "bee",
    "partOfSpeech": "noun",
-   "meaning": "a yellow and black insect that makes honey",
-   "example": "A bee is sitting on the flower."
+   "meaning": "an insect that visits flowers and sometimes makes honey",
+   "example": "A bee has landed on a flower."
   }
  ],
  "jobs": [
@@ -4182,7 +4182,7 @@
    "id": "jobs.teacher",
    "word": "teacher",
    "partOfSpeech": "noun",
-   "meaning": "a person who teaches in a school",
+   "meaning": "a person whose job is to help people learn",
    "example": "Our teacher is very patient."
   },
   {
@@ -4196,42 +4196,42 @@
    "id": "jobs.nurse",
    "word": "nurse",
    "partOfSpeech": "noun",
-   "meaning": "a person who takes care of sick people in a hospital",
+   "meaning": "a person trained to care for people who are ill or injured",
    "example": "The nurse gave me some water."
   },
   {
    "id": "jobs.driver",
    "word": "driver",
    "partOfSpeech": "noun",
-   "meaning": "a person who drives a car, bus or taxi",
-   "example": "The driver knows the way."
+   "meaning": "a person whose job is to drive a car, bus or other vehicle",
+   "example": "The bus driver knows the way."
   },
   {
    "id": "jobs.cook",
    "word": "cook",
    "partOfSpeech": "noun",
-   "meaning": "a person who prepares food",
+   "meaning": "a person whose job is to prepare food",
    "example": "He is a cook in a small restaurant."
   },
   {
    "id": "jobs.farmer",
    "word": "farmer",
    "partOfSpeech": "noun",
-   "meaning": "a person who has or works on a farm",
+   "meaning": "a person who grows crops or keeps animals as a business",
    "example": "The farmer gets up at five."
   },
   {
    "id": "jobs.police-officer",
    "word": "police officer",
    "partOfSpeech": "noun",
-   "meaning": "a member of the police",
+   "meaning": "a person whose job is to keep people safe and make sure they obey the law",
    "example": "Ask a police officer for help."
   },
   {
    "id": "jobs.firefighter",
    "word": "firefighter",
    "partOfSpeech": "noun",
-   "meaning": "a person whose job is to stop fires",
+   "meaning": "a person whose job is to put out fires and rescue people",
    "example": "My brother is a firefighter."
   },
   {
@@ -4252,21 +4252,21 @@
    "id": "jobs.journalist",
    "word": "journalist",
    "partOfSpeech": "noun",
-   "meaning": "a person who writes news for papers, TV or websites",
+   "meaning": "a person whose job is to find and report news",
    "example": "The journalist asked many questions."
   },
   {
    "id": "jobs.translator",
    "word": "translator",
    "partOfSpeech": "noun",
-   "meaning": "a person who changes texts from one language into another",
-   "example": "The translator speaks four languages."
+   "meaning": "a person whose job is to put written words into another language",
+   "example": "The translator worked on the English version of the book."
   },
   {
    "id": "jobs.scientist",
    "word": "scientist",
    "partOfSpeech": "noun",
-   "meaning": "a person who studies nature or the world by doing research",
+   "meaning": "a person who studies how things work by observing them and doing experiments",
    "example": "She wants to be a scientist."
   },
   {
@@ -4280,14 +4280,14 @@
    "id": "jobs.actor",
    "word": "actor",
    "partOfSpeech": "noun",
-   "meaning": "a person who plays in films or in the theatre",
+   "meaning": "a person who plays a character in a film, play or television programme",
    "example": "He is a famous actor."
   },
   {
    "id": "jobs.hairdresser",
    "word": "hairdresser",
    "partOfSpeech": "noun",
-   "meaning": "a person who cuts and washes hair",
+   "meaning": "a person whose job is to cut and style hair",
    "example": "I'm going to the hairdresser tomorrow."
   },
   {
@@ -4308,14 +4308,14 @@
    "id": "jobs.electrician",
    "word": "electrician",
    "partOfSpeech": "noun",
-   "meaning": "a person who repairs electric lights and wires",
-   "example": "We need an electrician for this lamp."
+   "meaning": "a person whose job is to put in and repair electrical equipment and wires",
+   "example": "We need an electrician to fit a new light."
   },
   {
    "id": "jobs.dentist",
    "word": "dentist",
    "partOfSpeech": "noun",
-   "meaning": "a doctor who looks after teeth",
+   "meaning": "a person trained to look after and repair people's teeth",
    "example": "I go to the dentist twice a year."
   }
  ],
@@ -4352,15 +4352,15 @@
    "id": "school.student",
    "word": "student",
    "partOfSpeech": "noun",
-   "meaning": "a person who studies at a university",
+   "meaning": "a person who studies at a school, college or university",
    "example": "My sister is a student in Berlin."
   },
   {
-   "id": "school.university",
-   "word": "university",
+   "id": "school.class",
+   "word": "class",
    "partOfSpeech": "noun",
-   "meaning": "a place where people study for a degree",
-   "example": "He teaches at the university."
+   "meaning": "a group of pupils who have lessons together",
+   "example": "There are twenty pupils in my class."
   },
   {
    "id": "school.homework",
@@ -4388,7 +4388,7 @@
    "word": "break",
    "partOfSpeech": "noun",
    "meaning": "a short time for rest between lessons",
-   "example": "We play outside in the break."
+   "example": "We play outside during the break."
   },
   {
    "id": "school.subject",
@@ -4422,22 +4422,22 @@
    "id": "school.word",
    "word": "word",
    "partOfSpeech": "noun",
-   "meaning": "a group of letters with a meaning",
+   "meaning": "a single part of a language that has a meaning and can be spoken or written",
    "example": "What does this word mean?"
   },
   {
    "id": "school.sentence",
    "word": "sentence",
    "partOfSpeech": "noun",
-   "meaning": "a group of words that starts with a capital letter",
+   "meaning": "a word or group of words that expresses a complete thought",
    "example": "Read the first sentence."
   },
   {
    "id": "school.language",
    "word": "language",
    "partOfSpeech": "noun",
-   "meaning": "the system of words that people in a country speak",
-   "example": "English is a world language."
+   "meaning": "a system of words and rules that people use to communicate",
+   "example": "English is a language spoken in many countries."
   },
   {
    "id": "school.mathematics",
@@ -4451,7 +4451,7 @@
    "word": "history",
    "partOfSpeech": "noun",
    "meaning": "the study of the past",
-   "example": "We are learning about the war in history."
+   "example": "We are learning about ancient Egypt in history."
   },
   {
    "id": "school.to-spell",
@@ -4466,7 +4466,7 @@
    "id": "time.monday",
    "word": "Monday",
    "partOfSpeech": "noun",
-   "meaning": "the first day of the working week",
+   "meaning": "the day after Sunday",
    "example": "I start my new job on Monday."
   },
   {
@@ -4488,7 +4488,7 @@
    "word": "Thursday",
    "partOfSpeech": "noun",
    "meaning": "the day after Wednesday",
-   "example": "Thursday is my free day."
+   "example": "Thursday is my day off."
   },
   {
    "id": "time.friday",
@@ -4509,7 +4509,7 @@
    "word": "Sunday",
    "partOfSpeech": "noun",
    "meaning": "the day after Saturday",
-   "example": "Sunday is a day of rest."
+   "example": "We visit our grandparents on Sunday."
   },
   {
    "id": "time.month",
@@ -4530,7 +4530,7 @@
    "word": "January",
    "partOfSpeech": "noun",
    "meaning": "the first month of the year",
-   "example": "It is very cold in January."
+   "example": "My birthday is in January."
   },
   {
    "id": "time.february",
@@ -4544,7 +4544,7 @@
    "word": "March",
    "partOfSpeech": "noun",
    "meaning": "the third month of the year",
-   "example": "Spring starts in March."
+   "example": "Our trip starts in March."
   },
   {
    "id": "time.april",
@@ -4565,42 +4565,42 @@
    "word": "June",
    "partOfSpeech": "noun",
    "meaning": "the sixth month of the year",
-   "example": "School ends in June."
+   "example": "Our school concert is in June."
   },
   {
    "id": "time.july",
    "word": "July",
    "partOfSpeech": "noun",
    "meaning": "the seventh month of the year",
-   "example": "We are at the sea in July."
+   "example": "We go to the seaside in July."
   },
   {
    "id": "time.august",
    "word": "August",
    "partOfSpeech": "noun",
    "meaning": "the eighth month of the year",
-   "example": "August is a hot month."
+   "example": "We're going on holiday in August."
   },
   {
    "id": "time.september",
    "word": "September",
    "partOfSpeech": "noun",
    "meaning": "the ninth month of the year",
-   "example": "School starts in September."
+   "example": "My new course starts in September."
   },
   {
    "id": "time.october",
    "word": "October",
    "partOfSpeech": "noun",
    "meaning": "the tenth month of the year",
-   "example": "The leaves fall in October."
+   "example": "The festival takes place in October."
   },
   {
    "id": "time.november",
    "word": "November",
    "partOfSpeech": "noun",
    "meaning": "the eleventh month of the year",
-   "example": "It gets dark early in November."
+   "example": "Our next meeting is in November."
   },
   {
    "id": "time.december",
@@ -4634,7 +4634,7 @@
    "id": "time.night",
    "word": "night",
    "partOfSpeech": "noun",
-   "meaning": "the dark part of the day when people sleep",
+   "meaning": "the time between evening and morning when it is dark",
    "example": "It was a cold night."
   },
   {
@@ -4678,14 +4678,14 @@
    "id": "feelings.love",
    "word": "love",
    "partOfSpeech": "noun",
-   "meaning": "a very strong feeling of liking someone",
-   "example": "Their love is strong."
+   "meaning": "a strong feeling of caring deeply about someone",
+   "example": "She shows her love for her children every day."
   },
   {
    "id": "feelings.fear",
    "word": "fear",
    "partOfSpeech": "noun",
-   "meaning": "the feeling you have when you are in danger",
+   "meaning": "the feeling that something bad might happen",
    "example": "She has a fear of dogs."
   },
   {
@@ -4699,7 +4699,7 @@
    "id": "feelings.anger",
    "word": "anger",
    "partOfSpeech": "noun",
-   "meaning": "the strong feeling you have when something is unfair or wrong",
+   "meaning": "a strong feeling that you are very annoyed or upset",
    "example": "He couldn't hide his anger."
   },
   {
@@ -4720,8 +4720,8 @@
    "id": "feelings.surprised",
    "word": "surprised",
    "partOfSpeech": "adjective",
-   "meaning": "feeling that something is not what you expected",
-   "example": "I was surprised by the price."
+   "meaning": "feeling that something has happened that you did not expect",
+   "example": "I was surprised to see you here."
   },
   {
    "id": "feelings.worried",
@@ -4755,7 +4755,7 @@
    "id": "feelings.proud",
    "word": "proud",
    "partOfSpeech": "adjective",
-   "meaning": "pleased about something good that you or your family did",
+   "meaning": "very pleased about something you or someone else has done",
    "example": "We are proud of you."
   },
   {
@@ -4769,28 +4769,28 @@
    "id": "feelings.lonely",
    "word": "lonely",
    "partOfSpeech": "adjective",
-   "meaning": "sad because you are alone",
-   "example": "She felt lonely in the new city."
+   "meaning": "unhappy because you feel you have no one to talk to or spend time with",
+   "example": "I never feel lonely when my friends are here."
   },
   {
    "id": "feelings.disappointed",
    "word": "disappointed",
    "partOfSpeech": "adjective",
-   "meaning": "sad because something was not as good as you hoped",
-   "example": "I was disappointed with the film."
+   "meaning": "unhappy because something was not as good as you hoped",
+   "example": "I thought the film might be boring, but I wasn't disappointed."
   },
   {
    "id": "feelings.embarrassed",
    "word": "embarrassed",
    "partOfSpeech": "adjective",
-   "meaning": "feeling shy or uncomfortable because of a silly mistake",
-   "example": "I was so embarrassed when I forgot his name."
+   "meaning": "feeling uncomfortable because of what other people may think of you",
+   "example": "I felt embarrassed when I forgot his name."
   },
   {
    "id": "feelings.grateful",
    "word": "grateful",
    "partOfSpeech": "adjective",
-   "meaning": "wanting to thank someone",
+   "meaning": "feeling thankful for something someone has done for you",
    "example": "I'm very grateful for your help."
   },
   {
@@ -4804,14 +4804,14 @@
    "id": "feelings.upset",
    "word": "upset",
    "partOfSpeech": "adjective",
-   "meaning": "unhappy because something bad has happened",
-   "example": "She was upset about the news."
+   "meaning": "unhappy or worried about something",
+   "example": "Don't be upset. We can try again."
   },
   {
    "id": "feelings.bored",
    "word": "bored",
    "partOfSpeech": "adjective",
-   "meaning": "tired because something is not interesting",
+   "meaning": "unhappy because nothing interests you or you have nothing to do",
    "example": "I'm bored. Let's go out."
   }
  ],
@@ -4827,7 +4827,7 @@
    "id": "hobbies.free-time",
    "word": "free time",
    "partOfSpeech": "noun",
-   "meaning": "time when you do not have to work",
+   "meaning": "time when you can choose what to do",
    "example": "What do you do in your free time?"
   },
   {
@@ -4841,22 +4841,22 @@
    "id": "hobbies.football",
    "word": "football",
    "partOfSpeech": "noun",
-   "meaning": "a game in which two teams kick a ball into a goal",
+   "meaning": "a game in which two teams try to kick a ball into the other team's goal",
    "example": "They play football every Sunday."
   },
   {
    "id": "hobbies.swimming",
    "word": "swimming",
    "partOfSpeech": "noun",
-   "meaning": "the activity of moving through water",
-   "example": "Swimming is good for your back."
+   "meaning": "the activity of moving through water using your arms and legs",
+   "example": "Swimming is good exercise."
   },
   {
    "id": "hobbies.cycling",
    "word": "cycling",
    "partOfSpeech": "noun",
    "meaning": "the activity of riding a bicycle",
-   "example": "Cycling is popular in Holland."
+   "example": "Cycling is popular in the Netherlands."
   },
   {
    "id": "hobbies.running",
@@ -4869,14 +4869,14 @@
    "id": "hobbies.hiking",
    "word": "hiking",
    "partOfSpeech": "noun",
-   "meaning": "long walks in the country or mountains",
+   "meaning": "the activity of going for long walks in the countryside",
    "example": "We go hiking in the mountains."
   },
   {
    "id": "hobbies.fishing",
    "word": "fishing",
    "partOfSpeech": "noun",
-   "meaning": "the activity of catching fish",
+   "meaning": "the activity of trying to catch fish",
    "example": "My father loves fishing."
   },
   {
@@ -4890,7 +4890,7 @@
    "id": "hobbies.drawing",
    "word": "drawing",
    "partOfSpeech": "noun",
-   "meaning": "the activity of making pictures with a pencil",
+   "meaning": "the activity of making pictures with a pencil, pen or similar tool",
    "example": "Drawing helps me relax."
   },
   {
@@ -4918,7 +4918,7 @@
    "id": "hobbies.concert",
    "word": "concert",
    "partOfSpeech": "noun",
-   "meaning": "an event where people listen to music",
+   "meaning": "an event where people sing or play music for an audience",
    "example": "The concert was fantastic."
   },
   {
@@ -4946,14 +4946,14 @@
    "id": "hobbies.match",
    "word": "match",
    "partOfSpeech": "noun",
-   "meaning": "a sports game between two teams or players",
+   "meaning": "a game or competition between two players or teams",
    "example": "Did you see the match yesterday?"
   },
   {
    "id": "hobbies.to-win",
    "word": "to win",
    "partOfSpeech": "verb",
-   "meaning": "to be the best or first in a game",
+   "meaning": "to beat the other player or team in a game",
    "example": "I hope we win the game."
   }
  ],
@@ -4969,7 +4969,7 @@
    "id": "hotel.reception",
    "word": "reception",
    "partOfSpeech": "noun",
-   "meaning": "the desk in a hotel where guests arrive",
+   "meaning": "the desk in a hotel where guests get their keys and ask for help",
    "example": "Please leave your key at reception."
   },
   {
@@ -4990,21 +4990,21 @@
    "id": "hotel.double-room",
    "word": "double room",
    "partOfSpeech": "noun",
-   "meaning": "a room for two people",
+   "meaning": "a hotel room with one large bed for two people",
    "example": "We have booked a double room."
   },
   {
-   "id": "hotel.for-two-nights",
-   "word": "for two nights",
-   "partOfSpeech": "phrase",
-   "meaning": "for a stay of two nights",
-   "example": "I need a room for two nights."
+   "id": "hotel.to-check-in",
+   "word": "to check in",
+   "partOfSpeech": "verb",
+   "meaning": "to give your details when you arrive at a hotel and get your room key",
+   "example": "What time can we check in?"
   },
   {
    "id": "hotel.breakfast-included",
    "word": "breakfast included",
    "partOfSpeech": "phrase",
-   "meaning": "with breakfast in the price",
+   "meaning": "with no extra charge for breakfast",
    "example": "Is breakfast included?"
   },
   {
@@ -5039,8 +5039,8 @@
    "id": "hotel.hot-water",
    "word": "hot water",
    "partOfSpeech": "noun",
-   "meaning": "water that is hot, from a tap",
-   "example": "There is no hot water."
+   "meaning": "water heated for washing or bathing",
+   "example": "There's no hot water in the shower."
   },
   {
    "id": "hotel.air-conditioning",
@@ -5060,22 +5060,22 @@
    "id": "hotel.clean-towels",
    "word": "clean towels",
    "partOfSpeech": "phrase",
-   "meaning": "towels that have been washed",
+   "meaning": "freshly washed pieces of thick cloth for drying yourself",
    "example": "Could we have clean towels, please?"
   },
   {
    "id": "hotel.balcony",
    "word": "balcony",
    "partOfSpeech": "noun",
-   "meaning": "a small place outside an upstairs window where you can sit",
+   "meaning": "a small raised area outside a building with a low wall or rail around it",
    "example": "Our room has a balcony."
   },
   {
    "id": "hotel.view-of-the-sea",
    "word": "view of the sea",
    "partOfSpeech": "phrase",
-   "meaning": "being able to see the sea from a place",
-   "example": "I would like a room with a view of the sea."
+   "meaning": "the sight of the sea from a particular place",
+   "example": "I'd like a room with a view of the sea."
   },
   {
    "id": "hotel.swimming-pool",
@@ -5088,14 +5088,14 @@
    "id": "hotel.to-check-out",
    "word": "to check out",
    "partOfSpeech": "verb",
-   "meaning": "to pay and leave a hotel",
+   "meaning": "to tell the hotel you are leaving and return your room key",
    "example": "We have to check out before eleven."
   },
   {
    "id": "hotel.do-you-have-any-rooms-free",
    "word": "Do you have any rooms free?",
    "partOfSpeech": "phrase",
-   "meaning": "a question to ask if you can stay at a hotel",
+   "meaning": "a question to find out whether a hotel has a room available",
    "example": "Good evening. Do you have any rooms free?"
   }
  ],
@@ -5104,8 +5104,8 @@
    "id": "health.health",
    "word": "health",
    "partOfSpeech": "noun",
-   "meaning": "the condition of your body",
-   "example": "Smoking is bad for your health."
+   "meaning": "how well your body and mind are",
+   "example": "Exercise is good for your health."
   },
   {
    "id": "health.pain",
@@ -5125,22 +5125,22 @@
    "id": "health.toothache",
    "word": "toothache",
    "partOfSpeech": "noun",
-   "meaning": "a pain in your tooth",
-   "example": "He has toothache and can't eat."
+   "meaning": "pain in one or more of your teeth",
+   "example": "I went to the dentist because I had toothache."
   },
   {
    "id": "health.sore-throat",
    "word": "sore throat",
    "partOfSpeech": "noun",
-   "meaning": "a pain in the throat",
-   "example": "Tea is good for a sore throat."
+   "meaning": "pain in your throat, especially when you swallow",
+   "example": "I have a sore throat."
   },
   {
    "id": "health.cough",
    "word": "cough",
    "partOfSpeech": "noun",
-   "meaning": "the act or sound of pushing air out of your throat with a noise",
-   "example": "You have a bad cough."
+   "meaning": "a health problem that makes you repeatedly push air out of your throat with a sudden sound",
+   "example": "I've had a cough for two days."
   },
   {
    "id": "health.cold",
@@ -5153,8 +5153,8 @@
    "id": "health.flu",
    "word": "flu",
    "partOfSpeech": "noun",
-   "meaning": "an illness like a bad cold, with fever",
-   "example": "She is in bed with flu."
+   "meaning": "an illness that often causes a high temperature, aching muscles and tiredness",
+   "example": "She has flu."
   },
   {
    "id": "health.fever",
@@ -5167,28 +5167,28 @@
    "id": "health.allergy",
    "word": "allergy",
    "partOfSpeech": "noun",
-   "meaning": "a condition that makes you ill when you eat or touch something",
+   "meaning": "a condition that makes you ill when you eat, touch or breathe in something usually harmless",
    "example": "I have an allergy to nuts."
   },
   {
    "id": "health.medicine",
    "word": "medicine",
    "partOfSpeech": "noun",
-   "meaning": "something you take to get better when you are ill",
-   "example": "Take this medicine after meals."
+   "meaning": "something you take to help you get better when you are ill",
+   "example": "The doctor gave me some medicine for my cough."
   },
   {
    "id": "health.pill",
    "word": "pill",
    "partOfSpeech": "noun",
-   "meaning": "a small round piece of medicine that you swallow",
-   "example": "Take one pill in the morning."
+   "meaning": "a small solid piece of medicine that you swallow",
+   "example": "Can I have a glass of water to help me swallow this pill?"
   },
   {
    "id": "health.prescription",
    "word": "prescription",
    "partOfSpeech": "noun",
-   "meaning": "a paper from a doctor for medicine",
+   "meaning": "a doctor's written or electronic instructions for getting medicine",
    "example": "You need a prescription for this medicine."
   },
   {
@@ -5202,36 +5202,36 @@
    "id": "health.patient",
    "word": "patient",
    "partOfSpeech": "noun",
-   "meaning": "a person who is treated by a doctor",
+   "meaning": "a person receiving medical care",
    "example": "The doctor is with a patient."
   },
   {
    "id": "health.blood",
    "word": "blood",
    "partOfSpeech": "noun",
-   "meaning": "the red liquid in your body",
-   "example": "There is blood on your shirt."
+   "meaning": "the red liquid that flows around your body",
+   "example": "The heart pumps blood around the body."
   },
   {
    "id": "health.ambulance",
    "word": "ambulance",
    "partOfSpeech": "noun",
-   "meaning": "a vehicle that takes sick people to hospital",
-   "example": "Please call an ambulance!"
+   "meaning": "a vehicle that takes ill or injured people to hospital",
+   "example": "An ambulance drove past the school."
   },
   {
    "id": "health.to-feel-sick",
    "word": "to feel sick",
    "partOfSpeech": "verb",
-   "meaning": "to feel that you are going to throw up",
-   "example": "I feel sick after that fish."
+   "meaning": "to feel as if the food in your stomach might come back up",
+   "example": "I sometimes feel sick when I travel by car."
   },
   {
    "id": "health.it-hurts-here",
    "word": "It hurts here.",
    "partOfSpeech": "phrase",
-   "meaning": "what you say to show the doctor where the pain is",
-   "example": "It hurts here, in my leg."
+   "meaning": "what you say when you point to the place where you feel pain",
+   "example": "\"Where does it hurt?\" \"It hurts here.\""
   },
   {
    "id": "health.get-well-soon",
@@ -5253,8 +5253,8 @@
    "id": "office.company",
    "word": "company",
    "partOfSpeech": "noun",
-   "meaning": "a business that makes or sells things",
-   "example": "The company has fifty workers."
+   "meaning": "a business that sells goods or provides services",
+   "example": "The company has fifty employees."
   },
   {
    "id": "office.boss",
@@ -5267,8 +5267,8 @@
    "id": "office.employee",
    "word": "employee",
    "partOfSpeech": "noun",
-   "meaning": "a person who is paid to work for a company",
-   "example": "Every employee has a card."
+   "meaning": "a person who is paid to work for someone else",
+   "example": "Every employee has an ID card."
   },
   {
    "id": "office.meeting",
@@ -5281,28 +5281,28 @@
    "id": "office.contract",
    "word": "contract",
    "partOfSpeech": "noun",
-   "meaning": "a written legal agreement",
+   "meaning": "an agreement that the law requires people to follow",
    "example": "Read the contract before you sign it."
   },
   {
    "id": "office.salary",
    "word": "salary",
    "partOfSpeech": "noun",
-   "meaning": "the money you get from your employer every month",
-   "example": "The salary is not very high."
+   "meaning": "a fixed amount of money you are paid regularly for your job",
+   "example": "The job comes with a good salary."
   },
   {
    "id": "office.job-interview",
    "word": "job interview",
    "partOfSpeech": "noun",
-   "meaning": "a meeting where someone decides if you can have a job",
+   "meaning": "a meeting where someone asks you questions to see if you are right for a job",
    "example": "I have a job interview tomorrow."
   },
   {
    "id": "office.career",
    "word": "career",
    "partOfSpeech": "noun",
-   "meaning": "the jobs that someone does during their life",
+   "meaning": "the work you do in a particular field over many years",
    "example": "She wants a career in medicine."
   },
   {
@@ -5330,7 +5330,7 @@
    "id": "office.document",
    "word": "document",
    "partOfSpeech": "noun",
-   "meaning": "a paper or file with official information",
+   "meaning": "a piece of paper or computer file containing written information",
    "example": "Please print this document."
   },
   {
@@ -5351,7 +5351,7 @@
    "id": "office.holiday",
    "word": "holiday",
    "partOfSpeech": "noun",
-   "meaning": "time when you do not have to work",
+   "meaning": "a period of time away from work for rest or travel",
    "example": "I'm on holiday next week."
   },
   {
@@ -5372,15 +5372,15 @@
    "id": "office.full-time",
    "word": "full-time",
    "partOfSpeech": "adjective",
-   "meaning": "for all the hours of a normal working week",
+   "meaning": "involving all the usual hours of a working week",
    "example": "She has a full-time job."
   },
   {
-   "id": "office.unemployed",
-   "word": "unemployed",
+   "id": "office.part-time",
+   "word": "part-time",
    "partOfSpeech": "adjective",
-   "meaning": "without a job",
-   "example": "He has been unemployed for a year."
+   "meaning": "involving fewer hours than a full-time job",
+   "example": "He has a part-time job in a bookshop."
   }
  ],
  "online": [
@@ -5402,14 +5402,14 @@
    "id": "online.password",
    "word": "password",
    "partOfSpeech": "noun",
-   "meaning": "a secret word that you need to open something",
-   "example": "I have forgotten my password."
+   "meaning": "a secret word or set of characters that lets you use an account or device",
+   "example": "I've forgotten my password."
   },
   {
    "id": "online.email",
    "word": "email",
    "partOfSpeech": "noun",
-   "meaning": "a message sent from one computer or phone to another",
+   "meaning": "an electronic message sent to an address such as name@example.com",
    "example": "I'll send you an email."
   },
   {
@@ -5423,7 +5423,7 @@
    "id": "online.file",
    "word": "file",
    "partOfSpeech": "noun",
-   "meaning": "a document or picture kept on a computer",
+   "meaning": "a collection of information saved under one name on a computer or phone",
    "example": "Please save the file."
   },
   {
@@ -5437,15 +5437,15 @@
    "id": "online.link",
    "word": "link",
    "partOfSpeech": "noun",
-   "meaning": "a word or picture that takes you to another page",
+   "meaning": "text or a picture you can select to open a page or file",
    "example": "Click on the link."
   },
   {
    "id": "online.screen",
    "word": "screen",
    "partOfSpeech": "noun",
-   "meaning": "the flat part of a phone or computer where you see things",
-   "example": "The screen of my phone is broken."
+   "meaning": "the part of a phone or computer that shows pictures and text",
+   "example": "My phone screen is very bright."
   },
   {
    "id": "online.keyboard",
@@ -5458,14 +5458,14 @@
    "id": "online.battery",
    "word": "battery",
    "partOfSpeech": "noun",
-   "meaning": "the thing inside a phone that gives it power",
-   "example": "The battery is almost empty."
+   "meaning": "the part of a device that stores energy and supplies power",
+   "example": "My phone battery is almost flat."
   },
   {
    "id": "online.charger",
    "word": "charger",
    "partOfSpeech": "noun",
-   "meaning": "a thing that puts power into a phone",
+   "meaning": "a device that puts energy back into a battery",
    "example": "Can I use your charger?"
   },
   {
@@ -5479,8 +5479,8 @@
    "id": "online.account",
    "word": "account",
    "partOfSpeech": "noun",
-   "meaning": "an arrangement that lets you use a website or service",
-   "example": "You need an account to buy here."
+   "meaning": "your personal access to a website or app, usually with a name and password",
+   "example": "You need an account to shop on this website."
   },
   {
    "id": "online.to-download",
@@ -5521,7 +5521,7 @@
    "id": "online.what-s-the-wi-fi-password",
    "word": "What's the Wi-Fi password?",
    "partOfSpeech": "phrase",
-   "meaning": "a question to ask how to get on the internet in a place",
+   "meaning": "a question asking for the code you need to connect to Wi-Fi",
    "example": "Excuse me, what's the Wi-Fi password?"
   }
  ],
@@ -5538,7 +5538,7 @@
    "word": "Good evening!",
    "partOfSpeech": "phrase",
    "meaning": "what you say to greet someone in the evening",
-   "example": "Good evening! A table for two, please."
+   "example": "Good evening! How was your day?"
   },
   {
    "id": "talk.good-night",
@@ -5569,11 +5569,11 @@
    "example": "\"What do you do?\" \"I'm a nurse.\""
   },
   {
-   "id": "talk.how-old-are-you",
-   "word": "How old are you?",
+   "id": "talk.how-was-your-day",
+   "word": "How was your day?",
    "partOfSpeech": "phrase",
-   "meaning": "a question about someone's age",
-   "example": "\"How old are you?\" \"I'm twenty.\""
+   "meaning": "a friendly question about what someone's day was like",
+   "example": "\"How was your day?\" \"It was great, thanks.\""
   },
   {
    "id": "talk.do-you-speak-english",
@@ -5621,15 +5621,15 @@
    "id": "talk.what-a-pity",
    "word": "What a pity!",
    "partOfSpeech": "phrase",
-   "meaning": "what you say when you are sorry about something",
-   "example": "\"She can't come.\" \"What a pity!\""
+   "meaning": "what you say when something is disappointing",
+   "example": "\"The café is closed.\" \"What a pity!\""
   },
   {
    "id": "talk.i-m-sorry-to-hear-that",
    "word": "I'm sorry to hear that.",
    "partOfSpeech": "phrase",
-   "meaning": "what you say when someone tells you bad news",
-   "example": "\"My dog is ill.\" \"I'm sorry to hear that.\""
+   "meaning": "what you say to show sympathy when someone tells you bad news",
+   "example": "\"I missed my bus.\" \"I'm sorry to hear that.\""
   },
   {
    "id": "talk.it-s-a-beautiful-day-isn-t-it",
@@ -5679,21 +5679,21 @@
    "id": "b2b.coincidence",
    "word": "coincidence",
    "partOfSpeech": "noun",
-   "meaning": "two things that happen at the same time by chance",
-   "example": "What a coincidence to meet you here!"
+   "meaning": "a surprising connection between events that happens by chance",
+   "example": "What a coincidence! We're staying at the same hotel."
   },
   {
    "id": "b2b.consensus",
    "word": "consensus",
    "partOfSpeech": "noun",
-   "meaning": "an opinion that everyone in a group agrees with",
-   "example": "The group reached a consensus."
+   "meaning": "general agreement among people in a group",
+   "example": "The group reached a consensus on the new plan."
   },
   {
    "id": "b2b.generosity",
    "word": "generosity",
    "partOfSpeech": "noun",
-   "meaning": "the quality of giving more than people expect",
+   "meaning": "a willingness to give other people plenty of your time, money or help",
    "example": "Thank you for your generosity."
   },
   {
@@ -5707,7 +5707,7 @@
    "id": "b2b.misconception",
    "word": "misconception",
    "partOfSpeech": "noun",
-   "meaning": "a wrong idea that many people have",
+   "meaning": "a wrong idea or belief about something",
    "example": "It is a common misconception that bats are blind."
   },
   {
@@ -5742,15 +5742,15 @@
    "id": "b2b.to-consult",
    "word": "to consult",
    "partOfSpeech": "verb",
-   "meaning": "to ask someone who knows more for advice",
+   "meaning": "to ask someone for advice or information about a particular subject",
    "example": "You should consult a doctor."
   },
   {
    "id": "b2b.to-deceive",
    "word": "to deceive",
    "partOfSpeech": "verb",
-   "meaning": "to make someone believe something that is not true",
-   "example": "He tried to deceive me."
+   "meaning": "to deliberately make someone believe something that is not true",
+   "example": "A magician can deceive the audience with a clever trick."
   },
   {
    "id": "b2b.to-disrupt",
@@ -5763,8 +5763,8 @@
    "id": "b2b.to-interfere",
    "word": "to interfere",
    "partOfSpeech": "verb",
-   "meaning": "to get involved when nobody wants you to",
-   "example": "Don't interfere in their argument."
+   "meaning": "to get involved in someone else's business when your help is not wanted",
+   "example": "Try not to interfere in their decisions."
   },
   {
    "id": "b2b.to-interpret",
@@ -5778,27 +5778,27 @@
    "word": "to prohibit",
    "partOfSpeech": "verb",
    "meaning": "to say officially that something is not allowed",
-   "example": "The rules prohibit smoking in the building."
+   "example": "The rules prohibit the use of phones during exams."
   },
   {
    "id": "b2b.to-reinforce",
    "word": "to reinforce",
    "partOfSpeech": "verb",
    "meaning": "to make an idea or feeling stronger",
-   "example": "Good marks reinforce his interest in science."
+   "example": "These results reinforce my belief that practice helps."
   },
   {
    "id": "b2b.to-threaten",
    "word": "to threaten",
    "partOfSpeech": "verb",
    "meaning": "to say that you will do something bad to someone",
-   "example": "Did he threaten you?"
+   "example": "Never threaten other people."
   },
   {
    "id": "b2b.to-underestimate",
    "word": "to underestimate",
    "partOfSpeech": "verb",
-   "meaning": "to think that someone or something is smaller or weaker than they are",
+   "meaning": "to think that someone is weaker or something is easier than is really true",
    "example": "Never underestimate your opponent."
   },
   {
@@ -5819,7 +5819,7 @@
    "id": "b2b.decisive",
    "word": "decisive",
    "partOfSpeech": "adjective",
-   "meaning": "having the most effect on a result",
+   "meaning": "having a strong enough effect to decide the result",
    "example": "That goal was the decisive moment of the match."
   },
   {
@@ -5861,8 +5861,8 @@
    "id": "b2b.unbearable",
    "word": "unbearable",
    "partOfSpeech": "adjective",
-   "meaning": "too bad to accept or live with",
-   "example": "The heat was unbearable."
+   "meaning": "so unpleasant that you cannot stand it",
+   "example": "The noise was unbearable."
   },
   {
    "id": "b2b.precisely",
@@ -5875,7 +5875,7 @@
    "id": "b2b.thoroughly",
    "word": "thoroughly",
    "partOfSpeech": "adverb",
-   "meaning": "completely or very carefully",
+   "meaning": "carefully and completely",
    "example": "Wash the vegetables thoroughly."
   }
  ]
