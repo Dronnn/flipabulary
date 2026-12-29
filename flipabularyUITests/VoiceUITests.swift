@@ -26,6 +26,12 @@ final class VoiceUITests: XCTestCase {
     }
 
     @MainActor
+    private func scrollUpAboveTheKeyboard() {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        from.press(forDuration: 0.05, thenDragTo: to)
+    }
+
+    @MainActor
     private func any(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
 
     @MainActor
@@ -69,9 +75,10 @@ final class VoiceUITests: XCTestCase {
         shot("word-3-reads", after: 0.8)
         // The choice for one word lies in the details.
         let details = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "More details", "Подробнее")).firstMatch
-        for _ in 0..<5 where !details.isHittable { app.swipeUp(velocity: 400) }
+        // Over the keyboard and the button of the page: on a small phone they take the lower half.
+        for _ in 0..<8 where !(details.exists && details.frame.maxY < app.frame.height * 0.42) { scrollUpAboveTheKeyboard() }
         details.tap()
-        for _ in 0..<4 where !any("card.voice").isHittable { app.swipeUp(velocity: 400) }
+        for _ in 0..<4 where !(any("card.voice").exists && any("card.voice").frame.maxY < app.frame.height * 0.42) { scrollUpAboveTheKeyboard() }
         XCTAssertTrue(any("card.voice").value.map { "\($0)" }?.contains("·") == true)
         tap("card.voice")
         shot("word-4-menu")

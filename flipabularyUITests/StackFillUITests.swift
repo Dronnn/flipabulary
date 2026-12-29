@@ -9,7 +9,9 @@ final class StackFillUITests: XCTestCase {
     @MainActor
     private func launch(_ service: String, _ more: [String]) {
         app.launchArguments = ["-UITestInMemory", "-UITestResetPreferences", "-UITestDemoData", "-DebugTopicSets", service, "-DebugTopicSetsOpen"] + more
-        if let extra = ProcessInfo.processInfo.environment["SCREENS_ARGS"] { app.launchArguments += extra.split(separator: " ").map(String.init) }
+        let extra = ProcessInfo.processInfo.environment["SCREENS_ARGS"].map { $0.split(separator: " ").map(String.init) }
+        // Russian unless told otherwise: the buttons of a message are found by their words.
+        app.launchArguments += extra ?? ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         app.launch()
     }
 
