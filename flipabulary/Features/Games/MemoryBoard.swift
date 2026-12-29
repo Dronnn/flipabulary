@@ -14,7 +14,7 @@ struct MemoryBoard: View {
         GameHead(stage: stage, progress: Double(game.found.count * 2) / Double(game.cards.count), onClose: onClose) {
             Text(verbatim: game.moves.formatted()).contentTransition(.numericText()).animation(.gameMove, value: game.moves)
         } caption: {
-            Text(verbatim: L10n.format("moves (%lld)", game.moves))
+            Text(verbatim: L10n.text("moves"))
         }
         .animation(.gameMove, value: game.found.count)
         GeometryReader { box in
@@ -96,7 +96,7 @@ struct MemoryBoard: View {
         let answers = game.answers
         stage.finish(
             size: game.cards.count, value: Double(game.moves), stars: game.stars,
-            detail: L10n.format("moves (%lld)", game.moves) + " · " + GameEnd.mistakes(game.mistakes), answers: answers, lines: answers.map { ($0.wordID, .right) }
+            detail: L10n.text("moves") + " · " + GameEnd.mistakes(game.mistakes), answers: answers, lines: answers.map { ($0.wordID, .right) }
         )
     }
 }

@@ -130,7 +130,7 @@ struct WidgetWordSetEditorView: View {
     }
 }
 
-private struct WordSetRow: View, Identifiable {
+struct WordSetRow: View, Identifiable {
     let id: UUID
     let word: String
     let translation: String

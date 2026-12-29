@@ -106,12 +106,15 @@ extension AppEnvironment {
             router.push(.importExport)
             router.fileToImport = DebugLaunch.value(of: "-DebugImport").map { URL(fileURLWithPath: $0) }
         case "review": startReview(scopeID: selectedScopeID(), singleCardID: DebugLaunch.has("-DebugLongPhrase") ? saveLongPhrase() : nil)
-        case "games": router.push(.games)
+        case "games":
+            saveGameWords()
+            router.push(.games)
         case "gameResults":
             services.games.fillWithSamples(words: library.cards().map(\.id))
             router.push(.gameResults)
         case "game":
             // Straight to the start page of one game.
+            saveGameWords()
             router.push(.games)
             guard let kind = DebugLaunch.value(of: "-DebugGame").flatMap(GameKind.init) else { return }
             router.game = GameLaunch(kind: kind, hall: GameHall(app: self))
@@ -127,6 +130,28 @@ extension AppEnvironment {
         if DebugLaunch.has("-DebugLongPhrase"), let id = saveLongPhrase() { ids = [id] }
         let chosen = Set(modes.split(separator: ",").compactMap { PracticeMode(rawValue: String($0)) })
         return practice.start(wordIDs: ids, modes: chosen, count: ids.count)
+    }
+
+    /// Enough words for every game, in the language that was asked for.
+    private func saveGameWords() {
+        let language = DebugLaunch.value(of: "-DebugGameWords")
+        let text = switch language {
+        case "ko": "고양이 кошка,학교 школа,사과 яблоко,물 вода,한국 Корея,친구 друг,시간 время,바다 море,하늘 небо,나무 дерево,의자 стул,가방 сумка,안경 очки,신발 обувь,우유 молоко,감사 благодарность,병원 больница,도서관 библиотека"
+        case "ja": "ねこ кошка,がっこう школа,りんご яблоко,みず вода,ともだち друг,じかん время,うみ море,そら небо,いす стул,かばん сумка,めがね очки,くつ обувь,びょういん больница,としょかん библиотека,たまご яйцо,さかな рыба"
+        case "ar": "قطة кошка,مدرسة школа,تفاحة яблоко,ماء вода,صديق друг,وقت время,بحر море,سماء небо,شجرة дерево,كرسي стул,حقيبة сумка,نظارة очки,حذاء обувь,حليب молоко,مستشفى больница,مكتبة библиотека"
+        case "en": "cat кошка,house дом,bread хлеб,water вода,friend друг,summer лето,winter зима,window окно,table стол,chair стул,garden сад,river река,forest лес,bridge мост,street улица,school школа,teacher учитель,doctor врач,market рынок,ticket билет,train поезд,plane самолёт,ship корабль,bicycle велосипед,morning утро,evening вечер,night ночь,cloud облако,rain дождь,snow снег,apple яблоко,cheese сыр,butter масло,spoon ложка,knife нож,mirror зеркало"
+        default: ""
+        }
+        guard let language, !text.isEmpty, case .success(let stack) = library.createStack(named: "Games " + language) else { return }
+        (stack.wordLanguageCode, stack.translationLanguageCode) = (language, "ru")
+        for pair in text.split(separator: ",").map({ $0.split(separator: " ").map(String.init) }) {
+            var draft = CardDraft()
+            draft.stackID = stack.id
+            (draft.word, draft.translation) = (pair[0], pair[1])
+            _ = library.saveCard(draft: draft, existing: nil)
+        }
+        preferences.preferences.gameChoice.stacks = [stack.id]
+        if DebugLaunch.has("-DebugGameKnown") { preferences.preferences.gameRulesSeen = GameKind.allCases }
     }
 
     private func saveLongPhrase() -> UUID? {

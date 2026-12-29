@@ -16,6 +16,7 @@ enum AppRoute: Hashable {
     case ownAI
     case watch
     case statistics(UUID?, rangeDays: Int = 30)
+    case newFromWords
     case games
     case gameResults
     case gameHelp

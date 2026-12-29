@@ -388,10 +388,7 @@ private struct PhoneKeyboard: UIViewRepresentable {
         field.delegate = context.coordinator
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: .editingChanged)
         let lacks = !field.hasOwnMode
-        Task { @MainActor in
-            field.becomeFirstResponder()
-            onLack(lacks)
-        }
+        Task { @MainActor in onLack(lacks) }
         return field
     }
 
@@ -410,6 +407,13 @@ private struct PhoneKeyboard: UIViewRepresentable {
             return UITextInputMode.activeInputModes.first { mode in
                 mode.primaryLanguage.map { Locale(identifier: $0).language.languageCode == code } == true
             }
+        }
+
+        /// A field takes the keyboard only once it is on the screen.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            Task { @MainActor in _ = becomeFirstResponder() }
         }
 
         var hasOwnMode: Bool { language.isEmpty || ownMode != nil }

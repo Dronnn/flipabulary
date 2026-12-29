@@ -189,10 +189,6 @@ private extension LibraryService {
         return protectedStackIDs.contains(stackID)
     }
 
-    private static func shared(_ codes: [String?]) -> String? {
-        Set(codes).count == 1 ? codes[0] : nil
-    }
-
     func copyCard(_ source: VocabularyCard, now: Date) -> VocabularyCard {
         let copy = VocabularyCard(
             word: source.word,

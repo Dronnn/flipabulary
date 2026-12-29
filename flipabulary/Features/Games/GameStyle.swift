@@ -299,6 +299,7 @@ struct CardsSign: View {
             RoundedRectangle(cornerRadius: size * 0.2).stroke(color, lineWidth: size * 0.075)
                 .frame(width: size * 0.6, height: size * 0.78)
                 .offset(x: -size * 0.16, y: -size * 0.1)
+                .frame(width: size, height: size)
                 .mask {
                     Rectangle().overlay {
                         RoundedRectangle(cornerRadius: size * 0.22).frame(width: size * 0.7, height: size * 0.88)

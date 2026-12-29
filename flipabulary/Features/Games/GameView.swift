@@ -44,6 +44,7 @@ struct GameView: View {
         .onChange(of: scenePhase) { _, phase in if phase != .active { stage.pause() } }
         .onChange(of: stage.count == nil && stage.phase == .playing) { _, isOn in if isOn { hasBegun = stage.roundID } }
         .onDisappear { stage.leave() }
+        .task { if DebugLaunch.has("-DebugGameStart"), stage.phase == .start { begin() } }
         .sheet(item: $rules, onDismiss: {
             guard startsAfterRules else { return }
             startsAfterRules = false

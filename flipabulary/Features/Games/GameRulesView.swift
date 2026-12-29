@@ -19,7 +19,7 @@ extension GameKind {
     var facts: [(String, String)] {
         switch self {
         case .memory: [("Move", "two open cards"), ("Mistake", "you had seen the pair already"), ("Record", "fewest moves")]
-        case .search: [("Time", "runs, but does not hurry you"), ("Help", "costs a star"), ("Record", "only without help")]
+        case .search: [("Time", "runs, but does not hurry you"), ("Hint", "costs a star"), ("Record", "only without help")]
         case .sprint: [("Points", "one, or two after five in a row"), ("Time", "60 seconds"), ("Record", "most points")]
         case .pairs: [("Time", "stands between two boards"), ("Mistake", "+2 seconds"), ("Record", "shortest time")]
         case .guess: [("Petals", "what is left counts"), ("Keys", "ours or the keyboard of the phone"), ("Record", "only without opened letters")]

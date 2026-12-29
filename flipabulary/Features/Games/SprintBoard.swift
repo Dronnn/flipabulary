@@ -59,6 +59,7 @@ struct SprintBoard: View {
                         card(item.question, size: size, corrects: false)
                             .overlay(alignment: item.isRight ? .topTrailing : .topLeading) { if item.isWell { SignBadge.right(52).padding(14) } }
                     }
+                    .accessibilityHidden(true)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -256,7 +257,7 @@ struct SprintBoard: View {
         let corrected = game.corrected.compactMap { stage.hall.words?.word($0)?.word }
         stage.finish(
             size: 0, value: Double(game.points), extra: game.share, stars: stage.isCalm ? game.calmStars : game.stars,
-            detail: L10n.format("points (%lld)", game.points) + " · " + L10n.format("%lld right", game.right) + ", " + GameEnd.mistakes(game.wrong.count),
+            detail: L10n.text("points") + " · " + L10n.format("%lld right", game.right) + ", " + GameEnd.mistakes(game.wrong.count),
             note: corrected.isEmpty ? nil : L10n.format("Put right on the way: %@", corrected.joined(separator: ", ")),
             answers: game.answers, lines: marks, onlyMistakes: true
         )

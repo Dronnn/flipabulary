@@ -59,7 +59,7 @@ struct SearchBoard: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: 560)
         Button { help(nil) } label: {
-            Label("Help", systemImage: "questionmark.circle")
+            Label("Hint", systemImage: "questionmark.circle")
                 .font(AppFont.font(15, .bold))
                 .foregroundStyle(palette.ink)
                 .padding(.horizontal, 20)
@@ -131,6 +131,7 @@ struct SearchBoard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Grid of letters")
         .accessibilityIdentifier("search.grid")
+        .accessibilityValue(DebugLaunch.has("-UITestInMemory") ? Text(verbatim: (0..<grid.size).map { row in String((0..<grid.size).map { grid[.init(row: row, column: $0)] }) }.joined(separator: "/")) : Text(verbatim: ""))
         .overlay { if UIAccessibility.isVoiceOverRunning { spokenGrid(cell: cell, margin: margin) } }
     }
 

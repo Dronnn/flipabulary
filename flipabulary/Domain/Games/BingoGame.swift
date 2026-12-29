@@ -54,13 +54,13 @@ struct BingoGame: Equatable, Sendable {
 
     var doneLines: [Int] { Self.lines.indices.filter { Self.lines[$0].allSatisfy(stamped.contains) } }
 
-    /// Three stamps and a fourth place that can still come.
-    var nearLines: [Int] {
+    /// The places that alone are missing in a line and can still come.
+    var nearPlaces: Set<Int> {
         let coming = Set(calls[min(number, calls.count)...])
-        return Self.lines.indices.filter { index in
-            let open = Self.lines[index].filter { !stamped.contains($0) }
-            return open.count == 1 && coming.contains(board[open[0]])
-        }
+        return Set(Self.lines.compactMap { line in
+            let open = line.filter { !stamped.contains($0) }
+            return open.count == 1 && coming.contains(board[open[0]]) ? open[0] : nil
+        })
     }
 
     var atFirst: Int { log.count { $0.outcome == .known } }

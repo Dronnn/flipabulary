@@ -171,7 +171,7 @@ final class GameRulesTests: XCTestCase {
             guard case .stamped(let done) = game.tap(place) else { return XCTFail() }
             lines += done.count
             XCTAssertEqual(game.tap(place), .none)
-            XCTAssertTrue(game.nearLines.allSatisfy { !game.doneLines.contains($0) })
+            XCTAssertTrue(game.nearPlaces.isDisjoint(with: game.stamped))
             game.nextCall()
         }
         XCTAssertTrue(game.isOver)

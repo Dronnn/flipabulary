@@ -31,11 +31,10 @@ struct BingoBoard: View {
                 ForEach(0..<16, id: \.self) { index in
                     self.tile(index, tile).position(x: tile / 2 + CGFloat(index % 4) * (tile + gap), y: tile / 2 + CGFloat(index / 4) * (tile + gap))
                 }
-                ForEach(game.nearLines, id: \.self) { NearLine(index: $0, side: side, tile: tile, color: palette.ink).transition(.opacity) }
             }
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.gameFade, value: game.nearLines)
+            .animation(.gameFade, value: game.nearPlaces)
         }
         GameHint(text: hint.isEmpty ? L10n.text(stage.isCalm ? "Find the translation" : "Find the translation before the ring is empty") : hint, palette: palette)
             .padding(.bottom, 8)
@@ -81,6 +80,7 @@ struct BingoBoard: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 96)
             .clipped()
+            .opacity(showsBingo ? 0.25 : 1)
             .background(GamePalette.piece, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
             .pieceShadow(lifted: true)
             if showsBingo {
@@ -128,6 +128,11 @@ struct BingoBoard: View {
                 in: RoundedRectangle(cornerRadius: side * 0.24, style: .continuous)
             )
             .overlay { RoundedRectangle(cornerRadius: side * 0.24, style: .continuous).stroke(isShown ? AppColor.success : AppColor.danger, lineWidth: 3).opacity(isShown || isClosed ? 1 : 0) }
+            .overlay {
+                // Only this one is missing in a line.
+                RoundedRectangle(cornerRadius: side * 0.24, style: .continuous).stroke(palette.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [1, 7]))
+                    .opacity(game.nearPlaces.contains(index) && !isClosed && !isShown ? 1 : 0)
+            }
             .overlay(alignment: .topTrailing) {
                 if isClosed { SignBadge.wrong(22).offset(x: 6, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
                 if isShown { SignBadge.right(22).offset(x: 6, y: -6).transition(.scale(scale: 0.3).combined(with: .opacity)) }
@@ -244,28 +249,5 @@ struct BingoBoard: View {
             detail: L10n.format("of %lld at the first try", 16) + " · " + L10n.format("Lines: %lld", game.doneLines.count),
             answers: answers, lines: answers.map { ($0.wordID, $0.outcome == .known ? .right : .wrong) }
         )
-    }
-}
-
-/// Three of the four are there: a dotted frame around the line.
-private struct NearLine: View {
-    let index: Int
-    let side: CGFloat
-    let tile: CGFloat
-    let color: Color
-
-    var body: some View {
-        let step = (side + 9) / 4, isDiagonal = index > 7
-        let length = isDiagonal ? side * 1.33 : side + 6
-        RoundedRectangle(cornerRadius: isDiagonal ? tile * 0.3 : tile * 0.28, style: .continuous)
-            .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [1, 7]))
-            .frame(width: length, height: isDiagonal ? tile * 0.62 : tile + 6)
-            .rotationEffect(.degrees(index < 4 ? 0 : index < 8 ? 90 : index == 8 ? 45 : -45))
-            .position(
-                x: index < 4 || isDiagonal ? side / 2 : tile / 2 + CGFloat(index - 4) * step,
-                y: index < 4 ? tile / 2 + CGFloat(index) * step : side / 2
-            )
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }

@@ -267,7 +267,7 @@ struct FallBoard: View {
         let marks = game.missed.map { ($0, GameEnd.Mark.wrong) } + game.answers.map { ($0.wordID, .right) }
         stage.finish(
             size: 0, value: Double(game.caught), extra: Double(game.longestRow), stars: stage.isCalm ? game.calmStars : game.stars,
-            detail: L10n.format("words caught (%lld)", game.caught) + " · " + L10n.format("longest row %lld", game.longestRow),
+            detail: L10n.text("words caught") + " · " + L10n.format("longest row %lld", game.longestRow),
             answers: game.answers, lines: marks, onlyMistakes: true
         )
     }

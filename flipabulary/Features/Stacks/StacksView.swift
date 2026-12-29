@@ -35,6 +35,7 @@ struct StacksView: View {
     @State private var deletingSet: WidgetWordSet?
     private static let allStacksTileID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
     private var isEditing: Bool { editMode?.wrappedValue.isEditing == true }
+    private var hasWords: Bool { displaysByID?.values.contains { $0.savedCount > 0 } == true }
     private var canMerge: Bool { mergeSelection.count >= 2 }
 
     private var defaultStackName: String {
@@ -166,16 +167,20 @@ struct StacksView: View {
                         newStackName = ""
                         showCreateAlert = true
                     }
-                    .listRowBackground(AppColor.surface)
-                    .disabled(isEditing)
                     .accessibilityIdentifier("stacks.add")
+                    if hasWords {
+                        actionRow("New stack from my words", detail: "Choose words from any stacks", systemImage: "square.3.layers.3d") { app.router.push(.newFromWords) }
+                            .accessibilityIdentifier("stacks.fromWords")
+                    }
                     if app.services.topicSets.isOffered {
-                        actionRow("New stack by topic", systemImage: "sparkles") { app.openTopicSets(inNewStack: true) }
-                            .listRowBackground(AppColor.surface)
-                            .disabled(isEditing)
+                        actionRow("New stack by topic", detail: "The AI finds 20 words", systemImage: "sparkles") { app.openTopicSets(inNewStack: true) }
                             .accessibilityIdentifier("stacks.topic")
                     }
+                    actionRow("From a list or a file", systemImage: "square.and.arrow.down") { app.router.push(.importExport) }
+                        .accessibilityIdentifier("stacks.import")
                 }
+                .listRowBackground(AppColor.surface)
+                .disabled(isEditing)
 
                 WordSetsSection(isEditing: isEditing, counts: setCounts, editor: $setEditor, deleting: $deletingSet)
 
@@ -275,18 +280,29 @@ struct StacksView: View {
     }
 
     private func actionRow(
-        _ title: LocalizedStringKey, systemImage: String, isMuted: Bool = false, action: @escaping () -> Void
+        _ title: LocalizedStringKey, detail: LocalizedStringKey? = nil, systemImage: String, isMuted: Bool = false, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: 14) {
                 Image(systemName: systemImage)
-                Text(title)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(isMuted ? AppColor.textMuted : AppColor.accentStrong)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppFont.font(15, .semibold))
+                        .foregroundStyle(isMuted ? AppColor.textMuted : AppColor.textPrimary)
+                    if let detail {
+                        Text(detail)
+                            .font(AppFont.font(12.5, .regular))
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                }
+                Spacer(minLength: 0)
             }
-            .font(AppFont.font(15, .semibold))
-            .foregroundStyle(isMuted ? AppColor.textMuted : AppColor.accentStrong)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
     }

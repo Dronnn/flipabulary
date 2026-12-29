@@ -227,6 +227,8 @@ struct RootView: View {
             WatchGuideView()
         case .statistics(let stackID, let rangeDays):
             StatisticsView(stackID: stackID, rangeDays: rangeDays)
+        case .newFromWords:
+            GatherWordsView()
         case .games:
             GamesView()
         case .gameResults:
