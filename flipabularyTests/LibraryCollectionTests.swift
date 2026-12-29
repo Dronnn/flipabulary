@@ -17,7 +17,7 @@ final class LibraryCollectionTests: XCTestCase {
         var ids = Set<String>()
         for collection in LibraryCollection.allCases {
             let entries = collection.entries
-            let count = switch collection { case .questions: 10; case .cafe, .shopping, .airport: 20; default: 30 }
+            let count = switch collection { case .questions: 10; case .first, .spoken, .time, .verbs, .things, .adjectives: 30; default: collection.level == nil ? 20 : 30 }
             XCTAssertEqual(entries.count, count, collection.rawValue)
             XCTAssertEqual(Set(entries.map { SearchNormalizer.normalize($0.word) }).count, count, "a word twice in \(collection)")
             for entry in entries {

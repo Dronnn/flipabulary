@@ -667,7 +667,7 @@ struct OnboardingReadyStep: View {
                 Text("Take ready words")
                     .font(AppFont.font(22, .bold, relativeTo: .title2))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("English: first words, levels A1-B1, café, shop, airport.")
+                Text("English: first words, levels A1-B2, travel, work, home.")
                     .font(AppFont.font(13.5, .medium))
                     .foregroundStyle(AppColor.textPrimary)
                 Text("Open the Library")

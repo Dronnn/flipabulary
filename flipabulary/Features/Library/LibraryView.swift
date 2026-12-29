@@ -5,10 +5,28 @@ extension LibraryCollection {
         switch self {
         case .first: "sparkle"
         case .spoken: "text.bubble"
-        case .a1, .a2, .b1: ""
+        case .a1, .a1b, .a2, .a2b, .b1, .b1b, .b2, .b2b: ""
         case .cafe: "cup.and.saucer"
         case .shopping: "bag"
         case .airport: "airplane"
+        case .hotel: "key"
+        case .health: "cross.case"
+        case .office: "briefcase"
+        case .school: "graduationcap"
+        case .online: "iphone"
+        case .talk: "bubble.left.and.bubble.right"
+        case .family: "person.2"
+        case .home: "house"
+        case .food: "fork.knife"
+        case .body: "figure.arms.open"
+        case .clothes: "tshirt"
+        case .town: "building.2"
+        case .nature: "leaf"
+        case .animals: "pawprint"
+        case .jobs: "wrench.and.screwdriver"
+        case .time: "calendar"
+        case .feelings: "heart"
+        case .hobbies: "soccerball"
         case .verbs: "figure.run"
         case .things: "cube"
         case .adjectives: "sun.max"
@@ -18,14 +36,14 @@ extension LibraryCollection {
 
     var color: Color {
         switch self {
-        case .first, .questions: AppColor.sun
-        case .spoken, .cafe: AppColor.peach
-        case .a1, .shopping: AppColor.mint
-        case .a2, .airport: AppColor.blue
-        case .b1: AppColor.lavender
-        case .verbs: AppColor.periwinkle
-        case .things: AppColor.olive
-        case .adjectives: AppColor.pink
+        case .first, .questions, .health, .home, .jobs: AppColor.sun
+        case .spoken, .cafe, .online, .family, .time: AppColor.peach
+        case .a1, .a1b, .shopping, .talk, .food, .feelings: AppColor.mint
+        case .a2, .a2b, .airport, .clothes: AppColor.blue
+        case .b1, .b1b, .hotel, .town, .hobbies: AppColor.lavender
+        case .verbs, .school, .nature: AppColor.periwinkle
+        case .things, .animals: AppColor.olive
+        case .b2, .b2b, .adjectives, .office, .body: AppColor.pink
         }
     }
 
@@ -51,8 +69,9 @@ struct LibraryView: View {
                 languageRow
                 first
                 wide(.spoken)
-                group("By level", LibraryCollection.levels)
+                group("By level", LibraryCollection.levels, columns: sizeClass == .regular ? 4 : 2)
                 group("By situation", LibraryCollection.situations)
+                group("By topic", LibraryCollection.topics)
                 group("By kind of word", LibraryCollection.kinds, columns: sizeClass == .regular ? 4 : 2)
                 Text("Levels follow the CEFR-J list. The examples are ours.")
                     .font(AppFont.caption())
@@ -113,7 +132,7 @@ struct LibraryView: View {
                         .font(AppFont.sectionLabel())
                         .textCase(.uppercase)
                         .foregroundStyle(AppColor.textPrimary)
-                    Text(LocalizedStringKey(LibraryCollection.first.title))
+                    Text(verbatim: LibraryCollection.first.name)
                         .font(AppFont.font(24, .bold, relativeTo: .title2))
                         .foregroundStyle(AppColor.textPrimary)
                     Text("The 30 words you need most")
@@ -173,7 +192,7 @@ struct LibraryView: View {
             HStack(spacing: 14) {
                 sign(collection)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LocalizedStringKey(collection.title))
+                    Text(verbatim: collection.name)
                         .font(AppFont.font(16.5, .bold))
                         .foregroundStyle(AppColor.textPrimary)
                     Text(verbatim: L10n.format("%lld for every day", collection.entries.count))
@@ -223,7 +242,7 @@ struct LibraryView: View {
                     if owned.contains(collection) { done }
                 }
                 Spacer(minLength: 12)
-                Text(LocalizedStringKey(collection.title))
+                Text(verbatim: collection.name)
                     .font(AppFont.font(14.5, .bold))
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
@@ -245,8 +264,8 @@ struct LibraryView: View {
 
     private func sign(_ collection: LibraryCollection) -> some View {
         Group {
-            if collection.icon.isEmpty {
-                Text(verbatim: collection.rawValue.uppercased()).font(AppFont.font(14, .bold, upTo: 17))
+            if let level = collection.level {
+                Text(verbatim: level).font(AppFont.font(14, .bold, upTo: 17))
             } else {
                 Image(systemName: collection.icon).font(.system(size: 17, weight: .medium)).accessibilityHidden(true)
             }

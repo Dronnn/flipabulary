@@ -2,24 +2,54 @@ import Foundation
 
 /// Ready English words, free for everybody.
 enum LibraryCollection: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case first, spoken, a1, a2, b1, cafe, shopping, airport, verbs, things, adjectives, questions
+    case first, spoken
+    case a1, a1b, a2, a2b, b1, b1b, b2, b2b
+    case cafe, shopping, airport, hotel, health, office, school, online, talk
+    case family, home, food, body, clothes, town, nature, animals, jobs, time, feelings, hobbies
+    case verbs, things, adjectives, questions
 
     var id: String { rawValue }
 
-    static let levels: [LibraryCollection] = [.a1, .a2, .b1]
-    static let situations: [LibraryCollection] = [.cafe, .shopping, .airport]
+    static let levels: [LibraryCollection] = [.a1, .a1b, .a2, .a2b, .b1, .b1b, .b2, .b2b]
+    static let situations: [LibraryCollection] = [.cafe, .shopping, .airport, .hotel, .health, .office, .school, .online, .talk]
+    static let topics: [LibraryCollection] = [.family, .home, .food, .body, .clothes, .town, .nature, .animals, .jobs, .time, .feelings, .hobbies]
     static let kinds: [LibraryCollection] = [.verbs, .things, .adjectives, .questions]
 
-    var title: String {
+    /// "A1", also for its second part.
+    var level: String? { Self.levels.contains(self) ? String(rawValue.prefix(2)).uppercased() : nil }
+
+    /// "Beginner", "Beginner 2".
+    var name: String { [.a1b, .a2b, .b1b, .b2b].contains(self) ? L10n.text(title) + " 2" : L10n.text(title) }
+
+    private var title: String {
         switch self {
         case .first: "First words"
         case .spoken: "Everyday phrases"
-        case .a1: "Beginner"
-        case .a2: "Elementary"
-        case .b1: "Intermediate"
+        case .a1, .a1b: "Beginner"
+        case .a2, .a2b: "Elementary"
+        case .b1, .b1b: "Intermediate"
+        case .b2, .b2b: "Upper intermediate"
         case .cafe: "At the café"
         case .shopping: "At the shop"
         case .airport: "At the airport"
+        case .hotel: "At the hotel"
+        case .health: "At the doctor's"
+        case .office: "At work"
+        case .school: "At school"
+        case .online: "Phone and internet"
+        case .talk: "Small talk"
+        case .family: "Family and people"
+        case .home: "At home"
+        case .food: "Food"
+        case .body: "Body"
+        case .clothes: "Clothes"
+        case .town: "In the city"
+        case .nature: "Nature and weather"
+        case .animals: "Animals"
+        case .jobs: "Jobs"
+        case .time: "Days and months"
+        case .feelings: "Feelings"
+        case .hobbies: "Free time and sport"
         case .verbs: "Verbs"
         case .things: "Things"
         case .adjectives: "Adjectives"
@@ -28,7 +58,7 @@ enum LibraryCollection: String, CaseIterable, Identifiable, Hashable, Sendable {
     }
 
     /// The name of its stack: "Beginner" alone would say nothing there.
-    var stackTitle: String { Self.levels.contains(self) ? rawValue.uppercased() + ". " + L10n.text(title) : L10n.text(title) }
+    var stackTitle: String { level.map { $0 + ". " + name } ?? name }
 
     var entries: [LibraryEntry] { LibraryCatalog.words[rawValue] ?? [] }
 }

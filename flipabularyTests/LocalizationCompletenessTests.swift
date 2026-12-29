@@ -94,7 +94,7 @@ final class LocalizationCompletenessTests: XCTestCase {
     func testUserFacingLiteralsExistInTheCatalogs() throws {
         let appKeys = Set(try catalog(Self.catalogPaths[0]).keys)
         let widgetKeys = Set(try catalog(Self.catalogPaths[1]).keys)
-        let apis = #"(?:Text|Button|Toggle|Label|navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint|showToast|L10n\.text|L10n\.format|localized|SectionHeader\(title:|title:|subtitle:|detail:|body:|eyebrow:|message:|prompt:|placeholder:|hint:|label:)"#
+        let apis = #"(?:Text|Button|Toggle|Label|navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint|showToast|L10n\.text|L10n\.format|localized|SectionHeader\(title:|title:|subtitle:|detail:|(?<!\.)body:|eyebrow:|message:|prompt:|placeholder:|hint:|label:)"#
         let regex = try NSRegularExpression(pattern: apis + #"\(?\s*"((?:[^"\\\n]|\\\((?:[^()"]|"[^"]*"|\([^()]*\))*\)|\\.)*)""#)
         var missing: [String: Set<String>] = [:]
         let watchKeys = Set(try catalog(Self.catalogPaths[2]).keys)

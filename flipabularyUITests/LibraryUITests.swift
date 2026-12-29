@@ -23,7 +23,7 @@ final class LibraryUITests: XCTestCase {
     @MainActor
     private func tap(_ identifier: String) {
         see(identifier)
-        for _ in 0..<4 where !any(identifier).isHittable { app.swipeUp() }
+        for _ in 0..<8 where !any(identifier).isHittable { app.swipeUp() }
         any(identifier).tap()
     }
 
@@ -57,7 +57,11 @@ final class LibraryUITests: XCTestCase {
         launch("-UITestDemoData", "-DebugRoute", "library", "-DebugTranslation", "load")
         tap("library.language")
         shot("lib-languages")
-        tap("library.language.ru")
+        // Not in the app: Apple's translator is asked.
+        tap("library.language.other")
+        tap("topic.language.search")
+        any("topic.language.search").typeText("Icelandic")
+        tap("topic.language.is")
         tap("library.cafe")
         see("library.load")
         shot("lib-load")
@@ -83,6 +87,26 @@ final class LibraryUITests: XCTestCase {
         tap("library.save")
         tap("library.close")
         XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
+    }
+
+    /// The translations of our languages are in the app: nothing is loaded.
+    @MainActor
+    func testACheckedLanguageIsReadyAtOnce() {
+        launch("-UITestDemoData", "-DebugRoute", "library", "-DebugTranslation", "load")
+        tap("library.language")
+        tap("library.language.ru")
+        tap("library.family")
+        see("library.save")
+        XCTAssertTrue(any("library.save").isEnabled)
+        XCTAssertFalse(any("library.load").exists)
+        shot("lib-family")
+        app.navigationBars.buttons.firstMatch.tap()
+        see("library.family")
+        shot("lib-topics")
+        app.swipeUp()
+        app.swipeUp()
+        shot("lib-end")
+        XCTAssertTrue(any("library.questions").isHittable)
     }
 
     @MainActor

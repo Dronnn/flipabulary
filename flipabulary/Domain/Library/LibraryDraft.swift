@@ -30,7 +30,7 @@ final class LibraryDraft {
     init(_ collection: LibraryCollection, into language: TopicLanguage) {
         self.collection = collection
         var request = TopicSetRequest()
-        (request.topic, request.learned, request.translation) = (L10n.text(collection.title), LibraryCatalog.english, language)
+        (request.topic, request.learned, request.translation) = (collection.name, LibraryCatalog.english, language)
         let translations = LibraryCatalog.translations(into: language) ?? [:]
         words = TopicSet(request: request, title: collection.stackTitle, items: collection.entries.map { entry in
             let translation = language == LibraryCatalog.english ? entry.meaning : translations[entry.id] ?? ""

@@ -106,7 +106,7 @@ private struct LibraryWordsView: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
-        .navigationTitle(LocalizedStringKey(draft.collection.title))
+        .navigationTitle(Text(verbatim: draft.collection.name))
         .navigationBarTitleDisplayMode(.large)
         .phoneTranslation(draft.translator)
         .onAppear {
