@@ -155,6 +155,22 @@ final class TakeBackTests: XCTestCase {
         XCTAssertEqual(next.repeatCount, 3)
     }
 
+    func testALearnedWordThatWentDownAndUpItsLadderCanBeReturned() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "half", stack: stack)
+        try harness.save()
+        let count = RepeatLadder(rules: stack.effectiveRules(global: harness.library.preferences.preferences.rules)).count
+        // Learned by answers: there is no mark to take back.
+        _ = harness.library.setLadder(cardID: card.id, done: count)
+        harness.library.progressBeforeMark = [:]
+        _ = harness.library.setLadder(cardID: card.id, done: count - 1)
+        _ = harness.library.setLadder(cardID: card.id, done: count)
+        XCTAssertTrue(card.snapshot.isFullyMastered)
+        XCTAssertFalse(harness.library.canRestoreProgress(cardID: card.id), "the learner is asked about starting over")
+        _ = harness.library.setFullyLearned(cardID: card.id, mastered: false)
+        XCTAssertFalse(card.snapshot.isFullyMastered)
+    }
+
     /// Three days are three days in every stack, whatever number the interval has there.
     func testAWordThatChangesItsStackKeepsItsInterval() throws {
         _ = harness.makeStack()

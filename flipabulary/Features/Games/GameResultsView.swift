@@ -220,7 +220,7 @@ private struct GameHistoryView: View {
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             fact(record.map { kind.number($0.value) } ?? "-", "record", isMain: true)
             fact(results.last.map { kind.number($0.value) } ?? "-", "last time")
-            fact(kind.number(average.rounded(kind == .pairs ? .toNearestOrEven : .toNearestOrAwayFromZero)), "on average")
+            fact(kind.number(kind == .pairs ? average : average.rounded()), "on average")
             fact(results.count.formatted(.number.locale(L10n.locale)), "games")
         }
     }

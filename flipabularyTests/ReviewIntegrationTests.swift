@@ -253,6 +253,22 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertEqual(fetched.learningState?.lifecycle, originalLifecycle)
     }
 
+    func testTimeAwayDoesNotCountWhenThePauseCouldNotBeSaved() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        _ = dueCard(word: "first", stack: stack)
+        try harness.save()
+        let session = try start(stack)
+        harness.clock.advance(by: 10)
+        harness.review.saveOverride = { throw CocoaError(.fileWriteOutOfSpace) }
+        harness.review.pause(session)
+        harness.review.saveOverride = nil
+        harness.clock.advance(by: 3_600)
+        harness.review.resume(session)
+        harness.clock.advance(by: 5)
+        harness.review.pause(session)
+        XCTAssertEqual(session.activeSeconds, 15, accuracy: 0.5)
+    }
+
     /// A stack that cannot be read right now is not a deleted one.
     func testAReviewOutlivesALibraryThatCannotBeRead() throws {
         let stack = harness.makeStack(newCardsPerDay: 0)

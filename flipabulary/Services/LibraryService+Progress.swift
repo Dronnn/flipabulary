@@ -24,7 +24,8 @@ extension LibraryService {
         card.updatedAt = clock.now
         if let error = saveError("The learning state could not be saved. %@") { return .failure(error) }
         saved.marked = state.snapshot
-        progressBeforeMark[cardID] = saved
+        // Back at "fully learned": returning the word to learning from there has nothing to bring back.
+        progressBeforeMark[cardID] = saved.marked.isFullyMastered && saved.progress.isFullyMastered ? nil : saved
         maintenance.publishSnapshot()
         return .success(())
     }

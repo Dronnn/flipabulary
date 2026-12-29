@@ -62,13 +62,15 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.words[new]?.retried, 1)
     }
 
-    func testAnEmptyLibraryForgetsNothing() {
+    func testDeletedWordsLeaveTheStatistics() {
         let word = UUID(), other = UUID(), store = GameStore(file: nil)
         store.add(result(.odd, 8), answers: [GameAnswer(wordID: word, isKnown: true), GameAnswer(wordID: other, isKnown: true)])
-        store.forgetWords(except: [])
-        XCTAssertEqual(store.words.count, 2)
         store.forgetWords(except: [word])
         XCTAssertEqual(Array(store.words.keys), [word])
+        // The last one is deleted too; the games stay.
+        store.forgetWords(except: [])
+        XCTAssertTrue(store.words.isEmpty)
+        XCTAssertEqual(store.results.count, 1)
     }
 
     func testClearingLeavesNothingBehind() {

@@ -28,6 +28,8 @@ final class ReviewService {
     let seedProvider: () -> UInt64
 
     var hasUnpublishedAnswers = false
+    /// When a review was left while nothing could be saved.
+    private var unsavedPauses: [UUID: Date] = [:]
     /// The last answer of each open review, until the next one.
     var undoableAnswers: [UUID: UndoableAnswer] = [:]
     /// Test hook. When set, replaces the SwiftData save step so retry/failure paths can be verified.
@@ -517,7 +519,8 @@ final class ReviewService {
         guard session.status == .active else { return }
         pauseActive(session, now: clock.now)
         session.lastActiveAt = clock.now
-        _ = saveSilently()
+        // Not written: the clocks of the session run again, and the time away must not count.
+        unsavedPauses[session.id] = saveSilently() ? nil : clock.now
     }
 
     /// At the start of the app: reviews that were left open are brought in line with the library.
@@ -535,7 +538,9 @@ final class ReviewService {
     }
 
     func resume(_ session: ReviewSession) {
-        guard session.status == .active, session.activeReviewStartedAt == nil else { return }
+        guard session.status == .active else { return }
+        if let pausedAt = unsavedPauses.removeValue(forKey: session.id) { pauseActive(session, now: pausedAt) }
+        guard session.activeReviewStartedAt == nil else { return }
         session.activeReviewStartedAt = clock.now
         if session.currentPresentationID != nil {
             session.currentFaceStartedAt = clock.now

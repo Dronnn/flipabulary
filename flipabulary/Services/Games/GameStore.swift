@@ -84,9 +84,8 @@ final class GameStore {
         save()
     }
 
-    /// Words that are no longer in the library. An empty library is one that could not be read.
+    /// Words that are no longer in the library. Only after it was read.
     func forgetWords(except known: Set<UUID>) {
-        guard !known.isEmpty else { return }
         let left = stored.words.filter { known.contains($0.key) }
         guard left.count < stored.words.count else { return }
         stored.words = left
