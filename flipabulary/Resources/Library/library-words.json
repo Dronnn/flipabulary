@@ -26,7 +26,7 @@
    "word": "no",
    "partOfSpeech": "adverb",
    "meaning": "giving a negative answer",
-   "example": "\"Do you have a car?\" \"No, I don't.\""
+   "example": "\"Are you tired?\" \"No, I'm not.\""
   },
   {
    "id": "first.please",
@@ -82,7 +82,7 @@
    "word": "friend",
    "partOfSpeech": "noun",
    "meaning": "someone you like and know well",
-   "example": "She is my best friend."
+   "example": "He is my best friend."
   },
   {
    "id": "first.family",
@@ -224,7 +224,7 @@
    "word": "Nice to meet you.",
    "partOfSpeech": "phrase",
    "meaning": "said when meeting someone for the first time",
-   "example": "I'm Kate. Nice to meet you."
+   "example": "I'm Tom. Nice to meet you."
   },
   {
    "id": "spoken.see-you-later",
@@ -1065,7 +1065,7 @@
    "word": "to go",
    "partOfSpeech": "verb",
    "meaning": "to move to another place",
-   "example": "I go to school by bus."
+   "example": "Let's go home."
   },
   {
    "id": "verbs.to-come",
@@ -1100,7 +1100,7 @@
    "word": "to listen",
    "partOfSpeech": "verb",
    "meaning": "to pay attention to a sound",
-   "example": "I listen to music at home."
+   "example": "Please listen to me."
   },
   {
    "id": "verbs.to-ask",
@@ -1127,8 +1127,8 @@
    "id": "verbs.to-remember",
    "word": "to remember",
    "partOfSpeech": "verb",
-   "meaning": "to bring information back into your mind",
-   "example": "I can't remember his name."
+   "meaning": "to still have something in your mind",
+   "example": "Do you remember our first lesson?"
   },
   {
    "id": "verbs.to-forget",
@@ -1163,7 +1163,7 @@
    "word": "to finish",
    "partOfSpeech": "verb",
    "meaning": "to end something",
-   "example": "I finish work at six."
+   "example": "I must finish my homework."
   },
   {
    "id": "verbs.to-open",
@@ -1184,7 +1184,7 @@
    "word": "to give",
    "partOfSpeech": "verb",
    "meaning": "to let someone have something",
-   "example": "Can you give me a pen?"
+   "example": "Can you give this book to Anna?"
   },
   {
    "id": "verbs.to-take",
@@ -1503,7 +1503,7 @@
    "word": "young",
    "partOfSpeech": "adjective",
    "meaning": "having lived for only a short time",
-   "example": "She is too young to drive."
+   "example": "My teacher is very young."
   },
   {
    "id": "adjectives.long",
@@ -2331,8 +2331,8 @@
    "id": "a1b.to-play",
    "word": "to play",
    "partOfSpeech": "verb",
-   "meaning": "to take part in a game or sport",
-   "example": "The children want to play football."
+   "meaning": "to do something for fun, the way children do",
+   "example": "The children want to play outside."
   },
   {
    "id": "a1b.to-sing",
@@ -2752,11 +2752,11 @@
    "example": "I refuse to pay for this."
   },
   {
-   "id": "b1b.to-suffer",
-   "word": "to suffer",
+   "id": "b1b.to-translate",
+   "word": "to translate",
    "partOfSpeech": "verb",
-   "meaning": "to feel pain or have a health problem",
-   "example": "Many people suffer from headaches."
+   "meaning": "to put words into another language",
+   "example": "Can you translate this sentence for me?"
   },
   {
    "id": "b1b.curious",
@@ -2912,7 +2912,7 @@
    "word": "to collapse",
    "partOfSpeech": "verb",
    "meaning": "to fall down suddenly",
-   "example": "The tower of toy bricks began to collapse."
+   "example": "The tower of toy bricks could collapse."
   },
   {
    "id": "b2.to-compensate",
@@ -3415,7 +3415,7 @@
    "word": "potato",
    "partOfSpeech": "noun",
    "meaning": "a round vegetable that grows under the ground",
-   "example": "I put a potato in the soup."
+   "example": "Put one more potato in the soup."
   },
   {
    "id": "food.tomato",
@@ -3550,7 +3550,7 @@
    "word": "arm",
    "partOfSpeech": "noun",
    "meaning": "the part of the body between the shoulder and the hand",
-   "example": "Raise your arm if you know the answer."
+   "example": "She put her arm around me."
   },
   {
    "id": "body.hand",
@@ -4352,7 +4352,7 @@
    "id": "school.student",
    "word": "student",
    "partOfSpeech": "noun",
-   "meaning": "a person who studies at a school, college or university",
+   "meaning": "a person who studies at a college or university",
    "example": "My sister is a student in Berlin."
   },
   {
@@ -4523,7 +4523,7 @@
    "word": "year",
    "partOfSpeech": "noun",
    "meaning": "a period of twelve months",
-   "example": "She is one year older than me."
+   "example": "There are twelve months in a year."
   },
   {
    "id": "time.january",
@@ -4777,7 +4777,7 @@
    "word": "disappointed",
    "partOfSpeech": "adjective",
    "meaning": "unhappy because something was not as good as you hoped",
-   "example": "I thought the film might be boring, but I wasn't disappointed."
+   "example": "I was a little disappointed with the film."
   },
   {
    "id": "feelings.embarrassed",
@@ -4797,8 +4797,8 @@
    "id": "feelings.scared",
    "word": "scared",
    "partOfSpeech": "adjective",
-   "meaning": "afraid",
-   "example": "Are you scared of snakes?"
+   "meaning": "feeling fear",
+   "example": "The scared cat hid under the bed."
   },
   {
    "id": "feelings.upset",
@@ -4990,7 +4990,7 @@
    "id": "hotel.double-room",
    "word": "double room",
    "partOfSpeech": "noun",
-   "meaning": "a hotel room with one large bed for two people",
+   "meaning": "a hotel room for two people",
    "example": "We have booked a double room."
   },
   {
@@ -5358,8 +5358,8 @@
    "id": "office.to-employ",
    "word": "to employ",
    "partOfSpeech": "verb",
-   "meaning": "to give someone a job and pay them",
-   "example": "They employ twenty people."
+   "meaning": "to give someone a job and pay them for it",
+   "example": "We want to employ two more people."
   },
   {
    "id": "office.to-resign",

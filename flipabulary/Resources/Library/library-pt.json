@@ -328,7 +328,7 @@
  "a1b.birthday": "aniversário",
  "a1b.present": "presente",
  "a1b.weekend": "fim de semana",
- "a1b.to-play": "brincar, jogar",
+ "a1b.to-play": "brincar",
  "a1b.to-sing": "cantar",
  "a1b.to-start": "começar",
  "a1b.to-stop": "parar",
@@ -388,7 +388,7 @@
  "b1b.to-protect": "proteger",
  "b1b.to-respect": "respeitar",
  "b1b.to-refuse": "recusar-se",
- "b1b.to-suffer": "sofrer",
+ "b1b.to-translate": "traduzir",
  "b1b.curious": "curioso",
  "b1b.generous": "generoso",
  "b1b.honest": "honesto",
@@ -819,7 +819,7 @@
  "b2b.to-threaten": "ameaçar",
  "b2b.to-underestimate": "subestimar",
  "b2b.to-withdraw": "sacar (dinheiro)",
- "b2b.adequate": "suficiente, adequado",
+ "b2b.adequate": "suficiente",
  "b2b.decisive": "decisivo",
  "b2b.persistent": "persistente",
  "b2b.reluctant": "relutante",
@@ -828,5 +828,5 @@
  "b2b.trivial": "trivial, sem importância",
  "b2b.unbearable": "insuportável",
  "b2b.precisely": "precisamente, exatamente",
- "b2b.thoroughly": "bem, completamente"
+ "b2b.thoroughly": "bem, cuidadosamente"
 }
