@@ -797,10 +797,19 @@ final class FlipabularyUITests: XCTestCase {
         app.staticTexts["ephemeral"].tap()
         let ladder = app.descendants(matching: .any)["card.stats.ladder"].firstMatch
         let bottom = app.buttons["card.delete"]
-        for _ in 0..<12 where !(ladder.exists && ladder.frame.maxY < bottom.frame.minY - 40) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        /// A tap finds the bars only on a page that has come to rest.
+        func showLadder() {
+            for _ in 0..<12 where !(ladder.exists && ladder.frame.maxY < bottom.frame.minY - 40) {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+            }
+            var place = CGFloat.nan
+            while ladder.frame.minY != place {
+                place = ladder.frame.minY
+                Thread.sleep(forTimeInterval: 0.3)
+            }
         }
+        showLadder()
         let next = app.descendants(matching: .any)["card.stats.next"].firstMatch
         let title = ladder.label, position = ladder.value as? String, date = next.label
         func tapBar(_ index: Int) {
@@ -841,7 +850,8 @@ final class FlipabularyUITests: XCTestCase {
         bar(5).press(forDuration: 0.05, thenDragTo: bar(5).withOffset(CGVector(dx: 0, dy: 60)))
         XCTAssertGreaterThan(ladder.frame.minY, top + 20)
         XCTAssertEqual(ladder.value as? String, "6 of 13")
-        // Back where it was, with the old date.
+        // Back where it was, with the old date. The page has slid on by itself.
+        showLadder()
         let old = try XCTUnwrap(position.flatMap { Int($0.prefix { $0.isNumber }) })
         tapBar(old - 2)
         wait(try XCTUnwrap(position))

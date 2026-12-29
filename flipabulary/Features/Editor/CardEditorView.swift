@@ -453,7 +453,7 @@ struct CardEditorView: View {
                 }
                 if offersFilling {
                     CardFillRow(
-                        state: fill.state, draft: draft, start: startFilling, cancel: fill.reset, undo: undoFilling,
+                        state: fill.state(for: draft), draft: draft, start: startFilling, cancel: fill.reset, undo: undoFilling,
                         choose: chooseMeaning
                     ) { word in
                         draft.word = word
@@ -824,10 +824,10 @@ struct CardEditorView: View {
     private var sets: TopicSets { app.services.topicSets }
 
     private var offersFilling: Bool {
-        sets.isOffered && sets.gate != .tooYoung && CardFillRow.isNeeded(fill.state, draft: draft)
+        sets.isOffered && sets.gate != .tooYoung && CardFillRow.isNeeded(fill.state(for: draft), draft: draft)
     }
 
-    private func isWrittenByAI(_ text: CardText) -> Bool { fill.filling?.isWritten(text, in: draft) ?? false }
+    private func isWrittenByAI(_ text: CardText) -> Bool { fill.filling(of: draft)?.isWritten(text, in: draft) ?? false }
 
     private func languages(of stack: VocabularyStack?) -> (learned: TopicLanguage?, translation: TopicLanguage?) {
         (stack?.wordLanguageCode.map(TopicLanguage.init(code:)), stack?.translationLanguageCode.map(TopicLanguage.init(code:)))
@@ -863,14 +863,14 @@ struct CardEditorView: View {
     }
 
     private func chooseMeaning(_ index: Int) {
-        guard var filling = fill.filling else { return }
+        guard var filling = fill.filling(of: draft) else { return }
         app.haptics.selection()
         filling.choose(index, in: &draft)
         fill.show(filling)
     }
 
     private func undoFilling() {
-        guard var filling = fill.filling else { return }
+        guard var filling = fill.filling(of: draft) else { return }
         app.haptics.selection()
         withAnimation(.easeInOut(duration: 0.2)) {
             filling.undo(in: &draft)
@@ -1006,7 +1006,8 @@ struct CardEditorView: View {
     private func editDuplicate() {
         // It may have been deleted in another window meanwhile.
         guard let duplicate = duplicateID.flatMap(app.library.card) else { return }
-        let typed = draft.changes(since: initialDraft)
+        // Without a saved word everything in the editor counts as typed, also the tags kept from the last one.
+        let typed = draft.changes(since: existingCard == nil ? CardDraft() : initialDraft)
         fill.reset()
         existingCard = duplicate
         initialDraft = CardDraft(card: duplicate)

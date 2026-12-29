@@ -97,6 +97,10 @@ final class StackFillUITests: XCTestCase {
         tap("import.translate")
         shot("C1-import-on")
         tap("import.confirm")
+        // Two words came with a translation: first the result, and from there on to the rest.
+        let next = app.buttons["Заполнить с помощью ИИ"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        next.tap()
         see("fill.begin")
         shot("C3-setup-words")
         chooseLanguages()

@@ -4,19 +4,20 @@ enum ImportExportService {
     // MARK: Import
 
     static func parseCSV(data: Data, fileName: String) throws -> ImportPlan {
-        guard let text = decodeText(data) else {
+        guard var text = decodeText(data) else {
             throw ImportExportError.unreadableFile
         }
+        let anki = AnkiTextHeader.take(from: &text)
         // Our own file is known by its first line: many tags hold more ";" than there are commas.
         let isOwnFile = CSVParser.stripBOM(text).hasPrefix(exportHeader.joined(separator: ","))
-        let table = CSVParser.parse(text, delimiter: isOwnFile ? .comma : nil)
+        let table = CSVParser.parse(text, delimiter: isOwnFile ? .comma : anki?.delimiter)
         guard !table.rows.isEmpty else {
             throw ImportExportError.invalidCSV
         }
 
-        let (columns, hasHeader) = detectColumns(in: table.rows[0])
+        let (columns, hasHeader) = anki.map { ($0.columns(in: table.rows[0].count), false) } ?? detectColumns(in: table.rows[0])
         // Our own file holds plain text: cleaning HTML out of it would change words such as "<div>" or "&amp;".
-        let isPlainText = table.rows[0] == exportHeader
+        let isPlainText = table.rows[0] == exportHeader || anki?.isHTML == false
         let dataRows = hasHeader ? Array(table.rows.dropFirst()) : table.rows
         let baseName = defaultStackName(from: fileName)
 
@@ -25,7 +26,7 @@ enum ImportExportService {
         var skipped = 0
 
         for row in dataRows {
-            guard let card = makeCard(from: row, columns: columns, isPlainText: isPlainText) else {
+            guard let card = makeCard(from: row, columns: columns, isPlainText: isPlainText, isHTML: anki?.isHTML == true, tagSeparators: anki == nil ? (isPlainText ? ";" : ",;|") : "") else {
                 skipped += 1
                 continue
             }
@@ -103,7 +104,8 @@ enum ImportExportService {
         for card in stack.cards.sorted(by: { $0.createdAt < $1.createdAt }) {
             let word = cleanTabField(card.word)
             let translation = cleanTabField(card.translation)
-            let tags = card.tags.map(\.name).sorted().joined(separator: " ")
+            // Anki ends a tag at a space: "phrasal verbs" would be two.
+            let tags = card.tags.map { $0.name.split(whereSeparator: \.isWhitespace).joined(separator: "_") }.sorted().joined(separator: " ")
             lines.append("\(word)\t\(translation)\t\(tags)")
         }
         return Data((lines.joined(separator: "\n") + "\n").utf8)
@@ -129,21 +131,24 @@ enum ImportExportService {
     private static func makeCard(
         from row: [String],
         columns: [ImportField: Int],
-        isPlainText: Bool
+        isPlainText: Bool,
+        isHTML: Bool,
+        tagSeparators: String
     ) -> ImportedCard? {
         func value(_ field: ImportField) -> String? {
             guard let index = columns[field], row.indices.contains(index) else { return nil }
             let cleaned = isPlainText
                 ? row[index].trimmingCharacters(in: .whitespacesAndNewlines)
-                : HTMLText.clean(row[index])
+                : HTMLText.clean(row[index], onlyFormatting: !isHTML)
             return cleaned.isEmpty ? nil : cleaned
         }
 
-        guard let word = value(.word) else { return nil }
+        // "<div>" alone is a word of somebody who learns HTML.
+        guard let word = value(.word) ?? columns[.word].flatMap({ row.indices.contains($0) ? HTMLText.tagAlone(row[$0]) : nil }) else { return nil }
 
         let tagText = value(.tags) ?? ""
-        // Our own file ends every tag with ";", so other signs belong to the tag.
-        let separators = CharacterSet(charactersIn: isPlainText ? ";" : ",;|")
+        // Our own file ends every tag with ";", so other signs belong to the tag. Anki has spaces between them.
+        let separators = CharacterSet(charactersIn: tagSeparators)
         let tags = tagText.components(
             separatedBy: tagText.rangeOfCharacter(from: separators) == nil ? .whitespacesAndNewlines : separators
         )

@@ -61,6 +61,8 @@ struct StackFillRun: Codable, Equatable, Sendable {
     let translation: TopicLanguage
     var parts: [StackFillPart]
     var items: [Item]
+    /// The languages of the stack when the run began, to notice newer ones.
+    var stackLanguages: [String?]?
 
     static let partSize = 20
 

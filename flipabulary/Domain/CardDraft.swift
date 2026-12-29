@@ -52,6 +52,8 @@ struct CardDraft: Codable, Equatable, Sendable {
         update(\.partOfSpeech)
         update(\.stackID)
         update(\.recording)
+        // Recorded here for a word that has become another one in the other window: the voice would say the old word.
+        if word == opened.word, SearchNormalizer.normalize(saved.word) != SearchNormalizer.normalize(opened.word) { result.recording = saved.recording }
         // Tags add up: one window may add one and the other window another.
         result.tagNames = saved.tagNames.filter { !opened.tagNames.contains($0) || tagNames.contains($0) }
             + tagNames.filter { !opened.tagNames.contains($0) }
@@ -67,6 +69,7 @@ struct CardDraft: Codable, Equatable, Sendable {
             result[keyPath: field] = ""
         }
         if recording == opened.recording { result.recording = nil }
+        result.tagNames = tagNames.filter { !opened.tagNames.contains($0) }
         return result
     }
 

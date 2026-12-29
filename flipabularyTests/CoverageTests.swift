@@ -572,6 +572,11 @@ final class CoverageTests: XCTestCase {
         let reader = try ZIPArchiveReader(data: zipArchive([stored]))
         assertZIPError(.invalidArchive, try reader.data(for: "missing.txt"))
 
+        // One byte has changed on the way.
+        var changed = ZIPSample(content: content)
+        changed.stored = Data("hallo".utf8)
+        assertZIPError(.invalidArchive, try ZIPArchiveReader(data: zipArchive([changed])).data(for: "file.txt"))
+
         var encrypted = ZIPSample(content: content)
         encrypted.flags = 1
         assertZIPError(.encrypted, try ZIPArchiveReader(data: zipArchive([encrypted])).data(for: "file.txt"))
@@ -753,6 +758,7 @@ final class CoverageTests: XCTestCase {
         var method: UInt16 = 0
         var flags: UInt16 = 0
         var stored: Data?
+        var checksum: UInt32?
         var compressedSize: Int?
         var uncompressedSize: Int?
         var localSignature: UInt32 = 0x0403_4b50
@@ -811,7 +817,7 @@ final class CoverageTests: XCTestCase {
             record.append(le(UInt32(sample.method), 2))
             record.append(le(0, 2))
             record.append(le(0, 2))
-            record.append(le(0, 4))
+            record.append(le(sample.checksum ?? checksum(of: sample.content), 4))
             record.append(le(UInt32(compressed), 4))
             record.append(le(UInt32(uncompressed), 4))
             record.append(le(UInt32(sample.centralNameLength ?? nameData.count), 2))

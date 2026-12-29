@@ -74,6 +74,12 @@ struct ImportedDeck: Equatable, Sendable {
         self.init(name: name, cards: all.filter { !$0.translation.isEmpty }, untranslated: all.filter(\.translation.isEmpty))
     }
 
+    /// One line that fits the limit, never empty.
+    static func cleanName(_ raw: String) -> String {
+        let name = raw.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        return String((name.isEmpty ? L10n.text("Imported words") : name).prefix(60))
+    }
+
     /// A stack name that fits the limit. Two decks never share one, or their words would end up in one stack.
     static func stackName(for raw: String, avoiding used: inout Set<String>) -> String {
         // Subdecks differ at the end of the name, so a long one loses its beginning.
@@ -141,5 +147,4 @@ enum ImportExportError: Error, Equatable {
     case modernAnki
     case invalidAnki
     case unsupportedArchive
-    case emptyStack
 }

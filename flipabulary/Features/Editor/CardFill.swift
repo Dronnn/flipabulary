@@ -23,8 +23,13 @@ final class CardFill {
     /// Filled in here already: the service does not count it again today.
     @ObservationIgnored private var filledWords: Set<String> = []
 
-    var filling: CardFilling? {
-        if case .filled(let filling) = state { filling } else { nil }
+    /// The answer belongs to the word that was asked: under another word there is none, and with the old word it is back.
+    func state(for draft: CardDraft) -> State {
+        if case .filled(let filling) = state, filling.asked.trimmedWord != draft.trimmedWord { .idle } else { state }
+    }
+
+    func filling(of draft: CardDraft) -> CardFilling? {
+        if case .filled(let filling) = state(for: draft) { filling } else { nil }
     }
 
     /// Costs nothing more, also when no card is left.

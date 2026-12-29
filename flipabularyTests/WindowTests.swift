@@ -96,6 +96,24 @@ final class WindowTests: XCTestCase {
         XCTAssertEqual(result.tagNames, ["travel", "work"], "a tag removed in one window stays removed")
     }
 
+    func testAVoiceDoesNotGoToTheWordOfTheOtherWindow() {
+        var opened = CardDraft()
+        opened.word = "cat"
+        opened.translation = "кошка"
+        var saved = opened
+        saved.word = "dog"
+        saved.translation = "собака"
+        var typed = opened
+        typed.recording = Data("cat".utf8)
+        XCTAssertNil(typed.rebased(from: opened, onto: saved).recording)
+        saved.word = "Cat"
+        XCTAssertEqual(typed.rebased(from: opened, onto: saved).recording, typed.recording, "still the same word")
+        // Changed here as well: the voice belongs to the word that is on this screen.
+        typed.word = "kitten"
+        saved.word = "dog"
+        XCTAssertEqual(typed.rebased(from: opened, onto: saved).recording, typed.recording)
+    }
+
     /// Open screens rely on this to notice a word deleted in another window.
     func testDeletedWordIsReportedAtOnce() throws {
         let services = try makeServices()

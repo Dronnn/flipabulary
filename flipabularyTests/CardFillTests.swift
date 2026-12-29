@@ -57,6 +57,22 @@ final class CardFillTests: XCTestCase {
 
     // MARK: What is written
 
+    /// Under another word the meanings of the old one are not offered; with the old word they are back.
+    func testAnAnswerBelongsToItsWord() {
+        var draft = CardDraft()
+        draft.word = "bank"
+        var filling = CardFilling(asked: draft, meanings: [TopicSetLine(word: "", translation: "банк"), TopicSetLine(word: "", translation: "берег")])
+        filling.choose(0, in: &draft)
+        let fill = CardFill()
+        fill.show(filling)
+        XCTAssertNotNil(fill.filling(of: draft))
+        draft.word = "bench"
+        XCTAssertNil(fill.filling(of: draft))
+        XCTAssertEqual(fill.state(for: draft), .idle)
+        draft.word = "bank "
+        XCTAssertNotNil(fill.filling(of: draft))
+    }
+
     func testOnlyEmptyTextsAreWrittenAndUndoTakesOnlyThem() {
         var card = draft("lighthouse") { $0.phonetic = "mine" }
         var filling = CardFilling(asked: card, meanings: [line])

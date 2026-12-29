@@ -2,11 +2,11 @@ import Foundation
 import SwiftData
 
 extension LibraryService {
-    func importPlan(_ plan: ImportPlan, destinationStackID: UUID?) -> Result<ImportSummary, LibraryWriteError> {
-        var stackCache: [String: VocabularyStack] = [:]
-        for stack in stacks() {
-            for key in stack.nameKeys where stackCache[key] == nil { stackCache[key] = stack }
-        }
+    /// - Parameter alreadyWaiting: words of a stack that wait for a translation.
+    func importPlan(
+        _ plan: ImportPlan, destinationStackID: UUID?, alreadyWaiting: (UUID) -> [WaitingWord] = { _ in [] }
+    ) -> Result<ImportSummary, LibraryWriteError> {
+        var stackCache = stacksByName()
         var tagCache: [String: VocabularyTag] = [:]
         for tag in tags() {
             tagCache[SearchNormalizer.normalize(tag.name)] = tag
@@ -25,17 +25,8 @@ extension LibraryService {
             SearchNormalizer.normalize(value)
         }
 
-        func sanitizedStackName(_ raw: String) -> String {
-            let cleaned = raw
-                .replacingOccurrences(of: "\n", with: " ")
-                .replacingOccurrences(of: "\r", with: " ")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let base = cleaned.isEmpty ? L10n.text("Imported words") : cleaned
-            return String(base.prefix(60))
-        }
-
         func stack(named raw: String) -> VocabularyStack {
-            let name = sanitizedStackName(raw)
+            let name = ImportedDeck.cleanName(raw)
             let key = normalized(name)
             // Same name as an existing stack (normalized): import into it.
             if let existing = stackCache[key] { return existing }
@@ -63,34 +54,29 @@ extension LibraryService {
             return tag
         }
 
-        var duplicateKeys: [UUID: Set<String>] = [:]
+        var filters: [UUID: ImportFilter] = [:]
+        func filter(of stack: VocabularyStack) -> ImportFilter {
+            filters[stack.id] ?? ImportFilter(cards: stack.cards, waiting: alreadyWaiting(stack.id))
+        }
+
         // Cards join their stacks and tags in one step at the end; one by one is slow for thousands of cards.
         var newCards: [UUID: (stack: VocabularyStack, cards: [VocabularyCard])] = [:]
         var taggedCards: [UUID: (tag: VocabularyTag, cards: [VocabularyCard])] = [:]
 
         func importCards(_ cards: [ImportedCard], into stack: VocabularyStack) {
             let stackID = stack.id
-            var keys = duplicateKeys[stackID] ?? Set(
-                stack.cards.map { normalized($0.word) + "\u{1f}" + normalized($0.translation) }
-            )
+            var filter = filter(of: stack)
 
             for card in cards {
-                guard card.fitsCardLimits else {
-                    skipped += 1
-                    continue
-                }
-                let word = card.word.trimmingCharacters(in: .whitespacesAndNewlines)
-                let translation = card.translation.trimmingCharacters(in: .whitespacesAndNewlines)
-                let key = normalized(word) + "\u{1f}" + normalized(translation)
-                guard keys.insert(key).inserted else {
+                guard filter.takes(card) else {
                     skipped += 1
                     continue
                 }
 
                 let created = importDate.addingTimeInterval(Double(imported + 1) / 1_000)
                 let model = VocabularyCard(
-                    word: word,
-                    translation: translation,
+                    word: card.draft.trimmedWord,
+                    translation: card.draft.trimmedTranslation,
                     sourceExample: card.example,
                     translatedExample: card.translatedExample,
                     phonetic: card.phonetic,
@@ -109,17 +95,15 @@ extension LibraryService {
                 summary.cardIDs.insert(model.id)
                 usedStacks.insert(stack.name)
             }
-            duplicateKeys[stackID] = keys
+            filters[stackID] = filter
         }
 
         /// Words the stack does not have yet; they are no cards until they have a translation.
         func keepUntranslated(_ deck: ImportedDeck, for stack: VocabularyStack) {
             guard plan.keepsUntranslated, !deck.untranslated.isEmpty else { return }
-            // "si" and "sí" are two words.
-            var known = Set((stack.cards + (newCards[stack.id]?.cards ?? [])).map { $0.word.lowercased() })
-            known.formUnion((waiting[stack.id] ?? []).map { $0.line.word.lowercased() })
+            var filter = filter(of: stack)
             for card in deck.untranslated {
-                guard known.insert(card.word.lowercased()).inserted else {
+                guard filter.keeps(card) else {
                     skipped += 1
                     continue
                 }
@@ -130,6 +114,7 @@ extension LibraryService {
                 waiting[stack.id, default: []].append(WaitingWord(line: line, tags: card.tags))
                 usedStacks.insert(stack.name)
             }
+            filters[stack.id] = filter
         }
 
         if plan.usesDeckNames {
@@ -146,7 +131,8 @@ extension LibraryService {
                 }
                 destination = existing
             } else {
-                destination = stack(named: plan.suggestedStackName)
+                // Chosen as a new stack: found only now, another window may have taken the name meanwhile.
+                destination = stack(named: plan.newStackName.map(unusedStackName) ?? plan.suggestedStackName)
             }
             for deck in plan.decks {
                 importCards(deck.cards, into: destination)
@@ -214,20 +200,26 @@ extension LibraryService {
         return .success(stayed)
     }
 
-    /// How many of these words the stacks have already, or the list has twice.
-    func duplicates(in plan: ImportPlan, destinationStackID: UUID?) -> Int {
-        func key(_ word: String, _ translation: String) -> String {
-            SearchNormalizer.normalize(word) + "\u{1f}" + SearchNormalizer.normalize(translation)
-        }
-        var known: [String: Set<String>] = [:]
+    /// How many of these words are not added, because the stacks have them already or the list has them twice.
+    func duplicates(in plan: ImportPlan, destinationStackID: UUID?, alreadyWaiting: (UUID) -> [WaitingWord] = { _ in [] }) -> Int {
+        let byName = plan.usesDeckNames ? stacksByName() : [:]
+        var filters: [String: ImportFilter] = [:]
         var count = 0
         for deck in plan.decks {
-            let stack = plan.usesDeckNames ? stack(named: deck.name) : stack(id: destinationStackID)
-            let place = plan.usesDeckNames ? SearchNormalizer.normalize(deck.name) : ""
-            var keys = known[place] ?? Set((stack?.cards ?? []).map { key($0.word, $0.translation) })
-            count += deck.cards.count { !keys.insert(key($0.word, $0.translation)).inserted }
-            known[place] = keys
+            let place = plan.usesDeckNames ? SearchNormalizer.normalize(ImportedDeck.cleanName(deck.name)) : ""
+            let stack = plan.usesDeckNames ? byName[place] : stack(id: destinationStackID)
+            var filter = filters[place] ?? ImportFilter(cards: stack?.cards ?? [], waiting: stack.map { alreadyWaiting($0.id) } ?? [])
+            count += deck.cards.count { !filter.takes($0) }
+            if plan.keepsUntranslated { count += deck.untranslated.count { !filter.keeps($0) } }
+            filters[place] = filter
         }
         return count
+    }
+
+    /// The first stack counts when two have the same name.
+    private func stacksByName() -> [String: VocabularyStack] {
+        stacks().reduce(into: [:]) { result, stack in
+            for key in stack.nameKeys where result[key] == nil { result[key] = stack }
+        }
     }
 }

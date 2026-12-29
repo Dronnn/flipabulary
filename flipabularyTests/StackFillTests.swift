@@ -215,6 +215,39 @@ final class StackFillTests: XCTestCase {
 
     // MARK: Writing
 
+    func testAWordChangedIntoAnotherOneOfTheStackIsNotWrittenTwice() throws {
+        let stack = try stack()
+        let hook = try card("hook", in: stack), saw = try card("saw", in: stack)
+        var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: [
+            .init(id: hook.id, asked: TopicSetLine(CardDraft(card: hook)))
+        ])
+        run.items[0].state = .filled
+        run.items[0].edited = TopicSetLine(word: "Saw", translation: saw.translation, example: "My saw.")
+        XCTAssertEqual(try harness.library.write(run, into: stack).get().count, 0)
+        XCTAssertEqual(hook.word, "hook")
+    }
+
+    /// Chosen in another window while the AI was working.
+    func testNewerLanguagesOfTheStackStay() throws {
+        let stack = try stack()
+        let hook = try card("hook", in: stack)
+        (stack.wordLanguageCode, stack.translationLanguageCode) = ("en", "de")
+        var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: [
+            .init(id: hook.id, asked: TopicSetLine(CardDraft(card: hook)))
+        ], stackLanguages: ["en", "de"])
+        run.items[0].state = .filled
+        run.items[0].meanings = [TopicSetLine(word: "", translation: "", example: "A hook.", exampleTranslation: "Крюк.")]
+        var other = run
+        XCTAssertEqual(try harness.library.write(run, into: stack).get().count, 1)
+        XCTAssertEqual(stack.translationLanguageCode, "ru")
+        stack.translationLanguageCode = "fr"
+        other.items[0].edited = TopicSetLine(word: "hook", translation: hook.translation, example: "Another hook.")
+        hook.sourceExample = nil
+        hook.translatedExample = nil
+        XCTAssertEqual(try harness.library.write(other, into: stack).get().count, 1)
+        XCTAssertEqual(stack.translationLanguageCode, "fr")
+    }
+
     func testWritesOnlyEmptyFieldsAndTakesThemBack() throws {
         let stack = try stack()
         let empty = try card("ladder", in: stack), half = try card("saw", in: stack, example: "My saw."), full = try card("bolt", in: stack, example: "A", exampleTranslation: "Б")

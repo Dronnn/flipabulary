@@ -80,7 +80,7 @@ enum AnkiPackageReader {
             let tags = (note[safe: 3] ?? nil)?
                 .split(whereSeparator: \.isWhitespace)
                 .map(String.init) ?? []
-            let fieldList = fieldsValue.components(separatedBy: "\u{1f}").map(HTMLText.clean)
+            let fieldList = fieldsValue.components(separatedBy: "\u{1f}").map { HTMLText.clean($0) }
             let names = fieldNames[mid] ?? []
 
             guard let card = makeCard(
@@ -128,16 +128,9 @@ enum AnkiPackageReader {
         func fallback(excluding other: Int?) -> Int? {
             fields.indices.first { $0 != other && !named.contains($0) } ?? fields.indices.first { $0 != other }
         }
-        guard let wordIndex = columns[.word] ?? fallback(excluding: columns[.translation]),
-              let translationIndex = columns[.translation] ?? fallback(excluding: wordIndex),
-              fields.indices.contains(wordIndex),
-              fields.indices.contains(translationIndex) else {
-            return nil
-        }
-
-        let word = fields[wordIndex]
-        let translation = fields[translationIndex]
-        guard !word.isEmpty else { return nil }
+        guard let wordIndex = columns[.word] ?? fallback(excluding: columns[.translation]) else { return nil }
+        // An example is no translation: such a word waits for one.
+        let translationIndex = columns[.translation] ?? fields.indices.first { $0 != wordIndex && !named.contains($0) }
 
         func value(_ index: Int?) -> String? {
             guard let index, fields.indices.contains(index) else { return nil }
@@ -145,9 +138,10 @@ enum AnkiPackageReader {
             return value.isEmpty ? nil : value
         }
 
+        guard let word = value(wordIndex) else { return nil }
         let card = ImportedCard(
             word: word,
-            translation: translation,
+            translation: value(translationIndex) ?? "",
             example: value(columns[.example]),
             translatedExample: value(columns[.translatedExample]),
             phonetic: value(columns[.phonetic]),
@@ -172,7 +166,10 @@ enum AnkiPackageReader {
 }
 
 enum HTMLText {
-    static func clean(_ raw: String) -> String {
+    private static let formatting = "a|b|big|blockquote|br|center|code|div|em|font|h[1-6]|hr|i|img|li|mark|ol|p|pre|s|small|span|strike|strong|sub|sup|table|tbody|td|th|tr|tt|u|ul"
+
+    /// - Parameter onlyFormatting: for texts that are perhaps no HTML at all. "Array<String>" stays as it is.
+    static func clean(_ raw: String, onlyFormatting: Bool = false) -> String {
         var text = raw
         // Most texts have nothing of it, and a big file has many thousands of them.
         guard text.contains(where: { "<&[{".contains($0) }) else { return tidy(text) }
@@ -181,10 +178,16 @@ enum HTMLText {
         text = text.replacingOccurrences(of: "(?i)</(div|p|li|tr|h[1-6])>", with: "\n", options: .regularExpression)
         // Formatting inside a word must not split it.
         text = text.replacingOccurrences(of: "(?i)</?(b|i|u|s|em|strong|span|font|mark|small|sub|sup|a)(\\s[^>]*)?>", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+        text = text.replacingOccurrences(of: onlyFormatting ? "(?i)</?(\(formatting))(\\s[^>]*)?/?>" : "<[^>]+>", with: " ", options: .regularExpression)
         text = text.replacingOccurrences(of: "\\[sound:[^\\]]+\\]", with: " ", options: .regularExpression)
         text = stripCloze(text)
         return tidy(decodeEntities(text))
+    }
+
+    /// "<div>", and nothing else.
+    static func tagAlone(_ raw: String) -> String? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.range(of: "^</?[A-Za-z][A-Za-z0-9]*>$", options: .regularExpression) == nil ? nil : text
     }
 
     /// One space, one line break, nothing around.

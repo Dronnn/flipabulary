@@ -40,6 +40,18 @@ final class AnkiImportTests: XCTestCase {
         XCTAssertEqual(plain.decks[0].cards[0].translation, "tree")
     }
 
+    func testAnExampleIsNeverTakenForTheTranslation() throws {
+        let plan = try parse(
+            fieldNames: ["Word", "Example"],
+            notes: [Note(fields: ["house", "A big house."], cards: [(1, 0)])],
+            decks: [1: "Nouns"]
+        )
+        XCTAssertEqual(plan.totalCards, 0)
+        let word = try XCTUnwrap(plan.decks.first?.untranslated.first)
+        XCTAssertEqual(word.word, "house")
+        XCTAssertEqual(word.example, "A big house.")
+    }
+
     func testEveryDeckKeepsItsWords() throws {
         let long = "Spanish::" + String(repeating: "x", count: 70)
         let plan = try parse(
@@ -138,7 +150,7 @@ final class AnkiImportTests: XCTestCase {
         var local = bytes([(0x0403_4b50, 4), (20, 2), (0, 2), (0, 2), (0, 4), (0, 4), (size, 4), (size, 4), (length, 2), (0, 2)])
         local.append(Data(name.utf8))
         local.append(content)
-        var central = bytes([(0x0201_4b50, 4), (20, 2), (20, 2), (0, 2), (0, 2), (0, 4), (0, 4), (size, 4), (size, 4), (length, 2), (0, 2)])
+        var central = bytes([(0x0201_4b50, 4), (20, 2), (20, 2), (0, 2), (0, 2), (0, 4), (Int(checksum(of: content)), 4), (size, 4), (size, 4), (length, 2), (0, 2)])
         central.append(bytes([(0, 2), (0, 2), (0, 2), (0, 4), (0, 4)]))
         central.append(Data(name.utf8))
         let end = bytes([(0x0605_4b50, 4), (0, 2), (0, 2), (1, 2), (1, 2), (central.count, 4), (local.count, 4), (0, 2)])

@@ -5,15 +5,6 @@ enum CSVDelimiter: Character, CaseIterable, Sendable {
     case tab = "\t"
     case semicolon = ";"
     case pipe = "|"
-
-    var displayName: String {
-        switch self {
-        case .comma: "comma"
-        case .tab: "tab"
-        case .semicolon: "semicolon"
-        case .pipe: "pipe"
-        }
-    }
 }
 
 struct CSVTable: Equatable, Sendable {
@@ -32,65 +23,29 @@ enum CSVParser {
         text.hasPrefix("\u{feff}") ? String(text.dropFirst()) : text
     }
 
+    /// Counted in the first rows by the same rules that read the file: signs inside of quotes do not count.
     static func detectDelimiter(in text: String) -> CSVDelimiter {
-        let lines = firstRows(of: text)
+        var counts: [[Character: Int]] = [[:]]
+        _ = scan(String(text.prefix(100_000)), delimiters: CSVDelimiter.allCases.map(\.rawValue), limit: 8) { sign in
+            if let sign { counts[counts.count - 1][sign, default: 0] += 1 } else { counts.append([:]) }
+        }
+        counts.removeLast()
         // A tab is never part of a text, commas are: "Hund<tab>dog, hound, pooch".
-        if !lines.isEmpty, lines.allSatisfy({ countDelimiter("\t", in: String($0)) > 0 }) { return .tab }
+        if !counts.isEmpty, counts.allSatisfy({ $0["\t"] != nil }) { return .tab }
         var best = (delimiter: CSVDelimiter.comma, count: 0)
         for candidate in CSVDelimiter.allCases {
-            let count = lines.reduce(0) { $0 + countDelimiter(candidate.rawValue, in: String($1)) }
+            let count = counts.reduce(0) { $0 + $1[candidate.rawValue, default: 0] }
             if count > best.count { best = (candidate, count) }
         }
         return best.delimiter
     }
 
-    /// A field in quotes can have several lines, as cells copied out of a spreadsheet.
-    private static func firstRows(of text: String, limit: Int = 8) -> [Substring] {
-        var rows: [Substring] = [], start = text.startIndex, inQuotes = false, atStartOfField = true
-        var index = text.startIndex
-        while index < text.endIndex, rows.count < limit {
-            let character = text[index]
-            if character == "\"" {
-                // Two quotes inside of a field end and open it again.
-                if inQuotes { inQuotes = false } else if atStartOfField || (index > start && text[text.index(before: index)] == "\"") { inQuotes = true }
-                atStartOfField = false
-            } else if character.isNewline, !inQuotes {
-                if start < index { rows.append(text[start..<index]) }
-                start = text.index(after: index)
-                atStartOfField = true
-            } else {
-                atStartOfField = !inQuotes && CSVDelimiter.allCases.contains { $0.rawValue == character }
-            }
-            index = text.index(after: index)
-        }
-        // A quote that never ends is an inch or a slip.
-        if inQuotes { return Array(text.split(whereSeparator: \.isNewline).prefix(limit)) }
-        if rows.count < limit, start < text.endIndex { rows.append(text[start...]) }
-        return rows
-    }
+    static func parseRows(_ text: String, delimiter: Character) -> [[String]] { scan(text, delimiters: [delimiter]) }
 
-    private static func countDelimiter(_ delimiter: Character, in line: String) -> Int {
-        var count = 0
-        var inQuotes = false
-        var index = line.startIndex
-        while index < line.endIndex {
-            let character = line[index]
-            if character == "\"" {
-                let next = line.index(after: index)
-                if inQuotes, next < line.endIndex, line[next] == "\"" {
-                    index = line.index(after: next)
-                    continue
-                }
-                inQuotes.toggle()
-            } else if character == delimiter, !inQuotes {
-                count += 1
-            }
-            index = line.index(after: index)
-        }
-        return count
-    }
-
-    static func parseRows(_ text: String, delimiter: Character) -> [[String]] {
+    /// - Parameter found: every delimiter, and nil at the end of a row that is not empty.
+    private static func scan(
+        _ text: String, delimiters: [Character], limit: Int = .max, found: (Character?) -> Void = { _ in }
+    ) -> [[String]] {
         var rows: [[String]] = []
         var row: [String] = []
         var field = ""
@@ -105,7 +60,10 @@ enum CSVParser {
 
         func endRow() {
             endField()
-            rows.append(row)
+            if row.contains(where: { !$0.allSatisfy(\.isWhitespace) }) {
+                rows.append(row)
+                found(nil)
+            }
             row = []
         }
 
@@ -120,10 +78,10 @@ enum CSVParser {
         /// A closing quote is followed, maybe after spaces, by the next field, the next row or the end.
         func closesField(at position: String.Index) -> Bool {
             guard let next = text[position...].first(where: { $0 != " " }) else { return true }
-            return next == delimiter || next.isNewline
+            return delimiters.contains(next) || next.isNewline
         }
 
-        while true {
+        while rows.count < limit {
             if index == text.endIndex {
                 guard inQuotes else { break }
                 rereadOpeningQuoteAsText()
@@ -151,7 +109,8 @@ enum CSVParser {
                 field = ""
                 inQuotes = true
                 openingQuote = index
-            } else if character == delimiter {
+            } else if delimiters.contains(character) {
+                found(character)
                 endField()
             } else if character == "\n" || character == "\r\n" {
                 // Swift treats CRLF as one Character, including CSVWriter's row separator.
@@ -168,12 +127,8 @@ enum CSVParser {
             index = text.index(after: index)
         }
 
-        if !field.isEmpty || !row.isEmpty {
-            endRow()
-        }
-        return rows.filter { row in
-            row.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        }
+        if !field.isEmpty || !row.isEmpty { endRow() }
+        return rows
     }
 }
 

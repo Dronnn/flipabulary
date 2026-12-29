@@ -110,15 +110,16 @@ struct TagPickerView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        let names = allNames
+        return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     SearchField(placeholder: "Search tags", text: $query, accessibilityIdentifier: "tags.search")
                     GroupedSurface {
-                        if allNames.isEmpty {
+                        if names.isEmpty {
                             EmptyStateView(title: "No tags yet", message: "Create a tag to group related words.")
                         } else {
-                            ForEach(Array(allNames.enumerated()), id: \.element) { index, name in
+                            ForEach(names, id: \.self) { name in
                                 Button {
                                     toggle(name)
                                 } label: {
@@ -135,7 +136,7 @@ struct TagPickerView: View {
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                if index < allNames.count - 1 { SettingsDivider(inset: 16) }
+                                if name != names.last { SettingsDivider(inset: 16) }
                             }
                         }
                     }

@@ -133,7 +133,10 @@ struct StackFillView: View {
             let line = TopicSetLine(CardDraft(card: card))
             return chosen.contains { $0 != .translation && $0.isMissing(in: line) } ? .init(id: card.id, asked: line) : nil
         }
-        fills.begin(StackFillRun(learned: learned, translation: translation, parts: chosen, items: Array(items.prefix(count))), for: stackID)
+        fills.begin(StackFillRun(
+            learned: learned, translation: translation, parts: chosen, items: Array(items.prefix(count)),
+            stackLanguages: [stack.wordLanguageCode, stack.translationLanguageCode]
+        ), for: stackID)
     }
 
     // MARK: Interrupted

@@ -1,5 +1,6 @@
 import Compression
 import Foundation
+import zlib
 
 enum ZIPArchiveError: Error {
     case invalidArchive
@@ -13,6 +14,7 @@ struct ZIPArchiveReader {
         var name: String
         var method: UInt16
         var flags: UInt16
+        var checksum: UInt32
         var compressedSize: Int
         var uncompressedSize: Int
         var localHeaderOffset: Int
@@ -41,6 +43,7 @@ struct ZIPArchiveReader {
             guard data.uint32(at: cursor) == 0x0201_4b50,
                   let flags = data.uint16(at: cursor + 8),
                   let method = data.uint16(at: cursor + 10),
+                  let checksum = data.uint32(at: cursor + 16),
                   let compressedSize = data.uint32(at: cursor + 20),
                   let uncompressedSize = data.uint32(at: cursor + 24),
                   let nameLength = data.uint16(at: cursor + 28),
@@ -57,6 +60,7 @@ struct ZIPArchiveReader {
                 name: name,
                 method: method,
                 flags: flags,
+                checksum: checksum,
                 compressedSize: Int(compressedSize),
                 uncompressedSize: Int(uncompressedSize),
                 localHeaderOffset: Int(localOffset)
@@ -91,18 +95,22 @@ struct ZIPArchiveReader {
             throw ZIPArchiveError.invalidArchive
         }
         let compressed = data[start..<end]
-
+        let content: Data
         switch entry.method {
         case 0:
             guard entry.compressedSize == entry.uncompressedSize else {
                 throw ZIPArchiveError.invalidArchive
             }
-            return Data(compressed)
+            content = Data(compressed)
         case 8:
-            return try inflate(Data(compressed), expectedSize: entry.uncompressedSize)
+            content = try inflate(Data(compressed), expectedSize: entry.uncompressedSize)
         default:
             throw ZIPArchiveError.unsupportedCompression
         }
+        // One changed byte would otherwise be found as a wrong word, or never.
+        let checksum = content.withUnsafeBytes { crc32(0, $0.bindMemory(to: Bytef.self).baseAddress, uInt(content.count)) }
+        guard UInt32(checksum) == entry.checksum else { throw ZIPArchiveError.invalidArchive }
+        return content
     }
 
     private func inflate(_ compressed: Data, expectedSize: Int) throws -> Data {

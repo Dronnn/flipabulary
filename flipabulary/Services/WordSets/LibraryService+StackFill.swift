@@ -29,19 +29,28 @@ extension LibraryService {
             } else if let card = cards[item.id] {
                 let before = TopicSetLine(CardDraft(card: card))
                 guard let after = Self.merged(item, into: before), after != before,
-                      after.draft.validateBasic(stackExists: true).isValid else { continue }
+                      after.draft.validateBasic(stackExists: true).isValid,
+                      // Changed into a word the stack has already.
+                      after.draft.pair == before.draft.pair || pairs.insert(after.draft.pair).inserted else { continue }
                 put(after, into: card)
                 result.changed[card.id] = .init(before: before, after: after)
             }
         }
         guard result.count > 0 else { return .success(result) }
         result.languagesBefore = [stack.wordLanguageCode, stack.translationLanguageCode]
-        stack.wordLanguageCode = run.learned.code
-        stack.translationLanguageCode = run.translation.code
+        // Chosen anew since the run began: that stays.
+        if result.languagesBefore.contains(nil) || result.languagesBefore == run.stackLanguages ?? result.languagesBefore {
+            stack.wordLanguageCode = run.learned.code
+            stack.translationLanguageCode = run.translation.code
+        }
         result.languagesAfter = [stack.wordLanguageCode, stack.translationLanguageCode]
         stack.cards.append(contentsOf: created)
-        let names = Array(tagsByName.keys)
-        for (name, tag) in zip(names, names.map { resolveTags([$0]).first }) { tag?.cards.append(contentsOf: tagsByName[name] ?? []) }
+        let tags = Dictionary(resolveTags(Array(tagsByName.keys)).map { (SearchNormalizer.normalize($0.name), $0) }) { first, _ in first }
+        // Names that are one tag come one after the other, and a card has it once.
+        for name in tagsByName.keys.sorted() {
+            guard let tag = tags[SearchNormalizer.normalize(name)] else { continue }
+            tag.cards.append(contentsOf: (tagsByName[name] ?? []).filter { !$0.tags.contains(tag) })
+        }
         if let error = saveError("The words could not be saved. %@") { return .failure(error) }
         maintenance.refresh()
         return .success(result)

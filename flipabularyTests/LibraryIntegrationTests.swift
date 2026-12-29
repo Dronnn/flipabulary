@@ -377,6 +377,10 @@ final class LibraryIntegrationTests: XCTestCase {
         XCTAssertEqual(dog.phonetic, "dɒɡ")
         typed.recording = Data("dog".utf8)
         XCTAssertEqual(typed.changes(since: cat).recording, typed.recording)
+        // Only the tag that was added goes over, not those of "cat".
+        cat.tagNames = ["pets", "home"]
+        typed.tagNames = ["pets", "home", "outside"]
+        XCTAssertEqual(CardDraft().filled(from: typed.changes(since: cat)).tagNames, ["outside"])
     }
 
     func testSaveCardStillChecksStackDuplicateWhenPairChanges() throws {

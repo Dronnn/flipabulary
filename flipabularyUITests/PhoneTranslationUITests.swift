@@ -157,7 +157,8 @@ final class PhoneTranslationUITests: XCTestCase {
         shot("H7-review")
         app.terminate()
         launch("ok", route: "practice", ["-DebugPracticeModes", "quiz"])
-        let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'practice.choice'")).firstMatch
+        // After a right answer the exercise goes on by itself: that is the next test.
+        let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'practice.choice' AND identifier != 'practice.choice.right'")).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 10))
         choice.tap()
         see("dictionary")

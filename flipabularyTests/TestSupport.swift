@@ -126,6 +126,13 @@ final class FakeHapticEngine: HapticEngine {
     }
 }
 
+/// The checksum of ZIP, written out as in its description.
+func checksum(of data: Data) -> UInt32 {
+    ~data.reduce(~UInt32(0)) { sum, byte in
+        (0..<8).reduce(sum ^ UInt32(byte)) { value, _ in value & 1 == 1 ? (value >> 1) ^ 0xEDB8_8320 : value >> 1 }
+    }
+}
+
 @MainActor
 final class TestHarness {
     let container: ModelContainer

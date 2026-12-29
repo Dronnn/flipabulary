@@ -82,7 +82,8 @@ final class ImportFlow {
                 try? FileManager.default.removeItem(at: url)
             }
         }
-        let data = try Data(contentsOf: url)
+        // A deck with its pictures and sounds can be larger than the memory; only its words are read.
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
         return switch format {
         case .csv: try ImportExportService.parseCSV(data: data, fileName: url.lastPathComponent)
         case .anki: try ImportExportService.parseAnki(data: data, fileName: url.lastPathComponent)
@@ -96,7 +97,6 @@ final class ImportFlow {
         case .invalidCSV, .noValidRows: L10n.text("No valid cards were found. Check the file and column layout.")
         case .modernAnki: L10n.text("This Anki file uses the modern compressed format. Re-export it with Support older Anki versions enabled.")
         case .invalidAnki, .unsupportedArchive: L10n.text("This file is not a supported Anki package.")
-        case .emptyStack: L10n.text("Choose a stack to export.")
         }
     }
 }
