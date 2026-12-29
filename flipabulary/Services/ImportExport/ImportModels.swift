@@ -28,7 +28,8 @@ extension ImportedCard {
     var fitsCardLimits: Bool {
         var draft = CardDraft()
         draft.word = word
-        draft.translation = translation
+        // A word alone is kept apart until it has a translation.
+        draft.translation = translation.isEmpty ? "-" : translation
         draft.sourceExample = example ?? ""
         draft.translatedExample = translatedExample ?? ""
         let validation = draft.validateBasic(stackExists: true)
@@ -42,6 +43,18 @@ extension ImportedCard {
 struct ImportedDeck: Equatable, Sendable {
     var name: String
     var cards: [ImportedCard]
+    /// Words without a translation: no cards yet.
+    var untranslated: [ImportedCard] = []
+
+    init(name: String, cards: [ImportedCard], untranslated: [ImportedCard] = []) {
+        self.name = name
+        self.cards = cards
+        self.untranslated = untranslated
+    }
+
+    init(name: String, all: [ImportedCard]) {
+        self.init(name: name, cards: all.filter { !$0.translation.isEmpty }, untranslated: all.filter(\.translation.isEmpty))
+    }
 
     /// A stack name that fits the limit. Two decks never share one, or their words would end up in one stack.
     static func stackName(for raw: String, avoiding used: inout Set<String>) -> String {
@@ -61,8 +74,11 @@ struct ImportPlan: Equatable, Sendable, Identifiable {
     var format: ImportFormat
     var sourceName: String
     var decks: [ImportedDeck]
+    /// Rows without a translation are among them.
     var skippedRows: Int
     var usesDeckNames: Bool
+    /// The learner lets the AI find the translations of the words that have none.
+    var keepsUntranslated = false
 
     var id: String {
         "\(format.rawValue)-\(sourceName)-\(totalCards)-\(decks.count)"
@@ -71,6 +87,8 @@ struct ImportPlan: Equatable, Sendable, Identifiable {
     var totalCards: Int {
         decks.reduce(0) { $0 + $1.cards.count }
     }
+
+    var untranslatedCount: Int { decks.reduce(0) { $0 + $1.untranslated.count } }
 
     /// The name the learner chose for a new stack; otherwise the name of the first deck.
     var newStackName: String?
@@ -84,6 +102,8 @@ struct ImportSummary: Equatable, Sendable {
     var imported: Int
     var skipped: Int
     var stacks: [String]
+    /// Words that wait for a translation, by stack.
+    var waiting: [UUID: [WaitingWord]] = [:]
 }
 
 enum ImportExportError: Error, Equatable {

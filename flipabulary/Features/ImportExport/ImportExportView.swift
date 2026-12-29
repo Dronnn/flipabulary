@@ -8,6 +8,8 @@ struct ImportExportView: View {
     @State private var importFormat = ImportFormat.csv
     @State private var isImporterPresented = false
     @State private var pendingPlan: ImportPlan?
+    /// Opens when the preview is closed.
+    @State private var stackToFill: UUID?
     @State private var errorMessage: String?
     @State private var loadingTask: Task<Void, Never>?
 
@@ -68,7 +70,11 @@ struct ImportExportView: View {
             let isAnki = ["apkg", "colpkg"].contains(url.pathExtension.lowercased())
             handleImport(.success(url), format: isAnki ? .anki : .csv)
         }
-        .sheet(item: $pendingPlan) { plan in
+        .sheet(item: $pendingPlan, onDismiss: {
+            guard let stackID = stackToFill else { return }
+            stackToFill = nil
+            app.router.stackFill = StackFillLaunch(id: stackID)
+        }) { plan in
             ImportPreviewView(plan: plan, onImported: report)
                 .environment(app)
         }
@@ -250,6 +256,9 @@ struct ImportExportView: View {
             // Another file was opened meanwhile: that one counts.
             guard !Task.isCancelled else { return }
             switch plan {
+            // Without the AI a list of words alone is no import.
+            case .success(let plan) where plan.totalCards == 0 && !app.services.topicSets.isOffered:
+                errorMessage = errorMessage(for: ImportExportError.noValidRows)
             case .success(let plan): pendingPlan = plan
             case .failure(let error): errorMessage = errorMessage(for: error)
             }
@@ -296,6 +305,10 @@ struct ImportExportView: View {
     }
 
     private func report(_ summary: ImportSummary) {
+        summary.waiting.forEach { app.services.stackFills.keep($1, for: $0) }
+        // The others wait in the settings of their stacks.
+        stackToFill = summary.waiting.max { $0.value.count < $1.value.count }?.key
+        guard stackToFill == nil else { return }
         var message = L10n.format("Imported %lld words.", summary.imported)
         if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
         let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil

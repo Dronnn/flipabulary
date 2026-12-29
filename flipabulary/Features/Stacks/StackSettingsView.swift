@@ -11,6 +11,7 @@ struct StackSettingsView: View {
     @State private var showRulesEditor = false
     @State private var error: String?
     @State private var counts: StackDisplayModel?
+    @State private var missing = StackFillMissing()
     @State private var dataVersion = 0
 
     private var stack: VocabularyStack? { app.library.stack(id: stackID) }
@@ -53,6 +54,7 @@ struct StackSettingsView: View {
             if counts != nil { try? await Task.sleep(for: .milliseconds(200)) }
             guard !Task.isCancelled, let stack = self.stack else { return }
             counts = (try? app.maintenance.display(of: stack)) ?? counts
+            missing = StackFillMissing(stack.cards)
         }
         .onLibraryChange {
             dataVersion += 1
@@ -69,6 +71,8 @@ struct StackSettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     hero(stack, mode: mode)
+                    // Not over a review: the cards must not change under it.
+                    if !showsClose { StackFillEntry(stackID: stack.id, missing: missing) }
                     TitledGroup(title: "Session") {
                         settingRow(
                             title: "Cards per session",

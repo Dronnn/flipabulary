@@ -1,0 +1,89 @@
+import Foundation
+import SwiftData
+
+extension LibraryService {
+    /// Writes what the learner has ticked. A text typed meanwhile in the card stays.
+    func write(_ run: StackFillRun, into stack: VocabularyStack) -> Result<StackFillResult, LibraryWriteError> {
+        var result = StackFillResult(stackID: stack.id, parts: run.parts)
+        let cards = Dictionary(stack.cards.map { ($0.id, $0) }) { first, _ in first }
+        var pairs = Set(stack.cards.map(CardDraft.Pair.init))
+        var created: [VocabularyCard] = []
+        var tagsByName: [String: [VocabularyCard]] = [:]
+
+        for item in run.chosen {
+            if item.isNew {
+                let draft = item.line.draft
+                guard draft.validateBasic(stackExists: true).isValid, pairs.insert(draft.pair).inserted else { continue }
+                let card = VocabularyCard(
+                    word: draft.trimmedWord, translation: draft.trimmedTranslation,
+                    sourceExample: draft.sourceExample.nonBlank, translatedExample: draft.translatedExample.nonBlank,
+                    phonetic: draft.phonetic.nonBlank, partOfSpeech: draft.partOfSpeech.nonBlank, stack: nil,
+                    // A moment apart, so that they keep their order.
+                    createdAt: clock.now.addingTimeInterval(Double(created.count) / 1_000)
+                )
+                modelContext.insert(card)
+                created.append(card)
+                item.tags.forEach { tagsByName[$0, default: []].append(card) }
+                result.created[card.id] = WaitingWord(id: item.id, line: item.asked, tags: item.tags)
+            } else if let card = cards[item.id] {
+                let before = TopicSetLine(CardDraft(card: card))
+                guard let after = Self.merged(item, into: before), after != before,
+                      after.draft.validateBasic(stackExists: true).isValid else { continue }
+                put(after, into: card)
+                result.changed[card.id] = .init(before: before, after: after)
+            }
+        }
+        guard result.count > 0 else { return .success(result) }
+        stack.cards.append(contentsOf: created)
+        let names = Array(tagsByName.keys)
+        for (name, tag) in zip(names, names.map { resolveTags([$0]).first }) { tag?.cards.append(contentsOf: tagsByName[name] ?? []) }
+        if let error = saveError("The words could not be saved. %@") { return .failure(error) }
+        maintenance.refresh()
+        return .success(result)
+    }
+
+    /// Nil when the card is another word now.
+    private static func merged(_ item: StackFillRun.Item, into card: TopicSetLine) -> TopicSetLine? {
+        guard card.word == item.asked.word, card.translation == item.asked.translation else { return nil }
+        var new = item.line
+        // Changed in the card since the question: that counts more. The two halves of an example stay together.
+        for path in [\TopicSetLine.phonetic, \.partOfSpeech] where card[keyPath: path] != item.asked[keyPath: path] {
+            new[keyPath: path] = card[keyPath: path]
+        }
+        if card.example != item.asked.example || card.exampleTranslation != item.asked.exampleTranslation {
+            new.example = card.example
+            new.exampleTranslation = card.exampleTranslation
+        }
+        return new
+    }
+
+    private func put(_ line: TopicSetLine, into card: VocabularyCard) {
+        let draft = line.draft
+        card.word = draft.trimmedWord
+        card.translation = draft.trimmedTranslation
+        card.sourceExample = draft.sourceExample.nonBlank
+        card.translatedExample = draft.translatedExample.nonBlank
+        card.phonetic = draft.phonetic.nonBlank
+        card.partOfSpeech = draft.partOfSpeech.nonBlank
+        card.updatedAt = clock.now
+    }
+
+    /// The words that wait for a translation again. Cards changed since then stay as they are.
+    func takeBack(_ result: StackFillResult) -> Result<[WaitingWord], LibraryWriteError> {
+        guard let stack = stack(id: result.stackID) else { return .failure(.missingStack) }
+        var words: [WaitingWord] = [], doomed: [VocabularyCard] = []
+        for card in stack.cards {
+            if let written = result.changed[card.id], TopicSetLine(CardDraft(card: card)) == written.after {
+                put(written.before, into: card)
+            } else if let word = result.created[card.id] {
+                words.append(word)
+                doomed.append(card)
+            }
+        }
+        deleteCards(doomed)
+        if let error = saveError("The words could not be saved. %@") { return .failure(error) }
+        removeUnusedTags()
+        maintenance.refresh()
+        return .success(words)
+    }
+}

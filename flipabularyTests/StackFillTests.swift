@@ -1,0 +1,269 @@
+import SwiftData
+import XCTest
+@testable import flipabulary
+
+/// The AI completes a whole stack, in parts, and nothing is written before the learner has looked.
+@MainActor
+final class StackFillTests: XCTestCase {
+    private let suite = "StackFillTests"
+    private var defaults: UserDefaults!
+    private var harness: TestHarness!
+    private let store = PreviewTopicStore()
+    private let service = PreviewTopicSetService()
+    private let file = URL.temporaryDirectory.appending(path: "stack-fills-test.json")
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: file)
+        harness = try TestHarness()
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: file)
+        harness.finish()
+        harness = nil
+    }
+
+    private func makeFills() async throws -> StackFills {
+        let sets = TopicSets(store: store, service: service, parent: PreviewParent(), defaults: defaults)
+        sets.answer(.adult)
+        sets.agree()
+        await sets.refresh()
+        return StackFills(sets: sets, file: file)
+    }
+
+    private func run(_ words: [String], isNew: Bool = false, parts: [StackFillPart] = [.example]) -> StackFillRun {
+        StackFillRun(
+            learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: parts,
+            items: words.map { .init(id: UUID(), isNew: isNew, asked: TopicSetLine(word: $0, translation: isNew ? "" : "перевод")) }
+        )
+    }
+
+    private func numbered(_ count: Int) -> [String] { (1...count).map { "word\($0)" } }
+
+    private func wait(_ what: String, _ condition: () -> Bool) async throws {
+        for _ in 0..<400 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(condition(), what)
+    }
+
+    private func stack(_ name: String = "Anki") throws -> VocabularyStack { try harness.library.createStack(named: name).get() }
+
+    private func card(_ word: String, in stack: VocabularyStack, example: String = "", exampleTranslation: String = "") throws -> VocabularyCard {
+        var draft = CardDraft()
+        draft.stackID = stack.id
+        draft.word = word
+        draft.translation = "перевод"
+        draft.sourceExample = example
+        draft.translatedExample = exampleTranslation
+        return try harness.library.saveCard(draft: draft, existing: nil).get()
+    }
+
+    // MARK: Parts
+
+    func testAsksInPartsOfTwentyAndEndsWithEverything() async throws {
+        store.isOwned = true
+        let fills = try await makeFills(), stack = UUID()
+        var ready: [UUID] = []
+        fills.onReady = { ready.append($0) }
+        fills.begin(run(numbered(45)), for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(service.filled.map(\.cards.count), [20, 20, 5])
+        XCTAssertEqual(Set(service.filled.map(\.id)).count, 3)
+        XCTAssertEqual(service.filled.first?.wanted, [.example, .exampleTranslation])
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 45)
+        XCTAssertEqual(ready, [stack])
+    }
+
+    func testNewWordsComeAloneAndGetAllTexts() async throws {
+        store.isOwned = true
+        let fills = try await makeFills(), stack = UUID()
+        var both = run(["nail", "bank"], isNew: true)
+        both.items += run(["ladder"]).items
+        fills.begin(both, for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(service.filled.map(\.cards.count), [2, 1])
+        XCTAssertEqual(service.filled.first?.wanted, CardText.allCases)
+        XCTAssertEqual(fills.run(of: stack)?.items[1].meanings.count, 3)
+        XCTAssertEqual(fills.run(of: stack)?.items[1].line.translation, "банк")
+    }
+
+    func testStopsWhenTheFreeCardsAreOverAndGoesOnWithTheSubscription() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        fills.begin(run(numbered(34)), for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(fills.troubles[stack], .freeSetsOver)
+        XCTAssertEqual(fills.run(of: stack)?.doneCount, 20)
+        store.isOwned = true
+        fills.goOn(stack)
+        try await wait("the rest") { !fills.isWorking(stack) }
+        XCTAssertNil(fills.troubles[stack])
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 34)
+    }
+
+    func testWithoutInternetTheSameQuestionIsAskedAgain() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        service.error = .offline
+        fills.begin(run(numbered(3)), for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(fills.troubles[stack], .offline)
+        service.error = nil
+        fills.goOn(stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(service.filled.count, 2)
+        XCTAssertEqual(service.filled[0], service.filled[1])
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 3)
+    }
+
+    func testAnInterruptionByTheSystemIsNoTrouble() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        service.holds = true
+        fills.begin(run(numbered(3)), for: stack)
+        try await wait("the question") { service.filled.count == 1 }
+        fills.appWasLeft()
+        service.error = .offline
+        service.holds = false
+        try await wait("the second try") { service.filled.count == 2 }
+        service.error = nil
+        try await wait("the end") { !fills.isWorking(stack) }
+        // The second try may have met the same error: then it is a trouble like any other.
+        if fills.troubles[stack] != nil {
+            fills.goOn(stack)
+            try await wait("the end") { !fills.isWorking(stack) }
+        }
+        XCTAssertEqual(service.filled[0].id, service.filled[1].id)
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 3)
+    }
+
+    func testStoppingKeepsWhatIsReadyAndDropsTheRest() async throws {
+        store.isOwned = true
+        let fills = try await makeFills(), stack = UUID()
+        service.fills = { [service] card in
+            // The second part does not come.
+            service.holds = true
+            return PreviewTopicSetService.sample(card)
+        }
+        fills.begin(run(numbered(30)), for: stack)
+        try await wait("the second question") { service.filled.count == 2 }
+        fills.leaveOutWaiting(stack)
+        service.holds = false
+        XCTAssertFalse(fills.isWorking(stack))
+        try await wait("the question taken back") { service.dropped == [service.filled[1].id] }
+        XCTAssertEqual(fills.run(of: stack)?.items.count, 20)
+        XCTAssertEqual(fills.run(of: stack)?.waiting.count, 0)
+    }
+
+    func testOutlivesARestart() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        service.error = .offline
+        fills.begin(run(numbered(3)), for: stack)
+        fills.keep([WaitingWord(line: TopicSetLine(word: "nail", translation: "")), WaitingWord(line: TopicSetLine(word: "Nail", translation: ""))], for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        service.error = nil
+        let restarted = try await makeFills()
+        XCTAssertEqual(restarted.run(of: stack), fills.run(of: stack))
+        XCTAssertEqual(restarted.words(of: stack).map(\.line.word), ["nail"])
+        let other = UUID()
+        restarted.stackIsGone(stack, movedTo: other)
+        XCTAssertNil(restarted.run(of: stack))
+        XCTAssertEqual(restarted.words(of: other).count, 1)
+    }
+
+    // MARK: Writing
+
+    func testWritesOnlyEmptyFieldsAndTakesThemBack() throws {
+        let stack = try stack()
+        let empty = try card("ladder", in: stack), half = try card("saw", in: stack, example: "My saw."), full = try card("bolt", in: stack, example: "A", exampleTranslation: "Б")
+        var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: [empty, half, full].map {
+            .init(id: $0.id, asked: TopicSetLine(CardDraft(card: $0)))
+        })
+        XCTAssertTrue(run.take(run.items.map {
+            FilledCard(id: $0.id, state: .filled, meanings: [TopicSetLine(word: "", translation: "", example: "New.", exampleTranslation: "Новый.")])
+        }))
+        let word = WaitingWord(line: TopicSetLine(word: "nail", translation: ""), tags: ["tools"])
+        var new = StackFillRun.Item(id: word.id, isNew: true, tags: word.tags, asked: word.line)
+        new.state = .filled
+        new.meanings = [TopicSetLine(word: "", translation: "гвоздь", example: "A nail.", exampleTranslation: "Гвоздь.")]
+        run.items.append(new)
+        // Typed in the card while the AI was working.
+        full.phonetic = "own"
+
+        let result = try harness.library.write(run, into: stack).get()
+        XCTAssertEqual(result.count, 3)
+        XCTAssertEqual(empty.sourceExample, "New.")
+        XCTAssertEqual(half.sourceExample, "My saw.")
+        XCTAssertEqual(half.translatedExample, "Новый.")
+        XCTAssertEqual(full.sourceExample, "A")
+        XCTAssertEqual(full.phonetic, "own")
+        let created = try XCTUnwrap(stack.cards.first { $0.word == "nail" })
+        XCTAssertEqual(created.translation, "гвоздь")
+        XCTAssertEqual(created.tags.map(\.name), ["tools"])
+
+        // Changed by hand afterwards: it stays.
+        half.translatedExample = "Моя пила."
+        XCTAssertEqual(try harness.library.takeBack(result).get(), [word])
+        XCTAssertNil(empty.sourceExample)
+        XCTAssertEqual(half.translatedExample, "Моя пила.")
+        XCTAssertEqual(stack.cards.count, 3)
+    }
+
+    func testACardThatBecameAnotherWordStaysAsItIs() throws {
+        let stack = try stack(), card = try card("ladder", in: stack)
+        var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: [
+            .init(id: card.id, asked: TopicSetLine(CardDraft(card: card)))
+        ])
+        _ = run.take([FilledCard(id: card.id, state: .filled, meanings: [TopicSetLine(word: "", translation: "", example: "A ladder.")])])
+        card.word = "hammer"
+        XCTAssertEqual(try harness.library.write(run, into: stack).get().count, 0)
+        XCTAssertNil(card.sourceExample)
+        card.word = "ladder"
+        run.items[0].isChosen = false
+        XCTAssertEqual(try harness.library.write(run, into: stack).get().count, 0)
+    }
+
+    func testMissingCountsEachCardOnce() throws {
+        let stack = try stack()
+        _ = try card("ladder", in: stack)
+        _ = try card("bolt", in: stack, example: "A", exampleTranslation: "Б")
+        let missing = StackFillMissing(stack.cards)
+        XCTAssertEqual(missing.counts[.example], 1)
+        XCTAssertEqual(missing.counts[.phonetic], 2)
+        XCTAssertEqual(missing.count(lacking: [.example, .phonetic]), 2)
+        XCTAssertEqual(missing.count(lacking: [.example]), 1)
+        XCTAssertEqual(missing.count(lacking: []), 0)
+    }
+
+    // MARK: Import
+
+    func testAnImportKeepsWordsWithoutATranslationOnlyWhenWanted() throws {
+        let csv = "word,translation\nladder,лестница\nnail,\nNail,\nwrench,\n"
+        var plan = try ImportExportService.parseCSV(data: Data(csv.utf8), fileName: "Tools.csv")
+        XCTAssertEqual(plan.totalCards, 1)
+        XCTAssertEqual(plan.untranslatedCount, 3)
+        XCTAssertEqual(plan.skippedRows, 3)
+        plan.newStackName = "Without"
+        let without = try harness.library.importPlan(plan, destinationStackID: nil).get()
+        XCTAssertEqual(without.skipped, 3)
+        XCTAssertTrue(without.waiting.isEmpty)
+        plan.newStackName = "With"
+        plan.keepsUntranslated = true
+        let with = try harness.library.importPlan(plan, destinationStackID: nil).get()
+        XCTAssertEqual(with.imported, 1)
+        XCTAssertEqual(with.skipped, 1)
+        XCTAssertEqual(with.waiting.values.first?.map(\.line.word), ["nail", "wrench"])
+        XCTAssertEqual(with.waiting.keys.first, harness.library.stack(named: "With")?.id)
+    }
+
+    func testAListOfWordsAloneMakesAStackThatWaits() throws {
+        var plan = try ImportExportService.parseCSV(data: Data("nail\nwrench\npliers\n".utf8), fileName: "words.txt")
+        XCTAssertEqual(plan.totalCards, 0)
+        XCTAssertEqual(plan.untranslatedCount, 3)
+        plan.keepsUntranslated = true
+        let summary = try harness.library.importPlan(plan, destinationStackID: nil).get()
+        XCTAssertEqual(summary.imported, 0)
+        let stack = try XCTUnwrap(harness.library.stack(named: "words"))
+        XCTAssertEqual(summary.waiting[stack.id]?.count, 3)
+        XCTAssertTrue(stack.cards.isEmpty)
+    }
+}

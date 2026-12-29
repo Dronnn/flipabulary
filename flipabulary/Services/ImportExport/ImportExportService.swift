@@ -45,8 +45,8 @@ enum ImportExportService {
         var usedNames = Set(order.filter { $0.count <= 60 }.map(SearchNormalizer.normalize))
         let importedDecks = order.compactMap { name -> ImportedDeck? in
             guard let cards = decks[name], !cards.isEmpty else { return nil }
-            guard name.count > 60 else { return ImportedDeck(name: name, cards: cards) }
-            return ImportedDeck(name: ImportedDeck.stackName(for: name, avoiding: &usedNames), cards: cards)
+            guard name.count > 60 else { return ImportedDeck(name: name, all: cards) }
+            return ImportedDeck(name: ImportedDeck.stackName(for: name, avoiding: &usedNames), all: cards)
         }
         guard !importedDecks.isEmpty else {
             throw ImportExportError.noValidRows
@@ -56,7 +56,7 @@ enum ImportExportService {
             format: .csv,
             sourceName: fileName,
             decks: importedDecks,
-            skippedRows: skipped,
+            skippedRows: skipped + importedDecks.reduce(0) { $0 + $1.untranslated.count },
             usesDeckNames: columns[.stack] != nil
         )
     }
@@ -121,7 +121,7 @@ enum ImportExportService {
     /// The columns by their names; without names the order of our own file.
     private static func detectColumns(in firstRow: [String]) -> (columns: [ImportField: Int], hasHeader: Bool) {
         let named = ImportField.columns(named: firstRow)
-        if named[.word] != nil, named[.translation] != nil { return (named, true) }
+        if named[.word] != nil, named[.translation] != nil || firstRow.count == 1 { return (named, true) }
         let order: [ImportField] = [.word, .translation, .example, .translatedExample, .phonetic, .partOfSpeech, .tags]
         return (Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) }), false)
     }
@@ -139,10 +139,7 @@ enum ImportExportService {
             return cleaned.isEmpty ? nil : cleaned
         }
 
-        guard let word = value(.word),
-              let translation = value(.translation) else {
-            return nil
-        }
+        guard let word = value(.word) else { return nil }
 
         let tagText = value(.tags) ?? ""
         // Our own file ends every tag with ";", so other signs belong to the tag.
@@ -153,7 +150,7 @@ enum ImportExportService {
 
         let card = ImportedCard(
             word: word,
-            translation: translation,
+            translation: value(.translation) ?? "",
             example: value(.example),
             translatedExample: value(.translatedExample),
             phonetic: value(.phonetic).map { String($0.prefix(200)) },

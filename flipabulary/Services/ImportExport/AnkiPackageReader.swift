@@ -100,9 +100,9 @@ enum AnkiPackageReader {
         let importedDecks = deckOrder.compactMap { id -> ImportedDeck? in
             guard let cards = decksByID[id], !cards.isEmpty else { return nil }
             let name = ImportedDeck.stackName(for: displayDeckName(deckNames[id] ?? ""), avoiding: &usedNames)
-            return ImportedDeck(name: name, cards: cards)
+            return ImportedDeck(name: name, all: cards)
         }
-        guard importedDecks.contains(where: { !$0.cards.isEmpty }) else {
+        guard !importedDecks.isEmpty else {
             throw ImportExportError.noValidRows
         }
 
@@ -110,7 +110,7 @@ enum AnkiPackageReader {
             format: .anki,
             sourceName: fileName,
             decks: importedDecks,
-            skippedRows: skipped,
+            skippedRows: skipped + importedDecks.reduce(0) { $0 + $1.untranslated.count },
             usesDeckNames: true
         )
     }
@@ -137,6 +137,7 @@ enum AnkiPackageReader {
 
         let word = fields[wordIndex]
         let translation = fields[translationIndex]
+        guard !word.isEmpty else { return nil }
 
         func value(_ index: Int?) -> String? {
             guard let index, fields.indices.contains(index) else { return nil }

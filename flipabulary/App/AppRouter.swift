@@ -44,6 +44,11 @@ struct PracticeLaunch: Identifiable {
     var run: PracticeRun?
 }
 
+struct StackFillLaunch: Identifiable, Equatable {
+    /// The stack.
+    let id: UUID
+}
+
 struct DonationOffer: Identifiable {
     let id = UUID()
     /// Nil when the words on the Lock Screen are the reason.
@@ -76,6 +81,8 @@ final class AppRouter {
     var editorTarget: EditorTarget?
     var supportVisible = false
     var topicSetVisible = false
+    /// The stack whose cards are being completed.
+    var stackFill: StackFillLaunch?
     var whatsNewVisible = false
     /// A question of the word list itself is open.
     var listAsks = false
@@ -123,6 +130,7 @@ final class AppRouter {
         scopePicker = nil
         supportVisible = false
         topicSetVisible = false
+        stackFill = nil
         whatsNewVisible = false
         donationOffer = nil
         afterClosing = nil
@@ -131,7 +139,7 @@ final class AppRouter {
 
     var isCovered: Bool {
         editorTarget != nil || reviewLaunch != nil || practice != nil || scopePicker != nil || supportVisible || whatsNewVisible
-            || donationOffer != nil || topicSetVisible
+            || donationOffer != nil || topicSetVisible || stackFill != nil
     }
 
     /// A link that came while text was typed opens when nothing of this is left.

@@ -147,7 +147,10 @@ struct SettingsView: View {
                 get: { sets.gate == .open },
                 set: { isOn in
                     app.haptics.selection()
-                    if isOn { asksForConsent = true } else { sets.withdrawConsent() }
+                    if isOn { asksForConsent = true } else {
+                        app.services.stackFills.stopAll()
+                        sets.withdrawConsent()
+                    }
                 }
             ),
             accessibilityIdentifier: "settings.sets.consent"

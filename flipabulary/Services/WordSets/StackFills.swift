@@ -1,0 +1,148 @@
+import Foundation
+import Observation
+
+/// Completing whole stacks: goes on when the screen is closed, and later where it stopped. One for all windows.
+@MainActor
+@Observable
+final class StackFills {
+    private struct Stored: Codable {
+        var runs: [UUID: StackFillRun] = [:]
+        var words: [UUID: [WaitingWord]] = [:]
+    }
+
+    /// By stack.
+    private var stored: Stored { didSet { save() } }
+    private(set) var troubles: [UUID: TopicSetError] = [:]
+    private var works: [UUID: Task<Void, Never>] = [:]
+    /// Everything has come back; the screen that is open shows it by itself.
+    @ObservationIgnored var onReady: (UUID) -> Void = { _ in }
+
+    @ObservationIgnored private let sets: TopicSets
+    @ObservationIgnored private let file: URL?
+    @ObservationIgnored private var leftAppAt: Date?
+
+    /// Without a file nothing is kept (tests, previews).
+    init(sets: TopicSets, file: URL?) {
+        self.sets = sets
+        self.file = file
+        stored = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Stored.self, from: $0) } ?? Stored()
+    }
+
+    static var defaultFile: URL { URL.applicationSupportDirectory.appending(path: "stack-fills.json") }
+
+    private func save() {
+        guard let file else { return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(stored).write(to: file, options: .atomic)
+    }
+
+    // MARK: Words without a translation
+
+    func words(of stackID: UUID) -> [WaitingWord] { stored.words[stackID] ?? [] }
+
+    func keep(_ words: [WaitingWord], for stackID: UUID) {
+        guard !words.isEmpty else { return }
+        var known = Set(self.words(of: stackID).map { SearchNormalizer.normalize($0.line.word) })
+        stored.words[stackID, default: []] += words.filter { known.insert(SearchNormalizer.normalize($0.line.word)).inserted }
+    }
+
+    /// Those that became cards, or all.
+    func forgetWords(_ ids: Set<UUID>? = nil, of stackID: UUID) {
+        let rest = ids.map { ids in words(of: stackID).filter { !ids.contains($0.id) } } ?? []
+        stored.words[stackID] = rest.isEmpty ? nil : rest
+    }
+
+    /// A stack is gone or its cards moved to another one.
+    func stackIsGone(_ stackID: UUID, movedTo other: UUID?) {
+        let words = words(of: stackID)
+        stop(stackID)
+        stored.runs[stackID] = nil
+        stored.words[stackID] = nil
+        troubles[stackID] = nil
+        if let other { keep(words, for: other) }
+    }
+
+    // MARK: The run
+
+    func run(of stackID: UUID) -> StackFillRun? { stored.runs[stackID] }
+
+    func isWorking(_ stackID: UUID) -> Bool { works[stackID] != nil }
+
+    func change(_ stackID: UUID, _ change: (inout StackFillRun) -> Void) {
+        guard var run = stored.runs[stackID] else { return }
+        change(&run)
+        stored.runs[stackID] = run
+    }
+
+    func begin(_ run: StackFillRun, for stackID: UUID) {
+        guard works[stackID] == nil, !run.items.isEmpty else { return }
+        stored.runs[stackID] = run
+        goOn(stackID)
+    }
+
+    /// Asks for the next part until everything is there.
+    func goOn(_ stackID: UUID) {
+        guard works[stackID] == nil, stored.runs[stackID]?.waiting.isEmpty == false else { return }
+        troubles[stackID] = nil
+        works[stackID] = Task.finishingInBackground { [weak self] in await self?.work(stackID) }
+    }
+
+    private func work(_ stackID: UUID) async {
+        while !Task.isCancelled, let request = stored.runs[stackID]?.nextRequest {
+            let started = Date()
+            do {
+                let cards = try await sets.fill(request)
+                // Stopped meanwhile, or the stack is gone.
+                guard !Task.isCancelled, stored.runs[stackID]?.requestID == request.id else { return }
+                var isEnough = true
+                change(stackID) { isEnough = $0.take(cards) }
+                if !isEnough { return end(stackID, sets.isSubscribed ? .monthOver : .freeSetsOver) }
+            } catch {
+                guard !Task.isCancelled else { return }
+                // iOS cut the line while the app was away: the same number again costs nothing.
+                if let leftAppAt, leftAppAt >= started {
+                    self.leftAppAt = nil
+                    continue
+                }
+                let error = error as? TopicSetError ?? .unavailable
+                // The answer is not kept any longer.
+                if error == .gone { change(stackID) { $0.requestID = UUID() } }
+                return end(stackID, error)
+            }
+        }
+        guard !Task.isCancelled else { return }
+        end(stackID, nil)
+    }
+
+    private func end(_ stackID: UUID, _ error: TopicSetError?) {
+        works[stackID] = nil
+        troubles[stackID] = error
+        if error == nil { onReady(stackID) }
+    }
+
+    func appWasLeft() { if !works.isEmpty { leftAppAt = Date() } }
+
+    /// What is on its way is dropped and not counted; what has come stays.
+    func stop(_ stackID: UUID) {
+        guard let work = works.removeValue(forKey: stackID) else { return }
+        work.cancel()
+        change(stackID) { $0.requestID = UUID() }
+    }
+
+    /// Consent was taken back.
+    func stopAll() { works.keys.forEach(stop) }
+
+    /// Only what has come is looked through; the rest is asked another time.
+    func leaveOutWaiting(_ stackID: UUID) {
+        stop(stackID)
+        troubles[stackID] = nil
+        change(stackID) { run in run.items.removeAll { $0.state == .waiting } }
+        if stored.runs[stackID]?.items.isEmpty == true { stored.runs[stackID] = nil }
+    }
+
+    func finish(_ stackID: UUID) {
+        stop(stackID)
+        stored.runs[stackID] = nil
+        troubles[stackID] = nil
+    }
+}

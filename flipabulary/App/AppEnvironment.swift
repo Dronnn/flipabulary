@@ -80,6 +80,7 @@ final class AppEnvironment {
         self.services = services
         selectedStackID = services.preferences.preferences.selectedStackID
         filter = services.preferences.preferences.filter
+        services.stackFills.onReady = { [weak self] in self?.stackIsFilled($0) }
     }
 
     /// Everything a new window does by itself, in this order.
@@ -221,6 +222,7 @@ final class AppEnvironment {
 
     func didBecomeInactive() {
         isActive = false
+        services.stackFills.appWasLeft()
         services.windowDidBecomeInactive()
         if let launch = router.reviewLaunch, let session = review.session(id: launch.id) {
             review.pause(session)
@@ -385,6 +387,15 @@ final class AppEnvironment {
     func offersMoreWords(for stackID: UUID?) -> Bool {
         guard let stackID, services.topicSets.isOffered, services.topicSets.topic(of: stackID) != nil else { return false }
         return library.stack(id: stackID) != nil
+    }
+
+    /// The texts have come while the learner was elsewhere.
+    func stackIsFilled(_ stackID: UUID) {
+        guard router.stackFill?.id != stackID, let run = services.stackFills.run(of: stackID) else { return }
+        router.showToast(L10n.format("%lld cards are ready to be checked.", run.items.count), action: ToastAction(title: "Check") { [weak self] in
+            guard let self, !self.router.isCovered else { return }
+            self.router.stackFill = StackFillLaunch(id: stackID)
+        })
     }
 
     func openMoreWords(for stackID: UUID) {

@@ -67,6 +67,18 @@ extension AppEnvironment {
                 services.topicSets.request.translation = TopicLanguage(code: "ru")
                 services.topicSets.request.topic = "Еду в отпуск: отель, ресторан, транспорт"
             }
+        case "fill":
+            // A stack from elsewhere: words and translations only.
+            guard case .success(let stack) = library.createStack(named: "Anki English") else { return }
+            for (word, translation) in [("hammer", "молоток"), ("ladder", "лестница"), ("screw", "шуруп"), ("bolt", "болт"), ("saw", "пила")] {
+                var draft = CardDraft()
+                draft.stackID = stack.id
+                draft.word = word
+                draft.translation = translation
+                if word == "saw" { (draft.sourceExample, draft.translatedExample) = ("The saw is old.", "Пила старая.") }
+                _ = library.saveCard(draft: draft, existing: nil)
+            }
+            router.push(.stackSettings(stack.id))
         case "topicDone":
             // A stack made by topic with nothing left for today.
             var request = TopicSetRequest()

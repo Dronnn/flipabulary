@@ -341,7 +341,7 @@ struct TopicSetListView: View {
 // MARK: - One word
 
 /// The fields of the word editor, without the parts that belong to a saved card.
-private struct TopicLineEditor: View {
+struct TopicLineEditor: View {
     @State var draft: CardDraft
     let isNew: Bool
     let isWords: Bool

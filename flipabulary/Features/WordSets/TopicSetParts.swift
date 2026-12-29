@@ -95,6 +95,8 @@ struct TopicSetCards: View {
     private static let colors = [AppColor.sand, AppColor.mint, AppColor.lavender]
     private static let angles: [Double] = [-1, 5, -7]
 
+    init(words: [String]) { self.words = words }
+
     init(topic: String) {
         let parts = topic.split { !$0.isLetter && $0 != "'" && $0 != "-" }.map(String.init)
         let long = parts.filter { $0.count > 3 && $0.count < 16 }

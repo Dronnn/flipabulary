@@ -8,10 +8,17 @@ struct ImportPreviewView: View {
     let onImported: (ImportSummary) -> Void
 
     @State private var destinationStackID: UUID?
+    /// Off at first: the words go to the AI only when the learner wants it.
+    @State private var findsTranslations = false
     @State private var isImporting = false
     @State private var errorMessage: String?
 
     private var stacks: [VocabularyStack] { app.library.stacks() }
+    private var sets: TopicSets { app.services.topicSets }
+
+    private var untranslated: Int { sets.isOffered ? plan.untranslatedCount : 0 }
+    private var skipped: Int { plan.skippedRows - untranslated }
+    private var importedCount: Int { plan.totalCards + (findsTranslations ? untranslated : 0) }
 
     /// "New stack" must be a new one, so its name may not be taken.
     private var newStackName: String { app.library.unusedStackName(plan.suggestedStackName) }
@@ -28,10 +35,11 @@ struct ImportPreviewView: View {
                     } else {
                         destinationPicker
                     }
+                    if untranslated > 0 { translationOffer }
                     preview
-                    if plan.skippedRows > 0 {
+                    if skipped > 0 {
                         InlineMessage(
-                            text: L10n.format("%lld rows were skipped.", plan.skippedRows),
+                            text: L10n.format("%lld rows were skipped.", skipped),
                             kind: .info
                         )
                     }
@@ -65,7 +73,8 @@ struct ImportPreviewView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import") { importPlan() }
-                        .disabled(plan.totalCards == 0 || isImporting)
+                        .disabled(importedCount == 0 || isImporting)
+                        .accessibilityIdentifier("import.confirm")
                 }
             }
         }
@@ -79,7 +88,7 @@ struct ImportPreviewView: View {
                     .foregroundStyle(AppColor.textPrimary)
                     .lineLimit(2)
                 HStack(spacing: 12) {
-                    Label(L10n.format("%lld words", plan.totalCards), systemImage: "textformat")
+                    Label(L10n.format("%lld words", importedCount), systemImage: "textformat")
                     Label(L10n.format("%lld stacks", plan.decks.count), systemImage: "square.stack.3d.up")
                 }
                 .font(AppFont.caption())
@@ -87,6 +96,45 @@ struct ImportPreviewView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var translationOffer: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(AppColor.accentStrong)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: plan.totalCards == 0
+                        ? L10n.text("The words have no translation") : L10n.format("%lld words without a translation", untranslated))
+                        .font(AppFont.font(17, .bold))
+                        .foregroundStyle(AppColor.textPrimary)
+                    Text("The AI can find it, you check it and save. Without a translation these words are not imported.")
+                        .font(AppFont.font(12.5, .regular))
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+                Toggle(isOn: $findsTranslations) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Find the translations")
+                            .font(AppFont.font(15, .bold))
+                            .foregroundStyle(AppColor.accentStrong)
+                        Text(verbatim: sets.cardsLeftText)
+                            .font(AppFont.font(12.5, .regular))
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                }
+                .tint(AppColor.accent)
+                .accessibilityIdentifier("import.translate")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(AppColor.accentSoft)
+                .stroke(AppColor.accent, lineWidth: 1)
         }
     }
 
@@ -105,7 +153,7 @@ struct ImportPreviewView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 SectionHeader(title: "Preview")
-                Text(L10n.format("%lld words", plan.totalCards))
+                Text(L10n.format("%lld words", importedCount))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
                     .fixedSize()
@@ -123,6 +171,15 @@ struct ImportPreviewView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(plan.decks.enumerated()), id: \.offset) { deckIndex, deck in
                             deckPreviewHeader(deck)
+                            if sets.isOffered {
+                                ForEach(Array(deck.untranslated.enumerated()), id: \.offset) { cardIndex, card in
+                                    VStack(spacing: 0) {
+                                        untranslatedRow(card)
+                                        SettingsDivider(inset: 16)
+                                    }
+                                    .id("\(deckIndex).new.\(cardIndex)")
+                                }
+                            }
                             ForEach(Array(deck.cards.enumerated()), id: \.offset) { cardIndex, card in
                                 // Its own id: the lazy stack mixed up word 0 with deck 0 and left the row empty.
                                 wordPairRow(card).id("\(deckIndex).\(cardIndex)")
@@ -150,7 +207,7 @@ struct ImportPreviewView: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(2)
             Spacer(minLength: 8)
-            Text(L10n.format("%lld words", deck.cards.count))
+            Text(L10n.format("%lld words", deck.cards.count + (findsTranslations ? deck.untranslated.count : 0)))
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize()
@@ -169,6 +226,30 @@ struct ImportPreviewView: View {
                 .padding(.top, 4)
             side(card.translation, weight: .regular, example: card.translatedExample)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private func untranslatedRow(_ card: ImportedCard) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            side(card.word, weight: .semibold, example: card.example)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(AppColor.textMuted)
+                .padding(.top, 4)
+            Group {
+                if findsTranslations {
+                    Label("the AI finds it", systemImage: "sparkles")
+                        .foregroundStyle(AppColor.accentStrong)
+                } else {
+                    Text("not imported")
+                        .foregroundStyle(AppColor.textSecondary)
+                }
+            }
+            .font(AppFont.font(14, .medium))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .opacity(findsTranslations ? 1 : 0.6)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
@@ -195,6 +276,7 @@ struct ImportPreviewView: View {
         errorMessage = nil
         var plan = plan
         plan.newStackName = newStackName
+        plan.keepsUntranslated = findsTranslations && untranslated > 0
         Task {
             // Lets the progress appear: the words are written in one step that cannot stop halfway.
             try? await Task.sleep(for: .milliseconds(50))

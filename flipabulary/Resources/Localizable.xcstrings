@@ -121483,6 +121483,948 @@
           }
         }
       }
+    },
+    "Complete the cards" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дополнить карточки"
+          }
+        }
+      }
+    },
+    "Completing the cards" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дополняю карточки"
+          }
+        }
+      }
+    },
+    "Go on completing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить дополнение"
+          }
+        }
+      }
+    },
+    "the rest is waiting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "остальное ждёт"
+          }
+        }
+      }
+    },
+    "Check the examples" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте примеры"
+          }
+        }
+      }
+    },
+    "%1$lld of %2$lld are ready" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "%lld cards are waiting for you" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточка ждёт вас"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточки ждут вас"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточек ждут вас"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточки ждут вас"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards are ready to be checked." : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточка готова, проверьте её."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточки готовы, проверьте их."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточек готовы, проверьте их."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточки готовы, проверьте их."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words without a translation" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слово без перевода"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слова без перевода"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слов без перевода"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слова без перевода"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "No example: %1$lld of %2$lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет примера: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "No transcription: %1$lld of %2$lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет транскрипции: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "No part of speech: %1$lld of %2$lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет части речи: %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "What to fill in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что заполнить"
+          }
+        }
+      }
+    },
+    "Languages of the stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Языки колоды"
+          }
+        }
+      }
+    },
+    "Example with translation" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пример с переводом"
+          }
+        }
+      }
+    },
+    "%lld new words have none" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld нового слова"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld новых слов"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld новых слов"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld новых слов"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards have none" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld карточки"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld карточек"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld карточек"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "нет у %lld карточек"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Only empty fields are filled in. Your own text stays as it is." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполняются только пустые поля. Ваш текст остаётся как есть."
+          }
+        }
+      }
+    },
+    "Complete %lld cards" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнить %lld карточку"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнить %lld карточки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнить %lld карточек"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнить %lld карточки"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Complete the first %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дополнить первые %lld"
+          }
+        }
+      }
+    },
+    "All %1$lld with the subscription, %2$@ a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все %1$lld с подпиской, %2$@ в месяц"
+          }
+        }
+      }
+    },
+    "All %lld with the subscription" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все %lld с подпиской"
+          }
+        }
+      }
+    },
+    "The other %lld can be completed with the subscription." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остальные (%lld) можно дополнить по подписке."
+          }
+        }
+      }
+    },
+    "After that %lld cards are left" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "После этого останется %lld карточка"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "После этого останется %lld карточки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "После этого останется %lld карточек"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "После этого останется %lld карточки"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Remove the words without a translation" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать слова без перевода"
+          }
+        }
+      }
+    },
+    "Remove the words without a translation?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать слова без перевода?"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать"
+          }
+        }
+      }
+    },
+    "%lld words of the import will be gone. Your cards stay." : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пропадёт %lld слово из импорта. Карточки останутся."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пропадут %lld слова из импорта. Карточки останутся."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пропадёт %lld слов из импорта. Карточки останутся."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Пропадут %lld слова из импорта. Карточки останутся."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Close, let it work" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть, пусть работает"
+          }
+        }
+      }
+    },
+    "Stop at what is ready" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановить на готовых"
+          }
+        }
+      }
+    },
+    "You can close this and go on learning while the app is open. When everything is ready, I show the list." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экран можно закрыть и учиться дальше, пока приложение открыто. Когда всё будет готово, покажу список."
+          }
+        }
+      }
+    },
+    "Without an answer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без ответа"
+          }
+        }
+      }
+    },
+    "No card was used up for them. Tap a word to fill it in yourself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На них карточки не потрачены. Нажмите слово, чтобы заполнить его самому."
+          }
+        }
+      }
+    },
+    "Throw these texts away?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбросить эти тексты?"
+          }
+        }
+      }
+    },
+    "Throw away" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбросить"
+          }
+        }
+      }
+    },
+    "The cards stay as they are. The cards used up do not come back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Карточки останутся как есть. Потраченные карточки не вернутся."
+          }
+        }
+      }
+    },
+    "Written by the AI. If something is wrong, tap the card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Написал ИИ. Если есть ошибка, нажмите карточку."
+          }
+        }
+      }
+    },
+    "Write into %lld cards" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Записать в %lld карточку"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Записать в %lld карточки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Записать в %lld карточек"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Записать в %lld карточки"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld meanings" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld значение"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld значения"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld значений"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld значения"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards are complete" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнена %lld карточка"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнено %lld карточки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнено %lld карточек"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Дополнено %lld карточки"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Cram has more to ask" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зубрёжка стала полнее"
+          }
+        }
+      }
+    },
+    "“Fill in the word” and “Build the phrase” work with examples." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Вставь слово» и «Собери фразу» работают с примерами."
+          }
+        }
+      }
+    },
+    "Put it back as it was" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть как было"
+          }
+        }
+      }
+    },
+    "Everything is as it was." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё как было."
+          }
+        }
+      }
+    },
+    "Your reviews keep their places." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторения остались на своих местах."
+          }
+        }
+      }
+    },
+    "%lld of them are new words." : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Из них %lld новое слово."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Из них %lld новых слова."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Из них %lld новых слов."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Из них %lld новых слова."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "What is ready is kept. Go on when you are online again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовое сохранено. Продолжите, когда появится интернет."
+          }
+        }
+      }
+    },
+    "The free cards are used up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесплатные карточки закончились"
+          }
+        }
+      }
+    },
+    "What is ready is kept. The rest can be completed with the subscription." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовое сохранено. Остальное можно дополнить по подписке."
+          }
+        }
+      }
+    },
+    "What is ready is kept." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовое сохранено."
+          }
+        }
+      }
+    },
+    "What is ready is kept. Try again in a few minutes." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовое сохранено. Попробуйте через несколько минут."
+          }
+        }
+      }
+    },
+    "Not finished yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё не закончено"
+          }
+        }
+      }
+    },
+    "Subscribe and go on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подписаться и продолжить"
+          }
+        }
+      }
+    },
+    "Go on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить"
+          }
+        }
+      }
+    },
+    "Check what is ready" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить готовое"
+          }
+        }
+      }
+    },
+    "Give up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отказаться"
+          }
+        }
+      }
+    },
+    "The words have no translation" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У слов нет перевода"
+          }
+        }
+      }
+    },
+    "The AI can find it, you check it and save. Without a translation these words are not imported." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ может его подобрать, вы проверите и сохраните. Без перевода эти слова не импортируются."
+          }
+        }
+      }
+    },
+    "Find the translations" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подобрать перевод"
+          }
+        }
+      }
+    },
+    "the AI finds it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "подберёт ИИ"
+          }
+        }
+      }
+    },
+    "not imported" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "без перевода"
+          }
+        }
+      }
+    },
+    "Check the texts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте тексты"
+          }
+        }
+      }
+    },
+    "%lld cards" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточка"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточек"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld карточки"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

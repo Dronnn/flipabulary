@@ -13,7 +13,8 @@ extension LibraryService {
         }
 
         var imported = 0
-        var skipped = plan.skippedRows
+        var skipped = plan.skippedRows - (plan.keepsUntranslated ? plan.untranslatedCount : 0)
+        var waiting: [UUID: [WaitingWord]] = [:]
         var usedStacks = Set<String>()
         var newStacks: [VocabularyStack] = []
         let importDate = clock.now
@@ -107,9 +108,30 @@ extension LibraryService {
             duplicateKeys[stackID] = keys
         }
 
+        /// Words the stack does not have yet; they are no cards until they have a translation.
+        func keepUntranslated(_ deck: ImportedDeck, for stack: VocabularyStack) {
+            guard plan.keepsUntranslated, !deck.untranslated.isEmpty else { return }
+            var known = Set((stack.cards + (newCards[stack.id]?.cards ?? [])).map { normalized($0.word) })
+            known.formUnion((waiting[stack.id] ?? []).map { normalized($0.line.word) })
+            for card in deck.untranslated {
+                guard known.insert(normalized(card.word)).inserted else {
+                    skipped += 1
+                    continue
+                }
+                let line = TopicSetLine(
+                    word: card.word, translation: "", example: card.example ?? "", exampleTranslation: card.translatedExample ?? "",
+                    phonetic: card.phonetic ?? "", partOfSpeech: card.partOfSpeech ?? ""
+                )
+                waiting[stack.id, default: []].append(WaitingWord(line: line, tags: card.tags))
+                usedStacks.insert(stack.name)
+            }
+        }
+
         if plan.usesDeckNames {
-            for deck in plan.decks where !deck.cards.isEmpty {
-                importCards(deck.cards, into: stack(named: deck.name))
+            for deck in plan.decks where !deck.cards.isEmpty || (plan.keepsUntranslated && !deck.untranslated.isEmpty) {
+                let destination = stack(named: deck.name)
+                importCards(deck.cards, into: destination)
+                keepUntranslated(deck, for: destination)
             }
         } else {
             let destination: VocabularyStack
@@ -123,6 +145,7 @@ extension LibraryService {
             }
             for deck in plan.decks {
                 importCards(deck.cards, into: destination)
+                keepUntranslated(deck, for: destination)
             }
         }
 
@@ -144,7 +167,8 @@ extension LibraryService {
             ImportSummary(
                 imported: imported,
                 skipped: skipped,
-                stacks: usedStacks.sorted()
+                stacks: usedStacks.sorted(),
+                waiting: waiting
             )
         )
     }

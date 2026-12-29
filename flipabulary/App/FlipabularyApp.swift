@@ -113,6 +113,11 @@ struct RootView: View {
                 .showsToasts(at: .top)
                 .environment(app)
         }
+        .fullScreenCover(item: $router.stackFill, onDismiss: router.openNext) { launch in
+            StackFillView(stackID: launch.id)
+                .showsToasts(at: .top)
+                .environment(app)
+        }
         .sheet(item: $router.scopePicker) { picker in
             ReviewScopePickerView(picker: picker)
                 .environment(app)

@@ -399,6 +399,9 @@ struct StacksView: View {
         guard let name = pendingMergeName else { return }
         switch app.library.mergeStacks(mergeSelection, named: name, deleteOriginals: deleteOriginals) {
         case .success(let result):
+            if deleteOriginals {
+                for id in mergeSelection where id != result.stack.id { app.services.stackFills.stackIsGone(id, movedTo: result.stack.id) }
+            }
             app.selectedStackID = result.stack.id
             app.haptics.success()
             endMergeMode()
@@ -452,6 +455,7 @@ struct StacksView: View {
         switch app.library.deleteStack(stack, mode: mode) {
         case .success:
             deleteStack = nil
+            app.services.stackFills.stackIsGone(id, movedTo: mode == .moveCardsToDefault ? app.library.defaultStack()?.id : nil)
             app.dropMissingStack()
             app.haptics.warning()
             error = nil
