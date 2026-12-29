@@ -88,6 +88,10 @@ struct ImportPlan: Equatable, Sendable, Identifiable {
         decks.reduce(0) { $0 + $1.cards.count }
     }
 
+    /// For a stack that is made by this import.
+    var wordLanguageCode: String?
+    var translationLanguageCode: String?
+
     var untranslatedCount: Int { decks.reduce(0) { $0 + $1.untranslated.count } }
 
     /// The name the learner chose for a new stack; otherwise the name of the first deck.

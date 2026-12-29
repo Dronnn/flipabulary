@@ -122,7 +122,8 @@ enum CSVParser {
                 } else {
                     field.append(character)
                 }
-            } else if character == "\"", field.isEmpty {
+            } else if character == "\"", field.allSatisfy({ $0 == " " }) {
+                field = ""
                 inQuotes = true
                 openingQuote = index
             } else if character == delimiter {

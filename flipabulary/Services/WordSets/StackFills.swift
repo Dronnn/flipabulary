@@ -25,15 +25,35 @@ final class StackFills {
     init(sets: TopicSets, file: URL?) {
         self.sets = sets
         self.file = file
-        stored = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Stored.self, from: $0) } ?? Stored()
+        stored = file.map(Self.read) ?? Stored()
+    }
+
+    /// A file that cannot be read is put aside: the next save must not write over the words in it.
+    private static func read(_ file: URL) -> Stored {
+        guard FileManager.default.fileExists(atPath: file.path) else { return Stored() }
+        do {
+            return try JSONDecoder().decode(Stored.self, from: Data(contentsOf: file))
+        } catch {
+            let aside = file.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.moveItem(at: file, to: aside)
+            return Stored()
+        }
     }
 
     static var defaultFile: URL { URL.applicationSupportDirectory.appending(path: "stack-fills.json") }
 
+    /// What is asked and what has come would be gone with the app.
+    private(set) var isUnsaved = false
+
     private func save() {
         guard let file else { return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(stored).write(to: file, options: .atomic)
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(stored).write(to: file, options: .atomic)
+            if isUnsaved { isUnsaved = false }
+        } catch {
+            isUnsaved = true
+        }
     }
 
     // MARK: Words without a translation
@@ -42,8 +62,9 @@ final class StackFills {
 
     func keep(_ words: [WaitingWord], for stackID: UUID) {
         guard !words.isEmpty else { return }
-        var known = Set(self.words(of: stackID).map { SearchNormalizer.normalize($0.line.word) })
-        stored.words[stackID, default: []] += words.filter { known.insert(SearchNormalizer.normalize($0.line.word)).inserted }
+        // "si" and "sí" are two words.
+        var known = Set(self.words(of: stackID).map { $0.line.word.lowercased() })
+        stored.words[stackID, default: []] += words.filter { known.insert($0.line.word.lowercased()).inserted }
     }
 
     /// Those that became cards, or all.
@@ -56,10 +77,24 @@ final class StackFills {
     func stackIsGone(_ stackID: UUID, movedTo other: UUID?) {
         let words = words(of: stackID)
         stop(stackID)
-        stored.runs[stackID] = nil
+        let run = stored.runs.removeValue(forKey: stackID)
         stored.words[stackID] = nil
         troubles[stackID] = nil
-        if let other { keep(words, for: other) }
+        guard let other else { return }
+        keep(words, for: other)
+        // The answers were paid for.
+        if let run { move(run, to: other) }
+    }
+
+    private func move(_ run: StackFillRun, to stackID: UUID) {
+        guard var there = stored.runs[stackID] else { return stored.runs[stackID] = run }
+        guard there.learned == run.learned, there.translation == run.translation else { return }
+        stop(stackID)
+        let known = Set(there.items.map(\.id))
+        there.items += run.items.filter { !known.contains($0.id) }
+        there.parts = StackFillPart.allCases.filter { there.parts.contains($0) || run.parts.contains($0) }
+        there.requestID = UUID()
+        stored.runs[stackID] = there
     }
 
     // MARK: The run
@@ -75,7 +110,8 @@ final class StackFills {
     }
 
     func begin(_ run: StackFillRun, for stackID: UUID) {
-        guard works[stackID] == nil, !run.items.isEmpty else { return }
+        // Another window may have been faster.
+        guard stored.runs[stackID] == nil, !run.items.isEmpty else { return }
         stored.runs[stackID] = run
         goOn(stackID)
     }

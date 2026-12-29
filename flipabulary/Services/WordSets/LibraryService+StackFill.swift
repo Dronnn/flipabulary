@@ -25,6 +25,7 @@ extension LibraryService {
                 created.append(card)
                 item.tags.forEach { tagsByName[$0, default: []].append(card) }
                 result.created[card.id] = WaitingWord(id: item.id, line: item.asked, tags: item.tags)
+                result.createdLines[card.id] = TopicSetLine(CardDraft(card: card))
             } else if let card = cards[item.id] {
                 let before = TopicSetLine(CardDraft(card: card))
                 guard let after = Self.merged(item, into: before), after != before,
@@ -34,6 +35,8 @@ extension LibraryService {
             }
         }
         guard result.count > 0 else { return .success(result) }
+        stack.wordLanguageCode = run.learned.code
+        stack.translationLanguageCode = run.translation.code
         stack.cards.append(contentsOf: created)
         let names = Array(tagsByName.keys)
         for (name, tag) in zip(names, names.map { resolveTags([$0]).first }) { tag?.cards.append(contentsOf: tagsByName[name] ?? []) }
@@ -68,14 +71,15 @@ extension LibraryService {
         card.updatedAt = clock.now
     }
 
-    /// The words that wait for a translation again. Cards changed since then stay as they are.
+    /// The words that wait for a translation again. Cards changed or learned since then stay as they are.
     func takeBack(_ result: StackFillResult) -> Result<[WaitingWord], LibraryWriteError> {
         guard let stack = stack(id: result.stackID) else { return .failure(.missingStack) }
         var words: [WaitingWord] = [], doomed: [VocabularyCard] = []
         for card in stack.cards {
             if let written = result.changed[card.id], TopicSetLine(CardDraft(card: card)) == written.after {
                 put(written.before, into: card)
-            } else if let word = result.created[card.id] {
+            } else if let word = result.created[card.id], TopicSetLine(CardDraft(card: card)) == result.createdLines[card.id],
+                      card.reviewEvents.isEmpty, card.practiceAnswers.isEmpty, card.recording == nil {
                 words.append(word)
                 doomed.append(card)
             }

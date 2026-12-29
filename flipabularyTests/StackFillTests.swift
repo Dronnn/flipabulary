@@ -168,6 +168,47 @@ final class StackFillTests: XCTestCase {
         restarted.stackIsGone(stack, movedTo: other)
         XCTAssertNil(restarted.run(of: stack))
         XCTAssertEqual(restarted.words(of: other).count, 1)
+        // What was paid for goes with the cards.
+        XCTAssertEqual(restarted.run(of: other)?.items.count, 3)
+    }
+
+    func testAnUnreadableFileIsPutAsideAndTwoAccentsAreTwoWords() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        fills.keep(["si", "sí", "Si"].map { WaitingWord(line: TopicSetLine(word: $0, translation: "")) }, for: stack)
+        XCTAssertEqual(fills.words(of: stack).map(\.line.word), ["si", "sí"])
+        try Data("{broken".utf8).write(to: file)
+        let restarted = try await makeFills()
+        XCTAssertTrue(restarted.words(of: stack).isEmpty)
+        restarted.keep([WaitingWord(line: TopicSetLine(word: "new", translation: ""))], for: stack)
+        let aside = try FileManager.default.contentsOfDirectory(at: file.deletingLastPathComponent(), includingPropertiesForKeys: nil).filter { $0.lastPathComponent.contains("unreadable") }
+        XCTAssertEqual(try aside.map { try Data(contentsOf: $0) }, [Data("{broken".utf8)])
+        aside.forEach { try? FileManager.default.removeItem(at: $0) }
+    }
+
+    func testASecondWindowDoesNotReplaceWhatIsThere() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        fills.begin(run(numbered(3)), for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        fills.begin(run(numbered(1)), for: stack)
+        XCTAssertEqual(fills.run(of: stack)?.items.count, 3)
+    }
+
+    func testANewCardThatWasChangedMeanwhileIsNotTakenBack() throws {
+        let stack = try stack()
+        var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.translation], items: ["nail", "hook"].map {
+            var item = StackFillRun.Item(id: UUID(), isNew: true, asked: TopicSetLine(word: $0, translation: ""))
+            item.state = .filled
+            item.meanings = [TopicSetLine(word: "", translation: "перевод " + $0)]
+            return item
+        })
+        run.items[1].isChosen = true
+        XCTAssertNil(stack.wordLanguageCode)
+        let result = try harness.library.write(run, into: stack).get()
+        XCTAssertEqual(stack.wordLanguageCode, "en")
+        XCTAssertEqual(stack.translationLanguageCode, "ru")
+        stack.cards.first { $0.word == "nail" }?.sourceExample = "My nail."
+        XCTAssertEqual(try harness.library.takeBack(result).get().map(\.line.word), ["hook"])
+        XCTAssertEqual(stack.cards.map(\.word), ["nail"])
     }
 
     // MARK: Writing

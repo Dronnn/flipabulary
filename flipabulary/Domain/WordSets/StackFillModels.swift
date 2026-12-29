@@ -59,7 +59,7 @@ struct StackFillRun: Codable, Equatable, Sendable {
     var requestID = UUID()
     let learned: TopicLanguage
     let translation: TopicLanguage
-    let parts: [StackFillPart]
+    var parts: [StackFillPart]
     var items: [Item]
 
     static let partSize = 20
@@ -129,6 +129,8 @@ struct StackFillResult: Equatable, Sendable {
     var changed: [UUID: Written] = [:]
     /// New cards by the waiting words they were made of.
     var created: [UUID: WaitingWord] = [:]
+    /// As they were written.
+    var createdLines: [UUID: TopicSetLine] = [:]
     let parts: [StackFillPart]
 
     var count: Int { changed.count + created.count }

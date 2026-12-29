@@ -1,0 +1,136 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// From a file or the clipboard over the preview into a stack: the same on every screen that offers it.
+@MainActor
+@Observable
+final class ImportFlow {
+    var isPickingFile = false
+    private(set) var format = ImportFormat.csv
+    var plan: ImportPlan?
+    var errorMessage: String?
+    private(set) var loading: Task<Void, Never>?
+    /// Opens when the preview is closed.
+    fileprivate var stackToFill: UUID?
+    /// Known when the list comes from a request of ours.
+    @ObservationIgnored var languages: (word: TopicLanguage?, translation: TopicLanguage?)?
+
+    func pickFile(_ format: ImportFormat) {
+        self.format = format
+        isPickingFile = true
+    }
+
+    /// `name`: of the new stack.
+    func paste(name: String = L10n.text("Imported words")) {
+        errorMessage = nil
+        guard let text = UIPasteboard.general.string.nonBlank else {
+            errorMessage = L10n.text("There is no text to paste. Copy the list first.")
+            return
+        }
+        read { try ImportExportService.parsePasted(text, name: name) }
+    }
+
+    func open(_ url: URL, format: ImportFormat) {
+        errorMessage = nil
+        read { try Self.plan(from: url, format: format) }
+    }
+
+    func cannotRead() { errorMessage = L10n.text("The file could not be read.") }
+
+    /// In the background: a large deck takes seconds.
+    private func read(_ work: @escaping @Sendable () throws -> ImportPlan) {
+        loading?.cancel()
+        plan = nil
+        loading = Task {
+            let result = await Task.detached(priority: .userInitiated) { Result(catching: work) }.value
+            // Another file was opened meanwhile: that one counts.
+            guard !Task.isCancelled else { return }
+            switch result {
+            case .success(var new):
+                new.wordLanguageCode = languages?.word?.code
+                new.translationLanguageCode = languages?.translation?.code
+                plan = new
+            case .failure(let error): errorMessage = Self.message(for: error)
+            }
+            loading = nil
+        }
+    }
+
+    private nonisolated static func plan(from url: URL, format: ImportFormat) throws -> ImportPlan {
+        let access = url.startAccessingSecurityScopedResource()
+        defer {
+            if access { url.stopAccessingSecurityScopedResource() }
+            // Some apps hand over a copy in our own inbox instead of their file. Only that one is ours to remove.
+            let inbox = URL.documentsDirectory.appending(path: "Inbox").resolvingSymlinksInPath()
+            if url.deletingLastPathComponent().resolvingSymlinksInPath().path == inbox.path {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        let data = try Data(contentsOf: url)
+        return switch format {
+        case .csv: try ImportExportService.parseCSV(data: data, fileName: url.lastPathComponent)
+        case .anki: try ImportExportService.parseAnki(data: data, fileName: url.lastPathComponent)
+        }
+    }
+
+    static func message(for error: Error) -> String {
+        guard let error = error as? ImportExportError else { return L10n.text("Import failed.") }
+        return switch error {
+        case .unreadableFile: L10n.text("The file could not be read.")
+        case .invalidCSV, .noValidRows: L10n.text("No valid cards were found. Check the file and column layout.")
+        case .modernAnki: L10n.text("This Anki file uses the modern compressed format. Re-export it with Support older Anki versions enabled.")
+        case .invalidAnki, .unsupportedArchive: L10n.text("This file is not a supported Anki package.")
+        case .emptyStack: L10n.text("Choose a stack to export.")
+        }
+    }
+}
+
+extension View {
+    func importsLists(_ flow: ImportFlow) -> some View { modifier(ImportWindows(flow: flow)) }
+}
+
+private struct ImportWindows: ViewModifier {
+    @Bindable var flow: ImportFlow
+    @Environment(AppEnvironment.self) private var app
+
+    private static let textTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, .plainText, .text]
+    private static let ankiTypes = ["apkg", "colpkg"].compactMap { UTType(filenameExtension: $0) } + [.zip, .data]
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if flow.loading != nil {
+                    ProgressView()
+                        .padding(20)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+            }
+            .fileImporter(isPresented: $flow.isPickingFile, allowedContentTypes: flow.format == .csv ? Self.textTypes : Self.ankiTypes) { result in
+                if case .success(let url) = result { flow.open(url, format: flow.format) } else { flow.cannotRead() }
+            }
+            .onChange(of: flow.plan) { _, plan in
+                // Without the AI a list of words alone is no import.
+                guard let plan, plan.totalCards == 0, !app.services.topicSets.isOffered else { return }
+                flow.plan = nil
+                flow.errorMessage = ImportFlow.message(for: ImportExportError.noValidRows)
+            }
+            .sheet(item: $flow.plan, onDismiss: {
+                guard let stackID = flow.stackToFill else { return }
+                flow.stackToFill = nil
+                app.router.stackFill = StackFillLaunch(id: stackID)
+            }) { plan in
+                ImportPreviewView(plan: plan, onImported: report)
+                    .environment(app)
+            }
+    }
+
+    private func report(_ summary: ImportSummary) {
+        summary.waiting.forEach { app.services.stackFills.keep($1, for: $0) }
+        if summary.waiting.count == 1 { return flow.stackToFill = summary.waiting.keys.first }
+        var message = L10n.format("Imported %lld words.", summary.imported)
+        if !summary.waiting.isEmpty { message += " " + L10n.text("Words without a translation wait in the settings of their stacks.") }
+        if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
+        let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
+        app.router.showToast(message, action: ToastAction(title: "Show words") { [app] in app.showWords(stackID: stackID) })
+    }
+}

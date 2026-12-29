@@ -208,6 +208,8 @@ struct RootView: View {
             RemindersView()
         case .importExport:
             ImportExportView()
+        case .ownAI:
+            OwnAIView()
         case .watch:
             WatchGuideView()
         case .statistics(let stackID, let rangeDays):

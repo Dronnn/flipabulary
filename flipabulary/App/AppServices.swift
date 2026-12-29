@@ -230,6 +230,8 @@ final class AppServices {
         openWindows.removeAll { $0.app == nil || $0.app === window }
         openWindows.append(Window(app: window))
         if frontWindow == nil { frontWindow = window }
+        // The window in use hears it, whichever was opened last.
+        stackFills.onReady = { [weak self] in (self?.frontWindow ?? self?.windows.last)?.stackIsFilled($0) }
     }
 
     func windowDidBecomeActive(_ window: AppEnvironment) {

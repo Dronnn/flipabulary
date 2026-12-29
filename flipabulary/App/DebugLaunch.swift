@@ -1,8 +1,14 @@
 import Foundation
+import UIKit
 
 /// What tests ask of a launch. A release never listens.
 enum DebugLaunch {
     #if DEBUG
+    /// Lines are written as \\n: a launch argument ends at a real one.
+    @MainActor static func paste() {
+        value(of: "-DebugPaste").map { UIPasteboard.general.string = $0.replacingOccurrences(of: "\\n", with: "\n") }
+    }
+
     private static let arguments = ProcessInfo.processInfo.arguments
     static let hostsUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     #else
@@ -51,6 +57,9 @@ extension AppEnvironment {
             Task { await reminders.reconcile() }
             router.push(.reminders)
         case "stacks": router.push(.stacks)
+        case "ownAI":
+            DebugLaunch.paste()
+            router.push(.ownAI)
         case "statistics": router.push(.statistics(nil))
         case "rules": selectedStack().map { router.push(.stackRules($0.id)) }
         case "stackSettings": selectedStack().map { router.push(.stackSettings($0.id)) }
@@ -92,6 +101,7 @@ extension AppEnvironment {
             showWords(stackID: saved.stackID)
         case "support": router.supportVisible = true
         case "import":
+            DebugLaunch.paste()
             router.push(.importExport)
             router.fileToImport = DebugLaunch.value(of: "-DebugImport").map { URL(fileURLWithPath: $0) }
         case "review": startReview(scopeID: selectedScopeID(), singleCardID: DebugLaunch.has("-DebugLongPhrase") ? saveLongPhrase() : nil)

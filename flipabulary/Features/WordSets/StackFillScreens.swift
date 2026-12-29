@@ -153,7 +153,7 @@ struct StackFillSetupView: View {
                 .foregroundStyle(AppColor.accentStrong)
             Text(verbatim: sets.isSubscribed
                 ? L10n.format("New ones come on %@.", L10n.dayOfMonth(TopicSets.nextMonth))
-                : L10n.format("The other %lld can be completed with the subscription.", count - left))
+                : L10n.text("The subscription has 500 cards in a month."))
                 .font(AppFont.font(13, .regular))
                 .foregroundStyle(AppColor.textSecondary)
         }
@@ -173,8 +173,9 @@ struct StackFillSetupView: View {
             .accessibilityIdentifier("fill.begin")
         }
         if count > left, !sets.isSubscribed {
-            let title = price.map { L10n.format("All %1$lld with the subscription, %2$@ a month", count, $0) }
-                ?? L10n.format("All %lld with the subscription", count)
+            let most = min(count, 500)
+            let title = price.map { L10n.format("%1$lld with the subscription, %2$@ a month", most, $0) }
+                ?? L10n.format("%lld with the subscription", most)
             Group {
                 if now > 0 {
                     SecondaryActionButton(title: title) { withLanguages { subscribe(count) } }
@@ -245,7 +246,7 @@ struct StackFillWorkView: View {
                 TopicSetCards(words: run.waiting.prefix(StackFillRun.partSize).map(\.asked.word))
                     .padding(.bottom, 32)
             }
-            Text(verbatim: L10n.format("%1$lld of %2$lld are ready", run.doneCount, run.items.count))
+            Text(verbatim: L10n.format("%1$lld of %2$lld are done", run.doneCount, run.items.count))
                 .font(AppFont.font(22, .bold))
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits([.isHeader, .updatesFrequently])
@@ -275,16 +276,15 @@ struct StackFillListView: View {
     @State private var editing: StackFillRun.Item?
     @State private var asksToDiscard = false
 
-    private var failed: [StackFillRun.Item] { run.items.filter { !$0.isReady } }
-
     var body: some View {
+        let ready = run.ready, failed = run.items.filter { !$0.isReady }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if !run.ready.isEmpty {
+                if !ready.isEmpty {
                     GroupedSurface {
                         LazyVStack(spacing: 0) {
-                            ForEach(run.ready) { item in
-                                if item.id != run.ready.first?.id { SettingsDivider(inset: 48) }
+                            ForEach(ready) { item in
+                                if item.id != ready.first?.id { SettingsDivider(inset: 48) }
                                 row(item)
                             }
                         }
@@ -313,7 +313,10 @@ struct StackFillListView: View {
             TopicLineEditor(draft: item.line.draft, isNew: !item.isReady, isWords: true) { draft in
                 change(item.id) {
                     if let draft {
-                        $0.edited = TopicSetLine(draft)
+                        var line = TopicSetLine(draft)
+                        // The transcription belongs to the old word.
+                        if line.word != $0.line.word, line.phonetic == $0.line.phonetic { line.phonetic = "" }
+                        $0.edited = line
                         $0.isChosen = true
                     } else {
                         $0.isChosen = false

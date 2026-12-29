@@ -55,6 +55,11 @@ final class TopicSets {
         }
     }
 
+    /// The request for an AI of the learner's own.
+    var ownAI: OwnAIRequest { didSet { write(ownAI, Key.ownAI) } }
+    /// Mainland China allows no talk about AI services that are not registered there.
+    private(set) var showsOwnAI: Bool
+
     /// The stack the question was asked from.
     private(set) var place = TopicSetPlace.open(nil) { didSet { write(place, Key.place) } }
     /// Stacks made by topic.
@@ -69,6 +74,8 @@ final class TopicSets {
         static let sent = "flipabulary.sets.sent.v1"
         static let place = "flipabulary.sets.place.v1"
         static let topics = "flipabulary.sets.topics.v1"
+        static let ownAI = "flipabulary.sets.ownAI.v1"
+        static let country = "flipabulary.sets.country.v1"
         static let recent = "flipabulary.sets.languages.v1"
         static let offered = "flipabulary.sets.offered.v1"
         static let left = "flipabulary.sets.left.v1"
@@ -79,7 +86,7 @@ final class TopicSets {
         static let asksParent = "flipabulary.sets.asksParent.v1"
         static let unsaved = "flipabulary.sets.unsaved.v1"
         static let request = "flipabulary.sets.request.v1"
-        static let all = [offered, left, cardsLeft, age, systemAge, consent, asksParent, unsaved, request, recent, sent, place, topics]
+        static let all = [offered, left, cardsLeft, age, systemAge, consent, asksParent, unsaved, request, recent, sent, place, topics, ownAI, country]
     }
 
     init(store: TopicSubscribing, service: TopicSetMaking, parent: ParentAsking, defaults: UserDefaults = .standard, reset: Bool = false) {
@@ -100,6 +107,8 @@ final class TopicSets {
         recentLanguages = Self.read(Key.recent, defaults) ?? []
         sent = defaults.string(forKey: Key.sent).flatMap(UUID.init)
         topics = Self.read(Key.topics, defaults) ?? [:]
+        ownAI = Self.read(Key.ownAI, defaults) ?? OwnAIRequest()
+        showsOwnAI = defaults.string(forKey: Key.country).map { $0 != "CHN" } ?? (Locale.current.region != .chinaMainland)
         place = Self.read(Key.place, defaults) ?? .open(nil)
         parent.observe { [weak self] allowed in
             // A "yes" to a question taken back meanwhile opens nothing. A "no" always counts.
@@ -124,6 +133,8 @@ final class TopicSets {
         if let country = await store.storefront() {
             isOffered = !Self.closedStorefronts.contains(country)
             defaults.set(isOffered, forKey: Key.offered)
+            showsOwnAI = country != "CHN"
+            defaults.set(country, forKey: Key.country)
         }
         let wasSubscribed = isSubscribed
         isSubscribed = await store.proof() != nil
@@ -292,15 +303,17 @@ final class TopicSets {
     }
 
     private func ask(known: [String], library: () -> [CardDraft.Pair]) async throws {
-        let asked = request, proof = await store.proof()
+        // Another window may change them while the set is on its way.
+        let asked = request, goal = place
+        let proof = await store.proof()
         sent = asked.id
         do {
             let answer = try await service.make(asked, known: known, subscription: proof)
             try Task.checkCancellation()
             var set = TopicSet(request: asked, title: answer.title, lines: answer.words)
             guard !set.items.isEmpty else { throw TopicSetError.notUnderstood }
-            set.stackID = place.stackID
-            set.isPlaceFixed = place.isFixed
+            set.stackID = goal.stackID
+            set.isPlaceFixed = goal.isFixed
             set.compare(with: library())
             setLeft(answer.left)
             unsaved = set

@@ -108,4 +108,33 @@ final class StackFillUITests: XCTestCase {
         shot("C7-done-words")
         tap("fill.done")
     }
+
+    private let answer = "Here:\\n```\\nWord,Translation,Example\\n\"ladder\",\"лестница\",\"The ladder is short.\"\\n\"hook\",\"крючок\",\"\"\\n```\\nDone!"
+
+    @MainActor
+    func testAStackFromAnOwnAI() {
+        launch("ok", ["-DebugRoute", "ownAI", "-DebugPaste", answer])
+        see("ownAI.topic")
+        shot("G1-ownAI")
+        any("ownAI.topic").tap()
+        any("ownAI.topic").typeText("Fishing")
+        app.swipeUp()
+        tap("ownAI.paste")
+        see("import.confirm")
+        shot("G1-preview")
+        tap("import.confirm")
+        XCTAssertTrue(any("import.confirm").waitForNonExistence(timeout: 5))
+        shot("G1-imported")
+    }
+
+    @MainActor
+    func testPastesAList() {
+        launch("ok", ["-DebugRoute", "import", "-DebugPaste", answer])
+        see("import.paste")
+        shot("G2-import")
+        tap("import.paste")
+        see("import.confirm")
+        tap("import.confirm")
+        XCTAssertTrue(any("import.confirm").waitForNonExistence(timeout: 5))
+    }
 }

@@ -96,7 +96,8 @@ struct StackFillView: View {
         self.wish = wish
         guard hasCheckedAge else { return checksAge = true }
         guard sets.gate == .open else { return showsGate = true }
-        guard !sets.areCardsUsedUp else { return showsPurchase = true }
+        // The last answer may have got lost on the way: it comes again although nothing is left. The service decides.
+        if case .begin = wish, sets.areCardsUsedUp { return showsPurchase = true }
         switch wish {
         case .goOn: fills.goOn(stackID)
         case .begin(let count): begin(count)
@@ -111,11 +112,6 @@ struct StackFillView: View {
 
     private func begin(_ count: Int) {
         guard let stack, let learned, let translation, learned != translation else { return }
-        // Also a language the stack cannot keep is good for this run.
-        if stack.wordLanguageCode != learned.code || stack.translationLanguageCode != translation.code,
-           case .failure(let error) = app.library.setLanguages(of: stack, word: learned, translation: translation) {
-            return app.router.showToast(error.localizedDescription)
-        }
         let chosen = StackFillPart.allCases.filter(parts.contains)
         var items: [StackFillRun.Item] = parts.contains(.translation)
             ? words.map { .init(id: $0.id, isNew: true, tags: $0.tags, asked: $0.line) } : []
@@ -145,7 +141,7 @@ struct StackFillView: View {
                 .padding(.horizontal, 20)
                 .frame(maxWidth: 560)
             TopicSetNotice(icon: icon, title: title, text: text, content: {
-                Text(verbatim: L10n.format("%1$lld of %2$lld are ready", run.doneCount, run.items.count))
+                Text(verbatim: L10n.format("%1$lld of %2$lld are done", run.doneCount, run.items.count))
                     .font(AppFont.font(17, .bold))
                     .foregroundStyle(AppColor.textPrimary)
                     .accessibilityIdentifier("fill.count")
@@ -173,6 +169,9 @@ struct StackFillView: View {
     private func save() {
         guard let stack, let run = fills.run(of: stackID) else { return }
         switch app.library.write(run, into: stack) {
+        case .success(let written) where written.count == 0:
+            app.haptics.warning()
+            app.router.showToast(L10n.text("Nothing was written: these cards were changed meanwhile."))
         case .success(let written):
             app.haptics.success()
             fills.forgetWords(Set(written.created.values.map(\.id)), of: stackID)

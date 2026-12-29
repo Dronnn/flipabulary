@@ -37,7 +37,7 @@ struct StackFillEntry: View {
     private var fills: StackFills { app.services.stackFills }
 
     var body: some View {
-        if app.services.topicSets.isOffered, let texts {
+        if app.services.topicSets.isOffered || fills.run(of: stackID) != nil || !fills.words(of: stackID).isEmpty, let texts {
             Button { app.router.stackFill = StackFillLaunch(id: stackID) } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "sparkles")
@@ -74,7 +74,7 @@ struct StackFillEntry: View {
 
     private var texts: (title: String, detail: String)? {
         if let run = fills.run(of: stackID) {
-            let done = L10n.format("%1$lld of %2$lld are ready", run.doneCount, run.items.count)
+            let done = L10n.format("%1$lld of %2$lld are done", run.doneCount, run.items.count)
             if fills.isWorking(stackID) { return ("Completing the cards", done) }
             if !run.waiting.isEmpty { return ("Go on completing", done + ", " + L10n.text("the rest is waiting")) }
             return ("Check the texts", L10n.format("%lld cards are waiting for you", run.items.count))

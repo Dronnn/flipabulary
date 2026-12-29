@@ -121534,16 +121534,6 @@
         }
       }
     },
-    "%1$lld of %2$lld are ready" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Готово %1$lld из %2$lld"
-          }
-        }
-      }
-    },
     "%lld cards are waiting for you" : {
       "localizations" : {
         "ru" : {
@@ -121824,36 +121814,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дополнить первые %lld"
-          }
-        }
-      }
-    },
-    "All %1$lld with the subscription, %2$@ a month" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все %1$lld с подпиской, %2$@ в месяц"
-          }
-        }
-      }
-    },
-    "All %lld with the subscription" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все %lld с подпиской"
-          }
-        }
-      }
-    },
-    "The other %lld can be completed with the subscription." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Остальные (%lld) можно дополнить по подписке."
           }
         }
       }
@@ -122422,6 +122382,326 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Make %1$lld cards for learning a language.\nTopic: %2$@\nI learn: %3$@. Translation: %4$@. Level: %5$@.\n\nI need the answer as CSV for an import into an app:\n- the first line is exactly this header:\nWord,Translation,Example,Translated example,Phonetic,Part of speech\n- then one card in a line, always 6 values separated by commas\n- every value in straight double quotes; write quotes inside a text twice (\"\")\n- Word and Translation are never empty; for another missing value write empty quotes \"\"\n\nWhat the columns hold:\n1. Word - a word or phrase in the language I learn, in its dictionary form\n2. Translation - the most usual translation, one or two variants\n3. Example - a short sentence with this word, up to 10 words\n4. Translated example - the translation of this sentence\n5. Phonetic - IPA transcription without brackets; hiragana for Japanese, pinyin for Chinese\n6. Part of speech - one of: noun, verb, adjective, adverb, phrase, other\n\nA line as an example, for English with Spanish translations:\n\"ladder\",\"escalera\",\"The ladder is too short.\",\"La escalera es demasiado corta.\",\"ˈlædər\",\"noun\"\n\nNo repeats, no names. Give me a finished .csv file, or, if you cannot, one block of code without explanations." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Составь %1$lld карточек для изучения языка.\nТема: %2$@\nУчу: %3$@. Перевод: %4$@. Уровень: %5$@.\n\nОтвет нужен в формате CSV для импорта в приложение:\n- первая строка - ровно этот заголовок:\nWord,Translation,Example,Translated example,Phonetic,Part of speech\n- дальше одна карточка в строке, всегда 6 значений через запятую\n- каждое значение в прямых двойных кавычках; кавычки внутри текста пиши дважды (\"\")\n- Word и Translation заполнены всегда; если нет другого значения, оставь пустые кавычки \"\"\n\nЧто в столбцах:\n1. Word - слово или фраза на языке, который я учу, в словарной форме\n2. Translation - самый обычный перевод, один или два варианта\n3. Example - короткое предложение с этим словом, до 10 слов\n4. Translated example - перевод этого предложения\n5. Phonetic - транскрипция МФА без скобок; для японского хирагана, для китайского пиньинь\n6. Part of speech - одно из: noun, verb, adjective, adverb, phrase, other\n\nПример строки, когда учат английский с русским:\n\"ladder\",\"лестница\",\"The ladder is too short.\",\"Лестница слишком короткая.\",\"ˈlædər\",\"noun\"\n\nБез повторов, имён и названий. Дай готовый файл .csv, а если не можешь, один блок кода без пояснений."
+          }
+        }
+      }
+    },
+    "[your topic]" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[ваша тема]"
+          }
+        }
+      }
+    },
+    "[language]" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[язык]"
+          }
+        }
+      }
+    },
+    "Pasted text" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставленный текст"
+          }
+        }
+      }
+    },
+    "There is no text to paste. Copy the list first." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставлять нечего. Сначала скопируйте список."
+          }
+        }
+      }
+    },
+    "Ask any chat with an AI to make the words and bring its answer here. Our limits are not used." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите любой чат с ИИ составить слова и принесите его ответ сюда. Наши лимиты не тратятся."
+          }
+        }
+      }
+    },
+    "What you need" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что нужно"
+          }
+        }
+      }
+    },
+    "Copy the request" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте запрос"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировано"
+          }
+        }
+      }
+    },
+    "Paste it into your chat with an AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте в свой чат с ИИ"
+          }
+        }
+      }
+    },
+    "Wait for the table and copy the whole answer, or save the file." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дождитесь таблицы и скопируйте весь ответ или сохраните файл."
+          }
+        }
+      }
+    },
+    "Come back with the answer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернитесь с ответом"
+          }
+        }
+      }
+    },
+    "You see the words before they are saved." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Покажу слова перед сохранением."
+          }
+        }
+      }
+    },
+    "Paste the text" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставить текст"
+          }
+        }
+      }
+    },
+    "Choose the file" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать файл"
+          }
+        }
+      }
+    },
+    "An AI makes mistakes: look at the words before the import. Write nothing personal into the request." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ ошибается: просмотрите слова перед импортом. Не пишите в запросе ничего личного."
+          }
+        }
+      }
+    },
+    "A stack from your own AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Колода из своего ИИ"
+          }
+        }
+      }
+    },
+    "Topic" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема"
+          }
+        }
+      }
+    },
+    "for example, fishing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "например, рыбалка"
+          }
+        }
+      }
+    },
+    "I learn" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Учу"
+          }
+        }
+      }
+    },
+    "Number of cards" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько карточек"
+          }
+        }
+      }
+    },
+    "Paste text" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставить текст"
+          }
+        }
+      }
+    },
+    "Copy a list, a table or the answer of an AI and paste it here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте список слов, таблицу или ответ ИИ и вставьте сюда."
+          }
+        }
+      }
+    },
+    "No list yet?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет списка?"
+          }
+        }
+      }
+    },
+    "A ready request for any chat with an AI." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовый запрос для любого чата с ИИ."
+          }
+        }
+      }
+    },
+    "20 words right in the app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 слов прямо в приложении."
+          }
+        }
+      }
+    },
+    "%1$lld of %2$lld are done" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "%1$lld with the subscription, %2$@ a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld по подписке, %2$@ в месяц"
+          }
+        }
+      }
+    },
+    "%lld with the subscription" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld по подписке"
+          }
+        }
+      }
+    },
+    "The subscription has 500 cards in a month." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По подписке 500 карточек в месяц."
+          }
+        }
+      }
+    },
+    "Nothing was written: these cards were changed meanwhile." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не записано: эти карточки за это время изменились."
+          }
+        }
+      }
+    },
+    "Words without a translation wait in the settings of their stacks." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова без перевода ждут в настройках своих колод."
           }
         }
       }

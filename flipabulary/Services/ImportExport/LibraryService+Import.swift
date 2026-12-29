@@ -43,6 +43,8 @@ extension LibraryService {
                 createdAt: importDate,
                 sortOrder: topSortOrder - newStacks.count
             )
+            stack.wordLanguageCode = plan.wordLanguageCode
+            stack.translationLanguageCode = plan.translationLanguageCode
             modelContext.insert(stack)
             newStacks.append(stack)
             stackCache[key] = stack
@@ -111,10 +113,11 @@ extension LibraryService {
         /// Words the stack does not have yet; they are no cards until they have a translation.
         func keepUntranslated(_ deck: ImportedDeck, for stack: VocabularyStack) {
             guard plan.keepsUntranslated, !deck.untranslated.isEmpty else { return }
-            var known = Set((stack.cards + (newCards[stack.id]?.cards ?? [])).map { normalized($0.word) })
-            known.formUnion((waiting[stack.id] ?? []).map { normalized($0.line.word) })
+            // "si" and "sí" are two words.
+            var known = Set((stack.cards + (newCards[stack.id]?.cards ?? [])).map { $0.word.lowercased() })
+            known.formUnion((waiting[stack.id] ?? []).map { $0.line.word.lowercased() })
             for card in deck.untranslated {
-                guard known.insert(normalized(card.word)).inserted else {
+                guard known.insert(card.word.lowercased()).inserted else {
                     skipped += 1
                     continue
                 }

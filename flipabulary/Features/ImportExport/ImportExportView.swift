@@ -5,13 +5,8 @@ struct ImportExportView: View {
     @Environment(AppEnvironment.self) private var app
 
     @State private var selectedStackID: UUID?
-    @State private var importFormat = ImportFormat.csv
-    @State private var isImporterPresented = false
-    @State private var pendingPlan: ImportPlan?
-    /// Opens when the preview is closed.
-    @State private var stackToFill: UUID?
+    @State private var flow = ImportFlow()
     @State private var errorMessage: String?
-    @State private var loadingTask: Task<Void, Never>?
 
     @State private var exportDocument: ExportFileDocument?
     @State private var exportContentType: UTType = .commaSeparatedText
@@ -24,9 +19,6 @@ struct ImportExportView: View {
         app.library.stack(id: selectedStackID) ?? app.library.defaultStack()
     }
 
-    private static let textTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, .plainText, .text]
-    private static let ankiTypes = ["apkg", "colpkg"].compactMap { UTType(filenameExtension: $0) } + [.zip, .data]
-
     var body: some View {
         GeometryReader { proxy in
             let mode = AppMetrics.LayoutMode.resolve(width: proxy.size.width)
@@ -34,10 +26,11 @@ struct ImportExportView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     intro
                     importSection
+                    withoutList
                     supportedFormats
                     exportSection
                     notes
-                    if let errorMessage {
+                    if let errorMessage = flow.errorMessage ?? errorMessage {
                         InlineMessage(text: errorMessage)
                     }
                 }
@@ -49,34 +42,13 @@ struct ImportExportView: View {
             .pageBackground()
             .navigationTitle("Import & Export")
             .navigationBarTitleDisplayMode(.large)
-            .overlay {
-                if loadingTask != nil {
-                    ProgressView()
-                        .padding(20)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-            }
         }
-        .fileImporter(
-            isPresented: $isImporterPresented,
-            allowedContentTypes: importFormat == .csv ? Self.textTypes : Self.ankiTypes
-        ) { result in
-            handleImport(result, format: importFormat)
-        }
+        .importsLists(flow)
         .onChange(of: app.router.fileToImport, initial: true) { _, url in
             guard let url else { return }
             app.router.fileToImport = nil
-            pendingPlan = nil
             let isAnki = ["apkg", "colpkg"].contains(url.pathExtension.lowercased())
-            handleImport(.success(url), format: isAnki ? .anki : .csv)
-        }
-        .sheet(item: $pendingPlan, onDismiss: {
-            guard let stackID = stackToFill else { return }
-            stackToFill = nil
-            app.router.stackFill = StackFillLaunch(id: stackID)
-        }) { plan in
-            ImportPreviewView(plan: plan, onImported: report)
-                .environment(app)
+            flow.open(url, format: isAnki ? .anki : .csv)
         }
         .fileExporter(
             isPresented: $isExporterPresented,
@@ -105,11 +77,20 @@ struct ImportExportView: View {
     private var importSection: some View {
         TitledGroup(title: "Import") {
             actionRow(
+                title: "Paste text",
+                subtitle: "Copy a list, a table or the answer of an AI and paste it here.",
+                systemImage: "doc.on.clipboard"
+            ) {
+                flow.paste()
+            }
+            .accessibilityIdentifier("import.paste")
+            SettingsDivider(inset: 16)
+            actionRow(
                 title: "CSV or text file",
                 subtitle: "Import words from a spreadsheet or text export.",
                 systemImage: "tablecells"
             ) {
-                chooseFile(.csv)
+                flow.pickFile(.csv)
             }
             .accessibilityIdentifier("import.csv")
             SettingsDivider(inset: 16)
@@ -118,9 +99,30 @@ struct ImportExportView: View {
                 subtitle: "Import decks exported from Anki.",
                 systemImage: "rectangle.stack"
             ) {
-                chooseFile(.anki)
+                flow.pickFile(.anki)
             }
             .accessibilityIdentifier("import.anki")
+        }
+    }
+
+    /// Nothing about AI where none is allowed.
+    @ViewBuilder
+    private var withoutList: some View {
+        let sets = app.services.topicSets
+        if sets.showsOwnAI {
+            TitledGroup(title: "No list yet?") {
+                actionRow(title: "A stack from your own AI", subtitle: "A ready request for any chat with an AI.", systemImage: "bubble.left") {
+                    app.router.push(.ownAI)
+                }
+                .accessibilityIdentifier("import.ownAI")
+                if sets.isOffered {
+                    SettingsDivider(inset: 16)
+                    actionRow(title: "Words by topic", subtitle: "20 words right in the app.", systemImage: "sparkles") {
+                        app.openTopicSets(inNewStack: true)
+                    }
+                    .accessibilityIdentifier("import.topic")
+                }
+            }
         }
     }
 
@@ -236,83 +238,6 @@ struct ImportExportView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func chooseFile(_ format: ImportFormat) {
-        importFormat = format
-        isImporterPresented = true
-    }
-
-    private func handleImport(_ result: Result<URL, Error>, format: ImportFormat) {
-        errorMessage = nil
-        guard case .success(let url) = result else {
-            errorMessage = L10n.text("The file could not be read.")
-            return
-        }
-        loadingTask?.cancel()
-        loadingTask = Task {
-            let plan: Result<ImportPlan, Error>
-            do { plan = .success(try await Self.plan(from: url, format: format)) } catch { plan = .failure(error) }
-            // Another file was opened meanwhile: that one counts.
-            guard !Task.isCancelled else { return }
-            switch plan {
-            // Without the AI a list of words alone is no import.
-            case .success(let plan) where plan.totalCards == 0 && !app.services.topicSets.isOffered:
-                errorMessage = errorMessage(for: ImportExportError.noValidRows)
-            case .success(let plan): pendingPlan = plan
-            case .failure(let error): errorMessage = errorMessage(for: error)
-            }
-            loadingTask = nil
-        }
-    }
-
-    /// Reads and parses in the background: a large deck takes seconds.
-    private nonisolated static func plan(from url: URL, format: ImportFormat) async throws -> ImportPlan {
-        try await Task.detached(priority: .userInitiated) {
-            let access = url.startAccessingSecurityScopedResource()
-            defer {
-                if access { url.stopAccessingSecurityScopedResource() }
-                // Some apps hand over a copy in our own inbox instead of their file. Only that one is ours to remove.
-                let inbox = URL.documentsDirectory.appending(path: "Inbox").resolvingSymlinksInPath()
-                if url.deletingLastPathComponent().resolvingSymlinksInPath().path == inbox.path {
-                    try? FileManager.default.removeItem(at: url)
-                }
-            }
-            let data = try Data(contentsOf: url)
-            return switch format {
-            case .csv: try ImportExportService.parseCSV(data: data, fileName: url.lastPathComponent)
-            case .anki: try ImportExportService.parseAnki(data: data, fileName: url.lastPathComponent)
-            }
-        }.value
-    }
-
-    private func errorMessage(for error: Error) -> String {
-        guard let error = error as? ImportExportError else {
-            return L10n.text("Import failed.")
-        }
-        switch error {
-        case .unreadableFile:
-            return L10n.text("The file could not be read.")
-        case .invalidCSV, .noValidRows:
-            return L10n.text("No valid cards were found. Check the file and column layout.")
-        case .modernAnki:
-            return L10n.text("This Anki file uses the modern compressed format. Re-export it with Support older Anki versions enabled.")
-        case .invalidAnki, .unsupportedArchive:
-            return L10n.text("This file is not a supported Anki package.")
-        case .emptyStack:
-            return L10n.text("Choose a stack to export.")
-        }
-    }
-
-    private func report(_ summary: ImportSummary) {
-        summary.waiting.forEach { app.services.stackFills.keep($1, for: $0) }
-        // The others wait in the settings of their stacks.
-        stackToFill = summary.waiting.max { $0.value.count < $1.value.count }?.key
-        guard stackToFill == nil else { return }
-        var message = L10n.format("Imported %lld words.", summary.imported)
-        if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
-        let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
-        app.router.showToast(message, action: ToastAction(title: "Show words") { [app] in app.showWords(stackID: stackID) })
     }
 
     private enum ExportFormat {
