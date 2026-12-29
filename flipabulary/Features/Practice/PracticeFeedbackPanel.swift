@@ -18,6 +18,8 @@ struct PracticeFeedbackPanel: View {
     let feedback: PracticeFeedback
     let countAsRight: (() -> Void)?
     let next: () -> Void
+    /// The window of the dictionary lies over the exercise.
+    let covered: (Bool) -> Void
     @AccessibilityFocusState private var isFocused: Bool
 
     private var isRight: Bool { feedback.result.countsAsRight }
@@ -32,6 +34,8 @@ struct PracticeFeedbackPanel: View {
             }
             .frame(maxHeight: 260)
             .fixedSize(horizontal: false, vertical: true)
+            // Under the pair, in the space between the texts and the buttons.
+            DictionaryButton(word: feedback.word.word, insets: EdgeInsets(top: -10, leading: 35, bottom: -10, trailing: 0), isOpenChanged: covered)
             if let countAsRight {
                 SecondaryActionButton(title: "Count as right", action: countAsRight)
                     .accessibilityIdentifier("practice.countAsRight")

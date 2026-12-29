@@ -52,7 +52,12 @@ struct ReviewCardView: View {
     let isThrown: Bool
     let flip: () -> Void
     let answer: (ReviewGrade) -> Void
+    /// The window of the dictionary lies over the card.
+    let covered: (Bool) -> Void
 
+    /// Only for a word that has an entry.
+    @State private var term: String?
+    @State private var showsDictionary = false
     @State private var offset: CGSize = .zero
     @State private var axis = SwipeAxisLock()
     @State private var isPastThreshold = false
@@ -75,10 +80,10 @@ struct ReviewCardView: View {
             ladder: ladder,
             showsBack: showsBack,
             partOfSpeech: card.partOfSpeech,
-            size: size
-        ) {
-            card.recording.map { CardSoundButton(recording: $0, owner: card.id) }
-        }
+            size: size,
+            sound: { card.recording.map { CardSoundButton(recording: $0, owner: card.id) } },
+            lookUp: term == nil ? nil : { showsDictionary = true }
+        )
         .swiped(by: offset, threshold: threshold)
         .onTapGesture(perform: flip)
         .simultaneousGesture(drag)
@@ -101,8 +106,12 @@ struct ReviewCardView: View {
             if let recording = card.recording, !translationFirst || showsBack {
                 Button("Play recording") { app.toggleSound(recording, owner: card.id) }
             }
+            if term != nil, showsBack { Button("Show the dictionary entry") { showsDictionary = true } }
         }
         .accessibilityIdentifier("review.card")
+        .task(id: card.word) { term = await SystemDictionary.term(for: card.word) }
+        .dictionaryWindow(term, isPresented: $showsDictionary)
+        .onChange(of: showsDictionary) { _, isOpen in covered(isOpen) }
     }
 
     private var stateTitle: String {

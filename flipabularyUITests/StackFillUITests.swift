@@ -94,7 +94,7 @@ final class StackFillUITests: XCTestCase {
         launch("ok", ["-DebugRoute", "import", "-DebugImport", file.path])
         see("import.translate")
         shot("C1-import-off")
-        app.switches["import.translate"].firstMatch.switches.firstMatch.tap()
+        tap("import.translate")
         shot("C1-import-on")
         tap("import.confirm")
         see("fill.begin")

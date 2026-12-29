@@ -16,6 +16,25 @@ struct ImportedCard: Equatable, Sendable {
 }
 
 extension ImportedCard {
+    var draft: CardDraft {
+        var draft = CardDraft()
+        draft.word = word
+        draft.translation = translation
+        draft.sourceExample = example ?? ""
+        draft.translatedExample = translatedExample ?? ""
+        return draft
+    }
+
+    /// The four texts of the small editor; the rest stays.
+    func changed(by draft: CardDraft) -> ImportedCard {
+        var card = self
+        card.word = draft.trimmedWord
+        card.translation = draft.trimmedTranslation
+        card.example = draft.trimmedSourceExample.nonBlank
+        card.translatedExample = draft.translatedExample.trimmingCharacters(in: .whitespacesAndNewlines).nonBlank
+        return card
+    }
+
     /// Without empty ones and repeats, none longer than a tag may be.
     static func cleanTags(_ raw: [String]) -> [String] {
         var seen = Set<String>()
@@ -26,12 +45,9 @@ extension ImportedCard {
     /// Imported cards follow the editor rules, so every imported card can be edited and saved later.
     /// Cards that do not fit are skipped and counted, never cut.
     var fitsCardLimits: Bool {
-        var draft = CardDraft()
-        draft.word = word
+        var draft = draft
         // A word alone is kept apart until it has a translation.
-        draft.translation = translation.isEmpty ? "-" : translation
-        draft.sourceExample = example ?? ""
-        draft.translatedExample = translatedExample ?? ""
+        if translation.isEmpty { draft.translation = "-" }
         let validation = draft.validateBasic(stackExists: true)
         return validation.wordError == nil
             && validation.translationError == nil

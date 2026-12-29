@@ -42,11 +42,15 @@ struct CardEditorView: View {
     @State private var needsMicrophone = false
 
     @State private var fill = CardFill()
+    @State private var phone = CardTranslation()
+    @State private var phoneRound = 0
     @State private var checksAge = false
     @State private var hasCheckedAge = false
     @State private var showsGate = false
     @State private var showsPurchase = false
     @State private var asksForLanguages = false
+    /// The languages are asked for the translation of the phone, not for the AI.
+    @State private var translatesNext = false
     /// The window over the editor has done its part: goes on when it is closed.
     @State private var continuesFilling = false
 
@@ -160,18 +164,21 @@ struct CardEditorView: View {
                 MicrophonePrompt(isPresented: $asksForMicrophone)
                     .environment(app)
             }
-            .sheet(isPresented: $asksForLanguages, onDismiss: continueFilling) {
+            .sheet(isPresented: $asksForLanguages, onDismiss: {
+                translatesNext = false
+                continueFilling()
+            }) {
                 let known = languages(of: stack)
                 StackLanguagesSheet(
                     learned: known.learned ?? sets.recentLanguages.first,
                     translation: known.translation ?? TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue),
-                    action: "Fill in"
+                    action: translatesNext ? "Translate" : "Fill in"
                 ) { learned, translation in
                     if let stack, case .failure(let error) = app.library.setLanguages(of: stack, word: learned, translation: translation) {
                         generalError = error.localizedDescription
                     }
                     fill.languages = (learned, translation)
-                    continuesFilling = true
+                    continuesFilling = !translatesNext
                 }
                 .environment(app)
             }
@@ -215,6 +222,10 @@ struct CardEditorView: View {
             .onChange(of: showsAnswerHistory || showsPracticeHistory || showStackPicker || showTagPicker) { _, isCovered in
                 if isCovered { app.sound.stop(owner: soundOwner) }
             }
+        }
+        .phoneTranslation(phone.translator)
+        .task(id: phoneQuestions) {
+            await phone.answer(phoneQuestions.asked, languagesAreKnown: phoneQuestions.knowsLanguages)
         }
         // Outside the stack: opening the answer history must not count as closing the editor.
         .onChange(of: isDirty) { _, isDirty in
@@ -405,6 +416,10 @@ struct CardEditorView: View {
                     .padding(.top, 15)
                     .padding(.trailing, 12)
                 }
+                offer(.word)
+                if !draft.isBlank(.word) {
+                    DictionaryButton(word: draft.trimmedWord)
+                }
                 WordSoundStatus(hasRecording: draft.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
                 if offersFilling {
                     CardFillRow(
@@ -428,6 +443,8 @@ struct CardEditorView: View {
                     axis: .vertical,
                     identifier: "card.sourceExample"
                 )
+                offer(.example)
+                wordFromExample
                 SettingsDivider(inset: 16)
                 fieldBlock(
                     label: "Translation",
@@ -440,6 +457,7 @@ struct CardEditorView: View {
                     identifier: "card.translation",
                     isRequired: true
                 )
+                offer(.translation)
                 SettingsDivider(inset: 16)
                 fieldBlock(
                     label: "Translated example",
@@ -451,6 +469,7 @@ struct CardEditorView: View {
                     axis: .vertical,
                     identifier: "card.translatedExample"
                 )
+                offer(.exampleTranslation)
             }
         }
     }
@@ -624,11 +643,12 @@ struct CardEditorView: View {
     ) -> some View {
         let isWaiting = fill.state == .working && focus != field && text.wrappedValue.nonBlank == nil
         let isFilled = isWrittenByAI(field.text)
+        let prompt = Text(LocalizedStringKey(placeholder)).foregroundStyle(isWaiting ? Color.clear : AppColor.textMuted)
         return VStack(alignment: .leading, spacing: 5) {
             Text(LocalizedStringKey(label))
                 .font(AppFont.sectionLabel())
                 .foregroundStyle(AppColor.textSecondary)
-            TextField("", text: text, prompt: Text(LocalizedStringKey(placeholder)).foregroundStyle(isWaiting ? .clear : AppColor.textMuted), axis: axis)
+            TextField("", text: text, prompt: prompt, axis: axis)
                 .font(AppFont.font(17, axis == .vertical ? .regular : .semibold))
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(axis == .vertical ? 2...5 : 1...1)
@@ -674,6 +694,80 @@ struct CardEditorView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: 72)
+    }
+
+    // MARK: Translated by the phone
+
+    private struct PhoneQuestions: Equatable {
+        var asked: [CardTranslation.Question] = []
+        var knowsLanguages = false
+        /// Asked anew when the languages have been loaded.
+        var round = 0
+    }
+
+    @ViewBuilder
+    private func offer(_ field: CardText) -> some View {
+        if let offer = phone.offers[field], draft.isBlank(field), fill.state != .working {
+            let order: [CardText] = [.word, .example, .translation, .exampleTranslation]
+            CardOfferView(
+                offer: offer,
+                explains: order.first { if case .text = phone.offers[$0] { draft.isBlank($0) } else { false } } == field,
+                isLoading: phone.isLoading
+            ) { text in
+                app.haptics.selection()
+                draft[keyPath: field.inDraft] = text
+            } start: {
+                guard let pair = pair(for: field) else {
+                    focus = nil
+                    translatesNext = true
+                    return asksForLanguages = true
+                }
+                phone.offerAgain(pair, for: field)
+            } load: { pair in
+                focus = nil
+                Task {
+                    if await phone.load(pair) { phoneRound += 1 }
+                }
+            } notNow: { pair in
+                withAnimation(.easeInOut(duration: 0.2)) { phone.notNow(pair) }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var phoneQuestions: PhoneQuestions {
+        let known = cardLanguages
+        return PhoneQuestions(
+            asked: CardTranslation.questions(for: draft, learned: known.learned, translation: known.translation),
+            knowsLanguages: known.learned != nil && known.translation != nil, round: phoneRound
+        )
+    }
+
+    private var cardLanguages: (learned: TopicLanguage?, translation: TopicLanguage?) {
+        if let languages = fill.languages { return (languages.learned, languages.translation) }
+        return languages(of: stack)
+    }
+
+    private func pair(for field: CardText) -> TranslationPair? {
+        let known = cardLanguages
+        return field == .word || field == .example ? TranslationPair(known.translation, known.learned) : TranslationPair(known.learned, known.translation)
+    }
+
+    /// The sentence was written first.
+    @ViewBuilder
+    private var wordFromExample: some View {
+        if draft.isBlank(.word), !draft.isBlank(.example) {
+            WordFromSentence(sentence: draft.sourceExample) { word in
+                app.haptics.selection()
+                draft.word = word
+                focus = nil
+            }
+            .id(draft.sourceExample)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
     }
 
     // MARK: Filled in by AI

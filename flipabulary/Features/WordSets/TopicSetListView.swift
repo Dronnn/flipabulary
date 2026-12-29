@@ -359,6 +359,7 @@ struct TopicLineEditor: View {
                 VStack(spacing: 20) {
                     GroupedSurface {
                         field(isWords ? "Word" : "Phrase", $draft.word, validation.wordError, isMain: true, "topic.edit.word")
+                        DictionaryButton(word: draft.trimmedWord)
                         SettingsDivider()
                         field("Example", $draft.sourceExample, validation.sourceExampleError, "topic.edit.example")
                         SettingsDivider()

@@ -8,17 +8,35 @@ struct ImportPreviewView: View {
     let onImported: (ImportSummary) -> Void
 
     @State private var destinationStackID: UUID?
-    /// Off at first: the words go to the AI only when the learner wants it.
-    @State private var findsTranslations = false
+    private enum Way { case skip, phone, ai }
+
+    /// The words go to the AI only when the learner wants it.
+    @State private var way = Way.skip
+    @State private var hasPhone = false
+    @State private var phoneProblem: String?
+    @State private var isTranslating = false
+    /// Translated by the phone, "deck.card" of the words without a translation. What is taken out is not imported.
+    @State private var phoneCards: [String: ImportedCard] = [:]
+    @State private var translator = PhoneTranslator()
+    @State private var languages: (learned: TopicLanguage, translation: TopicLanguage)?
+    @State private var asksForLanguages = false
+    @State private var goesOnTranslating = false
+    @State private var editing: EditedRow?
     @State private var isImporting = false
     @State private var errorMessage: String?
 
     private var stacks: [VocabularyStack] { app.library.stacks() }
     private var sets: TopicSets { app.services.topicSets }
 
-    private var untranslated: Int { sets.isOffered ? plan.untranslatedCount : 0 }
+    private struct EditedRow: Identifiable {
+        let id: String
+        let card: ImportedCard
+    }
+
+    private var findsTranslations: Bool { way == .ai }
+    private var untranslated: Int { sets.isOffered || hasPhone ? plan.untranslatedCount : 0 }
     private var skipped: Int { plan.skippedRows - untranslated }
-    private var importedCount: Int { plan.totalCards + (findsTranslations ? untranslated : 0) }
+    private var importedCount: Int { plan.totalCards + (way == .ai ? untranslated : way == .phone ? phoneCards.count : 0) }
 
     /// "New stack" must be a new one, so its name may not be taken.
     private var newStackName: String { app.library.unusedStackName(plan.suggestedStackName) }
@@ -64,6 +82,38 @@ struct ImportPreviewView: View {
                     destinationStackID = app.library.stack(named: plan.suggestedStackName)?.id
                 }
             }
+            .phoneTranslation(translator)
+            .task {
+                guard plan.untranslatedCount > 0 else { return }
+                hasPhone = await PhoneTranslator.isThere
+                // Nothing to ask and nothing to load: the translations are there at once.
+                guard hasPhone, way == .skip, let languages = knownLanguages, let pair = TranslationPair(languages.learned, languages.translation),
+                      await PhoneTranslator.readiness(of: pair) == .ready, way == .skip else { return }
+                way = .phone
+                translate(mayLoad: false)
+            }
+            .sheet(isPresented: $asksForLanguages, onDismiss: {
+                if goesOnTranslating { translate(mayLoad: true) } else if languages == nil { way = .skip }
+                goesOnTranslating = false
+            }) {
+                StackLanguagesSheet(
+                    learned: sets.recentLanguages.first, translation: TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue),
+                    action: "Translate"
+                ) { learned, translation in
+                    languages = (learned, translation)
+                    if let stack = app.library.stack(id: destinationStackID) {
+                        _ = app.library.setLanguages(of: stack, word: learned, translation: translation)
+                    }
+                    goesOnTranslating = true
+                }
+                .environment(app)
+            }
+            .fullScreenCover(item: $editing) { row in
+                TopicLineEditor(draft: row.card.draft, isNew: false, isWords: true) { draft in
+                    phoneCards[row.id] = draft.map { row.card.changed(by: $0) }
+                }
+                .environment(app)
+            }
             .navigationTitle("Preview")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -73,7 +123,7 @@ struct ImportPreviewView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import") { importPlan() }
-                        .disabled(importedCount == 0 || isImporting)
+                        .disabled(importedCount == 0 || isImporting || way == .phone && isTranslating)
                         .accessibilityIdentifier("import.confirm")
                 }
             }
@@ -99,43 +149,68 @@ struct ImportPreviewView: View {
         }
     }
 
+    /// Three ways for the words that came alone.
     private var translationOffer: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(AppColor.accentStrong)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: plan.totalCards == 0
-                        ? L10n.text("The words have no translation") : L10n.format("%lld words without a translation", untranslated))
-                        .font(AppFont.font(17, .bold))
-                        .foregroundStyle(AppColor.textPrimary)
-                    Text("The AI can find it, you check it and save. Without a translation these words are not imported.")
-                        .font(AppFont.font(12.5, .regular))
-                        .foregroundStyle(AppColor.textSecondary)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: plan.totalCards == 0
+                ? L10n.text("The words have no translation") : L10n.format("%lld words without a translation", untranslated))
+                .font(AppFont.font(18, .bold))
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            GroupedSurface {
+                if hasPhone {
+                    way(
+                        .phone, "iphone", L10n.format("Translate on the %@", UIDevice.current.model),
+                        phoneProblem.map(L10n.text) ?? L10n.text("Only the translation. By Apple, not always exact.")
+                    )
+                    .accessibilityIdentifier("import.phone")
+                    SettingsDivider(inset: 58)
                 }
-                Toggle(isOn: $findsTranslations) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Find the translations")
-                            .font(AppFont.font(15, .bold))
-                            .foregroundStyle(AppColor.accentStrong)
-                        Text(verbatim: sets.cardsLeftText)
-                            .font(AppFont.font(12.5, .regular))
-                            .foregroundStyle(AppColor.textSecondary)
-                    }
+                if sets.isOffered {
+                    way(.ai, "sparkles", L10n.text("Fill in with the AI"), L10n.text("Translation, example and transcription.") + "\n" + aiCost)
+                        .accessibilityIdentifier("import.translate")
+                    SettingsDivider(inset: 58)
                 }
-                .tint(AppColor.accent)
-                .accessibilityIdentifier("import.translate")
+                way(.skip, "xmark", L10n.text("Leave these words out"), plan.totalCards == 0
+                    ? L10n.text("Without a translation they are not imported.") : L10n.format("The other %lld are imported.", plan.totalCards))
+                    .accessibilityIdentifier("import.skip")
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .background {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(AppColor.accentSoft)
-                .stroke(AppColor.accent, lineWidth: 1)
+    }
+
+    private var aiCost: String {
+        sets.cardsLeft.map { L10n.format("It takes %1$lld cards of %2$lld.", untranslated, $0) } ?? sets.cardsLeftText
+    }
+
+    private func way(_ way: Way, _ icon: String, _ title: String, _ text: String) -> some View {
+        Button {
+            app.haptics.selection()
+            choose(way)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: self.way == way ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 23))
+                    .foregroundStyle(self.way == way ? AppColor.accentStrong : AppColor.textMuted.opacity(0.5))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title).font(AppFont.font(16, .bold)).foregroundStyle(AppColor.textPrimary)
+                    Text(verbatim: text).font(AppFont.caption()).foregroundStyle(AppColor.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if way == .phone, isTranslating {
+                    ProgressView()
+                } else {
+                    Image(systemName: icon).font(.system(size: 17, weight: .medium)).foregroundStyle(AppColor.accent)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 64)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(self.way == way ? .isSelected : [])
     }
 
     private var destinationPicker: some View {
@@ -170,11 +245,11 @@ struct ImportPreviewView: View {
                 GroupedSurface {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(plan.decks.enumerated()), id: \.offset) { deckIndex, deck in
-                            deckPreviewHeader(deck)
-                            if sets.isOffered {
+                            deckPreviewHeader(deck, deckIndex)
+                            if untranslated > 0 {
                                 ForEach(Array(deck.untranslated.enumerated()), id: \.offset) { cardIndex, card in
                                     VStack(spacing: 0) {
-                                        untranslatedRow(card)
+                                        untranslatedRow(card, id: "\(deckIndex).\(cardIndex)")
                                         SettingsDivider(inset: 16)
                                     }
                                     .id("\(deckIndex).new.\(cardIndex)")
@@ -197,8 +272,9 @@ struct ImportPreviewView: View {
         }
     }
 
-    private func deckPreviewHeader(_ deck: ImportedDeck) -> some View {
-        HStack(spacing: 8) {
+    private func deckPreviewHeader(_ deck: ImportedDeck, _ index: Int) -> some View {
+        let added = way == .ai ? deck.untranslated.count : way == .phone ? phoneCards.keys.filter { $0.hasPrefix("\(index).") }.count : 0
+        return HStack(spacing: 8) {
             Image(systemName: "square.stack.3d.up.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(AppColor.accentStrong)
@@ -207,7 +283,7 @@ struct ImportPreviewView: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(2)
             Spacer(minLength: 8)
-            Text(L10n.format("%lld words", deck.cards.count + (findsTranslations ? deck.untranslated.count : 0)))
+            Text(L10n.format("%lld words", deck.cards.count + added))
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize()
@@ -230,28 +306,49 @@ struct ImportPreviewView: View {
         .padding(.vertical, 10)
     }
 
-    private func untranslatedRow(_ card: ImportedCard) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            side(card.word, weight: .semibold, example: card.example)
-            Image(systemName: "arrow.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(AppColor.textMuted)
-                .padding(.top, 4)
-            Group {
-                if findsTranslations {
-                    Label("the AI finds it", systemImage: "sparkles")
+    @ViewBuilder
+    private func untranslatedRow(_ card: ImportedCard, id: String) -> some View {
+        if way == .phone, let translated = phoneCards[id] {
+            Button { editing = EditedRow(id: id, card: translated) } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    side(translated.word, weight: .semibold, example: translated.example)
+                    Image(systemName: "iphone")
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(AppColor.accentStrong)
-                } else {
-                    Text("not imported")
-                        .foregroundStyle(AppColor.textSecondary)
+                        .padding(.top, 3)
+                        .accessibilityLabel("Translated on the device")
+                    side(translated.translation, weight: .bold, example: translated.translatedExample)
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
             }
-            .font(AppFont.font(14, .medium))
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .accessibilityHint("Edit")
+            .accessibilityIdentifier("import.translated")
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                side(card.word, weight: .semibold, example: card.example)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppColor.textMuted)
+                    .padding(.top, 4)
+                Group {
+                    if findsTranslations {
+                        Label("the AI finds it", systemImage: "sparkles")
+                            .foregroundStyle(AppColor.accentStrong)
+                    } else {
+                        Text(way == .phone && isTranslating ? "being translated" : "not imported")
+                            .foregroundStyle(AppColor.textSecondary)
+                    }
+                }
+                .font(AppFont.font(14, .medium))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .opacity(findsTranslations ? 1 : 0.6)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
         }
-        .opacity(findsTranslations ? 1 : 0.6)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
     }
 
     private func side(_ text: String, weight: AppFont.Weight, example: String?) -> some View {
@@ -270,6 +367,72 @@ struct ImportPreviewView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: Translated by the phone
+
+    private var knownLanguages: (learned: TopicLanguage, translation: TopicLanguage)? {
+        if let languages { return languages }
+        let stack = app.library.stack(id: destinationStackID)
+        guard let learned = stack?.wordLanguageCode ?? plan.wordLanguageCode,
+              let translation = stack?.translationLanguageCode ?? plan.translationLanguageCode else { return nil }
+        return (TopicLanguage(code: learned), TopicLanguage(code: translation))
+    }
+
+    private func choose(_ way: Way) {
+        self.way = way
+        guard way == .phone, phoneCards.isEmpty else { return }
+        translate(mayLoad: true)
+    }
+
+    private func translate(mayLoad: Bool) {
+        guard !isTranslating else { return }
+        guard let languages = knownLanguages else { return asksForLanguages = true }
+        phoneProblem = nil
+        isTranslating = true
+        Task {
+            defer { isTranslating = false }
+            guard let pair = TranslationPair(languages.learned, languages.translation) else { return fail("This device does not translate these languages.") }
+            switch await PhoneTranslator.readiness(of: pair) {
+            case .ready: break
+            case .impossible: return fail("This device does not translate these languages.")
+            case .needsDownload:
+                guard mayLoad, await translator.load(pair) else { return fail("The languages were not loaded.") }
+            }
+            for (deckIndex, deck) in plan.decks.enumerated() {
+                // In parts: the first words are seen soon.
+                for start in stride(from: 0, to: deck.untranslated.count, by: 40) {
+                    let part = Array(deck.untranslated[start..<min(start + 40, deck.untranslated.count)])
+                    guard let answers = await translator.translate(part.map(\.word), pair) else { return fail("The translation did not work.") }
+                    for (offset, answer) in answers.enumerated() {
+                        let text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !text.isEmpty, text.caseInsensitiveCompare(part[offset].word) != .orderedSame else { continue }
+                        var card = part[offset]
+                        card.translation = text
+                        guard card.fitsCardLimits else { continue }
+                        phoneCards["\(deckIndex).\(start + offset)"] = card
+                    }
+                }
+            }
+        }
+    }
+
+    private func fail(_ problem: String) {
+        phoneProblem = problem
+        if phoneCards.isEmpty { way = .skip }
+        AccessibilityNotification.Announcement(L10n.text(problem)).post()
+    }
+
+    /// The translated words join the others of their deck.
+    private func withPhoneCards(_ plan: ImportPlan) -> ImportPlan {
+        var plan = plan
+        for index in plan.decks.indices {
+            let all = plan.decks[index].untranslated
+            plan.decks[index].cards += all.indices.compactMap { phoneCards["\(index).\($0)"] }
+            plan.decks[index].untranslated = all.indices.filter { phoneCards["\(index).\($0)"] == nil }.map { all[$0] }
+        }
+        plan.skippedRows -= phoneCards.count
+        return plan
+    }
+
     private func importPlan() {
         guard !isImporting else { return }
         isImporting = true
@@ -277,6 +440,11 @@ struct ImportPreviewView: View {
         var plan = plan
         plan.newStackName = newStackName
         plan.keepsUntranslated = findsTranslations && untranslated > 0
+        if way == .phone { plan = withPhoneCards(plan) }
+        if let languages {
+            plan.wordLanguageCode = languages.learned.code
+            plan.translationLanguageCode = languages.translation.code
+        }
         Task {
             // Lets the progress appear: the words are written in one step that cannot stop halfway.
             try? await Task.sleep(for: .milliseconds(50))

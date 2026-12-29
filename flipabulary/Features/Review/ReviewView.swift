@@ -413,6 +413,11 @@ struct ReviewView: View {
             answer: { grade in
                 guard let id = session.currentPresentationID else { return }
                 thrown = (id, grade)
+            },
+            covered: { isCovered in
+                app.router.reviewIsCovered = isCovered
+                guard session.status == .active else { return }
+                if isCovered { app.review.pause(session) } else { app.review.resume(session) }
             }
         )
         // A new word is a new card: it does not turn back over the answer of the next word.

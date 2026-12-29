@@ -32,6 +32,8 @@ struct CardFace<Sound: View>: View {
     let size: Size
     /// Under the example of the word being learned, on both sides of the card.
     @ViewBuilder let sound: Sound
+    /// On the side with the answer.
+    var lookUp: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -101,7 +103,7 @@ struct CardFace<Sound: View>: View {
         VStack(spacing: size == .compact ? 5 : 10) {
             title(back, font: size == .compact ? AppFont.font(32, .semibold, relativeTo: .title) : AppFont.backTranslation())
             example(back, size: 15)
-            if translationFirst { soundRow }
+            if translationFirst { answerRow }
             Rectangle()
                 .fill(AppColor.divider)
                 .frame(height: 1)
@@ -115,9 +117,19 @@ struct CardFace<Sound: View>: View {
                 .padding(.horizontal, 20)
             phonetic(front, size: 12)
             example(front, size: 12.5)
-            if !translationFirst { soundRow }
+            if !translationFirst { answerRow }
             partOfSpeechChips
         }
+    }
+
+    private var answerRow: some View {
+        HStack(spacing: 14) {
+            sound
+            if let lookUp {
+                Button(action: lookUp) { RoundSoundIcon(systemImage: "book") }.buttonStyle(.plain)
+            }
+        }
+        .padding(.top, size == .compact ? 2 : 6)
     }
 
     private var soundRow: some View {

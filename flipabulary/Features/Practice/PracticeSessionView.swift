@@ -181,6 +181,8 @@ struct PracticeSessionView: View {
         if let feedback {
             PracticeFeedbackPanel(feedback: feedback, countAsRight: canCountAsRight ? { countAsRight() } : nil) {
                 withAnimation(.easeInOut(duration: 0.2)) { run.next() }
+            } covered: { isCovered in
+                if isCovered { run.pause() } else { run.resume() }
             }
         }
     }

@@ -9,6 +9,8 @@ final class ImportFlow {
     private(set) var format = ImportFormat.csv
     var plan: ImportPlan?
     var errorMessage: String?
+    /// A list of words alone is an import when something can translate it.
+    @ObservationIgnored var isAIOffered = false
     /// Said on the page itself when it lies over other windows, where no toast is seen.
     var staysOnPage = false
     fileprivate(set) var result: String?
@@ -52,6 +54,11 @@ final class ImportFlow {
             guard !Task.isCancelled else { return }
             switch result {
             case .success(var new):
+                if new.totalCards == 0, !isAIOffered, await !PhoneTranslator.isThere {
+                    errorMessage = Self.message(for: ImportExportError.noValidRows)
+                    break
+                }
+                guard !Task.isCancelled else { return }
                 new.wordLanguageCode = languages?.word?.code
                 new.translationLanguageCode = languages?.translation?.code
                 plan = new
@@ -113,12 +120,7 @@ private struct ImportWindows: ViewModifier {
             .fileImporter(isPresented: $flow.isPickingFile, allowedContentTypes: flow.format == .csv ? Self.textTypes : Self.ankiTypes) { result in
                 if case .success(let url) = result { flow.open(url, format: flow.format) } else { flow.cannotRead() }
             }
-            .onChange(of: flow.plan) { _, plan in
-                // Without the AI a list of words alone is no import.
-                guard let plan, plan.totalCards == 0, !app.services.topicSets.isOffered else { return }
-                flow.plan = nil
-                flow.errorMessage = ImportFlow.message(for: ImportExportError.noValidRows)
-            }
+            .onChange(of: app.services.topicSets.isOffered, initial: true) { _, isOffered in flow.isAIOffered = isOffered }
             .sheet(item: $flow.plan, onDismiss: {
                 guard let stackID = flow.stackToFill else { return }
                 flow.stackToFill = nil

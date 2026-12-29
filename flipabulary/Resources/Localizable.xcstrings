@@ -29751,7 +29751,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Взять %@"
+            "value" : "Взять: %@"
           }
         },
         "tr" : {
@@ -123278,6 +123278,226 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дальше точный формат импорта, чтобы ответ подошёл."
+          }
+        }
+      }
+    },
+    "Translate" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевести"
+          }
+        }
+      }
+    },
+    "Load the languages for translating" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузить языки для перевода"
+          }
+        }
+      }
+    },
+    "%1$@ and %2$@. After that it works without internet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ и %2$@. Потом перевод работает без интернета."
+          }
+        }
+      }
+    },
+    "Load" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузить"
+          }
+        }
+      }
+    },
+    "Translated by Apple, not always exact. The AI limit is not used." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод Apple, бывает неточным. Лимит ИИ не расходуется."
+          }
+        }
+      }
+    },
+    "Translated by Apple, not always exact." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод Apple, бывает неточным."
+          }
+        }
+      }
+    },
+    "Take the word “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Взять слово «%@»"
+          }
+        }
+      }
+    },
+    "Mark the word you are learning in the example." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отметьте в примере слово, которое учите."
+          }
+        }
+      }
+    },
+    "Show the dictionary entry" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать словарную статью"
+          }
+        }
+      }
+    },
+    "Translate on the %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевести на %@"
+          }
+        }
+      }
+    },
+    "Only the translation. By Apple, not always exact." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только перевод. Его делает Apple, бывает неточно."
+          }
+        }
+      }
+    },
+    "Fill in with the AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполнить с помощью ИИ"
+          }
+        }
+      }
+    },
+    "Translation, example and transcription." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод, пример и транскрипция."
+          }
+        }
+      }
+    },
+    "It takes %1$lld cards of %2$lld." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уйдёт карточек: %1$lld из %2$lld."
+          }
+        }
+      }
+    },
+    "Leave these words out" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропустить эти слова"
+          }
+        }
+      }
+    },
+    "The other %lld are imported." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остальные импортируются: %lld."
+          }
+        }
+      }
+    },
+    "being translated" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переводится"
+          }
+        }
+      }
+    },
+    "Translated on the device" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переведено на устройстве"
+          }
+        }
+      }
+    },
+    "This device does not translate these languages." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти языки устройство не переводит."
+          }
+        }
+      }
+    },
+    "The languages were not loaded." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Языки не загружены."
+          }
+        }
+      }
+    },
+    "The translation did not work." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод не получился."
+          }
+        }
+      }
+    },
+    "Without a translation they are not imported." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без перевода они не импортируются."
           }
         }
       }
