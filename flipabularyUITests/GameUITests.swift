@@ -343,6 +343,7 @@ final class GameUITests: XCTestCase {
         app.buttons.matching(identifier: "gather.word").element(boundBy: 0).tap()
         tap("gather.next")
         XCTAssertTrue(any("gather.name").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "The name can be typed at once, with reduced motion too")
         any("gather.name").typeText("For the test")
         shot("gather-3-name", after: 0.8)
         any("gather.create").tap()

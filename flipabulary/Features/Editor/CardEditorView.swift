@@ -115,7 +115,10 @@ struct CardEditorView: View {
                 }
             }
             .speechProblem($speechProblem)
-            .onChange(of: existingCard?.id, initial: true) { voiceChoice = savedVoiceChoice }
+            .onChange(of: existingCard?.id, initial: true) { old, _ in
+                // Chosen for a new word that turned out to be saved already: it counts when that one has no choice.
+                voiceChoice = savedVoiceChoice ?? (old == nil ? voiceChoice : nil)
+            }
             // Written, imported or filled in: an example is always seen.
             .onChange(of: draft.isBlank(.example) && draft.isBlank(.exampleTranslation), initial: true) { _, isEmpty in
                 if !isEmpty { showsExamples = true }

@@ -47,6 +47,10 @@ struct SprintBoard: View {
                         .offset(y: CGFloat(index) * 13)
                 }
                 card(game.question, size: size, corrects: corrects)
+                    // Only here: the card that leaves is not read any more.
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("sprint.card")
+                    .accessibilityValue(DebugLaunch.has("-UITestInMemory") ? Text(verbatim: game.question.isRight ? "true" : "false") : Text(verbatim: ""))
                     .shake(game.wrong.count)
                     .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag.width / size.width) * 14))
                     .offset(x: drag.width, y: drag.height * 0.25)
@@ -135,9 +139,6 @@ struct SprintBoard: View {
         .background(GamePalette.piece, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(AppColor.danger, lineWidth: 3).opacity(corrects ? 1 : 0) }
         .pieceShadow(lifted: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("sprint.card")
-        .accessibilityValue(DebugLaunch.has("-UITestInMemory") ? Text(verbatim: question.isRight ? "true" : "false") : Text(verbatim: ""))
     }
 
     /// Which answer the card will give when it is let go now.

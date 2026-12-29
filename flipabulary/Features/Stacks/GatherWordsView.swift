@@ -174,6 +174,11 @@ private struct GatherNameView: View {
             guard let cards = try? app.library.cards(ids: picked) else { return }
             repeats = cards.count - app.library.withoutRepeats(cards).count
         }
+        .task {
+            // With reduced motion the page fades in, and a keyboard asked for before its end does not come.
+            guard (try? await Task.sleep(for: .milliseconds(600))) != nil, name.isEmpty, !isTyping else { return }
+            isTyping = true
+        }
     }
 
     private func choice(_ value: Bool, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
