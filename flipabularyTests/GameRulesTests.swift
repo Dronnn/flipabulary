@@ -410,4 +410,41 @@ final class GameRulesTests: XCTestCase {
         maker.changed(field)
         XCTAssertTrue(heard.isEmpty)
     }
+
+    /// Armenian words in a stack with English ones, or in one whose language is another: every letter of the alphabet counts.
+    func testLettersOfAWordInAnotherScriptCount() throws {
+        for (language, seed) in [nil, "en", "ru", "hy"].flatMap({ language in (1...8).map { (language as String?, UInt64($0)) } }) {
+            let latin = [word("ship", "корабль", language: language), word("bread", "хлеб", language: language), word("milk", "молоко", language: language)]
+            let armenian = [word("կատու", "кошка", language: language), word("ջուր", "вода", language: language), word("ծով", "море", language: language)]
+            var random = SeededGenerator(seed: seed)
+            var game = try XCTUnwrap(GuessGame(words: GameWords(latin + armenian), using: &random))
+            XCTAssertTrue(game.puzzles.contains { armenian.contains($0.word) })
+            for puzzle in game.puzzles {
+                defer { game.next() }
+                guard armenian.contains(puzzle.word) else {
+                    for letter in puzzle.needed { _ = game.guess(letter) }
+                    continue
+                }
+                for letter in "էփձճժ" { XCTAssertEqual(game.guess(letter), .wrong, "\(letter) in \(game.puzzle.word.word), \(language ?? "no language")") }
+                XCTAssertEqual(game.petals, 1)
+                XCTAssertFalse(game.puzzle.alphabet.isBank)
+                for letter in game.puzzle.needed { _ = game.guess(letter) }
+                XCTAssertTrue(game.isWordOver)
+            }
+        }
+    }
+
+    func testAlphabetsWithoutCapitalsAndLettersFromAnotherKeyboard() {
+        let georgian = GuessAlphabet(language: "ka", words: ["წყალი"])
+        XCTAssertEqual(georgian.keys.count, 33)
+        XCTAssertEqual(georgian.shown("წ"), "წ")
+        let armenian = GuessAlphabet(language: "hy", words: ["Երևան"])
+        XCTAssertEqual(armenian.keys.count, 39)
+        XCTAssertEqual(Set(armenian.keys).count, 39)
+        XCTAssertEqual(armenian.key(for: "Ե"), "ե")
+        XCTAssertNil(armenian.key(for: "q"))
+        let arabic = GuessAlphabet(language: "ar", words: ["كتاب"])
+        XCTAssertNil(arabic.key(for: "q"))
+        XCTAssertEqual(arabic.key(for: "ز"), "ز")
+    }
 }

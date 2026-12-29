@@ -71,6 +71,7 @@ struct WordSearchGrid: Equatable, Sendable {
         }
 
         var hasCapitals: Bool { [.latin, .greek, .cyrillic, .armenian].contains(self) }
+        var isAlphabet: Bool { hasCapitals || self == .georgian }
         /// Two characters are a whole word.
         var isDense: Bool { [.kana, .han, .hangul].contains(self) }
     }

@@ -15,6 +15,7 @@ struct GuessAlphabet: Equatable, Sendable {
         "ru": "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", "uk": "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "be": "абвгдеёжзійклмнопрстуўфхцчшыьэюя",
         "bg": "абвгдежзийклмнопрстуфхцчшщъьюя", "sr": "абвгдђежзијклљмнњопрстћуфхцчџш", "mk": "абвгдѓежзѕијклљмнњопрстќуфхцчџш",
         "kk": "аәбвгғдеёжзийкқлмнңоөпрстуұүфхһцчшщъыіьэюя", "el": "αβγδεζηθικλμνξοπρστυφχψω",
+        "hy": "աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆև", "ka": "აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ",
     ]
     private static let latin = "abcdefghijklmnopqrstuvwxyz"
 
@@ -36,6 +37,8 @@ struct GuessAlphabet: Equatable, Sendable {
             }
         case .cyrillic: keys = Array(Self.own[code].flatMap { $0.first == "а" ? $0 : nil } ?? Self.own["ru"]!)
         case .greek: keys = Array(Self.own["el"]!)
+        case .armenian: keys = Array(Self.own["hy"]!)
+        case .georgian: keys = Array(Self.own["ka"]!)
         default: keys = []
         }
         guard !keys.isEmpty else {
@@ -43,7 +46,8 @@ struct GuessAlphabet: Equatable, Sendable {
             isBank = true
             return
         }
-        for letter in letters where Self.key(for: letter, among: keys) == nil && !keys.contains(letter) { keys.append(letter) }
+        // Of this writing only: a word in another one gets an alphabet of its own.
+        for letter in letters where Self.key(for: letter, among: keys) == nil && WordSearchGrid.Script(letter) == script { keys.append(letter) }
         self.keys = keys
         isBank = false
     }
@@ -70,12 +74,14 @@ struct GuessAlphabet: Equatable, Sendable {
     /// The key that opens this letter; the sign itself where there is no alphabet.
     func key(for letter: Character) -> Character? {
         guard letter.isLetter || isBank && !letter.isWhitespace && !letter.isPunctuation else { return nil }
+        // A letter of an alphabet is no sign: it came from the keyboard of another language.
+        if isBank, WordSearchGrid.Script(letter)?.isAlphabet == true { return nil }
         let small = String(letter).lowercased(with: locale).precomposedStringWithCanonicalMapping.first ?? letter
         return isBank ? small : Self.key(for: small, among: keys)
     }
 
     func shown(_ key: Character) -> String {
-        guard !isBank else { return String(key) }
+        guard !isBank, WordSearchGrid.Script(key)?.hasCapitals != false else { return String(key) }
         let capital = String(key).uppercased(with: locale)
         // "ß" has no capital that is used.
         return capital.count == 1 ? capital : String(key)
@@ -103,6 +109,16 @@ struct GuessGame: Sendable {
     }
 
     enum Event: Equatable { case none, right, wrong, solved, lost }
+
+    private struct Writing: Hashable {
+        let language: String?
+        let script: WordSearchGrid.Script?
+
+        init(_ word: PracticeWord) {
+            language = word.wordLanguage
+            script = WordSearchGrid.withoutArticle(word).first(where: \.isLetter).flatMap(WordSearchGrid.Script.init)
+        }
+    }
 
     static let petals = 6
     static let bank = 14
@@ -135,17 +151,14 @@ struct GuessGame: Sendable {
             picked += shared.filter { word in !picked.contains { words.collide($0.id, word.id) } }.prefix(5 - picked.count)
         }
         guard picked.count >= GameKind.guess.leastWords else { return nil }
-        // One alphabet for all words of a language. A part of a big library shows its letters as well.
+        // One alphabet for all words of a language in one writing: a stack can hold two, whatever its language says.
+        // A part of a big library shows its letters as well.
         let known = picked + words.words.prefix(400)
-        let alphabets = Dictionary(grouping: known, by: \.wordLanguage).mapValues { group in
+        let alphabets = Dictionary(grouping: known, by: Writing.init).mapValues { group in
             GuessAlphabet(language: group[0].wordLanguage, words: group.filter { Self.letters(of: $0) != nil }.map(WordSearchGrid.withoutArticle))
         }
         puzzles = picked.compactMap { word -> Puzzle? in
-            guard let letters = Self.letters(of: word), var alphabet = alphabets[word.wordLanguage] else { return nil }
-            // Without a language the words of one stack can be written in two ways.
-            if alphabet.isBank == false, letters.contains(where: { $0.isLetter && alphabet.key(for: $0) == nil }) || alphabet.isBank && word.wordLanguage == nil {
-                alphabet = GuessAlphabet(language: word.wordLanguage, words: [WordSearchGrid.withoutArticle(word)])
-            }
+            guard let letters = Self.letters(of: word), let alphabet = alphabets[Writing(word)] else { return nil }
             let given = words.isAmbiguous(word.id) ? letters.lazy.compactMap(alphabet.key).first : nil
             guard alphabet.isBank else { return Puzzle(word: word, letters: letters, keys: alphabet.keys, alphabet: alphabet, given: given) }
             let own = Set(letters.compactMap(alphabet.key)), kind = letters.first(where: \.isLetter).flatMap(WordSearchGrid.Script.init)
