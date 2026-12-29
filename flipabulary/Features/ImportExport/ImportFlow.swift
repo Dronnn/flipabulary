@@ -178,9 +178,7 @@ final class ImportFlow {
         let message: String
         let mine = summary.cardIDs.union(summary.waiting.values.joined().map(\.id)), fills = app.services.stackFills
         // Words that came into the new stack since then, and what the AI does with them.
-        let inUse = summary.newStackIDs.filter { id in
-            !mine.isSuperset(of: fills.words(of: id).map(\.id)) || !mine.isSuperset(of: fills.run(of: id)?.items.map(\.id) ?? [])
-        }
+        let inUse = summary.newStackIDs.filter { fills.holdsOthers($0, besides: mine) }
         // The words that wait go first: with their stack gone they would come back at the next start.
         let restore = fills.wayBack(for: Array(summary.waiting.keys)), waited = Set(summary.waiting.values.joined().map(\.id))
         for (stackID, words) in summary.waiting { fills.forgetWords(Set(words.map(\.id)), of: stackID) }

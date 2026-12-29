@@ -76,6 +76,7 @@ struct WhatIsFreeView: View {
             await access.refresh()
             guard sets.isOffered else { return }
             await sets.refresh()
+            await sets.readLeft()
             setsPrice = await sets.store.price()
         }
     }

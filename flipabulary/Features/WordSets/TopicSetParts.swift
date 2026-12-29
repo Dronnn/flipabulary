@@ -81,8 +81,8 @@ struct TopicSetNotice<Content: View, Actions: View>: View {
 }
 
 extension TopicSetNotice where Content == EmptyView {
-    init(icon: String, title: String, text: String, top: CGFloat = 36, @ViewBuilder actions: () -> Actions) {
-        self.init(icon: icon, title: title, text: text, top: top, content: { EmptyView() }, actions: actions)
+    init(icon: String, title: String, text: String, top: CGFloat = 36, isReadFirst: Bool = false, @ViewBuilder actions: () -> Actions) {
+        self.init(icon: icon, title: title, text: text, top: top, isReadFirst: isReadFirst, content: { EmptyView() }, actions: actions)
     }
 }
 

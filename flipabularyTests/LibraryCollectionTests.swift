@@ -160,6 +160,34 @@ final class LibraryCollectionTests: XCTestCase {
         XCTAssertFalse(draft.isTranslatedByDevice)
     }
 
+    /// The words of the learner are not mixed up with the explanations.
+    func testExplanationsInEnglishLeaveCorrectionsAlone() async {
+        let draft = LibraryDraft(.cafe, into: TopicLanguage(typed: "Klingon")!)
+        await draft.begin()
+        var line = draft.words.items[3].line.draft
+        (line.word, line.translation) = ("my word", "my translation")
+        draft.correct(draft.words.items[3].id, to: line)
+        XCTAssertEqual(draft.corrected, [draft.words.items[3].id])
+        draft.explainInEnglish()
+        XCTAssertEqual(draft.words.items[3].line.word, "my word")
+        XCTAssertEqual(draft.words.items[3].line.translation, "my translation")
+        XCTAssertEqual(draft.words.items[4].line.translation, LibraryCollection.cafe.entries[4].meaning)
+        XCTAssertEqual(draft.words.chosen.count, 20)
+    }
+
+    /// The page comes back after an undo: the stack chosen before stays.
+    func testTheStackIsSuggestedOnlyUntilOneIsChosen() {
+        let draft = LibraryDraft(.cafe, into: LibraryCatalog.english), home = UUID(), chosen = UUID()
+        draft.suggest(home)
+        XCTAssertEqual(draft.words.stackID, home)
+        draft.put(into: chosen)
+        draft.suggest(home)
+        XCTAssertEqual(draft.words.stackID, chosen)
+        draft.put(into: nil)
+        draft.suggest(home)
+        XCTAssertNil(draft.words.stackID, "a new stack is a choice too")
+    }
+
     func testCancelKeepsWhatIsThere() async throws {
         PreviewTranslation.current = PreviewTranslation(needsDownload: false)
         defer { PreviewTranslation.current = nil }

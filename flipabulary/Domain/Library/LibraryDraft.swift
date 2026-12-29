@@ -42,11 +42,13 @@ final class LibraryDraft {
     }
 
     var language: TopicLanguage { words.request.translation ?? LibraryCatalog.english }
-    var isEnglishOnly: Bool { language == LibraryCatalog.english }
     var missing: Int { words.items.count(where: Self.isMissing) }
     var translated: Int { words.items.count - missing }
     /// The device translated, not we.
     private(set) var isTranslatedByDevice = false
+    /// Written by hand and not in the library yet.
+    private(set) var corrected: Set<UUID> = []
+    @ObservationIgnored private var hasStack = false
 
     private static func isMissing(_ item: TopicSet.Item) -> Bool { item.line.translation.isEmpty }
 
@@ -108,12 +110,12 @@ final class LibraryDraft {
         return missing == 0 ? .ready : .unfinished
     }
 
-    /// Short explanations in English take the place of all translations.
+    /// Short explanations in English take the place of all translations but those the learner has written.
     func explainInEnglish() {
         stop()
         words.request.translation = LibraryCatalog.english
         isTranslatedByDevice = false
-        for (index, entry) in collection.entries.enumerated() {
+        for (index, entry) in collection.entries.enumerated() where !corrected.contains(words.items[index].id) {
             words.items[index].line.translation = entry.meaning
             words.items[index].isChosen = words.items[index].state == .new
         }
@@ -143,11 +145,14 @@ final class LibraryDraft {
     }
 
     func chooseAll(_ isChosen: Bool) {
-        for item in words.items where item.state != .saved && !Self.isMissing(item) { change(item.id) { $0.isChosen = isChosen } }
+        for index in words.items.indices where words.items[index].state != .saved && !Self.isMissing(words.items[index]) {
+            words.items[index].isChosen = isChosen
+        }
     }
 
     /// Nil leaves the word out.
     func correct(_ id: UUID, to draft: CardDraft?) {
+        if draft != nil { corrected.insert(id) }
         change(id) {
             if let draft { $0.line = TopicSetLine(draft) }
             $0.isChosen = draft != nil
@@ -155,7 +160,15 @@ final class LibraryDraft {
         if state == .unfinished, missing == 0 { state = .ready }
     }
 
-    func put(into stackID: UUID?) { words.stackID = stackID }
+    func put(into stackID: UUID?) {
+        words.stackID = stackID
+        hasStack = true
+    }
+
+    /// Only until a stack is chosen, also when the page comes back after an undo.
+    func suggest(_ stackID: UUID?) {
+        if !hasStack { put(into: stackID) }
+    }
 
     private func change(_ id: UUID, _ change: (inout TopicSet.Item) -> Void) {
         words.items.firstIndex { $0.id == id }.map { change(&words.items[$0]) }

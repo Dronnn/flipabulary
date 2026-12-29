@@ -434,6 +434,24 @@ final class GameRulesTests: XCTestCase {
         }
     }
 
+    /// The other way round: an English word in a stack whose language has another alphabet.
+    func testAnEnglishWordGetsOnlyLatinKeys() {
+        for language in ["hy", "ka", "ru", "uk", "el"] {
+            let alphabet = GuessAlphabet(language: language, words: ["ship"])
+            XCTAssertEqual(alphabet.keys.count, 26, language)
+            XCTAssertNil(alphabet.key(for: "փ"), language)
+        }
+        XCTAssertTrue(GuessAlphabet(language: "de", words: ["ship"]).keys.contains("ä"))
+    }
+
+    /// Letters without a key would be open from the start.
+    func testAWordInTwoAlphabetsIsNotAsked() {
+        XCTAssertNil(GuessGame.letters(of: word("WiFi-сеть", "wifi network", language: "ru")))
+        XCTAssertNil(GuessGame.letters(of: word("Tシャツ", "T-shirt", language: "ja")))
+        XCTAssertNotNil(GuessGame.letters(of: word("食べ物", "food", language: "ja")))
+        XCTAssertNotNil(GuessGame.letters(of: word("naïve", "наивный", language: "en")))
+    }
+
     func testAlphabetsWithoutCapitalsAndLettersFromAnotherKeyboard() {
         let georgian = GuessAlphabet(language: "ka", words: ["წყალი"])
         XCTAssertEqual(georgian.keys.count, 33)

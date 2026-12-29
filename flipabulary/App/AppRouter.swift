@@ -119,6 +119,8 @@ final class AppRouter {
     var hasUnsavedText = false
     /// The same for the window with one line of a list that is not saved itself.
     var hasUnsavedLine = false
+    /// Words of a collection were corrected by hand and are not saved yet.
+    var hasUnsavedCorrections = false
     /// The settings sheet is open over a review, so its time does not run.
     var reviewIsCovered = false
 
@@ -168,7 +170,7 @@ final class AppRouter {
 
     /// A link that came while text was typed opens when nothing of this is left.
     var keepsLinksWaiting: Bool { holdsText || isCovered }
-    var holdsText: Bool { hasUnsavedText || hasUnsavedLine }
+    var holdsText: Bool { hasUnsavedText || hasUnsavedLine || hasUnsavedCorrections }
 
     func openNext() {
         let next = afterClosing

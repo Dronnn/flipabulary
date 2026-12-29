@@ -31,7 +31,7 @@ struct GuessAlphabet: Equatable, Sendable {
         case .latin:
             keys = Array(Self.latin)
             // Next to the letter it comes from.
-            for letter in (Self.own[code] ?? "") where !keys.contains(letter) {
+            for letter in (Self.own[code] ?? "") where !keys.contains(letter) && WordSearchGrid.Script(letter) == .latin {
                 let base = Self.plain(letter)
                 keys.insert(letter, at: (keys.lastIndex { Self.plain($0) == base } ?? keys.count - 1) + 1)
             }
@@ -134,6 +134,9 @@ struct GuessGame: Sendable {
     static func letters(of word: PracticeWord) -> [Character]? {
         let letters = Array(WordSearchGrid.withoutArticle(word)), signs = letters.filter(\.isLetter)
         guard letters.count <= 14, let first = signs.first else { return nil }
+        // "WiFi-сеть": the keys are of one alphabet, the other letters could not be guessed.
+        let scripts = Set(signs.map(WordSearchGrid.Script.init))
+        guard scripts.count == 1 || !scripts.contains(where: { $0?.isAlphabet == true }) else { return nil }
         let isDense = WordSearchGrid.Script(first).map(\.isDense) ?? false
         return (isDense ? 2...8 : 3...12).contains(signs.count) && Set(signs).count > 1 && !letters.contains(where: \.isNumber) ? letters : nil
     }

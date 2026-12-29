@@ -157,6 +157,15 @@ final class StackFillTests: XCTestCase {
         XCTAssertEqual(fills.run(of: stack)?.waiting.count, 0)
     }
 
+    /// An undo must not take the stack away from words that came from elsewhere.
+    func testWordsOfOthersInAStackAreSeen() async throws {
+        let fills = try await makeFills(), stack = UUID(), mine = WaitingWord(line: TopicSetLine(word: "nail", translation: ""))
+        XCTAssertFalse(fills.holdsOthers(stack, besides: []))
+        fills.keep([mine], for: stack)
+        XCTAssertFalse(fills.holdsOthers(stack, besides: [mine.id]))
+        XCTAssertTrue(fills.holdsOthers(stack, besides: []))
+    }
+
     func testOutlivesARestart() async throws {
         let fills = try await makeFills(), stack = UUID()
         service.error = .offline

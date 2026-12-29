@@ -390,6 +390,30 @@ final class AppFlowTests: XCTestCase {
         XCTAssertEqual(app.router.editorTarget, .edit(word.id))
     }
 
+    func testALinkWaitsWhileACollectionHasCorrections() async throws {
+        let word = try addWord("first")
+        app.router.path = [.library]
+        app.router.hasUnsavedCorrections = true
+        await app.handle(url: AppLinks.card(id: word.id))
+        XCTAssertEqual(app.router.path, [.library])
+        XCTAssertEqual(app.router.toast?.text, "Save these words or go back first. What you tapped opens right after.")
+        app.router.hasUnsavedCorrections = false
+        await app.openPostponedLink()?.value
+        XCTAssertEqual(app.router.editorTarget, .edit(word.id))
+    }
+
+    /// The learner has chosen where to go: an old link does not open much later.
+    func testTheLibraryChosenInTheOnboardingWinsOverALink() async throws {
+        let word = try addWord("first")
+        app.onboarding.isPresented = true
+        await app.handle(url: AppLinks.card(id: word.id))
+        app.onboarding.isPresented = false
+        app.onboarding.complete(.library)
+        app.onboardingDidClose()
+        XCTAssertEqual(app.router.path, [.library])
+        XCTAssertNil(app.openPostponedLink())
+    }
+
     func testALinkLeavesTypedTextAloneAndOpensWhenNothingIsInItsWay() async throws {
         let first = try addWord("first"), second = try addWord("second")
         app.router.presentEditor(.new(stackID: nil))

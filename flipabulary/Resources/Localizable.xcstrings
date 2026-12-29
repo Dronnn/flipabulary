@@ -99089,6 +99089,100 @@
         }
       }
     },
+    "Save these words or go back first. What you tapped opens right after." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere diese Wörter oder geh zuerst zurück. Was du angetippt hast, öffnet sich direkt danach."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda estas palabras o vuelve atrás primero. Lo que tocaste se abre justo después."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrez d’abord ces mots ou revenez en arrière. Ce que vous avez touché s’ouvre juste après."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan kata-kata ini atau kembali dulu. Yang Anda ketuk akan terbuka tepat setelahnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva prima queste parole o torna indietro. Quello che hai toccato si apre subito dopo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にこれらの単語を保存するか、前の画面に戻ってください。タップしたものはすぐ後に開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 이 단어들을 저장하거나 뒤로 가세요. 탭한 항목은 바로 뒤에 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sla deze woorden eerst op of ga terug. Wat je aantikte, opent direct daarna."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najpierw zapisz te słowa lub wróć. Wybrany element otworzy się zaraz potem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve estas palavras ou volte primeiro. O que você tocou abre logo em seguida."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала сохраните эти слова или вернитесь назад. То, на что вы нажали, откроется сразу после."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce bu kelimeleri kaydedin veya geri dönün. Dokunduğunuz şey hemen ardından açılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спочатку збережіть ці слова або поверніться назад. Те, на що ви натиснули, відкриється одразу після."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hãy lưu những từ này hoặc quay lại trước. Thứ bạn vừa chạm sẽ mở ngay sau đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先保存这些单词或返回。你点的内容会紧接着打开。"
+          }
+        }
+      }
+    },
     "Your unsaved text is back." : {
       "localizations" : {
         "de" : {

@@ -50,9 +50,12 @@ struct LibraryCollectionView: View {
             imported: set.count, skipped: 0, stacks: [set.stackName], stackIDs: [set.stackID], cardIDs: Set(set.cardIDs),
             newStackIDs: set.isNewStack ? [set.stackID] : []
         )
-        switch app.library.takeBack(summary) {
+        // Another window may have put words into the new stack that wait for a translation.
+        let fills = app.services.stackFills, isInUse = fills.holdsOthers(set.stackID, besides: summary.cardIDs)
+        switch app.library.takeBack(summary, keeping: isInUse ? [set.stackID] : []) {
         case .success(let stayed):
             app.haptics.success()
+            if app.library.stack(id: set.stackID) == nil { fills.stackIsGone(set.stackID, movedTo: nil) }
             app.dropMissingStack()
             if app.library.stack(id: set.stackID) == nil { draft.put(into: nil) }
             saved = nil
@@ -75,7 +78,6 @@ private struct LibraryWordsView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editing: TopicSet.Item?
-    @State private var hasStack = false
 
     private var words: TopicSet { draft.words }
     private var isAllSaved: Bool { words.savedCount == words.items.count }
@@ -111,14 +113,18 @@ private struct LibraryWordsView: View {
         .phoneTranslation(draft.translator)
         .onAppear {
             compare()
-            guard !hasStack else { return }
-            hasStack = true
             // The rest of a collection goes where its first words went.
-            draft.put(into: homeStack?.id)
+            draft.suggest(homeStack?.id)
+            app.router.hasUnsavedCorrections = !draft.corrected.isEmpty
         }
+        .onChange(of: draft.corrected) { app.router.hasUnsavedCorrections = !draft.corrected.isEmpty }
         .onLibraryChange(perform: compare)
         .task { await draft.begin() }
-        .onDisappear { if editing == nil { draft.stop() } }
+        .onDisappear {
+            guard editing == nil else { return }
+            draft.stop()
+            app.router.hasUnsavedCorrections = false
+        }
         .fullScreenCover(item: $editing) { item in
             TopicLineEditor(draft: item.line.draft, isNew: false, isWords: true) { draft.correct(item.id, to: $0); compare() }
                 .environment(app)
@@ -385,7 +391,7 @@ private struct LibrarySavedView: View {
     @Environment(AppEnvironment.self) private var app
 
     var body: some View {
-        TopicSetNotice(icon: "checkmark", title: L10n.format("%lld words saved", saved.count), text: saved.text(.words), top: 90) {
+        TopicSetNotice(icon: "checkmark", title: L10n.format("%lld words saved", saved.count), text: saved.text(.words), top: 90, isReadFirst: true) {
             if saved.now > 0 {
                 PrimaryActionButton(title: "Start the review") { leave { app.startReview(scopeID: saved.stackID) } }
                     .accessibilityIdentifier("library.review")
@@ -407,7 +413,9 @@ private struct LibrarySavedView: View {
     }
 
     private func leave(_ next: () -> Void) {
-        app.showWords(stackID: saved.stackID)
-        next()
+        // Another window may have deleted the stack.
+        let stackID = app.existing(saved.stackID)
+        app.showWords(stackID: stackID)
+        if stackID != nil { next() }
     }
 }

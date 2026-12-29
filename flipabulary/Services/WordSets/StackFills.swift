@@ -166,6 +166,11 @@ final class StackFills {
 
     func run(of stackID: UUID) -> StackFillRun? { stored.runs[stackID] }
 
+    /// Words that wait or are being filled in there, others than these.
+    func holdsOthers(_ stackID: UUID, besides mine: Set<UUID>) -> Bool {
+        !mine.isSuperset(of: words(of: stackID).map(\.id)) || !mine.isSuperset(of: run(of: stackID)?.items.map(\.id) ?? [])
+    }
+
     func isWorking(_ stackID: UUID) -> Bool { works[stackID] != nil }
 
     func change(_ stackID: UUID, _ change: (inout StackFillRun) -> Void) {

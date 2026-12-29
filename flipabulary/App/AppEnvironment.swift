@@ -107,7 +107,9 @@ final class AppEnvironment {
         case .addWord: router.presentEditor(.new(stackID: library.defaultStack()?.id))
         // As with the editor.
         case .topicSet: openTopicSets()
-        case .library: router.path = [.library]
+        case .library:
+            postponedLink = nil
+            router.path = [.library]
         case .importList:
             // A file shared with the app meanwhile is the list that was meant.
             if case .importFile? = postponedLink { openPostponedLink() } else {
@@ -221,7 +223,9 @@ final class AppEnvironment {
         // Typed text comes first: the learner stays in the editor, the link opens when the editor closes.
         guard !router.holdsText else {
             postponedLink = destination
-            router.showToast("Save or close this word first. What you tapped opens right after.")
+            let isWord = router.hasUnsavedText || router.hasUnsavedLine
+            router.showToast(isWord ? "Save or close this word first. What you tapped opens right after."
+                : "Save these words or go back first. What you tapped opens right after.")
             return
         }
         if case .review = destination, router.reviewLaunch != nil || router.practice != nil || router.game != nil { return }
@@ -267,7 +271,7 @@ final class AppEnvironment {
     }
 
     /// The stack of a link, nil for all. One that was deleted is told about.
-    private func existing(_ stackID: UUID?) -> UUID? {
+    func existing(_ stackID: UUID?) -> UUID? {
         guard let stackID, library.stack(id: stackID) == nil else { return stackID }
         router.showToast("That stack is no longer available. Showing all stacks.")
         return nil
