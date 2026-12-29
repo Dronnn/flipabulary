@@ -42,26 +42,28 @@ struct SearchBoard: View {
         }
         .frame(height: 48)
         GeometryReader { box in
-            let side = min(560, box.size.width - 24, box.size.height)
-            field(side).frame(maxWidth: .infinity)
+            // On a wide screen the words stand beside the letters: under them there is no room.
+            let isWide = box.size.width >= 600 && box.size.width > box.size.height
+            let side = isWide ? min(560, box.size.height - 12, box.size.width * 0.6) : min(560, box.size.width - 24, box.size.height - 84)
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 0))
+            layout {
+                field(side)
+                ScrollView {
+                    FlowLayout(spacing: 10, lineSpacing: 10, isCentered: !isWide) {
+                        ForEach(grid.hidden) { slip($0) }
+                    }
+                    .padding(isWide ? 12 : 20)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxWidth: isWide ? 300 : 560, maxHeight: isWide ? side : nil)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: 560)
-        .layoutPriority(1)
         #if DEBUG
         // For a picture of the store: some words are found.
         .onAppear { grid.hidden.prefix(DebugLaunch.value(of: "-DebugGameFound").flatMap(Int.init) ?? 0).forEach { check($0.places) } }
         #endif
-        ScrollView {
-            FlowLayout(spacing: 10, lineSpacing: 10, isCentered: true) {
-                ForEach(grid.hidden) { slip($0) }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(maxWidth: 560)
         Button { help(nil) } label: {
             Label("Hint", systemImage: "questionmark.circle")
                 .font(AppFont.font(15, .bold))

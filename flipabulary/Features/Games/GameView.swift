@@ -312,10 +312,15 @@ private struct GameStartView: View {
                             .font(AppFont.font(30, .bold, relativeTo: .title))
                             .foregroundStyle(AppColor.textPrimary)
                             .accessibilityAddTraits(.isHeader)
-                        Text(LocalizedStringKey(kind.rule))
-                            .font(AppFont.font(15, .regular))
-                            .foregroundStyle(AppColor.textPrimary.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
+                        Group {
+                            Text(LocalizedStringKey(kind.rule))
+                            if kind.hasClock, UIAccessibility.isVoiceOverRunning {
+                                Text("With VoiceOver there is no clock: answer in peace. Such a game sets no record.")
+                            }
+                        }
+                        .font(AppFont.font(15, .regular))
+                        .foregroundStyle(AppColor.textPrimary.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)

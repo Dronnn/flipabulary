@@ -210,7 +210,8 @@ final class GameUITests: XCTestCase {
         shot("fall-1-board", after: 1.5)
         var last = ""
         // A word stays through a fall of eight or more, then the others are left alone.
-        for step in 0..<12 {
+        // With VoiceOver nothing falls: the game is over after twenty caught words.
+        for step in 0..<(UIAccessibility.isVoiceOverRunning ? 20 : 12) {
             let word = any("fall.word")
             for _ in 0..<20 where !word.exists || word.label == last { Thread.sleep(forTimeInterval: 0.1) }
             last = word.label
@@ -244,7 +245,12 @@ final class GameUITests: XCTestCase {
                 let frame = grid.frame, cell = (frame.width - 20) / Double(rows.count)
                 return grid.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10 + (Double(place.1) + 0.5) * cell, dy: 10 + (Double(place.0) + 0.5) * cell))
             }
-            point(line.0).press(forDuration: 0.05, thenDragTo: point(line.1))
+            if UIAccessibility.isVoiceOverRunning {
+                point(line.0).tap()
+                point(line.1).tap()
+            } else {
+                point(line.0).press(forDuration: 0.05, thenDragTo: point(line.1))
+            }
             if index == 1 { shot("search-3-found", after: 0.9) }
         }
         seeResult("search-4-result")

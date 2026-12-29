@@ -160,7 +160,7 @@ struct FallBoard: View {
         .padding(.bottom, 20)
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)
-        .background { Rectangle().fill(palette.tile).overlay(alignment: .top) { palette.ink.opacity(0.4).frame(height: 3) }.ignoresSafeArea(edges: .bottom) }
+        .background { Rectangle().fill(palette.tile).overlay(alignment: .top) { palette.ink.opacity(0.4).frame(height: 3) }.ignoresSafeArea(edges: [.horizontal, .bottom]) }
     }
 
     private func answer(_ option: PracticeWord) -> some View {

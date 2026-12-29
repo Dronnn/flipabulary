@@ -239,7 +239,7 @@ struct TopicSetListView: View {
         .padding(.vertical, 10)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        .background(.bar)
+        .background(AppColor.page)
         .overlay(alignment: .top) { Rectangle().fill(AppColor.divider).frame(height: 1) }
     }
 
