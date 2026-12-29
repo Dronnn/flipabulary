@@ -57,44 +57,7 @@ final class AppEnvironment {
     var drafts: DraftStore { services.drafts }
     var haptics: HapticsService { services.haptics }
     var sound: WordSoundService { services.sound }
-
     var voice: WordVoice { services.voice }
-
-    /// What the learner's stacks teach, the largest first.
-    var learnedLanguages: [TopicLanguage] {
-        var counts: [TopicLanguage: Int] = [:]
-        for stack in library.stacks() {
-            if let code = stack.wordLanguageCode { counts[TopicLanguage(code: code), default: 0] += stack.cards.count }
-        }
-        return counts.keys.sorted { (one: TopicLanguage, other: TopicLanguage) -> Bool in
-            let first = counts[one] ?? 0, second = counts[other] ?? 0
-            return first == second ? one.name() < other.name() : first > second
-        }
-    }
-
-    func heard(_ card: VocabularyCard) -> HeardWord {
-        HeardWord(
-            id: card.id, word: card.word, stackID: card.stack?.id, languageCode: card.stack?.wordLanguageCode, recording: card.recording,
-            choice: preferences.preferences.speech.words[card.id]
-        )
-    }
-
-    /// A tap on the speaker. What stands in the way is asked where the speaker is.
-    func toggleVoice(_ word: HeardWord, slowly: Bool = false, problem: Binding<SpeechProblem?>) {
-        Task { problem.wrappedValue = await voice.toggle(word, slowly: slowly) ?? problem.wrappedValue }
-    }
-
-    func toggleSound(_ recording: Data, owner: UUID) {
-        guard !sound.isPlaying(owner) else { return sound.stop() }
-        Task {
-            if await !sound.play(recording, owner: owner) { router.showToast("The recording can't be played.") }
-        }
-    }
-
-    func openSystemSettings() {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        UIApplication.shared.open(url)
-    }
     var maintenance: MaintenanceService { services.maintenance }
     var library: LibraryService { services.library }
     var review: ReviewService { services.review }
@@ -102,6 +65,11 @@ final class AppEnvironment {
     var reminders: ReminderService { services.reminders }
     var liveWords: LiveWordsService { services.liveWords }
     var purchasing: SupportPurchasing { services.purchasing }
+
+    func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
 
     init(services: AppServices) {
         self.services = services
@@ -344,27 +312,6 @@ final class AppEnvironment {
         }
     }
 
-    /// Words by topic, with the languages of the stack on the screen.
-    func openTopicSets(inNewStack: Bool = false) {
-        let stack = selectedStackID.flatMap { library.stack(id: $0) }
-        services.topicSets.prepareRequest(
-            wordLanguage: stack?.wordLanguageCode, translationLanguage: stack?.translationLanguageCode,
-            interface: OnboardingSample.interfaceLanguage.rawValue,
-            place: inNewStack ? .newStack : .open(stack?.id == library.defaultStack()?.id ? nil : stack?.id)
-        )
-        router.topicSetVisible = true
-    }
-
-    /// The same topic again if the stack was made by one.
-    func addWordsByTopic(to stack: VocabularyStack) {
-        if offersMoreWords(for: stack.id) { return openMoreWords(for: stack.id) }
-        services.topicSets.prepareRequest(
-            wordLanguage: stack.wordLanguageCode, translationLanguage: stack.translationLanguageCode,
-            interface: OnboardingSample.interfaceLanguage.rawValue, place: .sameStack(stack.id)
-        )
-        router.topicSetVisible = true
-    }
-
     /// The words waiting for the AI go where the cards go.
     func deleteStack(_ stack: VocabularyStack, mode: StackDeletionMode) -> Result<Void, LibraryWriteError> {
         let id = stack.id
@@ -373,39 +320,6 @@ final class AppEnvironment {
             dropMissingStack()
             if router.path.last == .stackSettings(id) { router.path.removeLast() }
         }
-    }
-
-    /// Languages of the stack or of the last set, when none were chosen here yet.
-    var preparedOwnAI: OwnAIRequest {
-        let sets = services.topicSets, stack = selectedStack()
-        var request = sets.ownAI
-        if request.learned == nil { request.learned = stack?.wordLanguageCode.map(TopicLanguage.init(code:)) ?? sets.request.learned }
-        if request.translation == nil {
-            let native = TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue)
-            request.translation = stack?.translationLanguageCode.map(TopicLanguage.init(code:)) ?? sets.request.translation
-                ?? (request.learned == native ? nil : native)
-        }
-        return request
-    }
-
-    /// Offered when everything of a stack made by topic is repeated.
-    func offersMoreWords(for stackID: UUID?) -> Bool {
-        guard let stackID, services.topicSets.isOffered, services.topicSets.topic(of: stackID) != nil else { return false }
-        return library.stack(id: stackID) != nil
-    }
-
-    /// The texts have come while the learner was elsewhere.
-    func stackIsFilled(_ stackID: UUID) {
-        guard router.stackFill?.id != stackID, let run = services.stackFills.run(of: stackID) else { return }
-        router.showToast(L10n.format("%lld cards are ready to be checked.", run.items.count), action: ToastAction(title: "Check") { [weak self] in
-            guard let self, !self.router.isCovered else { return }
-            self.router.stackFill = StackFillLaunch(id: stackID)
-        })
-    }
-
-    func openMoreWords(for stackID: UUID) {
-        services.topicSets.prepareMore(for: stackID)
-        router.topicSetVisible = true
     }
 
     func newWordSet() -> WordSetEditing {

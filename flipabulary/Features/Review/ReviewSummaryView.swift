@@ -194,7 +194,7 @@ struct ReviewSummaryView: View {
         }
     }
 
-    private func goOn(with next: @escaping () -> Void) {
+    private func goOn(with next: @escaping @MainActor @Sendable () -> Void) {
         // Nothing can be taken back any more.
         app.review.undoableAnswers[session.id] = nil
         app.router.afterClosing = next

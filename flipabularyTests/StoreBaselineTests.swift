@@ -11,7 +11,7 @@ import SwiftData
 /// variable `FLIPABULARY_WRITE_STORE_FIXTURE` set to an output directory (for xcodebuild prefix it with `TEST_RUNNER_`).
 @MainActor
 final class StoreBaselineTests: XCTestCase {
-    private static let fixtures = URL(fileURLWithPath: #filePath)
+    private nonisolated static let fixtures = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
         .appendingPathComponent("Fixtures", isDirectory: true)
     private static let fixtureDirectory = fixtures.appendingPathComponent("Store-1.5-40", isDirectory: true)

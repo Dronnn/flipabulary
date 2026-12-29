@@ -147,7 +147,7 @@ final class PurchaseFlowTests: XCTestCase {
         func offers() async throws -> [PracticeOffer] { try await real.offers() }
         func purchase(_ tariff: PracticeTariff) async throws -> PracticePurchaseOutcome { try await real.purchase(tariff) }
         func restore() async throws -> Bool { try await real.restore() }
-        func observe(_ onChange: @escaping @MainActor () async -> Void) { real.observe(isDeaf ? {} : onChange) }
+        func observe(_ onChange: @escaping @MainActor () async -> Void) { if !isDeaf { real.observe(onChange) } }
         func owned() async -> Set<PracticeTariff> {
             let owned = await real.owned()
             readings += 1

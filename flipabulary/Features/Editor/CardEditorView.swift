@@ -44,14 +44,11 @@ struct CardEditorView: View {
     @State private var fill = CardFill()
     @State private var phone = CardTranslation()
     @State private var phoneRound = 0
-    @State private var checksAge = false
-    @State private var hasCheckedAge = false
-    @State private var showsGate = false
-    @State private var showsPurchase = false
+    @State private var door = AIDoor()
     @State private var asksForLanguages = false
     /// The languages are asked for the translation of the phone, not for the AI.
     @State private var translatesNext = false
-    /// The window over the editor has done its part: goes on when it is closed.
+    /// The languages were given for the AI: goes on when their window is closed.
     @State private var continuesFilling = false
 
     @FocusState private var focus: CardText?
@@ -165,7 +162,9 @@ struct CardEditorView: View {
             }
             .sheet(isPresented: $asksForLanguages, onDismiss: {
                 translatesNext = false
-                continueFilling()
+                guard continuesFilling else { return }
+                continuesFilling = false
+                startFilling()
             }) {
                 let known = languages(of: stack)
                 StackLanguagesSheet(
@@ -181,25 +180,7 @@ struct CardEditorView: View {
                 }
                 .environment(app)
             }
-            .fullScreenCover(isPresented: $showsGate, onDismiss: continueFilling) {
-                TopicSetGateView(close: { showsGate = false }, addWord: { showsGate = false }, goBack: { showsGate = false })
-                    .background(AppColor.page)
-                    .environment(app)
-                    .onChange(of: sets.gate) { _, gate in
-                        guard gate == .open else { return }
-                        continuesFilling = true
-                        showsGate = false
-                    }
-            }
-            .fullScreenCover(isPresented: $showsPurchase, onDismiss: continueFilling) {
-                TopicSetPurchaseView { continuesFilling = true }
-                    .environment(app)
-            }
-            .checksAge($checksAge) { isSettled in
-                guard isSettled else { return app.router.showToast(L10n.text("No internet")) }
-                hasCheckedAge = true
-                startFilling()
-            }
+            .aiDoor($door, goOn: startFilling)
             .onChange(of: draft.trimmedWord) { fill.questionChanged() }
             .onChange(of: draft.stackID) {
                 fill.languages = nil
@@ -698,13 +679,12 @@ struct CardEditorView: View {
 
     /// Age, consent, purchase and languages first, each only when it is missing.
     private func startFilling() {
-        guard hasCheckedAge else { return checksAge = true }
-        guard sets.gate == .open else { return showsGate = true }
+        guard door.isOpen(for: sets) else { return }
         let known = languages(of: stack)
         guard let languages = fill.languages ?? known.learned.flatMap({ learned in known.translation.map { (learned, $0) } }) else {
             focus = nil
             // With the languages known the service decides: a card filled in today costs nothing more.
-            guard !sets.areCardsUsedUp else { return showsPurchase = true }
+            guard !sets.areCardsUsedUp else { return door.offerPurchase() }
             return asksForLanguages = true
         }
         fill.start(draft, cardID: existingCard?.id ?? session.draftID, languages: languages, sets: sets) { filling in
@@ -716,14 +696,8 @@ struct CardEditorView: View {
             app.haptics.success()
             AccessibilityNotification.Announcement(L10n.text("Filled in")).post()
         } onUsedUp: {
-            showsPurchase = true
+            door.offerPurchase()
         }
-    }
-
-    private func continueFilling() {
-        guard continuesFilling else { return }
-        continuesFilling = false
-        startFilling()
     }
 
     private func chooseMeaning(_ index: Int) {

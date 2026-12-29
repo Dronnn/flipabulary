@@ -16,11 +16,7 @@ struct StackFillView: View {
     @State private var missing = StackFillMissing()
     @State private var result: StackFillResult?
     @State private var wish = Wish.goOn
-    @State private var checksAge = false
-    @State private var hasCheckedAge = false
-    @State private var showsGate = false
-    @State private var showsPurchase = false
-    @State private var continues = false
+    @State private var door = AIDoor()
 
     private var sets: TopicSets { app.services.topicSets }
     private var fills: StackFills { app.services.stackFills }
@@ -55,25 +51,7 @@ struct StackFillView: View {
         }
         .warnsOfUnsavedWords()
         .onAppear(perform: prepare)
-        .checksAge($checksAge) { isSettled in
-            guard isSettled else { return app.router.showToast(L10n.text("No internet")) }
-            hasCheckedAge = true
-            ask(wish)
-        }
-        .fullScreenCover(isPresented: $showsGate, onDismiss: goOn) {
-            TopicSetGateView(close: { showsGate = false }, addWord: { showsGate = false }, goBack: { showsGate = false })
-                .background(AppColor.page)
-                .environment(app)
-                .onChange(of: sets.gate) { _, gate in
-                    guard gate == .open else { return }
-                    continues = true
-                    showsGate = false
-                }
-        }
-        .fullScreenCover(isPresented: $showsPurchase, onDismiss: goOn) {
-            TopicSetPurchaseView { continues = true }
-                .environment(app)
-        }
+        .aiDoor($door) { ask(wish) }
     }
 
     private func prepare() {
@@ -85,31 +63,23 @@ struct StackFillView: View {
         let native = TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue)
         translation = stack.translationLanguageCode.map(TopicLanguage.init(code:)) ?? topic?.translation ?? (learned == native ? nil : native)
         Task { await sets.readLeft() }
-        // Opened by "Go on".
-        // A new month may have come: the service knows.
+        // Opened by "Go on". A new month may have come: the service knows.
         if let run = fills.run(of: stackID), !run.waiting.isEmpty, !fills.isWorking(stackID), [nil, .monthOver].contains(fills.troubles[stackID]) { ask(.goOn) }
     }
 
     /// Age, consent and purchase first, each only when it is missing.
     private func ask(_ wish: Wish) {
         self.wish = wish
-        guard hasCheckedAge else { return checksAge = true }
-        guard sets.gate == .open else { return showsGate = true }
+        guard door.isOpen(for: sets) else { return }
         // The last answer may have got lost on the way: it comes again although nothing is left. The service decides.
-        if case .begin = wish, sets.areCardsUsedUp { return showsPurchase = true }
+        if case .begin = wish, sets.areCardsUsedUp { return door.offerPurchase() }
         switch wish {
         case .goOn: fills.goOn(stackID)
         case .subscribe(let count):
             self.wish = .begin(count)
-            showsPurchase = true
+            door.offerPurchase()
         case .begin(let count): begin(count)
         }
-    }
-
-    private func goOn() {
-        guard continues else { return }
-        continues = false
-        ask(wish)
     }
 
     private func begin(_ count: Int) {
@@ -156,7 +126,7 @@ struct StackFillView: View {
                     PrimaryActionButton(title: trouble == .freeSetsOver ? "Subscribe and go on" : "Go on") {
                         if trouble == .freeSetsOver, !sets.isSubscribed {
                             wish = .goOn
-                            showsPurchase = true
+                            door.offerPurchase()
                         } else {
                             ask(.goOn)
                         }

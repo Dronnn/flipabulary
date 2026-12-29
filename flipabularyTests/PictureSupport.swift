@@ -201,10 +201,10 @@ enum Picture {
 extension XCTestCase {
     /// Waits until the view looks like the approved picture: screens read their data after they appear.
     func checkPicture(
-        _ name: String, size: CGSize = Picture.screen, isDark: Bool = false, text: UIContentSizeCategory = .large,
+        _ name: String, size: CGSize? = nil, isDark: Bool = false, text: UIContentSizeCategory = .large,
         file: StaticString = #filePath, line: UInt = #line, @ViewBuilder _ view: () -> some View
     ) async throws {
-        let window = try Picture.window(view(), size: size, isDark: isDark, text: text)
+        let window = try Picture.window(view(), size: size ?? Picture.screen, isDark: isDark, text: text)
         defer { Picture.close(window) }
         if Picture.isRecording {
             try Picture.record(try await settled(window), name)

@@ -172,7 +172,7 @@ struct PenaltyFlight: View {
             .padding(.vertical, 5)
             .background(AppColor.danger, in: Capsule())
             .fixedSize()
-            .keyframeAnimator(initialValue: Flight(), trigger: count) { view, flight in
+            .keyframeAnimator(initialValue: Flight(), trigger: count) { [reduceMotion] view, flight in
                 view.opacity(flight.opacity).offset(y: reduceMotion ? 0 : flight.y)
             } keyframes: { _ in
                 KeyframeTrack(\.opacity) {

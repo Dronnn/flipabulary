@@ -145,18 +145,18 @@ extension View {
     /// On the root of a screen, once.
     func phoneTranslation(_ translator: PhoneTranslator) -> some View {
         translationTask(translator.configuration) { session in
-            let turn = await translator.begin()
-            while let job = await translator.next(turn) {
+            let turn = translator.begin()
+            while let job = translator.next(turn) {
                 do {
                     if job.texts.isEmpty {
                         try await session.prepareTranslation()
-                        await translator.finish(job.id, [])
+                        translator.finish(job.id, [])
                     } else {
                         let answers = try await session.translations(from: job.texts.map { .init(sourceText: $0) })
-                        await translator.finish(job.id, answers.map(\.targetText))
+                        translator.finish(job.id, answers.map(\.targetText))
                     }
                 } catch {
-                    await translator.finish(job.id, nil)
+                    translator.finish(job.id, nil)
                 }
             }
         }

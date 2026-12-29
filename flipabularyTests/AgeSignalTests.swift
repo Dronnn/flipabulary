@@ -77,8 +77,7 @@ final class AgeSignalTests: XCTestCase {
         let signal = AgeSignal(marker: marker, isRequired: { await Task.yield(); return true })
         let first = Task { await signal.askIfRequired(mayAsk: { true }) { requests += 1 } }
         let second = Task { await signal.askIfRequired(mayAsk: { true }) { requests += 1 } }
-        await first.value
-        await second.value
+        _ = await (first.value, second.value)
         XCTAssertEqual(requests, 1)
     }
 

@@ -105,30 +105,27 @@ struct RootView: View {
         .preferredColorScheme(app.preferences.preferences.appearance.colorScheme)
         .fullScreenCover(item: $router.editorTarget) { target in
             CardEditorView(target: target)
-                .showsToasts(at: .top)
-                .environment(app)
+                .asCover(of: app)
         }
         .fullScreenCover(isPresented: $router.supportVisible) {
             SupportView(purchasing: app.purchasing)
-                .environment(app)
+                .asCover(of: app)
         }
         .fullScreenCover(isPresented: $router.topicSetVisible, onDismiss: router.openNext) {
             TopicSetView()
-                .showsToasts(at: .top)
-                .environment(app)
+                .asCover(of: app)
         }
         .sheet(isPresented: $router.aiHelperVisible, onDismiss: router.openNext) {
             AIHelperView()
-                .environment(app)
+                .asCover(of: app)
         }
         .fullScreenCover(item: $router.stackFill, onDismiss: router.openNext) { launch in
             StackFillView(stackID: launch.id)
-                .showsToasts(at: .top)
-                .environment(app)
+                .asCover(of: app)
         }
         .sheet(item: $router.scopePicker) { picker in
             ReviewScopePickerView(picker: picker)
-                .environment(app)
+                .asCover(of: app)
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $router.whatsNewVisible, onDismiss: router.openNext) {
@@ -148,32 +145,31 @@ struct RootView: View {
                     }
                 }
             }
-                .environment(app)
+                .asCover(of: app)
         }
         .sheet(item: $router.donationOffer, onDismiss: router.openNext) { offer in
             DonationOfferView(learnedWords: offer.learnedWords) {
                 router.afterClosing = { router.supportVisible = true }
             }
+            .asCover(of: app)
         }
         .fullScreenCover(item: $router.reviewLaunch, onDismiss: router.openNext) { launch in
             ReviewView(sessionID: launch.id) {
                 router.reviewLaunch = nil
             }
-            .showsToasts(at: .top)
-            .environment(app)
+            .asCover(of: app)
         }
         .fullScreenCover(item: $router.practice) { launch in
             PracticeView(launch: launch)
-                .showsToasts(at: .top)
-                .environment(app)
+                .asCover(of: app)
         }
         .fullScreenCover(item: $router.game) { launch in
             GameView(launch: launch, app: app)
-                .environment(app)
+                .asCover(of: app)
         }
         .fullScreenCover(isPresented: $onboarding.isPresented, onDismiss: app.onboardingDidClose) {
             OnboardingView()
-                .environment(app)
+                .asCover(of: app)
         }
         .showsToasts(at: .bottom)
         .onOpenURL { url in
@@ -250,4 +246,9 @@ struct RootView: View {
             GameHelpView()
         }
     }
+}
+
+private extension View {
+    /// A window over the words. The messages of the app are shown in front of it, or nobody would see them.
+    func asCover(of app: AppEnvironment) -> some View { showsToasts(at: .top).environment(app) }
 }

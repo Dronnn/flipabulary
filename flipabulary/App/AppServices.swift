@@ -50,10 +50,10 @@ final class AppServices {
         topicSets: TopicSets? = nil,
         stackFills: StackFills? = nil,
         asksForRating: Bool = !DebugLaunch.has("-UITestInMemory") && !DebugLaunch.hostsUnitTests,
-        inbox: NotificationInbox = .shared,
+        inbox: NotificationInbox? = nil,
         lockScreenUsage: @escaping () -> LockScreenUsage = { .load() }
     ) {
-        self.inbox = inbox
+        self.inbox = inbox ?? .shared
         self.lockScreenUsage = lockScreenUsage
         self.asksForRating = asksForRating
         usageTracker = AppUsageTracker(clock: clock)

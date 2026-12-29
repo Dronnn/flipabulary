@@ -323,7 +323,7 @@ final class PictureTests: XCTestCase {
 
     /// A page of the main navigation, with the bar and the arrow back that it has in the app.
     private func checkScreen(
-        _ name: String, _ language: AppLanguage = .english, size: CGSize = Picture.screen, isDark: Bool = false, text: UIContentSizeCategory = .large,
+        _ name: String, _ language: AppLanguage = .english, size: CGSize? = nil, isDark: Bool = false, text: UIContentSizeCategory = .large,
         isEmpty: Bool = false, isRoot: Bool = false, line: UInt = #line, _ view: (Demo) throws -> some View
     ) async throws {
         try await check(name, language, size, isDark, text, isEmpty, line) { demo in
@@ -337,14 +337,14 @@ final class PictureTests: XCTestCase {
     }
 
     private func checkCover(
-        _ name: String, _ language: AppLanguage = .english, size: CGSize = Picture.screen, isDark: Bool = false, text: UIContentSizeCategory = .large,
+        _ name: String, _ language: AppLanguage = .english, size: CGSize? = nil, isDark: Bool = false, text: UIContentSizeCategory = .large,
         line: UInt = #line, _ view: (Demo) throws -> some View
     ) async throws {
         try await check(name, language, size, isDark, text, false, line, view)
     }
 
     private func check(
-        _ name: String, _ language: AppLanguage, _ size: CGSize, _ isDark: Bool, _ text: UIContentSizeCategory, _ isEmpty: Bool, _ line: UInt,
+        _ name: String, _ language: AppLanguage, _ size: CGSize?, _ isDark: Bool, _ text: UIContentSizeCategory, _ isEmpty: Bool, _ line: UInt,
         _ view: (Demo) throws -> some View
     ) async throws {
         demo?.finish()
