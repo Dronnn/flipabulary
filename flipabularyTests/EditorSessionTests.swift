@@ -109,6 +109,31 @@ final class EditorSessionTests: XCTestCase {
     }
 
     /// "Add another" keeps the tags; when the next word is there already, they go to it with the rest.
+    func testTwoWindowsNeverMixTwoWords() throws {
+        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack)
+        try harness.save()
+        let store = drafts, (session, _) = open(.edit(card.id), drafts: store)
+        session.draft.translation = "кошка"
+        session.keepText(in: store)
+        card.word = "dog"
+        card.translation = "собака"
+        try harness.save()
+
+        // Closed by iOS and opened again: the text waits as a new word.
+        let later = drafts, (reopened, start) = open(.edit(card.id), drafts: later)
+        XCTAssertEqual(start, .plain)
+        XCTAssertEqual([reopened.draft.word, reopened.draft.translation], ["dog", "собака"])
+        XCTAssertNil(try XCTUnwrap(later.latest).cardID)
+        XCTAssertEqual(later.latest?.draft.translation, "кошка")
+
+        // Still open: it is saved beside the other one.
+        session.takeChangesFromOtherWindows { _ in false }
+        XCTAssertNil(session.card)
+        XCTAssertEqual([session.draft.word, session.draft.translation], ["cat", "кошка"])
+        _ = try harness.library.saveCard(draft: session.draft, existing: session.card, newID: session.draftID).get()
+        XCTAssertEqual(Set(stack.cards.map(\.word)), ["cat", "dog"])
+    }
+
     func testGoingOnWithTheWordThatIsThere() throws {
         let dog = harness.makeCard(word: "dog", translation: "собака", stack: stack, tags: ["pets"])
         dog.phonetic = "dɒɡ"

@@ -89,9 +89,12 @@ final class StackFills {
 
     /// Out of another stack, or back from cards: the same spelling can be two meanings here.
     func bring(_ words: [WaitingWord], to stackID: UUID) {
-        let known = self.words(of: stackID)
-        let new = words.filter { word in !known.contains { $0.id == word.id || $0.line == word.line && $0.tags == word.tags } }
+        let known = self.words(of: stackID), new = Self.new(among: words, beside: known)
         if !new.isEmpty { stored.words[stackID] = known + new }
+    }
+
+    private static func new(among words: [WaitingWord], beside known: [WaitingWord]) -> [WaitingWord] {
+        words.filter { word in !known.contains { $0.id == word.id || $0.line == word.line && $0.tags == word.tags } }
     }
 
     /// Those that became cards, or all.
@@ -102,15 +105,24 @@ final class StackFills {
 
     /// A stack is gone or its cards moved to another one.
     func stackIsGone(_ stackID: UUID, movedTo other: UUID?) {
-        let words = words(of: stackID)
         stop(stackID)
-        let run = stored.runs.removeValue(forKey: stackID)
-        stored.words[stackID] = nil
+        // Out of one stack and into the other in one write: the app may end between two.
+        var next = stored
+        let words = next.words.removeValue(forKey: stackID) ?? [], run = next.runs.removeValue(forKey: stackID)
+        if let other {
+            let known = next.words[other] ?? [], new = Self.new(among: words, beside: known)
+            if !new.isEmpty { next.words[other] = known + new }
+        }
+        stored = next
         troubles[stackID] = nil
         guard let other else { return }
-        bring(words, to: other)
         // The answers were paid for.
         if let run { move(run, to: other) }
+    }
+
+    /// At the start: the app ended after a stack was deleted and before its words were moved.
+    func bringBackWords(from stackIDs: Set<UUID>, to stackID: UUID) {
+        for lost in Set(stored.words.keys).union(stored.runs.keys).subtracting(stackIDs) { stackIsGone(lost, movedTo: stackID) }
     }
 
     private func move(_ run: StackFillRun, to stackID: UUID) {

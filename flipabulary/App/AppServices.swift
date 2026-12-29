@@ -222,6 +222,8 @@ final class AppServices {
         maintenance.refresh()
         let stackIDs = Set(maintenance.stacks().map(\.id))
         preferences.reconcile(validStackIDs: stackIDs)
+        // Without stacks the library could not be read.
+        if !stackIDs.isEmpty, let main = library.defaultStack() { stackFills.bringBackWords(from: stackIDs, to: main.id) }
         review.repairIfNeeded()
         practice.endInterrupted()
         if !preferences.preferences.speech.words.isEmpty { preferences.forgetVoices(except: library.knownCardIDs) }

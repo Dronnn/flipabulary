@@ -183941,6 +183941,100 @@
           }
         }
       }
+    },
+    "This word was changed in another window. Nothing was deleted." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это слово изменили в другом окне. Ничего не удалено."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Wort wurde in einem anderen Fenster geändert. Es wurde nichts gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta palabra se cambió en otra ventana. No se eliminó nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce mot a été modifié dans une autre fenêtre. Rien n’a été supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa parola è stata modificata in un’altra finestra. Non è stato eliminato nulla."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta palavra foi alterada em outra janela. Nada foi apagado."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit woord is in een ander venster gewijzigd. Er is niets verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To słowo zmieniono w innym oknie. Nic nie usunięto."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це слово змінили в іншому вікні. Нічого не видалено."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kelime başka bir pencerede değiştirildi. Hiçbir şey silinmedi."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata ini diubah di jendela lain. Tidak ada yang dihapus."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ này đã được thay đổi trong cửa sổ khác. Không có gì bị xóa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この単語は別のウインドウで変更されました。何も削除されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 단어는 다른 창에서 변경되었습니다. 아무것도 삭제되지 않았습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该单词已在另一个窗口中更改。未删除任何内容。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

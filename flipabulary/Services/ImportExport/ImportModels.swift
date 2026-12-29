@@ -13,6 +13,8 @@ struct ImportedCard: Equatable, Sendable {
     var phonetic: String?
     var partOfSpeech: String?
     var tags: [String]
+    /// Out of a file of this app. Joined stacks can have longer examples than the editor takes.
+    var isOwn = false
 }
 
 extension ImportedCard {
@@ -53,8 +55,7 @@ extension ImportedCard {
         let validation = draft.validateBasic(stackExists: true)
         return validation.wordError == nil
             && validation.translationError == nil
-            && validation.sourceExampleError == nil
-            && validation.translatedExampleError == nil
+            && (isOwn || validation.sourceExampleError == nil && validation.translatedExampleError == nil)
     }
 }
 

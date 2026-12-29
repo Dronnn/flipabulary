@@ -533,6 +533,10 @@ struct WordsView: View {
 
     private func delete(_ card: CardDisplayModel) {
         guard let model = app.library.card(id: card.id) else { return }
+        // Another word by now, changed in another window: not the one that was asked about.
+        guard model.word == card.word, model.translation == card.translation else {
+            return app.router.showToast("This word was changed in another window. Nothing was deleted.")
+        }
         switch app.library.deleteCard(model) {
         case .success:
             app.haptics.warning()

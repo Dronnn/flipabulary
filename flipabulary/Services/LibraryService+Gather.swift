@@ -90,7 +90,8 @@ extension LibraryService {
     }
 
     /// Copies nobody touched are gone, moved cards go back to their stacks. Returns how many words stayed.
-    func takeBack(_ gathered: GatheredStack) -> Result<Int, LibraryWriteError> {
+    /// - Parameter keepsStack: words without a translation wait in it.
+    func takeBack(_ gathered: GatheredStack, keepsStack: Bool = false) -> Result<Int, LibraryWriteError> {
         guard let stack = stack(id: gathered.stackID) else { return .failure(.missingStack) }
         // A copy that was put into a word set is wanted.
         let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
@@ -123,7 +124,7 @@ extension LibraryService {
         stack.cards = kept
         deleteCards(doomed)
         let stayed = kept.count { gathered.copies.contains($0.id) || gathered.moved[$0.id] != nil }
-        if kept.isEmpty { modelContext.delete(stack) }
+        if kept.isEmpty, !keepsStack { modelContext.delete(stack) }
         if let error = saveError("The words could not be saved. %@") { return .failure(error) }
         removeUnusedTags()
         maintenance.refresh()

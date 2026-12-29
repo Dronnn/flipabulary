@@ -216,7 +216,8 @@ private struct GatherNameView: View {
             app.router.showToast(
                 L10n.format(moves ? "%lld words moved to the new stack." : "%lld words copied to the new stack.", gathered.count),
                 action: ToastAction(title: "Undo") { [app] in
-                    switch app.library.takeBack(gathered) {
+                    let fills = app.services.stackFills, isInUse = !fills.words(of: gathered.stackID).isEmpty || fills.run(of: gathered.stackID) != nil
+                    switch app.library.takeBack(gathered, keepsStack: isInUse) {
                     case .success(let stayed):
                         app.haptics.success()
                         if app.library.stack(id: gathered.stackID) == nil { app.selectedStackID = before }

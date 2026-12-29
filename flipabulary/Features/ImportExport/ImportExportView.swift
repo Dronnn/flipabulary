@@ -18,7 +18,8 @@ struct ImportExportView: View {
     private var stacks: [VocabularyStack] { app.library.stacks() }
 
     private var selectedStack: VocabularyStack? {
-        app.library.stack(id: selectedStackID) ?? app.library.defaultStack()
+        // A chosen stack that is gone is not replaced: the file would hold other words.
+        selectedStackID == nil ? app.library.defaultStack() : app.library.stack(id: selectedStackID)
     }
 
     var body: some View {

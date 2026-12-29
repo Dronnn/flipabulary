@@ -204,8 +204,32 @@ final class ImportExportTests: XCTestCase {
             translatedExample: card.translatedExample,
             phonetic: card.phonetic,
             partOfSpeech: card.partOfSpeech,
-            tags: card.tags.map(\.name).sorted()
+            tags: card.tags.map(\.name).sorted(),
+            isOwn: true
         ))
+    }
+
+    @MainActor
+    func testOurOwnFilesBringBackEverythingWeWrote() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        let stack = harness.makeStack(name: "Own"), long = String(repeating: "a", count: CardDraft.exampleLimit + 1)
+        // As two joined stacks make it.
+        harness.makeCard(word: "long", translation: "длинный", stack: stack).sourceExample = long
+        harness.makeCard(word: "\"hello", translation: "привет", stack: stack)
+        harness.makeCard(word: "goodbye\"", translation: "пока", stack: stack)
+        harness.makeCard(word: "\"noir\"", translation: "чёрный", stack: stack)
+        try harness.save()
+
+        let csv = try ImportExportService.parseCSV(data: ImportExportService.exportCSV(stack: stack), fileName: "own.csv")
+        XCTAssertEqual(csv.skippedRows, 0)
+        XCTAssertEqual(csv.decks.first?.cards.first { $0.word == "long" }?.example, long)
+        guard case .success = harness.library.importPlan(csv, destinationStackID: harness.makeStack(name: "Back").id) else { return XCTFail() }
+        XCTAssertEqual(harness.library.stacks().first { $0.name == "Back" }?.cards.count, 4)
+
+        let anki = try ImportExportService.parseCSV(data: ImportExportService.exportAnkiText(stack: stack), fileName: "own.txt")
+        XCTAssertEqual(Set(anki.decks.first?.cards.map(\.word) ?? []), ["long", "\"hello", "goodbye\"", "\"noir\""])
+        XCTAssertEqual(Set(anki.decks.first?.cards.map(\.translation) ?? []), ["длинный", "привет", "пока", "чёрный"])
     }
 
     @MainActor

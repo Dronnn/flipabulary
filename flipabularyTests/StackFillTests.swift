@@ -210,6 +210,15 @@ final class StackFillTests: XCTestCase {
         XCTAssertEqual(service.filled.count, 3)
     }
 
+    func testWordsOfAStackThatIsGoneComeBackAtTheStart() async throws {
+        let main = try stack("Main"), lost = UUID(), fills = try await makeFills()
+        let word = WaitingWord(line: TopicSetLine(word: "boat", translation: ""))
+        fills.keep([word], for: lost)
+        fills.bringBackWords(from: [main.id], to: main.id)
+        XCTAssertEqual(fills.words(of: main.id), [word])
+        XCTAssertTrue(fills.words(of: lost).isEmpty)
+    }
+
     func testTwoMeaningsOfOneWordSurviveAMerge() async throws {
         let fills = try await makeFills(), money = UUID(), river = UUID()
         fills.keep([WaitingWord(line: TopicSetLine(word: "bank", translation: "", example: "I went to the bank."))], for: money)

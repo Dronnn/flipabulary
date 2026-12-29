@@ -17,7 +17,7 @@ enum ImportExportService {
 
         let (columns, hasHeader) = anki.map { ($0.columns(in: table.rows[0].count), false) } ?? detectColumns(in: table.rows[0])
         // Our own file holds plain text: cleaning HTML out of it would change words such as "<div>" or "&amp;".
-        let isPlainText = table.rows[0] == exportHeader || anki?.isHTML == false
+        let isOwn = table.rows[0] == exportHeader, isPlainText = isOwn || anki?.isHTML == false
         let dataRows = hasHeader ? Array(table.rows.dropFirst()) : table.rows
         let baseName = defaultStackName(from: fileName)
 
@@ -26,7 +26,7 @@ enum ImportExportService {
         var skipped = 0
 
         for row in dataRows {
-            guard let card = makeCard(from: row, columns: columns, isPlainText: isPlainText, isHTML: anki?.isHTML == true, tagSeparators: anki == nil ? (isPlainText ? ";" : ",;|") : "") else {
+            guard let card = makeCard(from: row, columns: columns, isOwn: isOwn, isPlainText: isPlainText, isHTML: anki?.isHTML == true, tagSeparators: anki == nil ? (isPlainText ? ";" : ",;|") : "") else {
                 skipped += 1
                 continue
             }
@@ -102,8 +102,8 @@ enum ImportExportService {
             "#tags column:3"
         ]
         for card in stack.cards.sorted(by: { $0.createdAt < $1.createdAt }) {
-            let word = cleanTabField(card.word)
-            let translation = cleanTabField(card.translation)
+            let word = quoted(cleanTabField(card.word))
+            let translation = quoted(cleanTabField(card.translation))
             // Anki ends a tag at a space: "phrasal verbs" would be two.
             let tags = card.tags.map { $0.name.split(whereSeparator: \.isWhitespace).joined(separator: "_") }.sorted().joined(separator: " ")
             lines.append("\(word)\t\(translation)\t\(tags)")
@@ -131,6 +131,7 @@ enum ImportExportService {
     private static func makeCard(
         from row: [String],
         columns: [ImportField: Int],
+        isOwn: Bool,
         isPlainText: Bool,
         isHTML: Bool,
         tagSeparators: String
@@ -160,7 +161,8 @@ enum ImportExportService {
             translatedExample: value(.translatedExample),
             phonetic: value(.phonetic).map { String($0.prefix(200)) },
             partOfSpeech: value(.partOfSpeech).map { String($0.prefix(80)) },
-            tags: ImportedCard.cleanTags(tags)
+            tags: ImportedCard.cleanTags(tags),
+            isOwn: isOwn
         )
         return card.fitsCardLimits ? card : nil
     }
@@ -191,6 +193,11 @@ enum ImportExportService {
         let name = (fileName as NSString).deletingPathExtension
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return String((trimmed.isEmpty ? L10n.text("Imported words") : trimmed).prefix(60))
+    }
+
+    /// Anki and our own reader take a quotation mark at the beginning for the start of a quoted field.
+    private static func quoted(_ field: String) -> String {
+        field.drop { $0 == " " }.first == "\"" ? "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : field
     }
 
     private static func cleanTabField(_ value: String) -> String {

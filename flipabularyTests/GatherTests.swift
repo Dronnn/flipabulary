@@ -177,6 +177,12 @@ final class GatherTests: XCTestCase {
         XCTAssertEqual([ticket.snapshot.nextDueAt, spoon.snapshot.nextDueAt], due)
     }
 
+    func testAStackWithWaitingWordsStaysAtTheUndo() throws {
+        let (made, _) = try gather([word("ticket", in: travel)], moves: false)
+        XCTAssertEqual(try harness.library.takeBack(made, keepsStack: true).get(), 0)
+        XCTAssertEqual(harness.library.stack(id: made.stackID)?.cards.count, 0)
+    }
+
     func testACopyThatWasPutIntoASetStaysAtTheUndo() throws {
         let ticket = word("ticket", in: travel), spoon = word("spoon", in: kitchen)
         let (made, stack) = try gather([ticket, spoon], moves: false)
