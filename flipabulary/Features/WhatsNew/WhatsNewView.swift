@@ -7,7 +7,7 @@ enum WhatsNew {
     static let seenKey = "flipabulary.whatsNew.seen"
 
     /// What can be tried at once.
-    enum Destination { case lockScreen, practice, topicSet, ownAI, importExport }
+    enum Destination { case lockScreen, practice, topicSet, ownAI, importExport, games, voice, newWord, newStack, stackSettings }
 
     /// Not everything is offered in every country.
     enum Need { case ai, ownAI }
@@ -17,6 +17,8 @@ enum WhatsNew {
         let title: LocalizedStringKey
         let text: LocalizedStringKey
         var opens: Destination?
+        /// Over the first of several that belong together.
+        var heading: LocalizedStringKey?
         var onlyPad = false
         var needs: Need?
 
@@ -34,29 +36,40 @@ enum WhatsNew {
     static let releases = [
         Release(version: "2.0", items: [
             Item(
-                icon: "sparkles", title: "Words by topic",
-                text: "Name a topic, and the AI finds 20 words with examples. The first three sets are free.", opens: .topicSet, needs: .ai
+                icon: "speaker.wave.2", title: "Words read aloud",
+                text: "Tap the speaker on a card and hear the word, on your watch too. Your own recordings stay first. Free.", opens: .voice,
+                heading: "Hear a word"
             ),
             Item(
-                icon: "square.and.pencil", title: "The AI completes cards",
-                text: "You write the word, it adds the translation and an example. It can complete a whole stack too. 20 cards are free.", needs: .ai
+                icon: "sparkles", title: "Words by topic",
+                text: "Name a topic, and the AI finds 20 words with examples. The first three sets are free.", opens: .topicSet,
+                heading: "More words", needs: .ai
             ),
             Item(
                 icon: "bubble.left", title: "A stack from your own AI",
                 text: "Copy our request into any chat with an AI and bring its answer back as a stack. Our limits are not used.", opens: .ownAI, needs: .ownAI
             ),
             Item(
-                icon: "character.bubble", title: "Translation on your device",
-                text: "Write a word in one of your two languages, and Apple translates it into the other. Lists you import too. Free, but not always exact."
+                icon: "doc.on.clipboard", title: "Paste a list",
+                text: "Words from a note, a chat or Quizlet. You can correct every line before, and undo the import after.", opens: .importExport
+            ),
+            Item(
+                icon: "character.bubble", title: "Translation by Apple",
+                text: "Write a word in one of your two languages and get it in the other, on your device. Lists you import too. Free, but not always exact.",
+                opens: .newWord, heading: "Complete a word"
+            ),
+            Item(
+                icon: "square.and.pencil", title: "The AI completes cards",
+                text: "You write the word, it adds the translation and an example. It can complete a whole stack too. 20 cards are free.", opens: .newWord, needs: .ai
             ),
             Item(icon: "book", title: "Dictionary", text: "Open the dictionary entry of a word: in its card, in a review or after an answer in Cram."),
             Item(
-                icon: "doc.on.clipboard", title: "Paste a list",
-                text: "Words from a note, a chat or Quizlet: copy them and paste them in.", opens: .importExport
+                icon: "square.3.layers.3d", title: "New stack from your words",
+                text: "Choose words from any stacks and copy or move them into a new one.", opens: .newStack, heading: "Order"
             ),
             Item(
                 icon: "gearshape", title: "Every stack has its own settings",
-                text: "Languages, name, rules and export are in the settings of the stack, everything else in the settings of the app."
+                text: "Languages, name, rules and export are in the settings of the stack, everything else in the settings of the app.", opens: .stackSettings
             )
         ]),
         Release(version: "1.9", items: [
@@ -208,11 +221,16 @@ struct WhatsNewView: View {
                 case "1.9":
                     WatchGuide()
                     WatchGuideHeading(title: "On the iPhone")
+                case "2.0":
+                    games
                 case "1.8":
                     LockScreenDemo().frame(maxWidth: .infinity)
                 default: EmptyView()
                 }
-                ForEach(release.items.filter(isOffered), content: row)
+                ForEach(offered(release)) { item in
+                    if let heading = item.heading { WatchGuideHeading(title: heading) }
+                    row(item)
+                }
             }
             .frame(maxWidth: 480, alignment: .leading)
             .frame(maxWidth: .infinity)
@@ -221,6 +239,39 @@ struct WhatsNewView: View {
             .padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// A heading goes over to the next row when its own is not offered here.
+    private func offered(_ release: WhatsNew.Release) -> [WhatsNew.Item] {
+        var heading: LocalizedStringKey?
+        return release.items.compactMap { item in
+            var item = item
+            heading = item.heading ?? heading
+            guard isOffered(item) else { return nil }
+            (item.heading, heading) = (heading, nil)
+            return item
+        }
+    }
+
+    private var games: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Eight games with your words")
+                    .font(AppFont.font(20, .bold))
+                    .foregroundStyle(AppColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Try Memory right here. There are also word search, bingo, falling words and others.")
+                    .font(AppFont.body())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            GameTaste()
+            TextLinkButton(title: "All games") {
+                open(.games)
+                dismiss()
+            }
+            .accessibilityIdentifier("whatsNew.games")
+        }
     }
 
     private func row(_ item: WhatsNew.Item) -> some View {

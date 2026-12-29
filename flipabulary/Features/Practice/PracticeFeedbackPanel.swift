@@ -20,7 +20,9 @@ struct PracticeFeedbackPanel: View {
     let next: () -> Void
     /// The window of the dictionary lies over the exercise.
     let covered: (Bool) -> Void
+    @Environment(AppEnvironment.self) private var app
     @AccessibilityFocusState private var isFocused: Bool
+    @State private var speechProblem: SpeechProblem?
 
     private var isRight: Bool { feedback.result.countsAsRight }
     private var color: Color { isRight ? AppColor.success : AppColor.danger }
@@ -35,7 +37,11 @@ struct PracticeFeedbackPanel: View {
             .frame(maxHeight: 260)
             .fixedSize(horizontal: false, vertical: true)
             // Under the pair, in the space between the texts and the buttons.
-            DictionaryButton(word: feedback.word.word, insets: EdgeInsets(top: -10, leading: 35, bottom: -10, trailing: 0), isOpenChanged: covered)
+            HStack(spacing: 8) {
+                DictionaryButton(word: feedback.word.word, insets: EdgeInsets(top: -10, leading: 35, bottom: -10, trailing: 0), isOpenChanged: covered)
+                Spacer(minLength: 0)
+                if let heard { CardSoundButton(word: heard, problem: $speechProblem) }
+            }
             if let countAsRight {
                 SecondaryActionButton(title: "Count as right", action: countAsRight)
                     .accessibilityIdentifier("practice.countAsRight")
@@ -60,6 +66,28 @@ struct PracticeFeedbackPanel: View {
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .task { isFocused = true }
+        .speechProblem($speechProblem)
+        .onChange(of: speechProblem == nil) { _, isGone in covered(!isGone) }
+        .onChange(of: app.voice.isHeard(feedback.word.id)) { _, isHeard in
+            guard isHeard, !hasListened else { return }
+            // Who listens goes on by hand.
+            hasListened = true
+            covered(true)
+            covered(false)
+        }
+        .onDisappear { if app.voice.isHeard(feedback.word.id) { app.sound.stop() } }
+    }
+
+    @State private var hasListened = false
+
+    /// After the answer the word can be heard, as on a card.
+    private var heard: HeardWord? {
+        guard let card = app.library.card(id: feedback.word.id) else { return nil }
+        let word = app.heard(card)
+        switch app.voice.source(of: word) {
+        case .recording, .speech, .needsLanguage, .noVoice: return word
+        case .silent, .nothing: return nil
+        }
     }
 
     private var verdict: some View {

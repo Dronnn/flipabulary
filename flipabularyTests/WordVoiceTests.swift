@@ -139,10 +139,12 @@ final class WordVoiceTests: XCTestCase {
         preferences.copyVoice(from: word, to: copy)
         let again = PreferencesStore(defaults: defaults)
         XCTAssertEqual(again.preferences.speech.words, [word: .apple, gone: .silent, copy: .apple])
-        again.forgetVoices(except: [])
-        XCTAssertEqual(again.preferences.speech.words.count, 3)
+        again.forgetVoices(except: nil)
+        XCTAssertEqual(again.preferences.speech.words.count, 3, "the library could not be read")
         again.forgetVoices(except: [word, copy])
         XCTAssertEqual(again.preferences.speech.words, [word: .apple, copy: .apple])
+        again.forgetVoices(except: [])
+        XCTAssertEqual(again.preferences.speech.words, [:], "the last word was deleted")
     }
 
     func testAnUnknownEngineOrChoiceLeavesTheRest() throws {

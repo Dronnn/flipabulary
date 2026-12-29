@@ -434,6 +434,8 @@ struct CardEditorView: View {
                 }
                 if !app.sound.isRecording(soundOwner), draft.recording != nil || Speech.text(of: draft.trimmedWord) != nil {
                     WordVoiceRow(word: heard, choice: $voiceChoice)
+                        // Chosen in another window: that counts as long as nothing was chosen here.
+                        .onChange(of: savedVoiceChoice) { old, new in if voiceChoice == old { voiceChoice = new } }
                 }
                 WordSoundStatus(hasRecording: draft.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
                 if offersFilling {
@@ -518,7 +520,7 @@ struct CardEditorView: View {
             DisclosureGroup(isExpanded: $moreDetailsExpanded) {
                 VStack(spacing: 0) {
                     fieldBlock(
-                        label: "Phonetic",
+                        label: "Transcription",
                         text: $draft.phonetic,
                         placeholder: "Optional pronunciation",
                         limit: 200,
@@ -745,7 +747,7 @@ struct CardEditorView: View {
                 }
             } notNow: { pair in
                 withAnimation(.easeInOut(duration: 0.2)) { phone.notNow(pair) }
-            }
+            } retry: { phoneRound += 1 }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -939,7 +941,10 @@ struct CardEditorView: View {
         case .success(let card):
             // An answer on the way has nowhere to go any more.
             fill.reset()
-            if app.preferences.preferences.speech.words[card.id] != voiceChoice { app.preferences.preferences.speech.words[card.id] = voiceChoice }
+            if app.preferences.preferences.speech.words[card.id] != voiceChoice {
+                app.preferences.preferences.speech.words[card.id] = voiceChoice
+                app.services.watch.wordsChanged()
+            }
             existingCard = card
             initialDraft = draft
             onSaved?(card)

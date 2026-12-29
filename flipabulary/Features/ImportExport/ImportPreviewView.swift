@@ -129,6 +129,7 @@ struct ImportPreviewView: View {
             .task {
                 guard plan.untranslatedCount > 0 else { return }
                 hasPhone = await PhoneTranslator.isThere
+                await checkPair()
                 // Nothing to ask and nothing to load: the translations are there at once.
                 guard hasPhone, way == .skip, let languages = knownLanguages, let pair = TranslationPair(languages.learned, languages.translation),
                       await PhoneTranslator.readiness(of: pair) == .ready, way == .skip else { return }
@@ -207,8 +208,8 @@ struct ImportPreviewView: View {
             GroupedSurface {
                 if hasPhone {
                     way(
-                        .phone, "iphone", L10n.format("Translate on the %@", UIDevice.current.model),
-                        phoneProblem.map(L10n.text) ?? L10n.text("Only the translation. By Apple, not always exact.")
+                        .phone, "iphone", L10n.text("Translation by Apple"),
+                        phoneProblem.map(L10n.text) ?? L10n.text("On this device, free. Only the translation, not always exact.")
                     )
                     .accessibilityIdentifier("import.phone")
                     SettingsDivider(inset: 58)
@@ -475,6 +476,10 @@ struct ImportPreviewView: View {
     private func changeLanguages() {
         if let stack = app.library.stack(id: destinationStackID), stack.wordLanguageCode != nil, stack.translationLanguageCode != nil { languages = nil }
         let pair = knownLanguages.flatMap { TranslationPair($0.learned, $0.translation) }
+        Task {
+            hasPhone = plan.untranslatedCount > 0 ? await PhoneTranslator.isThere : false
+            await checkPair()
+        }
         guard let translatedPair, pair != translatedPair else { return }
         translation?.cancel()
         translation = nil
@@ -482,6 +487,13 @@ struct ImportPreviewView: View {
         phoneCards = phoneCards.filter { corrected.contains($0.key) || left.contains($0.key) }
         self.translatedPair = nil
         if way == .phone { translate(mayLoad: true) }
+    }
+
+    /// Languages this device cannot translate: then it is not offered.
+    private func checkPair() async {
+        guard hasPhone, let languages = knownLanguages else { return }
+        if let pair = TranslationPair(languages.learned, languages.translation), await PhoneTranslator.readiness(of: pair) != .impossible { return }
+        hasPhone = false
     }
 
     private func translate(mayLoad: Bool) {

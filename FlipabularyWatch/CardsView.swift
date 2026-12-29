@@ -7,6 +7,7 @@ struct CardsView: View {
     let choose: () -> Void
 
     @State private var isMoving = false
+    @State private var speaker = WatchSpeaker()
 
     var body: some View {
         VStack(spacing: 8) {
@@ -23,9 +24,25 @@ struct CardsView: View {
                     .opacity(isDimmed ? 0 : 1)
                     .accessibilityIdentifier("cards.list")
             }
+            if let spoken {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Listen", systemImage: speaker.isSpeaking ? "stop.fill" : WatchSymbol.listen) { speaker.toggle(spoken.word, in: spoken.language) }
+                        .opacity(isDimmed ? 0 : 1)
+                        .accessibilityIdentifier("cards.listen")
+                }
+            }
         }
         // Whoever looks at the watch next sees the question again, not the answer.
         .onChange(of: isDimmed) { if isDimmed { model.cover() } }
+        .onChange(of: model.step) { speaker.stop() }
+        .onDisappear { speaker.stop() }
+    }
+
+    /// The word that is seen now, when the watch has a voice for it.
+    private var spoken: (word: String, language: String)? {
+        guard !model.choice.translationFirst || model.showsBack, let card = model.card, let language = model.words?.language(of: card.id),
+              Speech.text(of: card.word) != nil, speaker.canSpeak(language) else { return nil }
+        return (card.word, language)
     }
 
     private var cards: some View {

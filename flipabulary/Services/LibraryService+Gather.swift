@@ -40,7 +40,7 @@ extension LibraryService {
         stack.translationLanguageCode = Self.shared(sources.map(\.translationLanguageCode))
         // One rhythm for all: the new stack keeps it, and no word changes its day.
         if Set(sources.map(\.steps)).count == 1, let steps = sources.first?.steps { stack.steps = steps }
-        let now = clock.now
+        let now = clock.now, voices = preferences.preferences.speech.words
         var result = GatheredStack(stackID: stack.id, count: words.count, date: now)
 
         if moves {
@@ -78,7 +78,10 @@ extension LibraryService {
                 return copy
             }
         }
-        if let error = saveError("The stack could not be created. %@") { return .failure(error) }
+        if let error = saveError("The stack could not be created. %@") {
+            preferences.preferences.speech.words = voices
+            return .failure(error)
+        }
         maintenance.refresh()
         return .success(result)
     }

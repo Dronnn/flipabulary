@@ -465,8 +465,15 @@ final class OnboardingUITests: XCTestCase {
         expect("Tap the card")
         let front = card.label
         card.tap()
-        expect("Swipe the card")
         XCTAssertTrue(card.label.hasPrefix(front + ", "), "the back shows the translation too: \(card.label)")
+        expect("Tap the speaker")
+        // The stack of the sample words has no language yet: asked once, as everywhere.
+        app.buttons["whatsNew.listen"].tap()
+        XCTAssertTrue(app.buttons["speech.language.save"].waitForExistence(timeout: 8))
+        app.descendants(matching: .any)["speech.language.row"].firstMatch.tap()
+        app.buttons["speech.language.save"].tap()
+        XCTAssertTrue(app.buttons["speech.language.save"].waitForNonExistence(timeout: 5))
+        expect("Swipe the card")
         card.swipeLeft()
         expect("Open the word list")
         XCTAssertNotEqual(card.label, front)

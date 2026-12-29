@@ -136,6 +136,11 @@ struct RootView: View {
                     case .topicSet: app.openTopicSets()
                     case .ownAI: router.push(.ownAI)
                     case .importExport: router.push(.importExport)
+                    case .games: router.push(.games)
+                    case .voice: router.push(.voice)
+                    case .newWord: router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
+                    case .newStack: router.push(.newFromWords)
+                    case .stackSettings: if let id = app.selectedStackID ?? app.library.defaultStack()?.id { router.push(.stackSettings(id)) }
                     }
                 }
             }

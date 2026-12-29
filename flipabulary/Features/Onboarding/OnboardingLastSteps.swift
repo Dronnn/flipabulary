@@ -294,9 +294,46 @@ struct OnboardingPracticeStep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let practice: OnboardingPractice
     let isKeyboardUp: Bool
+    @State private var showsGames = false
 
     var body: some View {
-        GeometryReader { proxy in content(height: proxy.size.height) }
+        VStack(spacing: 10) {
+            ChoiceBar(
+                choices: [false, true], selection: showsGames, title: { $0 ? "Games" : "Cram" },
+                accessibilityIdentifier: { $0 ? "onboarding.practice.games" : "onboarding.practice.cram" }
+            ) { choice in
+                app.haptics.selection()
+                withAnimation(.easeInOut(duration: 0.25)) { showsGames = choice }
+            }
+            .frame(maxWidth: 520)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            if showsGames { games.transition(.opacity) } else {
+                GeometryReader { proxy in content(height: proxy.size.height) }.transition(.opacity)
+            }
+        }
+    }
+
+    private var games: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                GameTaste { practice.hasPlayed = true }
+                OnboardingText(title: "Eight games with your words", text: "This is Memory. There are also word search, bingo, falling words and others.")
+                Text(app.services.practiceAccess.isUnlocked ? "All games are open for you." : "Memory is always free. Cram and the other seven games share three free days.")
+                    .font(AppFont.font(12.5, .semibold))
+                    .foregroundStyle(AppColor.accentInk)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func content(height: CGFloat) -> some View {
@@ -336,7 +373,6 @@ struct OnboardingPracticeStep: View {
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
         .environment(\.isPracticeCompact, true)
     }
 
@@ -578,6 +614,7 @@ struct OnboardingProgressStep: View {
 struct OnboardingReadyStep: View {
     let words: [OnboardingWord]
     let offersTopics: Bool
+    let offersOwnAI: Bool
     @Binding var keepsWords: Bool
     let leave: (OnboardingExit) -> Void
 
@@ -617,6 +654,10 @@ struct OnboardingReadyStep: View {
             if offersTopics {
                 choice("sparkles", "Get 20 words on a topic", "Write a topic, AI chooses the words", .topicSet)
                     .accessibilityIdentifier("onboarding.topic")
+            }
+            if offersOwnAI {
+                choice("bubble.left", "A stack from your own AI", "Copy our request, bring the answer back", .ownAI)
+                    .accessibilityIdentifier("onboarding.ownAI")
             }
             choice("square.and.arrow.down", "Import a list", "Anki, Quizlet, CSV", .importList)
                 .accessibilityIdentifier("onboarding.import")

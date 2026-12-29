@@ -132,6 +132,9 @@ struct StackFillResult: Equatable, Sendable {
     /// As they were written.
     var createdLines: [UUID: TopicSetLine] = [:]
     let parts: [StackFillPart]
+    /// The languages of the stack before and after, by their codes.
+    var languagesBefore: [String?] = []
+    var languagesAfter: [String?] = []
 
     var count: Int { changed.count + created.count }
     var cardIDs: [UUID] { Array(changed.keys) + created.keys }

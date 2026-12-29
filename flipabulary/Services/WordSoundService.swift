@@ -331,10 +331,10 @@ final class SystemWordSoundDevice: WordSoundDevice {
     func startSpeaking(_ speech: Speech, isUnasked: Bool) async throws {
         turn += 1
         let turn = turn
-        guard let voice = speech.voiceID.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? AVSpeechSynthesisVoice(language: speech.languageCode) else { throw Failure() }
+        guard let utterance = AVSpeechUtterance.of(speech) else { throw Failure() }
         try await session.activate(isUnasked ? .ambient : .playback)
         guard turn == self.turn else { throw CancellationError() }
-        speaker.say(speech, with: voice)
+        speaker.say(utterance)
     }
 
     var isPlaying: Bool { player?.isPlaying ?? speaker.isSpeaking }
@@ -367,11 +367,8 @@ private final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.delegate = self
     }
 
-    func say(_ speech: Speech, with voice: AVSpeechSynthesisVoice) {
+    func say(_ utterance: AVSpeechUtterance) {
         stop()
-        let utterance = AVSpeechUtterance(string: speech.text)
-        utterance.voice = voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * (speech.pace == .slow ? 0.65 : speech.pace == .fast ? 1.06 : 0.88)
         spoken = utterance
         synthesizer.speak(utterance)
     }

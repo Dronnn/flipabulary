@@ -202,7 +202,7 @@ struct OnboardingView: View {
             }
         case .ready:
             OnboardingPage(title: "You're ready", text: "Choose where to start. Everything can be changed later.") {
-                OnboardingReadyStep(words: store.ownWords, offersTopics: sets.isOffered, keepsWords: Bindable(store).keepsWords) { leave($0) }
+                OnboardingReadyStep(words: store.ownWords, offersTopics: sets.isOffered, offersOwnAI: sets.showsOwnAI, keepsWords: Bindable(store).keepsWords) { leave($0) }
             }
         }
     }
@@ -248,7 +248,7 @@ struct OnboardingView: View {
         case .words: store.words.isEmpty
         case .cards: cards.lastGrade == nil
         case .lockScreen: !wasLockScreenUsed
-        case .practice: practice?.tried.isEmpty ?? false
+        case .practice: practice.map { $0.tried.isEmpty && !$0.hasPlayed } ?? false
         default: false
         }
     }

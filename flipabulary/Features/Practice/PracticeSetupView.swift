@@ -182,7 +182,7 @@ struct PracticeSetupView: View {
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("practice.tasks")
                 }
-                PrimaryActionButton(title: "Let's go", isEnabled: count > 0, isQuietWhenDisabled: true, action: start)
+                PrimaryActionButton(title: app.services.practiceAccess.isLocked ? "Unlock Cram" : "Let's go", isEnabled: count > 0, isQuietWhenDisabled: true, action: start)
                     .accessibilityIdentifier("practice.start")
             }
             .padding(.horizontal, 20)

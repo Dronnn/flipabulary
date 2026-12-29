@@ -9,6 +9,8 @@ struct SavedTopicSet: Equatable, Sendable {
     let cardIDs: [UUID]
     /// New words a day in this stack.
     let dailyLimit: Int
+    /// How many a review that starts at once brings.
+    var now = 0
     /// Words of the stack that can be reviewed now, with the new ones still allowed today.
     let today: Int
 }
@@ -62,7 +64,8 @@ extension LibraryService {
         maintenance.refresh()
         return .success(SavedTopicSet(
             stackID: stack.id, stackName: stack.displayName, isNewStack: existing == nil,
-            count: cards.count, cardIDs: cards.map(\.id), dailyLimit: stack.newCardsPerDay, today: maintenance.dueCount(scopeID: stack.id) ?? 0
+            count: cards.count, cardIDs: cards.map(\.id), dailyLimit: stack.newCardsPerDay, now: maintenance.sessionQueue(of: stack, config: stack.makeSessionConfig(globalRules: preferences.preferences.rules, seed: 0), now: clock.now).count,
+            today: maintenance.dueCount(scopeID: stack.id) ?? 0
         ))
     }
 }

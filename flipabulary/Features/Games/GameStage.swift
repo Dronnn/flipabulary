@@ -94,7 +94,7 @@ final class GameStage {
             hall.reload()
             return app.router.showToast("The words have changed. Please try again.")
         }
-        sounds.prepare()
+        if hasSound, app.sound.activity == .idle { sounds.prepare() }
         stopTasks()
         lastWords = made.wordIDs
         app.services.games.seen[kind] = made.wordIDs
@@ -231,7 +231,10 @@ final class GameStage {
     }
 
     func play(_ tone: GameSounds.Tone) {
-        if hasSound { sounds.play(tone) }
+        guard hasSound else { return }
+        if case .recording = app.sound.activity { return }
+        sounds.prepare()
+        sounds.play(tone)
     }
 
     func right(_ inARow: Int = 1) {

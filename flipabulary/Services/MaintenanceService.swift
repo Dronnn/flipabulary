@@ -122,6 +122,19 @@ final class MaintenanceService {
         _ = save()
     }
 
+    /// The cards of a review that starts now.
+    func sessionQueue(of stack: VocabularyStack, config: SessionConfig, now: Date) -> [UUID] {
+        LearningEngine.buildQueue(
+            candidates: LibraryProjection.candidates(stack.cards),
+            cardsPerSession: config.cardsPerSession,
+            newCardsPerDay: config.newCardsPerDay,
+            consumedNewCardIDs: consumedNewCardIDs(stackID: stack.id, now: now),
+            shuffle: config.shuffle,
+            seed: config.seed,
+            now: now
+        ).admittedIDs
+    }
+
     /// The new words a stack has taken on a day.
     func dailyRecord(stackID: UUID, now: Date? = nil) -> DailyAdmissionRecord {
         if let record = knownDailyRecord(stackID: stackID, now: now) { return record }

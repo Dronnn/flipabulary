@@ -222,7 +222,7 @@ struct TopicSetPurchaseView: View {
     }
 
     private var freeNote: some View {
-        Text("Cards, widgets and reminders stay free.")
+        Text("Writing words yourself, lists, the translation by Apple, widgets and reminders stay free.")
             .font(AppFont.caption())
             .foregroundStyle(AppColor.textSecondary)
     }

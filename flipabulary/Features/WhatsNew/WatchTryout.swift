@@ -45,11 +45,11 @@ final class WatchTryoutModel {
 
     /// What can be tried, in the order in which it is suggested.
     enum Hint: CaseIterable {
-        case turn, swipe, list, crown, eye, press, word
+        case turn, listen, swipe, list, crown, eye, press, word
 
         var screens: [Screen] {
             switch self {
-            case .turn, .swipe, .list: [.cards]
+            case .turn, .listen, .swipe, .list: [.cards]
             case .crown, .eye: [.list]
             case .press: [.cards, .list]
             case .word: [.face]
@@ -59,6 +59,7 @@ final class WatchTryoutModel {
         var icon: String {
             switch self {
             case .turn, .word: "hand.tap.fill"
+            case .listen: "speaker.wave.2.fill"
             case .swipe: "hand.draw.fill"
             case .list: "list.bullet"
             case .crown: "digitalcrown.arrow.counterclockwise.fill"
@@ -70,6 +71,7 @@ final class WatchTryoutModel {
         var text: LocalizedStringKey {
             switch self {
             case .turn: "Tap the card to turn it over"
+            case .listen: "Tap the speaker to hear the word"
             case .swipe: "Swipe the card to the left"
             case .list: "Open the word list"
             case .crown: "Turn the crown to scroll"
@@ -89,9 +91,15 @@ final class WatchTryoutModel {
     private(set) var opened: Set<UUID> = []
     private(set) var opensAll = false
     private var tried: Set<Hint> = []
+    /// The sample words have the language of the onboarding, the learner's own that of their stack.
+    private var isSample = false
 
     /// The next thing not tried yet that this screen can do.
-    var hint: Hint? { Hint.allCases.first { !tried.contains($0) && $0.screens.contains(screen) } }
+    var hint: Hint? {
+        Hint.allCases.first { !tried.contains($0) && $0.screens.contains(screen) && ($0 != .listen || canListen) }
+    }
+    /// A word without a sound, or no voice at all in the settings: then the watch has no speaker either.
+    private(set) var canListen = false
 
     var card: WidgetCardSnapshot? { cards.isEmpty ? nil : cards[step % cards.count] }
     var neighbours: [(step: Int, card: WidgetCardSnapshot)] {
@@ -105,10 +113,29 @@ final class WatchTryoutModel {
         let own = await Task.detached { store.load() }.value
         let words = own?.cards(of: .all) ?? []
         let snapshot = own.flatMap { words.count > 2 ? $0 : nil } ?? .sample
+        isSample = words.count <= 2
         cards = Array((snapshot.cards(of: .all) ?? []).prefix(12))
         stacks = snapshot.stacks.filter { !$0.cards.isEmpty }.map { ($0.name, $0.cards.count) }
         for card in cards { examples[card.id] = app.library.card(id: card.id)?.sourceExample.nonBlank }
+        look(app)
     }
+
+    /// The word as the watch would read it: always with its voice, recordings stay on the phone.
+    func spoken(_ app: AppEnvironment) -> HeardWord? {
+        guard let card else { return nil }
+        var word = HeardWord(id: card.id, word: card.word, languageCode: isSample ? (OnboardingSample.learnsSpanish ? "es" : "en") : nil)
+        if !isSample, let own = app.library.card(id: card.id) { word = app.heard(own) }
+        word.recording = nil
+        guard app.voice.settings.engine != .off else { return nil }
+        switch app.voice.source(of: word) {
+        // Without a language the watch shows no speaker; here it is asked for, and then the watch has one too.
+        case .speech, .needsLanguage: return word
+        case .noVoice, .recording, .silent, .nothing: return nil
+        }
+    }
+
+    func listened() { tried.insert(.listen) }
+    func look(_ app: AppEnvironment) { canListen = spoken(app) != nil }
 
     func turn() {
         turns += 1
@@ -172,6 +199,7 @@ private struct WatchTryoutCase: View {
     @State private var listOffset: CGFloat = 0
     @State private var listEnd: CGFloat = 0
     @State private var isMoving = false
+    @State private var problem: SpeechProblem?
 
     private static let metal = Color(white: 0.27)
 
@@ -187,6 +215,17 @@ private struct WatchTryoutCase: View {
             .overlay(alignment: .topTrailing) { crownButton.offset(x: 27, y: 48) }
             .environment(\.colorScheme, .dark)
             .environment(\.dynamicTypeSize, .large)
+            .speechProblem($problem)
+            .onChange(of: watch.step) {
+                silence()
+                watch.look(app)
+            }
+            .onChange(of: watch.screen) { silence() }
+            .onDisappear { silence() }
+    }
+
+    private func silence() {
+        if watch.cards.contains(where: { app.voice.isHeard($0.id) }) { app.sound.stop() }
     }
 
     private var screen: some View {
@@ -204,7 +243,16 @@ private struct WatchTryoutCase: View {
 
     private var cards: some View {
         VStack(spacing: 8) {
-            bar("list.bullet", "Word list", id: "whatsNew.list", beckons: watch.hint == .list, action: watch.openList)
+            WatchBar {
+                barButton("list.bullet", "Word list", id: "whatsNew.list", beckons: watch.hint == .list, action: watch.openList)
+            } trailing: {
+                if let word = watch.spoken(app) {
+                    barButton(app.voice.isHeard(word.id) ? "stop.fill" : WatchSymbol.listen, "Listen", id: "whatsNew.listen", beckons: watch.hint == .listen) {
+                        watch.listened()
+                        app.toggleVoice(word, problem: $problem)
+                    }
+                }
+            }
             WatchCardPager(
                 cards: watch.neighbours, step: watch.step, turns: watch.turns, examples: watch.examples, isMoving: $isMoving,
                 turn: { app.haptics.impact(); watch.turn() }, goOn: watch.goOn, goBack: watch.goBack
@@ -294,13 +342,15 @@ private struct WatchTryoutCase: View {
     // MARK: Parts
 
     private func bar(_ icon: String, _ title: LocalizedStringKey, id: String, beckons: Bool, action: @escaping () -> Void) -> some View {
-        WatchBar {
-            Button(action: action) { WatchBarSymbol(name: icon).beckoning(beckons).padding(6).contentShape(.rect) }
-                .buttonStyle(.plain)
-                .padding(-6)
-                .accessibilityLabel(title)
-                .accessibilityIdentifier(id)
-        }
+        WatchBar { barButton(icon, title, id: id, beckons: beckons, action: action) }
+    }
+
+    private func barButton(_ icon: String, _ title: LocalizedStringKey, id: String, beckons: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) { WatchBarSymbol(name: icon).beckoning(beckons).padding(6).contentShape(.rect) }
+            .buttonStyle(.plain)
+            .padding(-6)
+            .accessibilityLabel(title)
+            .accessibilityIdentifier(id)
     }
 
     private var crownButton: some View {
@@ -359,24 +409,38 @@ private struct WatchTryoutCase: View {
     }
 }
 
-/// The upper line of the watch app: a button and the time.
-struct WatchBar<Leading: View>: View {
+/// The upper line of the watch app: a button and the time. With a second button the time stands between them, as watchOS does it.
+struct WatchBar<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .top, spacing: 0) {
             leading
-            Spacer()
-            TimelineView(.everyMinute) { time in
-                Text(time.date, format: .dateTime.hour().minute()).font(WatchFont.font(15, .medium)).foregroundStyle(.white)
+            Spacer(minLength: 4)
+            if Trailing.self == EmptyView.self { time.padding(.trailing, 8) } else {
+                time
+                Spacer(minLength: 4)
+                // Keeps the time in the middle while a word has no sound.
+                ZStack { Color.clear; trailing }.frame(width: 32, height: 32)
             }
-            .padding(.top, 3)
-            .padding(.trailing, 8)
-            .accessibilityHidden(true)
         }
         .padding(.leading, 6)
+        .padding(.trailing, Trailing.self == EmptyView.self ? 0 : 6)
         .padding(.top, 14)
     }
+
+    private var time: some View {
+        TimelineView(.everyMinute) { time in
+            Text(time.date, format: .dateTime.hour().minute()).font(WatchFont.font(15, .medium)).foregroundStyle(.white)
+        }
+        .padding(.top, 3)
+        .accessibilityHidden(true)
+    }
+}
+
+extension WatchBar where Trailing == EmptyView {
+    init(@ViewBuilder leading: () -> Leading) { self.init(leading: leading, trailing: { EmptyView() }) }
 }
 
 struct WatchBarSymbol: View {

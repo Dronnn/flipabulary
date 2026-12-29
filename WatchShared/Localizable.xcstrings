@@ -4433,6 +4433,16 @@
           }
         }
       }
+    },
+    "Listen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Послушать"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

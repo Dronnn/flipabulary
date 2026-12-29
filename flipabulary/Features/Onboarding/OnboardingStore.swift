@@ -18,7 +18,7 @@ enum OnboardingStep: Int, CaseIterable, Codable, Sendable {
 
 /// Where the last step leads.
 enum OnboardingExit {
-    case look, addWord, importList, topicSet
+    case look, addWord, importList, topicSet, ownAI
 }
 
 /// A word typed in the onboarding. The sample is never kept.
@@ -61,6 +61,7 @@ final class OnboardingStore {
     /// The steps had other numbers before.
     static let stepKey = "flipabulary.onboarding.step.v5"
     static let wordsKey = "flipabulary.onboarding.words.v1"
+    static let entryKey = "flipabulary.onboarding.entry.v1"
     static let declinedKey = "flipabulary.onboarding.declinesWords.v1"
 
     private let defaults: UserDefaults
@@ -69,8 +70,10 @@ final class OnboardingStore {
     private(set) var step: OnboardingStep
     /// Typed in the step "Your words", the sample included.
     private(set) var words: [OnboardingWord]
-    /// Nil until something is typed.
-    private var typed: OnboardingWord?
+    /// Nil until something is typed. Half a word is still there when the app was closed.
+    private var typed: OnboardingWord? {
+        didSet { defaults.set(typed.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.entryKey) }
+    }
     /// In the fields of that step: first the sample in the language of the moment, ready to be added with one tap.
     var entry: OnboardingWord {
         get { typed ?? (words.isEmpty ? .sample : OnboardingWord()) }
@@ -105,7 +108,7 @@ final class OnboardingStore {
         var suppressForUITests = false
         if defaults === UserDefaults.standard {
             if DebugLaunch.has("-UITestOnboarding") {
-                for key in [Self.completedKey, Self.stepKey, Self.wordsKey, Self.declinedKey] { defaults.removeObject(forKey: key) }
+                for key in [Self.completedKey, Self.stepKey, Self.wordsKey, Self.entryKey, Self.declinedKey] { defaults.removeObject(forKey: key) }
             } else {
                 suppressForUITests = DebugLaunch.has("-UITestInMemory") && !DebugLaunch.has("-UITestOnboardingKeepState")
             }
@@ -123,6 +126,7 @@ final class OnboardingStore {
         }
 
         words = defaults.data(forKey: Self.wordsKey).flatMap { try? JSONDecoder().decode([OnboardingWord].self, from: $0) } ?? []
+        typed = defaults.data(forKey: Self.entryKey).flatMap { try? JSONDecoder().decode(OnboardingWord.self, from: $0) }
         keepsWords = !defaults.bool(forKey: Self.declinedKey)
         isPresented = !completed
     }

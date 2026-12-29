@@ -220,13 +220,18 @@ struct WordsView: View {
             .accessibilityLabel("More")
             .accessibilityIdentifier("words.more")
 
-            if app.services.topicSets.isOffered {
+            if app.services.topicSets.isOffered || app.services.topicSets.showsOwnAI {
                 Menu {
                     Button("New word", systemImage: "plus", action: addWord)
                         .accessibilityIdentifier("words.add.word")
-                    Button("Words by topic", systemImage: "sparkles") { app.openTopicSets() }
-                        .accessibilityIdentifier("words.add.topic")
-                        .accessibilityIdentifier("words.add.topic")
+                    if app.services.topicSets.isOffered {
+                        Button("Words by topic", systemImage: "sparkles") { app.openTopicSets() }
+                            .accessibilityIdentifier("words.add.topic")
+                    }
+                    if app.services.topicSets.showsOwnAI {
+                        Button("A stack from your own AI", systemImage: "bubble.left") { app.router.push(.ownAI) }
+                            .accessibilityIdentifier("words.add.ownAI")
+                    }
                 } label: {
                     CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {}
                 }

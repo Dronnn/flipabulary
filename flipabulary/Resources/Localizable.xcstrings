@@ -3287,100 +3287,6 @@
         }
       }
     },
-    "All modes: quiz, letters, typing and others" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Modi: Quiz, Buchstaben, Tippen und andere"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos los modos: test, letras, escritura y otros"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous les modes : quiz, lettres, saisie et d’autres"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Semua mode: kuis, huruf, mengetik, dan lainnya"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutte le modalità: quiz, lettere, digitazione e altre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのモード：クイズ、文字、入力など"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모든 모드: 퀴즈, 글자, 타이핑 등"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle modi: quiz, letters, typen en meer"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wszystkie tryby: quiz, litery, pisanie i inne"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos os modos: quiz, letras, digitação e outros"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все режимы: квиз, буквы, набор и другие"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tüm modlar: test, harfler, yazma ve diğerleri"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Усі режими: квіз, літери, набір та інші"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mọi chế độ: trắc nghiệm, chữ cái, gõ phím và các chế độ khác"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有模式：测验、字母、打字等"
-          }
-        }
-      }
-    },
     "All words" : {
       "localizations" : {
         "de" : {
@@ -5826,100 +5732,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "卡片"
-          }
-        }
-      }
-    },
-    "Cards, widgets and reminders stay free." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Karten, Widgets und Erinnerungen bleiben kostenlos."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarjetas, widgets y recordatorios siguen gratis."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les cartes, widgets et rappels restent gratuits."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kartu, widget, dan pengingat tetap gratis."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le carte, i widget e i promemoria restano gratis."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カード、ウィジェット、リマインダーは無料のままです。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "카드, 위젯, 알림은 계속 무료입니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaarten, widgets en herinneringen blijven gratis."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Karty, widżety i przypomnienia są nadal darmowe."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartões, widgets e lembretes continuam grátis."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Карточки, виджеты и напоминания остаются бесплатными."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kartlar, araç takımları ve hatırlatıcılar ücretsiz kalır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Картки, віджети та нагадування залишаються безкоштовними."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thẻ, tiện ích và lời nhắc vẫn miễn phí."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "卡片、小组件和提醒仍然免费。"
           }
         }
       }
@@ -8937,194 +8749,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啃单词"
-          }
-        }
-      }
-    },
-    "Cram as much as you like" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Büffle, so viel du willst"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrena cuanto quieras"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bachotez autant que vous voulez"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kebut Semalam sepuasnya"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sgobba quanto vuoi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詰め込み放題"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "마음껏 벼락치기하세요"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stamp zoveel je wilt"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wkuwanie do woli"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decoreba à vontade"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зубри сколько влезет"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doyasıya Ezber yapın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зубріть скільки заманеться"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Học gạo thả ga"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啃单词，想啃多少就啃多少"
-          }
-        }
-      }
-    },
-    "Cram is open: all modes, and the future ones too." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Büffeln ist freigeschaltet: alle Modi und die künftigen auch."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Entrenamiento está desbloqueado: todos los modos y los futuros también."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le Bachotage est débloqué : tous les modes, y compris ceux à venir."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kebut Semalam terbuka: semua mode, termasuk yang akan datang."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sgobbata è sbloccata: tutte le modalità, anche quelle future."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詰め込みが使えるようになりました。すべてのモードに加え、今後のモードも使えます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "벼락치기가 열렸습니다. 모든 모드와 앞으로 나올 모드까지 포함됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stampen is open: alle modi, ook de toekomstige."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wkuwanie odblokowane: wszystkie tryby, także te przyszłe."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Decoreba está liberada: todos os modos, inclusive os futuros."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зубрёжка открыта: все режимы и будущие тоже."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ezber açıldı: tüm modlar ve gelecekteki modlar da dahil."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зубрячка відкрита: усі режими, зокрема майбутні."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Học gạo đã mở khóa: mọi chế độ, kể cả các chế độ sắp tới."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啃单词已开放：所有模式，包括以后新增的。"
           }
         }
       }
@@ -18839,100 +18463,6 @@
         }
       }
     },
-    "New modes are included" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue Modi sind inklusive"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuevos modos incluidos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les nouveaux modes sont inclus"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode baru sudah termasuk"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuove modalità incluse"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新しいモードも追加料金なし"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새로운 모드도 포함"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieuwe modi inbegrepen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nowe tryby już w cenie"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Novos modos incluídos"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Новые режимы уже входят в цену"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni modlar dahil"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нові режими вже входять у ціну"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chế độ mới không phải trả thêm"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新模式已包含在内"
-          }
-        }
-      }
-    },
     "Next" : {
       "localizations" : {
         "de" : {
@@ -22330,100 +21860,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "播放录音"
-          }
-        }
-      }
-    },
-    "Play words automatically" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch abspielen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproducción automática"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lecture auto des mots"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Putar kata otomatis"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riproduzione automatica"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "単語を自動再生"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "단어 자동 재생"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Woorden automatisch afspelen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoodtwarzanie słów"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprodução automática"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Автоозвучивание слов"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kelimeleri otomatik oynat"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Автовідтворення слів"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tự động phát từ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动播放单词"
           }
         }
       }
@@ -39007,100 +38443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自己挑选的单词，可用于啃单词和小组件。"
-          }
-        }
-      }
-    },
-    "Your recording plays by itself every time the word appears on a card." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Aufnahme wird jedes Mal automatisch abgespielt, wenn das Wort auf einer Karte erscheint."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu grabación se reproduce sola cada vez que la palabra aparece en una tarjeta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre enregistrement est lu automatiquement chaque fois que le mot apparaît sur une carte."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rekaman Anda diputar otomatis setiap kali kata muncul di kartu."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La tua registrazione si riproduce da sola ogni volta che la parola compare su una carta."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "単語がカードに表示されるたびに、あなたの録音が自動で再生されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "단어가 카드에 나타날 때마다 내 녹음이 자동으로 재생됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je opname wordt automatisch afgespeeld telkens als het woord op een kaart verschijnt."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twoje nagranie odtwarza się samo za każdym razem, gdy słowo pojawia się na karcie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A sua gravação toca sozinha cada vez que a palavra aparece em um cartão."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваша запись звучит сама каждый раз, когда слово появляется на карточке."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaydınız, kelime bir kartta her göründüğünde kendiliğinden oynatılır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваш запис автоматично відтворюється щоразу, коли слово з'являється на картці."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bản ghi âm của bạn sẽ tự phát mỗi khi từ xuất hiện trên thẻ."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次单词出现在卡片上时，你的录音都会自动播放。"
           }
         }
       }
@@ -142533,194 +141875,6 @@
         }
       }
     },
-    "Translate on the %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перевести на %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vertalen op de %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@で翻訳"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ üzerinde çevir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 %@ 上翻译"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traduci sul %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przetłumacz na %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перекласти на %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf dem %@ übersetzen"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@에서 번역"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traduzir no %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traduire sur l’%@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traducir al %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dịch trên %@"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terjemahkan di %@"
-          }
-        }
-      }
-    },
-    "Only the translation. By Apple, not always exact." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Только перевод. Его делает Apple, бывает неточно."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alleen de vertaling. Van Apple, niet altijd exact."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "翻訳のみです。Appleによる翻訳のため、正確でない場合があります。"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yalnızca çeviri. Apple çevirisi her zaman doğru olmayabilir."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只填翻译。由 Apple 翻译，不一定准确。"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo la traduzione. Di Apple, non sempre precisa."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tylko tłumaczenie. Od Apple, nie zawsze dokładne."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тільки переклад. Від Apple, не завжди точний."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur die Übersetzung. Von Apple, nicht immer genau."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "번역만 제공합니다. Apple 번역이라 항상 정확하지는 않습니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Só a tradução. Da Apple, nem sempre exata."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uniquement la traduction. Par Apple, pas toujours exacte."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo la traducción. De Apple, no siempre exacta."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chỉ có bản dịch. Do Apple thực hiện, không phải lúc nào cũng chính xác."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hanya terjemahan. Oleh Apple, tidak selalu tepat."
-          }
-        }
-      }
-    },
     "Fill in with the AI" : {
       "localizations" : {
         "ru" : {
@@ -144033,100 +143187,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anda menulis kata, AI menambahkan terjemahan dan contoh. AI juga bisa melengkapi seluruh tumpukan. 20 kartu gratis."
-          }
-        }
-      }
-    },
-    "Translation on your device" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перевод прямо на устройстве"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vertaling op je apparaat"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デバイス上で翻訳"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cihazınızda çeviri"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在设备上翻译"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traduzione sul tuo dispositivo"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tłumaczenie na urządzeniu"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Переклад на вашому пристрої"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Übersetzung direkt auf deinem Gerät"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기기에서 바로 번역"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tradução no seu dispositivo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traduction sur votre appareil"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traducción en tu dispositivo"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dịch trên thiết bị của bạn"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terjemahan di perangkat Anda"
           }
         }
       }
@@ -149431,6 +148491,846 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ верно"
+          }
+        }
+      }
+    },
+    "Listen slowly" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Послушать медленно"
+          }
+        }
+      }
+    },
+    "Voice of the word" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос слова"
+          }
+        }
+      }
+    },
+    "As in Settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как в настройках"
+          }
+        }
+      }
+    },
+    "My recording" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моя запись"
+          }
+        }
+      }
+    },
+    "Apple voice" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос Apple"
+          }
+        }
+      }
+    },
+    "No sound" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без звука"
+          }
+        }
+      }
+    },
+    "asks for the language first" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сначала спросит язык"
+          }
+        }
+      }
+    },
+    "No voice for this language: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет голоса для этого языка: %@"
+          }
+        }
+      }
+    },
+    "Your phone has no voice for this language: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На телефоне нет голоса для этого языка: %@"
+          }
+        }
+      }
+    },
+    "Which language are these words?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На каком языке эти слова?"
+          }
+        }
+      }
+    },
+    "Your phone then reads the words of the stack “%@” correctly." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тогда телефон правильно прочитает слова колоды «%@»."
+          }
+        }
+      }
+    },
+    "Another language" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другой язык"
+          }
+        }
+      }
+    },
+    "Recognized from the words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Определён по словам"
+          }
+        }
+      }
+    },
+    "Save for the stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить для колоды"
+          }
+        }
+      }
+    },
+    "Better voices" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоса получше"
+          }
+        }
+      }
+    },
+    "Apple has voices that sound more natural. They are free and are downloaded in the settings of the phone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У Apple есть голоса, которые звучат естественнее. Они бесплатные, скачать их можно в настройках телефона."
+          }
+        }
+      }
+    },
+    "Perhaps Apple has one to download. You can always record the word yourself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возможно, у Apple есть голос, который можно скачать. А записать слово самому можно всегда."
+          }
+        }
+      }
+    },
+    "Then they are here by themselves." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь они появятся сами."
+          }
+        }
+      }
+    },
+    "Accessibility" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Универсальный доступ"
+          }
+        }
+      }
+    },
+    "Read & Speak" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение и речь"
+          }
+        }
+      }
+    },
+    "Spoken Content" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устный контент"
+          }
+        }
+      }
+    },
+    "Voices" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоса"
+          }
+        }
+      }
+    },
+    "Voice" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос"
+          }
+        }
+      }
+    },
+    "Reads the words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто читает слова"
+          }
+        }
+      }
+    },
+    "Speed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скорость"
+          }
+        }
+      }
+    },
+    "Slow" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Медленно"
+          }
+        }
+      }
+    },
+    "Normal" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обычно"
+          }
+        }
+      }
+    },
+    "Fast" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Быстро"
+          }
+        }
+      }
+    },
+    "Nobody" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никто"
+          }
+        }
+      }
+    },
+    "Your own recording is always heard first. For a single word you can choose something else in its card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша запись всегда звучит первой. Для отдельного слова можно выбрать другое в его карточке."
+          }
+        }
+      }
+    },
+    "How to get better voices" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как получить голоса получше"
+          }
+        }
+      }
+    },
+    "Plays by itself" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звучит само"
+          }
+        }
+      }
+    },
+    "My recordings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мои записи"
+          }
+        }
+      }
+    },
+    "Every time the word appears on a card." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый раз, когда слово появляется на карточке."
+          }
+        }
+      }
+    },
+    "On cards, and in games with sound. Quiet when the phone is in silent mode." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На карточках и в играх со звуком. В беззвучном режиме молчит."
+          }
+        }
+      }
+    },
+    "Hold the speaker on a card to hear the word slowly." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживайте динамик на карточке, чтобы услышать слово медленно."
+          }
+        }
+      }
+    },
+    "Voice for which language?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос для какого языка?"
+          }
+        }
+      }
+    },
+    "No voice" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет голоса"
+          }
+        }
+      }
+    },
+    "Your phone has no voice for this language yet." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На телефоне пока нет голоса для этого языка."
+          }
+        }
+      }
+    },
+    "Tap a name to choose the voice, the speaker to hear it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на имя, чтобы выбрать голос, на динамик - чтобы послушать."
+          }
+        }
+      }
+    },
+    "The best voice on this phone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лучший голос на этом телефоне"
+          }
+        }
+      }
+    },
+    "Listen to %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Послушать: %@"
+          }
+        }
+      }
+    },
+    "Standard" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обычный"
+          }
+        }
+      }
+    },
+    "Enhanced" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Улучшенный"
+          }
+        }
+      }
+    },
+    "Premium" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Премиум"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматически"
+          }
+        }
+      }
+    },
+    "Who reads the words, how fast, and what plays by itself." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто читает слова, как быстро и что звучит само."
+          }
+        }
+      }
+    },
+    "The word can't be read right now. Please try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас прочитать слово не получилось. Попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Tap the speaker to hear the word" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на динамик, чтобы услышать слово"
+          }
+        }
+      }
+    },
+    "The speaker reads the word aloud. The watch has to know the language of the stack: set it in the settings of the stack." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Динамик читает слово вслух. Часам нужно знать язык колоды: его можно указать в настройках колоды."
+          }
+        }
+      }
+    },
+    "up to %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "до %lld"
+          }
+        }
+      }
+    },
+    "Cram and games" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зубрёжка и игры"
+          }
+        }
+      }
+    },
+    "Cram and play as much as you like" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зубрите и играйте сколько хотите"
+          }
+        }
+      }
+    },
+    "All modes of Cram: quiz, letters, typing and others" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все режимы Зубрёжки: квиз, буквы, набор и другие"
+          }
+        }
+      }
+    },
+    "All eight games: word search, bingo, falling words and others" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все восемь игр: поиск слов, бинго, словопад и другие"
+          }
+        }
+      }
+    },
+    "New modes and games are included" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые режимы и игры входят"
+          }
+        }
+      }
+    },
+    "Everything is open: all modes and all games, and the future ones too." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыто всё: все режимы, все игры и те, что ещё появятся."
+          }
+        }
+      }
+    },
+    "Cards, widgets, reminders and the game Memory stay free." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Карточки, виджеты, напоминания и игра «Мемори» остаются бесплатными."
+          }
+        }
+      }
+    },
+    "Writing words yourself, lists, the translation by Apple, widgets and reminders stay free." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свои слова, списки, перевод Apple, виджеты и напоминания остаются бесплатными."
+          }
+        }
+      }
+    },
+    "This stack takes no new words at the moment. You can change it in its settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас эта колода не берёт новые слова. Это можно изменить в её настройках."
+          }
+        }
+      }
+    },
+    "The words and their translations need two different languages." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для слов и перевода нужны два разных языка."
+          }
+        }
+      }
+    },
+    "The words could not be saved on this phone. Do not close the app, make some room and try again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить слова на телефоне. Не закрывайте приложение, освободите место и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Translate again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевести ещё раз"
+          }
+        }
+      }
+    },
+    "The translation did not work this time." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этот раз перевести не получилось."
+          }
+        }
+      }
+    },
+    "Translation by Apple" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевод Apple"
+          }
+        }
+      }
+    },
+    "On this device, free. Only the translation, not always exact." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На устройстве, бесплатно. Только перевод, не всегда точный."
+          }
+        }
+      }
+    },
+    "Write a word in one of your two languages and get it in the other, on your device. Lists you import too. Free, but not always exact." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напишите слово на одном из двух языков и получите его на другом, прямо на устройстве. Списки при импорте тоже. Бесплатно, но не всегда точно."
+          }
+        }
+      }
+    },
+    "Words read aloud" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова вслух"
+          }
+        }
+      }
+    },
+    "Tap the speaker on a card and hear the word, on your watch too. Your own recordings stay first. Free." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на динамик на карточке и услышите слово, на часах тоже. Ваши записи по-прежнему звучат первыми. Бесплатно."
+          }
+        }
+      }
+    },
+    "Hear a word" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услышать слово"
+          }
+        }
+      }
+    },
+    "More words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше слов"
+          }
+        }
+      }
+    },
+    "Complete a word" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дополнить слово"
+          }
+        }
+      }
+    },
+    "Words from a note, a chat or Quizlet. You can correct every line before, and undo the import after." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова из заметки, чата или Quizlet. До импорта можно исправить каждую строку, а после его можно отменить."
+          }
+        }
+      }
+    },
+    "New stack from your words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая колода из ваших слов"
+          }
+        }
+      }
+    },
+    "Choose words from any stacks and copy or move them into a new one." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите слова из любых колод и скопируйте или перенесите их в новую."
+          }
+        }
+      }
+    },
+    "Eight games with your words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Восемь игр с вашими словами"
+          }
+        }
+      }
+    },
+    "Try Memory right here. There are also word search, bingo, falling words and others." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробуйте «Мемори» прямо здесь. Есть ещё поиск слов, бинго, словопад и другие."
+          }
+        }
+      }
+    },
+    "This is Memory. There are also word search, bingo, falling words and others." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это «Мемори». Есть ещё поиск слов, бинго, словопад и другие."
+          }
+        }
+      }
+    },
+    "Memory is always free. Cram and the other seven games share three free days." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Мемори» всегда бесплатно. На Зубрёжку и остальные семь игр есть три общих бесплатных дня."
+          }
+        }
+      }
+    },
+    "All games are open for you." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для вас открыты все игры."
+          }
+        }
+      }
+    },
+    "All games" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все игры"
+          }
+        }
+      }
+    },
+    "All pairs found!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все пары найдены!"
+          }
+        }
+      }
+    },
+    "Turn two cards over: a word and its translation" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте две карточки: слово и его перевод"
+          }
+        }
+      }
+    },
+    "Copy our request, bring the answer back" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте наш запрос и вставьте ответ"
           }
         }
       }

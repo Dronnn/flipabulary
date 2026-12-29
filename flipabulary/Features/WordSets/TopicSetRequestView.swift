@@ -165,11 +165,18 @@ struct TopicSetRequestView: View {
                 isTyping = false
                 switch sets.request.problem {
                 case .noLanguage: choosing = sets.request.learned == nil ? .learned : .translation
+                case .sameLanguage: choosing = .translation
                 case nil: send()
                 default: break
                 }
             }
             .accessibilityIdentifier("topic.get")
+            if sets.request.problem == .sameLanguage {
+                Text("The words and their translations need two different languages.")
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.danger)
+                    .multilineTextAlignment(.center)
+            }
             // Said before the set is spent, not after it.
             if !isWords {
                 Text("A shorter list counts as one set too.")

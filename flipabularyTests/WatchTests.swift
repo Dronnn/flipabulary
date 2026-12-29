@@ -92,6 +92,17 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(copy.examples, [marked.id: "Marked with a flag."])
         XCTAssertEqual(copy.difficult, [marked.id])
         XCTAssertEqual(copy.answers, [:])
+        XCTAssertNil(copy.language(of: marked.id), "nobody said which language it is")
+        stack.wordLanguageCode = "de"
+        try harness.save()
+        var speech = SpeechSettings()
+        speech.words = [plain.id: .silent]
+        let spoken = try WatchCopy(encoded: WatchCopy(snapshot, in: harness.context, now: harness.clock.now, calendar: harness.calendar, speech: speech).encoded())
+        XCTAssertEqual(spoken.language(of: marked.id), "de")
+        XCTAssertNil(spoken.language(of: plain.id))
+        XCTAssertNotEqual(try spoken.fingerprint(), try copy.fingerprint())
+        speech.engine = .off
+        XCTAssertNil(try WatchCopy(snapshot, in: harness.context, now: harness.clock.now, calendar: harness.calendar, speech: speech).language(of: marked.id))
         XCTAssertEqual(Set(copy.snapshot.stacks.flatMap(\.cards).map(\.word)), ["marked", "plain"])
     }
 

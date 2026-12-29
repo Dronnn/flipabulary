@@ -117,7 +117,7 @@ final class GameUITests: XCTestCase {
         var tries = 0
         while !any("game.stars").exists, tries < 30 {
             tries += 1
-            let free = app.buttons.matching(identifier: "pairs.word").matching(NSPredicate(format: "value == ''")).firstMatch
+            let free = app.buttons.matching(identifier: "pairs.word").matching(NSPredicate(format: "value != 'Pair found'")).firstMatch
             guard free.exists, free.isHittable else { Thread.sleep(forTimeInterval: 0.3); continue }
             let word = free.label
             free.tap()
@@ -134,8 +134,11 @@ final class GameUITests: XCTestCase {
         shot("sprint-1-board")
         for step in 0..<70 {
             guard !any("game.stars").exists else { break }
-            let card = any("sprint.card")
-            guard card.exists else { continue }
+            // Read in one picture of the screen: two questions one after the other could see two cards.
+            guard let screen = try? app.snapshot() else { continue }
+            let cards = Self.all("sprint.card", in: screen)
+            print("SPRINT", step, cards.map { "\($0.label)=\($0.value ?? "")" }, Self.all("sprint.points", in: screen).map(\.label))
+            guard let card = cards.last else { continue }
             let isRight = card.value as? String == "true"
             // The third answer is wrong on purpose.
             let button = any((step == 2) != isRight ? "sprint.right" : "sprint.wrong")
@@ -151,6 +154,11 @@ final class GameUITests: XCTestCase {
         XCTAssertTrue(any("game.stars").waitForExistence(timeout: 70))
         XCTAssertLessThanOrEqual(app.buttons.matching(identifier: "game.word").count, 2, "Only the mistake made on purpose")
         seeResult("sprint-4-result")
+    }
+
+    @MainActor
+    private static func all(_ name: String, in tree: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        (tree.identifier == name ? [tree] : []) + tree.children.flatMap { all(name, in: $0) }
     }
 
     @MainActor

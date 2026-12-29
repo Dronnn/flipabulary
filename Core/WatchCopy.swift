@@ -13,6 +13,16 @@ struct WatchCopy: Codable, Sendable {
     var answers: [String: Int] = [:]
     /// The answers of the day this was made, by word.
     var today: [String: Int] = [:]
+    /// What the stacks teach, so that the watch can read the words aloud. Empty when nobody shall read them.
+    var languages: [UUID: String] = [:]
+    /// Words without a sound.
+    var silent: Set<UUID> = []
+
+    /// Nil when the word is not read aloud.
+    func language(of cardID: UUID) -> String? {
+        guard !silent.contains(cardID), !languages.isEmpty else { return nil }
+        return snapshot.stacks.first { $0.cards.contains { $0.id == cardID } }.flatMap { languages[$0.id] }
+    }
 
     func encoded() throws -> Data { try (json() as NSData).compressed(using: .lzfse) as Data }
 
@@ -25,8 +35,10 @@ struct WatchCopy: Codable, Sendable {
     }
 
     init(
-        snapshot: WidgetSnapshot, examples: [UUID: String] = [:], difficult: Set<UUID> = [], answers: [String: Int] = [:], today: [String: Int] = [:]
+        snapshot: WidgetSnapshot, examples: [UUID: String] = [:], difficult: Set<UUID> = [], answers: [String: Int] = [:], today: [String: Int] = [:],
+        languages: [UUID: String] = [:], silent: Set<UUID> = []
     ) {
+        (self.languages, self.silent) = (languages, silent)
         (self.snapshot, self.examples, self.difficult, self.answers, self.today) = (snapshot, examples, difficult, answers, today)
         // Only the phone needs them, and a set of weekdays has another order in every launch.
         self.snapshot.lockScreen = LockScreenSettings()
@@ -43,15 +55,19 @@ struct WatchCopy: Codable, Sendable {
         guard version <= Self.currentVersion, snapshot.schemaVersion <= WidgetSnapshot.currentSchemaVersion else { throw CocoaError(.coderReadCorrupt) }
     }
 
-    private enum CodingKeys: CodingKey { case version, snapshot, examples, difficult, answers, today }
+    private enum CodingKeys: CodingKey { case version, snapshot, examples, difficult, answers, today, languages, silent }
 
     init(from decoder: Decoder) throws {
         let saved = try decoder.container(keyedBy: CodingKeys.self)
         version = try saved.decode(Int.self, forKey: .version)
         snapshot = try saved.decode(WidgetSnapshot.self, forKey: .snapshot)
-        if let texts = try? saved.decode([String: String].self, forKey: .examples) {
-            examples = Dictionary(uniqueKeysWithValues: texts.compactMap { id, text in UUID(uuidString: id).map { ($0, text) } })
+        func texts(_ key: CodingKeys) -> [UUID: String] {
+            guard let texts = try? saved.decode([String: String].self, forKey: key) else { return [:] }
+            return Dictionary(uniqueKeysWithValues: texts.compactMap { id, text in UUID(uuidString: id).map { ($0, text) } })
         }
+        examples = texts(.examples)
+        languages = texts(.languages)
+        saved.read(.silent, into: &silent)
         saved.read(.difficult, into: &difficult)
         saved.read(.answers, into: &answers)
         saved.read(.today, into: &today)
@@ -65,6 +81,8 @@ struct WatchCopy: Codable, Sendable {
         try container.encode(difficult.sorted { $0.uuidString < $1.uuidString }, forKey: .difficult)
         try container.encode(answers, forKey: .answers)
         try container.encode(today, forKey: .today)
+        if !languages.isEmpty { try container.encode(Dictionary(uniqueKeysWithValues: languages.map { ($0.uuidString, $1) }), forKey: .languages) }
+        if !silent.isEmpty { try container.encode(silent.sorted { $0.uuidString < $1.uuidString }, forKey: .silent) }
     }
 }
 

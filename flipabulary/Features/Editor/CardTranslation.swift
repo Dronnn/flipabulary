@@ -11,6 +11,8 @@ final class CardTranslation {
         /// The languages have to be loaded first.
         case load(TranslationPair)
         case text(String)
+        /// Neither the translation nor the languages came. A tap tries again.
+        case failed
     }
 
     struct Question: Equatable {
@@ -52,6 +54,7 @@ final class CardTranslation {
             case .text: false
             case .load(let pair): questions.contains { $0.target == target && $0.pair == pair }
             case .start: questions.contains { $0.target == target }
+            case .failed: false
             }
         }
         guard !questions.isEmpty else { return }
@@ -66,7 +69,10 @@ final class CardTranslation {
             guard let pair else { continue }
             switch await PhoneTranslator.readiness(of: pair) {
             case .ready:
-                let answers = await translator.translate(asked.map(\.text), pair) ?? []
+                guard let answers = await translator.translate(asked.map(\.text), pair) else {
+                    if let first = asked.first { new[first.target] = .failed }
+                    continue
+                }
                 for (question, answer) in zip(asked, answers) {
                     let text = TranslationCase.fitted(Self.trimmed(answer), to: question.text, language: pair.target)
                     // The same word back is no translation.

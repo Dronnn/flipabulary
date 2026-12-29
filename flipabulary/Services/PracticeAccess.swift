@@ -42,6 +42,8 @@ final class PracticeAccess {
     }
 
     var isUnlocked: Bool { !owned.isEmpty }
+    /// The free days are over and nothing is bought.
+    var isLocked: Bool { !isUnlocked && freeDays == .over }
     var isForever: Bool { owned.contains(.forever) }
     var hasSubscription: Bool { owned.contains { $0.months != nil } }
     var freeDays: PracticeFreeDays.Status { days.status(on: today) }

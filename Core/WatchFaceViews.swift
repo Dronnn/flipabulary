@@ -4,6 +4,7 @@ import WidgetKit
 /// What the widgets of the watch are made of. The phone draws the same to show what there is.
 enum WatchSymbol {
     static let cards = "rectangle.portrait.on.rectangle.portrait.angled.fill"
+    static let listen = "speaker.wave.2.fill"
 }
 
 /// On the watch face: there are no buttons, a tap opens the card.

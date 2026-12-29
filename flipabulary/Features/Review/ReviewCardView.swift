@@ -106,7 +106,7 @@ struct ReviewCardView: View {
         .accessibilityActions {
             if let heard, !translationFirst || showsBack {
                 Button("Listen") { app.toggleVoice(heard, problem: $speechProblem) }
-                Button("Listen slowly") { app.toggleVoice(heard, slowly: true, problem: $speechProblem) }
+                if card.recording == nil || heard.choice == .apple { Button("Listen slowly") { app.toggleVoice(heard, slowly: true, problem: $speechProblem) } }
             }
             if term != nil, showsBack { Button("Show the dictionary entry") { showsDictionary = true } }
         }
@@ -125,8 +125,9 @@ struct ReviewCardView: View {
     private var heard: HeardWord? {
         let word = app.heard(card)
         switch app.voice.source(of: word) {
-        case .recording, .speech, .needsLanguage: return word
-        case .noVoice, .silent, .nothing: return nil
+        // Without a voice for the language the button says how to get one.
+        case .recording, .speech, .needsLanguage, .noVoice: return word
+        case .silent, .nothing: return nil
         }
     }
 

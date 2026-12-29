@@ -143,6 +143,13 @@ struct OnboardingWordsStep: View {
     private var store: OnboardingStore { app.onboarding }
     private let sample = OnboardingSample.cards[0]
 
+    /// The language of the sample is known; own words are read as soon as they lie in a stack.
+    private var heard: HeardWord? {
+        guard store.entry.word == sample.word else { return nil }
+        let word = sample.heard(soundOwner, recording: store.entry.recording)
+        return app.voice.source(of: word) == .nothing || word.languageCode.map(app.voice.canSpeak) == false ? nil : word
+    }
+
     var body: some View {
         @Bindable var store = store
         VStack(spacing: 14) {
@@ -150,11 +157,12 @@ struct OnboardingWordsStep: View {
                 OnboardingCaption(title: "Add word", note: Self.languages)
                 VStack(alignment: .leading, spacing: 8) {
                     field("Word", $store.entry.word, prompt: sample.word, font: AppFont.font(21, .bold, relativeTo: .title2), focus: .word, next: .translation)
-                        .padding(.trailing, store.entry.recording == nil || app.sound.isRecording(soundOwner) ? 48 : 94)
+                        .padding(.trailing, store.entry.recording == nil && heard == nil || app.sound.isRecording(soundOwner) ? 48 : 94)
                         .overlay(alignment: .topTrailing) {
                             WordSoundButtons(
                                 recording: $store.entry.recording, owner: soundOwner,
-                                asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone
+                                asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone,
+                                word: heard
                             )
                             .padding(.top, 8)
                             .padding(.trailing, -4)
@@ -410,7 +418,9 @@ struct OnboardingCardsStep: View {
     }
 
     private func playSound() {
-        guard let recording = app.onboarding.recordingOfSample else {
+        let word = sample.heard(soundOwner, recording: app.onboarding.recordingOfSample)
+        if case .speech = app.voice.source(of: word) { return app.toggleVoice(word, problem: .constant(nil)) }
+        guard let recording = word.recording else {
             app.haptics.selection()
             withAnimation(animation) { lacksRecording = true }
             return AccessibilityNotification.Announcement(L10n.text(note ?? "")).post()
@@ -453,7 +463,7 @@ struct OnboardingCardsStep: View {
             showsBack: showsBack,
             size: .compact
         ) {
-            PlaySoundButton(share: app.sound.isPlaying(soundOwner) ? app.sound.playedShare : nil, label: L10n.text("Play recording"), action: playSound)
+            PlaySoundButton(share: app.sound.isPlaying(soundOwner) ? app.sound.playedShare : nil, label: L10n.text("Listen"), action: playSound)
         }
         .onTapGesture {
             if demo.isRevealed {
@@ -466,7 +476,7 @@ struct OnboardingCardsStep: View {
         .accessibilityLabel(Text(verbatim: showsBack ? "\(sample.translation), \(sample.word)" : sample.word))
         .accessibilityHint(showsBack ? "Double tap to flip back." : "Double tap to show the answer.")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: Text("Play recording"), playSound)
+        .accessibilityAction(named: Text("Listen"), playSound)
         .accessibilityIdentifier("onboarding.demo.card")
         .swiped(by: offset, threshold: threshold)
     }

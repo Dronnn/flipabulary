@@ -77,6 +77,13 @@ struct OnboardingSample: Equatable {
     ]
 }
 
+extension OnboardingSample {
+    /// The recording of the learner, or the voice of the phone.
+    func heard(_ id: UUID, recording: Data?) -> HeardWord {
+        HeardWord(id: id, word: word, languageCode: Self.learnsSpanish ? "es" : "en", recording: recording)
+    }
+}
+
 /// The real exercises over a library in memory: nothing is added to the words of the learner, no free day is used.
 @MainActor
 @Observable
@@ -84,6 +91,8 @@ final class OnboardingPractice {
     private(set) var mode = PracticeMode.quiz
     private(set) var tried: Set<PracticeMode> = []
     private(set) var run: PracticeRun?
+    /// The pairs of the small game were found.
+    var hasPlayed = false
 
     @ObservationIgnored let language: AppLanguage
     @ObservationIgnored private let service: PracticeService?

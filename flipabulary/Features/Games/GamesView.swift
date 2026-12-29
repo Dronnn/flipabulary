@@ -9,7 +9,7 @@ struct GamesView: View {
     @State private var showsPurchase = false
 
     private var access: PracticeAccess { app.services.practiceAccess }
-    private var isLocked: Bool { !access.isUnlocked && access.freeDays == .over }
+    private var isLocked: Bool { access.isLocked }
 
     var body: some View {
         GeometryReader { box in

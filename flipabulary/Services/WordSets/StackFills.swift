@@ -45,6 +45,9 @@ final class StackFills {
     /// What is asked and what has come would be gone with the app.
     private(set) var isUnsaved = false
 
+    /// Tapped by the learner, for example after making room on the phone.
+    func saveAgain() { save() }
+
     private func save() {
         guard let file else { return }
         do {

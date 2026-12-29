@@ -217,7 +217,7 @@ final class AppServices {
         preferences.reconcile(validStackIDs: stackIDs)
         await review.repairIfNeeded()
         practice.endInterrupted()
-        if !preferences.preferences.speech.words.isEmpty { preferences.forgetVoices(except: Set(library.cards().map(\.id))) }
+        if !preferences.preferences.speech.words.isEmpty { preferences.forgetVoices(except: library.knownCardIDs) }
         // Reminders wait on iOS notification settings, which can answer late; launch work must not wait for them.
         Task { await reminders.reconcile() }
         return true

@@ -22,10 +22,13 @@ struct CardSoundButton: View {
     let word: HeardWord
     @Binding var problem: SpeechProblem?
 
+    /// The learner's own voice has one speed.
+    private var isRecording: Bool { if case .recording = app.voice.source(of: word) { true } else { false } }
+
     var body: some View {
         PlaySoundButton(
             share: app.sound.isPlaying(word.id) ? app.sound.playedShare : nil,
-            hold: { app.toggleVoice(word, slowly: true, problem: $problem) }
+            hold: isRecording ? nil : { app.toggleVoice(word, slowly: true, problem: $problem) }
         ) {
             app.toggleVoice(word, problem: $problem)
         }
@@ -108,8 +111,9 @@ struct WordSoundButtons: View {
     private var isRead: Bool {
         guard let word else { return false }
         switch app.voice.source(of: word) {
-        case .speech, .needsLanguage: return true
-        case .recording, .noVoice, .silent, .nothing: return false
+        // Without a voice for the language the button says how to get one.
+        case .speech, .needsLanguage, .noVoice: return true
+        case .recording, .silent, .nothing: return false
         }
     }
 

@@ -35,8 +35,10 @@ extension LibraryService {
             }
         }
         guard result.count > 0 else { return .success(result) }
+        result.languagesBefore = [stack.wordLanguageCode, stack.translationLanguageCode]
         stack.wordLanguageCode = run.learned.code
         stack.translationLanguageCode = run.translation.code
+        result.languagesAfter = [stack.wordLanguageCode, stack.translationLanguageCode]
         stack.cards.append(contentsOf: created)
         let names = Array(tagsByName.keys)
         for (name, tag) in zip(names, names.map { resolveTags([$0]).first }) { tag?.cards.append(contentsOf: tagsByName[name] ?? []) }
@@ -83,6 +85,10 @@ extension LibraryService {
                 words.append(word)
                 doomed.append(card)
             }
+        }
+        // Chosen anew since then: that stays.
+        if result.languagesBefore.count == 2, [stack.wordLanguageCode, stack.translationLanguageCode] == result.languagesAfter {
+            (stack.wordLanguageCode, stack.translationLanguageCode) = (result.languagesBefore[0], result.languagesBefore[1])
         }
         deleteCards(doomed)
         if let error = saveError("The words could not be saved. %@") { return .failure(error) }

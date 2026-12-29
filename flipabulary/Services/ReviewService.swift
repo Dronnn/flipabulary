@@ -121,17 +121,7 @@ final class ReviewService {
         if let singleCard {
             admittedIDs = [singleCard.id]
         } else {
-            let consumed = maintenance.consumedNewCardIDs(stackID: stack.id, now: now)
-            let queue = LearningEngine.buildQueue(
-                candidates: LibraryProjection.candidates(stack.cards),
-                cardsPerSession: config.cardsPerSession,
-                newCardsPerDay: config.newCardsPerDay,
-                consumedNewCardIDs: consumed,
-                shuffle: config.shuffle,
-                seed: seed,
-                now: now
-            )
-            admittedIDs = queue.admittedIDs
+            admittedIDs = maintenance.sessionQueue(of: stack, config: config, now: now)
         }
 
         guard !admittedIDs.isEmpty else {

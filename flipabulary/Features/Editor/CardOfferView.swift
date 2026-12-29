@@ -10,6 +10,7 @@ struct CardOfferView: View {
     let start: () -> Void
     let load: (TranslationPair) -> Void
     let notNow: (TranslationPair) -> Void
+    let retry: () -> Void
 
     @Environment(AppEnvironment.self) private var app
 
@@ -33,6 +34,15 @@ struct CardOfferView: View {
             }
         case .load(let pair):
             loading(pair)
+        case .failed:
+            VStack(alignment: .leading, spacing: 6) {
+                chip("Translate again", systemImage: "arrow.clockwise", action: retry)
+                    .accessibilityIdentifier("card.translate.again")
+                Text("The translation did not work this time.")
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

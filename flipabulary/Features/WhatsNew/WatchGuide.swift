@@ -36,6 +36,13 @@ struct WatchGuide: View {
         WatchGuideRow(title: "Cards", text: "One word at a time. A tap turns the card, a swipe brings the next one.") {
             WatchGuideScreen { cardScreen(card, turns: 1) }
         }
+        WatchGuideRow(title: "Listen", text: "The speaker reads the word aloud. The watch has to know the language of the stack: set it in the settings of the stack.") {
+            WatchGuideScreen {
+                cardScreen(card, turns: 0).overlay(alignment: .topTrailing) {
+                    Image(systemName: "hand.tap.fill").font(.system(size: 40)).foregroundStyle(.white).shadow(radius: 6).offset(x: -4, y: 34)
+                }
+            }
+        }
         WatchGuideRow(title: "Word list", text: "All words one under the other. The translations stay covered until you tap the eye.") {
             WatchGuideScreen {
                 VStack(spacing: 6) {
@@ -76,7 +83,7 @@ struct WatchGuide: View {
 
     private func cardScreen(_ card: WidgetCardSnapshot, turns: Int) -> some View {
         VStack(spacing: 8) {
-            WatchBar { WatchBarSymbol(name: "list.bullet") }
+            WatchBar { WatchBarSymbol(name: "list.bullet") } trailing: { WatchBarSymbol(name: WatchSymbol.listen) }
             WatchCardView(card: card, example: watch.examples[card.id], translationFirst: false, turns: turns, isDimmed: false)
             WatchChip(position: 1, count: watch.cards.count)
         }

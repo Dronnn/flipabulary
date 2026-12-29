@@ -52,7 +52,8 @@ extension WatchCopy {
             examples: [
                 german[0].id: "Ich habe heute eine Verabredung.", german[2].id: "Sie braucht eine Aufenthaltsgenehmigung, um hier zu arbeiten."
             ],
-            difficult: [german[2].id]
+            difficult: [german[2].id],
+            languages: [snapshot.stacks[0].id: "de", snapshot.stacks[1].id: "en"]
         )
     }()
 }

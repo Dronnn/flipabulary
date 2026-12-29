@@ -244,8 +244,8 @@ private struct TopicSetSavedView: View {
             .padding(.top, 24)
             .accessibilityHidden(true)
         } actions: {
-            if saved.today > 0 {
-                PrimaryActionButton(title: L10n.format(kind == .words ? "Review %lld words" : "Review %lld phrases", saved.today), action: review)
+            if saved.now > 0 {
+                PrimaryActionButton(title: L10n.format(kind == .words ? "Review %lld words" : "Review %lld phrases", saved.now), action: review)
                     .accessibilityIdentifier("topic.review")
                 TextLinkButton(title: "Done", action: close)
                     .accessibilityIdentifier("topic.done")
@@ -272,6 +272,7 @@ private struct TopicSetSavedView: View {
         }
         let count = L10n.format(kind == .words ? "%lld words" : "%lld phrases", saved.count)
         let first = L10n.format(saved.isNewStack ? "%1$@ in the new stack “%2$@”." : "%1$@ in the stack “%2$@”.", count, saved.stackName)
+        if saved.dailyLimit == 0 { return first + "\n" + L10n.text("This stack takes no new words at the moment. You can change it in its settings.") }
         // In a stack with words of its own the review begins with those.
         guard saved.isNewStack, saved.today > 0, saved.today < saved.count else { return first }
         let isTomorrow = saved.count - saved.today <= saved.today

@@ -101,7 +101,7 @@ struct MemoryBoard: View {
     }
 }
 
-private struct MemoryCard: View {
+struct MemoryCard: View {
     let card: MemoryGame.Card
     let palette: GamePalette
     let size: CGSize

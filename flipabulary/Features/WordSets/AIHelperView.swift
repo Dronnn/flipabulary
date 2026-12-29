@@ -95,20 +95,19 @@ struct AIHelperView: View {
         }
     }
 
-    /// Before the first request the service has not told anything yet: nothing is used up.
+    /// Nil until the service has told: then only what there is at most.
     private func bar(_ title: String, _ left: Int?, of all: Int, _ identifier: String) -> some View {
-        let left = left ?? all
-        return VStack(spacing: 6) {
+        VStack(spacing: 6) {
             AdaptiveRow {
                 Text(LocalizedStringKey(title)).foregroundStyle(AppColor.textPrimary)
                 Spacer(minLength: 0)
-                Text(verbatim: L10n.format("%lld of %lld", left, all)).foregroundStyle(AppColor.accentStrong)
+                Text(verbatim: left.map { L10n.format("%lld of %lld", $0, all) } ?? L10n.format("up to %lld", all)).foregroundStyle(AppColor.accentStrong)
             }
             .font(AppFont.font(16, .bold))
             GeometryReader { proxy in
                 Capsule().fill(AppColor.divider)
                     .overlay(alignment: .leading) {
-                        Capsule().fill(AppColor.accentStrong).frame(width: proxy.size.width * min(1, Double(left) / Double(max(all, 1))))
+                        Capsule().fill(AppColor.accentStrong).frame(width: proxy.size.width * min(1, Double(left ?? 0) / Double(max(all, 1))))
                     }
             }
             .frame(height: 7)

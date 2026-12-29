@@ -61,8 +61,8 @@ struct PracticePurchaseView: View {
             VStack(alignment: .leading, spacing: 14) {
                 modes
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Cram").sectionLabelStyle()
-                    Text("Cram as much as you like")
+                    Text("Cram and games").sectionLabelStyle()
+                    Text("Cram and play as much as you like")
                         .font(AppFont.font(26, .bold, relativeTo: .title))
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -120,10 +120,11 @@ struct PracticePurchaseView: View {
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach([
-                "All modes: quiz, letters, typing and others",
+                "All modes of Cram: quiz, letters, typing and others",
+                "All eight games: word search, bingo, falling words and others",
                 "Any number of words and rounds, every day",
                 "Your mistakes gathered for another go",
-                "New modes are included"
+                "New modes and games are included"
             ], id: \.self) { text in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "checkmark")
@@ -342,7 +343,7 @@ struct PracticePurchaseView: View {
     }
 
     private var freeNote: some View {
-        Text("Cards, widgets and reminders stay free.")
+        Text("Cards, widgets, reminders and the game Memory stay free.")
             .font(AppFont.caption())
             .foregroundStyle(AppColor.textSecondary)
     }
@@ -407,12 +408,12 @@ struct PracticePurchaseView: View {
                 .background(AppColor.success, in: Circle())
                 .padding(.bottom, 20)
                 .accessibilityHidden(true)
-            Text("Cram").sectionLabelStyle()
+            Text("Cram and games").sectionLabelStyle()
             Text("Purchase complete")
                 .font(AppFont.screenTitle())
                 .foregroundStyle(AppColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text("Cram is open: all modes, and the future ones too.")
+            Text("Everything is open: all modes and all games, and the future ones too.")
                 .font(AppFont.body())
                 .foregroundStyle(AppColor.textSecondary)
             if startsPractice {

@@ -51,8 +51,11 @@ final class WordVoice {
     @ObservationIgnored private var found: [String: [SpeechVoice]] = [:]
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
+    /// Counts what is asked for: only the newest is heard, and nothing after the app was left.
+    @ObservationIgnored private var asked = 0
+    @ObservationIgnored private var reading = 0
 
-    init(preferences: PreferencesStore, sound: WordSoundService, load: @escaping @Sendable () -> [SpeechVoice] = WordVoice.systemVoices) {
+    init(preferences: PreferencesStore, sound: WordSoundService, load: @escaping @Sendable () -> [SpeechVoice] = SpeechVoice.onThisDevice) {
         self.preferences = preferences
         self.sound = sound
         self.load = load
@@ -62,27 +65,21 @@ final class WordVoice {
                 MainActor.assumeIsolated { if self?.voices != nil { self?.reload() } }
             })
         }
+        observers.append(NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.asked += 1 }
+        })
         reload()
     }
 
     deinit { observers.forEach(NotificationCenter.default.removeObserver) }
 
     private func reload() {
+        reading += 1
+        let reading = reading
         loading = Task { [weak self, load] in
             let read = await Task.detached(priority: .utility) { load() }.value
-            self?.voices = read
-        }
-    }
-
-    nonisolated static func systemVoices() -> [SpeechVoice] {
-        AVSpeechSynthesisVoice.speechVoices().filter {
-            // Bells and robots, and the old machine voices.
-            !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.identifier.contains("eloquence") && !$0.identifier.contains("speech.synthesis.voice")
-        }.map {
-            SpeechVoice(
-                id: $0.identifier, name: $0.name, languageCode: $0.language,
-                quality: $0.quality == .premium ? .premium : $0.quality == .enhanced ? .enhanced : .plain
-            )
+            // An older answer may come later.
+            if reading == self?.reading { self?.voices = read }
         }
     }
 
@@ -127,12 +124,19 @@ final class WordVoice {
     func isHeard(_ id: UUID) -> Bool { sound.isPlaying(id) }
 
     /// A tap on the speaker: begins, or stops what is heard. What stands in the way is handed back.
-    func toggle(_ word: HeardWord, slowly: Bool = false) async -> SpeechProblem? {
+    /// - Parameter delay: until a window is out of the way.
+    func toggle(_ word: HeardWord, slowly: Bool = false, after delay: Duration? = nil) async -> SpeechProblem? {
+        asked += 1
+        let asked = asked
         if sound.isPlaying(word.id) {
             sound.stop()
             guard slowly else { return nil }
         }
+        if let delay { try? await Task.sleep(for: delay) }
         await loading?.value
+        // Something else was asked for meanwhile, or the learner has begun to speak.
+        guard asked == self.asked else { return nil }
+        if case .recording = sound.activity { return nil }
         switch source(of: word) {
         case .recording(let data): return await sound.play(data, owner: word.id) ? nil : fail("The recording can't be played.")
         case .speech(let code):
@@ -155,12 +159,14 @@ final class WordVoice {
     /// The word has just been seen. Nobody asked, so nothing is asked back.
     /// - Parameter recordings: whether the learner's own voice may be heard here by itself.
     func playUnasked(_ word: HeardWord, recordings: Bool) async {
+        // VoiceOver reads the word itself.
+        guard !UIAccessibility.isVoiceOverRunning else { return }
+        asked += 1
         switch source(of: word) {
         case .recording(let data):
             if recordings { await sound.playUnasked(data, owner: word.id) }
         case .speech(let code):
-            // VoiceOver reads the word itself.
-            guard settings.playsUnasked, !UIAccessibility.isVoiceOverRunning, voices != nil, let speech = speech(for: word.word, in: code) else { return }
+            guard settings.playsUnasked, voices != nil, let speech = speech(for: word.word, in: code) else { return }
             await sound.sayUnasked(speech, owner: word.id)
         case .needsLanguage, .noVoice, .silent, .nothing: return
         }

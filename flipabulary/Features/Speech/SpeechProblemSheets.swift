@@ -130,8 +130,7 @@ struct SpeechLanguageView: View {
             word.languageCode = chosen.code
             Task {
                 // Heard only when the sheet is out of the way.
-                try? await Task.sleep(for: .milliseconds(350))
-                if case .noVoice(let language)? = await app.voice.toggle(word) {
+                if case .noVoice(let language)? = await app.voice.toggle(word, after: .milliseconds(350)) {
                     app.router.showToast(L10n.format("Your phone has no voice for this language: %@", language.nameInLine()))
                 }
             }

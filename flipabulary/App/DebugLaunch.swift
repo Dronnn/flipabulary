@@ -48,6 +48,8 @@ extension AppEnvironment {
         case "lockHelp": router.push(.lockScreen(.help))
         case "watch": router.push(.watch)
         case "reminders": router.push(.reminders)
+        case "voice": router.push(.voice)
+        case "voiceEnglish": router.push(.voices("en"))
         case "remindersOn":
             var prefs = ReminderPreferences()
             prefs.addTime()

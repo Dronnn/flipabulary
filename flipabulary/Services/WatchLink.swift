@@ -51,7 +51,8 @@ final class WatchLink: NSObject {
         let watch = session.watchDirectoryURL
         let now = maintenance.clock.now
         guard let words = await Self.words(
-            container: maintenance.container, store: maintenance.snapshotStore, now: now, calendar: maintenance.calendar
+            container: maintenance.container, store: maintenance.snapshotStore, now: now, calendar: maintenance.calendar,
+            speech: maintenance.preferences.preferences.speech
         ) else { return false }
         // Another watch by now: its activation asks for the words anew.
         guard session.watchDirectoryURL == watch else { return true }
@@ -76,10 +77,10 @@ final class WatchLink: NSObject {
     // MARK: The file
 
     private static func words(
-        container: ModelContainer, store: WidgetSnapshotStore, now: Date, calendar: Calendar
+        container: ModelContainer, store: WidgetSnapshotStore, now: Date, calendar: Calendar, speech: SpeechSettings
     ) async -> (copy: WatchCopy, fingerprint: String)? {
         await Task.detached(priority: .utility) {
-            guard let snapshot = store.load(), let copy = try? WatchCopy(snapshot, in: ModelContext(container), now: now, calendar: calendar),
+            guard let snapshot = store.load(), let copy = try? WatchCopy(snapshot, in: ModelContext(container), now: now, calendar: calendar, speech: speech),
                   let fingerprint = try? copy.fingerprint() else { return nil }
             return (copy, fingerprint)
         }.value
@@ -163,7 +164,7 @@ extension WatchLink: WCSessionDelegate {
 
 extension WatchCopy {
     /// Adds what the widgets of the phone do not need.
-    init(_ snapshot: WidgetSnapshot, in context: ModelContext, now: Date, calendar: Calendar) throws {
+    init(_ snapshot: WidgetSnapshot, in context: ModelContext, now: Date, calendar: Calendar, speech: SpeechSettings = SpeechSettings()) throws {
         let recent = context.recentGrades()
         var examples: [UUID: String] = [:], difficult = Set<UUID>()
         for card in try context.fetch(FetchDescriptor<VocabularyCard>()) {
@@ -173,7 +174,13 @@ extension WatchCopy {
         self.init(
             snapshot: snapshot, examples: examples, difficult: difficult,
             answers: try context.answers(onLast: 7, until: now, calendar: calendar),
-            today: try context.answersToday(now, calendar: calendar)
+            today: try context.answersToday(now, calendar: calendar),
+            // Recordings stay on the phone, so the watch reads those words as well.
+            languages: speech.engine == .off ? [:] : Dictionary(
+                try context.fetch(FetchDescriptor<VocabularyStack>()).compactMap { stack in stack.wordLanguageCode.map { (stack.id, $0) } },
+                uniquingKeysWith: { first, _ in first }
+            ),
+            silent: Set(speech.words.filter { $0.value == .silent }.keys)
         )
     }
 

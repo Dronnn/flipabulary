@@ -93,7 +93,7 @@ struct StackFillSetupView: View {
         .sheet(item: $choosing) { side in
             TopicLanguagePicker(
                 title: side == .learned ? "Which language are you learning?" : "Which language for the translation?",
-                chosen: side == .learned ? learned : translation
+                chosen: side == .learned ? learned : translation, onlyListed: true
             ) { language in
                 sets.chose(language)
                 if side == .learned { learned = language } else { translation = language }
@@ -185,7 +185,7 @@ struct StackFillSetupView: View {
             }
             .accessibilityIdentifier("fill.subscribe")
         }
-        if count > 0, count <= left {
+        if count > 0, let left = sets.cardsLeft, count <= left {
             Text(verbatim: L10n.format("After that %lld cards are left", left - count))
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)

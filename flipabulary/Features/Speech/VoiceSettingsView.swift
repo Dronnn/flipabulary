@@ -20,7 +20,10 @@ struct VoiceSettingsView: View {
                         ChoiceRow(
                             title: "Reads the words", choices: SpeechEngine.allCases, selection: speech.wrappedValue.engine,
                             name: { L10n.text($0.title) }, identifier: "voice.engine"
-                        ) { speech.wrappedValue.engine = $0 }
+                        ) {
+                            speech.wrappedValue.engine = $0
+                            app.services.watch.wordsChanged()
+                        }
                         if speech.wrappedValue.engine != .off {
                             SettingsDivider(inset: 16)
                             ChoiceRow(

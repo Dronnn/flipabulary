@@ -56,6 +56,9 @@ final class LibraryService {
         maintenance.cards()
     }
 
+    /// Nil when the library cannot be read.
+    var knownCardIDs: Set<UUID>? { (try? modelContext.fetch(FetchDescriptor<VocabularyCard>())).map { Set($0.map(\.id)) } }
+
     func tags() -> [VocabularyTag] {
         (try? modelContext.fetch(FetchDescriptor<VocabularyTag>(sortBy: [SortDescriptor(\.name)]))) ?? []
     }

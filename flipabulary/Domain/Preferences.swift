@@ -321,9 +321,10 @@ final class PreferencesStore {
         }
     }
 
-    /// Words that are gone need no voice. An empty library is one that could not be read.
-    func forgetVoices(except known: Set<UUID>) {
-        guard !known.isEmpty else { return }
+    /// Words that are gone need no voice.
+    /// - Parameter known: nil when the library could not be read.
+    func forgetVoices(except known: Set<UUID>?) {
+        guard let known else { return }
         let left = preferences.speech.words.filter { known.contains($0.key) }
         if left.count < preferences.speech.words.count { preferences.speech.words = left }
     }

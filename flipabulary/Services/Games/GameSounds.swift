@@ -14,7 +14,7 @@ final class GameSounds {
     private var players: [Tone: AVAudioPlayer] = [:]
     private static let queue = DispatchQueue(label: "flipabulary.games.sound", qos: .userInteractive)
 
-    /// Read before the game: the first tone must not make it stutter.
+    /// Read before the game: the first tone must not make it stutter. Only with sound, and never while a word is recorded or heard: the session is theirs then.
     func prepare() {
         guard players.isEmpty, !DebugLaunch.hostsUnitTests else { return }
         for tone in Tone.allCases {

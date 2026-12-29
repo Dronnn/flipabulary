@@ -153,11 +153,13 @@ struct StackSettingsView: View {
                             showRulesEditor = true
                         }
                         .accessibilityIdentifier("stack.rules")
-                        SettingsDivider(inset: 16)
-                        SettingsRow(title: "Statistics", showsChevron: true) {
-                            app.router.push(.statistics(stack.id))
+                        if !showsClose {
+                            SettingsDivider(inset: 16)
+                            SettingsRow(title: "Statistics", showsChevron: true) {
+                                app.router.push(.statistics(stack.id))
+                            }
+                            .accessibilityIdentifier("stack.statistics")
                         }
-                        .accessibilityIdentifier("stack.statistics")
                     }
 
                     if !showsClose {
@@ -278,26 +280,29 @@ struct StackSettingsView: View {
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
                 Spacer(minLength: 0)
-                Button {
-                    app.startReview(scopeID: stack.id)
-                } label: {
-                    Text("Review due cards")
-                        .font(AppFont.font(13, .semibold))
-                        .foregroundStyle(AppColor.onAccent)
-                        .multilineTextAlignment(.leading)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 4)
-                        .frame(minHeight: 40)
-                        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(AppColor.accentStrong))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Review \(due) due cards in \(stack.displayName)")
-                if total > 0 {
-                    Button("Cram") { app.startPractice(.stack(stack.id)) }
-                        .font(AppFont.font(13, .semibold))
-                        .foregroundStyle(AppColor.accentInk)
-                        .buttonStyle(TapAreaStyle(pill: (AppColor.accentSoft, 14)))
-                        .accessibilityIdentifier("stack.practice")
+                // Over a review there is no way into another one.
+                if !showsClose {
+                    Button {
+                        app.startReview(scopeID: stack.id)
+                    } label: {
+                        Text("Review due cards")
+                            .font(AppFont.font(13, .semibold))
+                            .foregroundStyle(AppColor.onAccent)
+                            .multilineTextAlignment(.leading)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 4)
+                            .frame(minHeight: 40)
+                            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(AppColor.accentStrong))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Review \(due) due cards in \(stack.displayName)")
+                    if total > 0 {
+                        Button("Cram") { app.startPractice(.stack(stack.id)) }
+                            .font(AppFont.font(13, .semibold))
+                            .foregroundStyle(AppColor.accentInk)
+                            .buttonStyle(TapAreaStyle(pill: (AppColor.accentSoft, 14)))
+                            .accessibilityIdentifier("stack.practice")
+                    }
                 }
             }
             Spacer(minLength: 0)

@@ -37,6 +37,7 @@ extension LibraryService {
         let groups = groupedCards(in: selected)
         var removedCardIDMap: [UUID: UUID] = [:]
         var duplicateCount = 0
+        let voices = preferences.preferences.speech.words
         var joining: [VocabularyCard] = []
         var duplicates: [VocabularyCard] = []
         let now = clock.now
@@ -82,7 +83,10 @@ extension LibraryService {
         }
         merged.cards = joining
 
-        if let error = saveError("The merged stack could not be saved. %@") { return .failure(error) }
+        if let error = saveError("The merged stack could not be saved. %@") {
+            preferences.preferences.speech.words = voices
+            return .failure(error)
+        }
         removeUnusedTags()
         games?.moveWords(removedCardIDMap)
 
