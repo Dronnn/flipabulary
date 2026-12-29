@@ -43,7 +43,7 @@ enum WhatsNew {
             ),
             Item(
                 icon: "bubble.left", title: "A stack from your own AI",
-                text: "Copy our request into any chat with an AI and bring its answer back as a stack. Free.", opens: .ownAI, needs: .ownAI
+                text: "Copy our request into any chat with an AI and bring its answer back as a stack. Our limits are not used.", opens: .ownAI, needs: .ownAI
             ),
             Item(
                 icon: "character.bubble", title: "Translation on your device",

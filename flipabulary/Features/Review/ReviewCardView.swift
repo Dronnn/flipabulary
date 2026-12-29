@@ -109,7 +109,10 @@ struct ReviewCardView: View {
             if term != nil, showsBack { Button("Show the dictionary entry") { showsDictionary = true } }
         }
         .accessibilityIdentifier("review.card")
-        .task(id: card.word) { term = await SystemDictionary.term(for: card.word) }
+        .task(id: card.word) {
+            term = nil
+            term = await SystemDictionary.term(for: card.word)
+        }
         .dictionaryWindow(term, isPresented: $showsDictionary)
         .onChange(of: showsDictionary) { _, isOpen in covered(isOpen) }
     }

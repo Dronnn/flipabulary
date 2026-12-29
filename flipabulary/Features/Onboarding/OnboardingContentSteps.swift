@@ -3,7 +3,6 @@ import SwiftUI
 /// Words that are there already need no typing.
 struct OnboardingImportStep: View {
     let importNow: () -> Void
-    @Environment(AppEnvironment.self) private var app
 
     var body: some View {
         VStack(spacing: 10) {
@@ -12,7 +11,7 @@ struct OnboardingImportStep: View {
             OnboardingFact(icon: "tablecells", title: "Table", text: "A CSV file: word, translation, example")
             OnboardingFact(
                 icon: "list.bullet", title: "Notes or a textbook",
-                text: app.services.topicSets.isOffered ? "Just a list of words. AI adds the translations." : "A list: a word and its translation in every line"
+                text: "Just a list of words. The app suggests the translations."
             )
             example
             TextLinkButton(title: "Import now", action: importNow)
@@ -63,6 +62,7 @@ struct OnboardingAIStep: View {
     @Environment(AppEnvironment.self) private var app
     @State private var price: String?
     @State private var isCopied = false
+    @State private var flow = ImportFlow()
 
     private var sets: TopicSets { app.services.topicSets }
 
@@ -79,6 +79,12 @@ struct OnboardingAIStep: View {
                 .padding(.bottom, 4)
             }
             if usesOwnAI { ownAI } else { inTheApp }
+        }
+        .importsLists(flow)
+        .onAppear {
+            flow.staysOnPage = true
+            let request = app.preparedOwnAI
+            flow.languages = (request.learned, request.translation)
         }
         .task { price = await sets.store.price() }
     }
@@ -132,11 +138,15 @@ struct OnboardingAIStep: View {
         VStack(alignment: .leading, spacing: 12) {
             step(1, "Paste it into any chat with an AI and fill in what is in brackets")
             step(2, "Copy its answer")
-            step(3, "In the app: “Import & Export”, “Paste the text”")
+            step(3, "Come back and paste it here, now or later")
         }
         .padding(.top, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        Text("Free and without limits of ours")
+        SecondaryActionButton(title: "Paste the text", systemImage: "doc.on.clipboard") { flow.paste() }
+            .accessibilityIdentifier("onboarding.ai.paste")
+        if let error = flow.errorMessage { InlineMessage(text: error) }
+        if let result = flow.result { InlineMessage(text: result, kind: .success).accessibilityIdentifier("onboarding.ai.result") }
+        Text("Our limits are not used")
             .font(AppFont.caption())
             .foregroundStyle(AppColor.textSecondary)
             .padding(.top, 4)

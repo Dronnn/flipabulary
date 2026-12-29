@@ -134,6 +134,8 @@ final class PhoneTranslationUITests: XCTestCase {
         tap("topic.edit.translation")
         any("topic.edit.translation").typeText("!")
         tap("topic.edit.done")
+        see("import.phone")
+        shot("H6-edited")
         tap("import.confirm")
         XCTAssertTrue(any("import.confirm").waitForNonExistence(timeout: 5))
         shot("H6-done")
@@ -156,5 +158,42 @@ final class PhoneTranslationUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         app.swipeDown(velocity: .fast)
         see("practice.continue")
+    }
+
+    /// A right answer goes on by itself after three seconds, but not under the window.
+    @MainActor
+    func testTheExerciseWaitsUnderTheDictionary() {
+        launch("ok", route: "practice", ["-DebugPracticeModes", "quiz"])
+        tap("practice.choice.right")
+        tap("dictionary")
+        Thread.sleep(forTimeInterval: 5)
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(any("practice.continue").waitForExistence(timeout: 5))
+        XCTAssertFalse(any("practice.continue").waitForNonExistence(timeout: 4), "it goes on only by hand now")
+        tap("practice.continue")
+        XCTAssertTrue(any("practice.continue").waitForNonExistence(timeout: 5))
+    }
+
+    /// The page behind the editor appears again: the stack chosen by hand stays, and so does the row.
+    @MainActor
+    func testAChosenStackStaysAfterEditingARow() {
+        launch("ok", route: "import", ["-DebugPaste", "ladder\\nhammer\\nnail\\nwrench"])
+        tap("import.paste")
+        tap("import.phone")
+        answerLanguages()
+        see("import.translated")
+        tap("import.destination")
+        let stack = app.collectionViews.buttons.element(boundBy: 1)
+        XCTAssertTrue(stack.waitForExistence(timeout: 5))
+        let name = stack.label
+        stack.tap()
+        if any("languages.done").waitForExistence(timeout: 2) { answerLanguages() }
+        see("import.translated")
+        tap("import.translated")
+        tap("topic.edit.done")
+        see("import.translated")
+        let chosen = any("import.destination")
+        XCTAssertTrue((chosen.label + (chosen.value as? String ?? "")).contains(name), "still \(name)")
+        shot("H6-chosen")
     }
 }

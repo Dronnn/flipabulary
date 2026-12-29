@@ -89,15 +89,19 @@ final class OnboardingStore {
     /// The step "Where do we start?" is there.
     private(set) var hasStartStep = false
     private(set) var hasAIStep = false
+    @ObservationIgnored private var knowsOffer = false
 
     var steps: [OnboardingStep] {
         OnboardingStep.allCases.filter { ($0 != .start || hasStartStep) && ($0 != .ai || hasAIStep) }
     }
 
     func offer(sets: Bool, ownAI: Bool) {
-        // Never taken away from under the learner.
-        hasStartStep = sets || step == .start
-        hasAIStep = sets || ownAI || step == .ai
+        // A step that is behind the learner does not appear there later. The first answer comes with the page itself.
+        hasStartStep = sets && (hasStartStep || !knowsOffer || step.rawValue <= OnboardingStep.start.rawValue)
+        hasAIStep = (sets || ownAI) && (hasAIStep || !knowsOffer || step.rawValue <= OnboardingStep.ai.rawValue)
+        knowsOffer = true
+        // Not allowed in this country after all.
+        if !steps.contains(step), let next = steps.first(where: { $0.rawValue > step.rawValue }) { select(next) }
     }
 
     init(defaults: UserDefaults = .standard) {

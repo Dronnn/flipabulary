@@ -215,6 +215,8 @@ struct RootView: View {
             RemindersView()
         case .importExport:
             ImportExportView()
+        case .export(let id):
+            ImportExportView(stackID: id)
         case .ownAI:
             OwnAIView()
         case .watch:

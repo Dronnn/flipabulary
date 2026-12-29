@@ -175,7 +175,7 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["card.sound.play"].waitForExistence(timeout: 3))
         attach("voice-recorded", app)
         app.buttons["onboarding.words.add"].tap()
-        tapNext(app)
+        for _ in 1...3 { tapNext(app) }
         assertStep(app, 5)
         settle()
         let card = app.descendants(matching: .any)["onboarding.demo.card"].firstMatch
@@ -191,7 +191,7 @@ final class OnboardingUITests: XCTestCase {
         app.buttons["card.sound.record"].tap()
         XCTAssertTrue(app.staticTexts["card.sound.time"].waitForExistence(timeout: 3))
         sleep(1)
-        tapNext(app)
+        for _ in 1...3 { tapNext(app) }
         assertStep(app, 5)
         settle()
         let card = app.descendants(matching: .any)["onboarding.demo.card"].firstMatch

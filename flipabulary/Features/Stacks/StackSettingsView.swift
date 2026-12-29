@@ -56,7 +56,7 @@ struct StackSettingsView: View {
         .sheet(item: $choosing) { side in
             TopicLanguagePicker(
                 title: side == .learned ? "Which language are you learning?" : "Which language for the translation?",
-                chosen: stack.flatMap { language(side, of: $0) }
+                chosen: stack.flatMap { language(side, of: $0) }, onlyListed: true
             ) { choose($0, for: side) }
                 .environment(app)
         }
@@ -168,7 +168,7 @@ struct StackSettingsView: View {
                             }
                             .accessibilityIdentifier("stack.rename")
                             SettingsDivider(inset: 16)
-                            SettingsRow(title: "Import & Export") { app.router.push(.importExport) }
+                            SettingsRow(title: "Import & Export") { app.router.push(.export(stack.id)) }
                                 .accessibilityIdentifier("stack.export")
                             if !stack.isDefault {
                                 SettingsDivider(inset: 16)

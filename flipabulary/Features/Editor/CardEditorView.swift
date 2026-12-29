@@ -170,9 +170,9 @@ struct CardEditorView: View {
             }) {
                 let known = languages(of: stack)
                 StackLanguagesSheet(
-                    learned: known.learned ?? sets.recentLanguages.first,
+                    learned: known.learned ?? sets.recentLanguages.first { !translatesNext || $0.code != nil },
                     translation: known.translation ?? TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue),
-                    action: translatesNext ? "Translate" : "Fill in"
+                    action: translatesNext ? "Translate" : "Fill in", onlyListed: translatesNext
                 ) { learned, translation in
                     if let stack, case .failure(let error) = app.library.setLanguages(of: stack, word: learned, translation: translation) {
                         generalError = error.localizedDescription

@@ -123621,6 +123621,46 @@
           }
         }
       }
+    },
+    "Let a chat with an AI make a stack and import it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросите чат с ИИ составить колоду и импортируйте её."
+          }
+        }
+      }
+    },
+    "Copy our request into any chat with an AI and bring its answer back as a stack. Our limits are not used." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте наш запрос в любой чат с ИИ, а его ответ верните сюда колодой. Наши лимиты не тратятся."
+          }
+        }
+      }
+    },
+    "Just a list of words. The app suggests the translations." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просто список слов. Переводы приложение подскажет само."
+          }
+        }
+      }
+    },
+    "Come back and paste it here, now or later" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернитесь и вставьте его здесь, сейчас или позже"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

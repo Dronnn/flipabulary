@@ -17,6 +17,8 @@ struct PracticeSessionView: View {
     @State private var asksToStop = false
     /// The question behind "Stop here?" is done and moves on when the learner stays.
     @State private var waitsToGoOn = false
+    /// The dictionary lies over the question.
+    @State private var isCovered = false
     @State private var unlockedRun: PracticeRun?
 
     init(run: PracticeRun, isDemo: Bool = false, onClose: @escaping () -> Void) {
@@ -49,7 +51,7 @@ struct PracticeSessionView: View {
             if isFinished, isDemo || run.summary.words == 0 { onClose() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, !asksToStop { run.resume() } else { run.pause() }
+            if phase == .active, !asksToStop, !isCovered { run.resume() } else { run.pause() }
         }
         .fullScreenCover(item: $lockedRun, onDismiss: {
             guard let next = unlockedRun else { return }
@@ -182,7 +184,11 @@ struct PracticeSessionView: View {
             PracticeFeedbackPanel(feedback: feedback, countAsRight: canCountAsRight ? { countAsRight() } : nil) {
                 withAnimation(.easeInOut(duration: 0.2)) { run.next() }
             } covered: { isCovered in
-                if isCovered { run.pause() } else { run.resume() }
+                self.isCovered = isCovered
+                guard isCovered else { return run.resume() }
+                run.pause()
+                // Who reads the entry goes on by hand.
+                advanceTask?.cancel()
             }
         }
     }

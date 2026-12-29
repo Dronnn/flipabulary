@@ -59,11 +59,12 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(store.step, .start)
         XCTAssertEqual(store.stepNumber, 2)
         store.offer(sets: false, ownAI: false)
-        XCTAssertEqual(store.stepCount, 10, "the learner stands on it")
-        store.advance()
-        XCTAssertEqual(store.step, .words)
+        XCTAssertEqual(store.step, .words, "not allowed here after all: nothing about an AI stays on the screen")
+        XCTAssertEqual(store.stepCount, 9)
+        store.offer(sets: true, ownAI: true)
+        XCTAssertEqual(store.stepCount, 10, "the step about the AI lies ahead, the start is behind")
         store.goBack()
-        XCTAssertEqual(store.step, .start)
+        XCTAssertEqual(store.step, .welcome)
         store.complete(.topicSet)
         XCTAssertEqual(store.exit, .topicSet)
         XCTAssertFalse(store.isPresented)
@@ -77,9 +78,8 @@ final class OnboardingTests: XCTestCase {
         store.advance()
         XCTAssertEqual(store.step, .ai)
         store.offer(sets: false, ownAI: false)
-        XCTAssertEqual(store.stepCount, 10, "the learner stands on it")
-        store.advance()
         XCTAssertEqual(store.step, .cards)
+        XCTAssertEqual(store.stepCount, 9)
     }
 
     /// Typed, not added, gone back, and another way taken.

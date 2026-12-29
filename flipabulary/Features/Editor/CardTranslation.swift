@@ -47,7 +47,13 @@ final class CardTranslation {
     /// Runs in a task of the view: cancelled as soon as the question changes, and a late answer is dropped.
     func answer(_ questions: [Question], languagesAreKnown: Bool) async {
         // An old answer does not stand under a new word.
-        offers = offers.filter { target, offer in if case .text = offer { false } else { questions.contains { $0.target == target } } }
+        offers = offers.filter { target, offer in
+            switch offer {
+            case .text: false
+            case .load(let pair): questions.contains { $0.target == target && $0.pair == pair }
+            case .start: questions.contains { $0.target == target }
+            }
+        }
         guard !questions.isEmpty else { return }
         do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
         guard languagesAreKnown else {

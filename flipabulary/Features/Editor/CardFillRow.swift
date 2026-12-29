@@ -208,6 +208,8 @@ struct StackLanguagesSheet: View {
     @State var learned: TopicLanguage?
     @State var translation: TopicLanguage?
     let action: String
+    /// The system translates only languages with a code.
+    var onlyListed = false
     let done: (TopicLanguage, TopicLanguage) -> Void
 
     @Environment(AppEnvironment.self) private var app
@@ -253,7 +255,7 @@ struct StackLanguagesSheet: View {
         .sheet(item: $choosing) { side in
             TopicLanguagePicker(
                 title: side == .learned ? "Which language are you learning?" : "Which language for the translation?",
-                chosen: side == .learned ? learned : translation
+                chosen: side == .learned ? learned : translation, onlyListed: onlyListed
             ) { language in
                 app.services.topicSets.chose(language)
                 if side == .learned { learned = language } else { translation = language }

@@ -222,6 +222,8 @@ extension TopicSets {
 struct TopicLanguagePicker: View {
     let title: String
     let chosen: TopicLanguage?
+    /// Kept with a stack or asked of the system: only languages with a code.
+    var onlyListed = false
     let choose: (TopicLanguage) -> Void
 
     @Environment(AppEnvironment.self) private var app
@@ -244,7 +246,7 @@ struct TopicLanguagePicker: View {
                 TopicSetHeader(title: title) { dismiss() }
                 SearchField(placeholder: "Any language, for example Icelandic", text: $search, accessibilityIdentifier: "topic.language.search")
                 if search.isEmpty {
-                    let recent = app.services.topicSets.recentLanguages
+                    let recent = app.services.topicSets.recentLanguages.filter { !onlyListed || $0.code != nil }
                     TitledGroup(title: recent.isEmpty ? "Often learned" : "Recent") {
                         rows((recent.isEmpty ? Self.common : recent).map { ($0, $0.name(), "") })
                     }
@@ -252,12 +254,14 @@ struct TopicLanguagePicker: View {
                 if !found.isEmpty {
                     TitledGroup(title: "All languages") { rows(found) }
                 }
-                notInList
-                Text("In rare languages the AI makes more mistakes.")
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
+                if !onlyListed {
+                    notInList
+                    Text("In rare languages the AI makes more mistakes.")
+                        .font(AppFont.caption())
+                        .foregroundStyle(AppColor.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                }
             }
             .padding(20)
             .frame(maxWidth: 560)

@@ -4,7 +4,8 @@ import UIKit
 /// The dictionaries of the device. Apple shows an entry only in its own window; nothing can be read out of it.
 @MainActor
 enum SystemDictionary {
-    private static var known: [String: String?] = [:]
+    /// Only what was found: a dictionary may be loaded meanwhile.
+    private static var known: [String: String] = [:]
 
     /// The form of the word that has an entry, or nil. Asked once for a word.
     static func term(for text: String) async -> String? {
@@ -32,13 +33,15 @@ struct DictionaryButton: View {
     var isOpenChanged: (Bool) -> Void = { _ in }
 
     @State private var term: String?
+    /// While the next word is looked up, the button is still that of the word before.
+    @State private var found: String?
     @State private var isOpen = false
 
     var body: some View {
         // Not a Group: without a child its task would never run.
         VStack(spacing: 0) {
             if term != nil {
-                Button { isOpen = true } label: { label }
+                Button { isOpen = found == word } label: { label }
                     .buttonStyle(.plain)
                     .padding(insets)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,8 +51,10 @@ struct DictionaryButton: View {
         }
         .dictionaryWindow(term, isPresented: $isOpen)
         .task(id: word) {
-            let found = await SystemDictionary.term(for: word)
-            if !Task.isCancelled { term = found }
+            let entry = await SystemDictionary.term(for: word)
+            guard !Task.isCancelled else { return }
+            term = entry
+            found = word
         }
         .onChange(of: isOpen) { _, isOpen in isOpenChanged(isOpen) }
     }

@@ -180,7 +180,7 @@ struct TopicSetPurchaseView: View {
     }
 
     private var ownAI: some View {
-        SettingsRow(title: "It also works without paying", detail: "Make a stack in your own AI, ChatGPT for example, and import it.") { showsOwnAI = true }
+        SettingsRow(title: "It also works without paying", detail: "Let a chat with an AI make a stack and import it.") { showsOwnAI = true }
             .raisedSurface()
             .accessibilityIdentifier("topic.purchase.ownAI")
     }

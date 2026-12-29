@@ -13,6 +13,8 @@ struct ImportExportView: View {
     @State private var exportFileName = "Flipabulary"
     @State private var isExporterPresented = false
 
+    init(stackID: UUID? = nil) { _selectedStackID = State(initialValue: stackID) }
+
     private var stacks: [VocabularyStack] { app.library.stacks() }
 
     private var selectedStack: VocabularyStack? {

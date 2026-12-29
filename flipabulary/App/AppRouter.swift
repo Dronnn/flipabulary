@@ -11,6 +11,8 @@ enum AppRoute: Hashable {
     case lockScreen(LockScreenPage)
     case reminders
     case importExport
+    /// The same page with this stack chosen.
+    case export(UUID)
     case ownAI
     case watch
     case statistics(UUID?, rangeDays: Int = 30)

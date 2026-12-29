@@ -35,6 +35,10 @@ final class PhoneTranslator {
     @ObservationIgnored private var pair: TranslationPair?
     @ObservationIgnored private var jobs: [Job] = []
     @ObservationIgnored private var isServing = false
+    /// A session of an earlier turn takes no more work.
+    @ObservationIgnored private var turn = 0
+    /// No view, no session: a question would wait for ever.
+    @ObservationIgnored private var isGone = false
 
     // MARK: Asking
 
@@ -84,7 +88,8 @@ final class PhoneTranslator {
     }
 
     private func run(_ texts: [String], _ pair: TranslationPair) async -> [String]? {
-        await withCheckedContinuation { done in
+        guard !isGone, !Task.isCancelled else { return nil }
+        return await withCheckedContinuation { done in
             jobs.append(Job(pair: pair, texts: texts, done: done))
             if !isServing { serve(pair) }
         }
@@ -92,6 +97,7 @@ final class PhoneTranslator {
 
     private func serve(_ pair: TranslationPair) {
         isServing = true
+        turn += 1
         if self.pair == pair, configuration != nil {
             configuration?.invalidate()
         } else {
@@ -104,8 +110,11 @@ final class PhoneTranslator {
 
     // MARK: Used by the view
 
+    fileprivate func begin() -> Int { turn }
+
     /// The next one of the session's languages.
-    fileprivate func next() -> (id: UUID, texts: [String])? {
+    fileprivate func next(_ turn: Int) -> (id: UUID, texts: [String])? {
+        guard turn == self.turn else { return nil }
         if let job = jobs.first(where: { $0.pair == pair }) { return (job.id, job.texts) }
         isServing = false
         if let other = jobs.first { serve(other.pair) }
@@ -117,8 +126,12 @@ final class PhoneTranslator {
         jobs.remove(at: index).done.resume(returning: answers)
     }
 
+    fileprivate func start() { isGone = false }
+
     /// The view is gone, and its session with it.
     fileprivate func stop() {
+        isGone = true
+        turn += 1
         let waiting = jobs
         jobs = []
         isServing = false
@@ -132,7 +145,8 @@ extension View {
     /// On the root of a screen, once.
     func phoneTranslation(_ translator: PhoneTranslator) -> some View {
         translationTask(translator.configuration) { session in
-            while let job = await translator.next() {
+            let turn = await translator.begin()
+            while let job = await translator.next(turn) {
                 do {
                     if job.texts.isEmpty {
                         try await session.prepareTranslation()
@@ -146,6 +160,7 @@ extension View {
                 }
             }
         }
+        .onAppear { translator.start() }
         .onDisappear { translator.stop() }
     }
 }
