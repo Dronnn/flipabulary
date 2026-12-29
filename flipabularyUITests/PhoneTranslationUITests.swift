@@ -40,6 +40,13 @@ final class PhoneTranslationUITests: XCTestCase {
     }
 
     @MainActor
+    /// In large type the rows begin below the screen.
+    private func seeRows() {
+        for _ in 1...4 where !any("import.translated").waitForExistence(timeout: 3) { app.swipeUp() }
+        see("import.translated")
+    }
+
+    @MainActor
     private func text(_ name: String) -> String { any(name).value as? String ?? "" }
 
     /// Asked once, the stack keeps them.
@@ -128,7 +135,7 @@ final class PhoneTranslationUITests: XCTestCase {
         shot("H6-ways")
         tap("import.phone")
         answerLanguages()
-        see("import.translated")
+        seeRows()
         shot("H6-translated")
         tap("import.translated")
         tap("topic.edit.translation")
@@ -181,17 +188,17 @@ final class PhoneTranslationUITests: XCTestCase {
         tap("import.paste")
         tap("import.phone")
         answerLanguages()
-        see("import.translated")
+        seeRows()
         tap("import.destination")
         let stack = app.collectionViews.buttons.element(boundBy: 1)
         XCTAssertTrue(stack.waitForExistence(timeout: 5))
         let name = stack.label
         stack.tap()
         if any("languages.done").waitForExistence(timeout: 2) { answerLanguages() }
-        see("import.translated")
+        seeRows()
         tap("import.translated")
         tap("topic.edit.done")
-        see("import.translated")
+        seeRows()
         let chosen = any("import.destination")
         XCTAssertTrue((chosen.label + (chosen.value as? String ?? "")).contains(name), "still \(name)")
         shot("H6-chosen")

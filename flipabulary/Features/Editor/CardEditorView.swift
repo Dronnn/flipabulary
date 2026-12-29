@@ -523,11 +523,11 @@ struct CardEditorView: View {
                     )
                 }
             } label: {
-                HStack {
+                AdaptiveRow(spacing: 8) {
                     Text("More details")
                         .font(AppFont.fieldValue())
                         .foregroundStyle(AppColor.textPrimary)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Text(isWrittenByAI(.phonetic) || isWrittenByAI(.partOfSpeech) ? "filled in" : "Optional")
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)

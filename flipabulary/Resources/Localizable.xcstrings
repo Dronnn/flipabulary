@@ -121168,16 +121168,6 @@
         }
       }
     },
-    "Our server keeps only the number of sets and cards and an anonymous number of your App Store purchase." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Наш сервер хранит только число наборов и карточек и обезличенный номер покупки App Store."
-          }
-        }
-      }
-    },
     "Word sets by AI: your child writes a topic or a card. This text, the languages, the level and the words of the open stack go to OpenAI in the USA, and words, translations and examples come back. Name and voice recordings are not sent." : {
       "localizations" : {
         "ru" : {
@@ -122302,26 +122292,6 @@
         }
       }
     },
-    "The AI can find it, you check it and save. Without a translation these words are not imported." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ИИ может его подобрать, вы проверите и сохраните. Без перевода эти слова не импортируются."
-          }
-        }
-      }
-    },
-    "Find the translations" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подобрать перевод"
-          }
-        }
-      }
-    },
     "the AI finds it" : {
       "localizations" : {
         "ru" : {
@@ -123022,26 +122992,6 @@
         }
       }
     },
-    "Just a list of words. AI adds the translations." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Просто список слов. Перевод подберёт ИИ."
-          }
-        }
-      }
-    },
-    "A list: a word and its translation in every line" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Список: в каждой строке слово и перевод"
-          }
-        }
-      }
-    },
     "Import now" : {
       "localizations" : {
         "ru" : {
@@ -123172,26 +123122,6 @@
         }
       }
     },
-    "In the app: “Import & Export”, “Paste the text”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В приложении: «Импорт и экспорт», «Вставить текст»"
-          }
-        }
-      }
-    },
-    "Free and without limits of ours" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Бесплатно и без наших лимитов"
-          }
-        }
-      }
-    },
     "Have words already? Import them" : {
       "localizations" : {
         "ru" : {
@@ -123248,16 +123178,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Можно и без оплаты"
-          }
-        }
-      }
-    },
-    "Make a stack in your own AI, ChatGPT for example, and import it." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Составьте колоду в своём ИИ, например в ChatGPT, и импортируйте её."
           }
         }
       }
@@ -123528,16 +123448,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вы пишете слово, он добавляет перевод и пример. Может дополнить и всю колоду сразу. 20 карточек бесплатно."
-          }
-        }
-      }
-    },
-    "Copy our request into any chat with an AI and bring its answer back as a stack. Free." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте наш запрос в любой чат с ИИ, а его ответ верните сюда колодой. Бесплатно."
           }
         }
       }
