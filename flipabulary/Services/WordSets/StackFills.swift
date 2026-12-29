@@ -16,6 +16,8 @@ final class StackFills {
     private var works: [UUID: Task<Void, Never>] = [:]
     /// Everything has come back; the screen that is open shows it by itself.
     @ObservationIgnored var onReady: (UUID) -> Void = { _ in }
+    /// The card is still in the stack, with the word and the translation it had.
+    @ObservationIgnored var hasCard: (StackFillRun.Item, _ stackID: UUID) -> Bool = { _, _ in true }
 
     @ObservationIgnored private let sets: TopicSets
     @ObservationIgnored private let file: URL?
@@ -85,6 +87,13 @@ final class StackFills {
         return new
     }
 
+    /// Out of another stack, or back from cards: the same spelling can be two meanings here.
+    func bring(_ words: [WaitingWord], to stackID: UUID) {
+        let known = self.words(of: stackID)
+        let new = words.filter { word in !known.contains { $0.id == word.id || $0.line == word.line && $0.tags == word.tags } }
+        if !new.isEmpty { stored.words[stackID] = known + new }
+    }
+
     /// Those that became cards, or all.
     func forgetWords(_ ids: Set<UUID>? = nil, of stackID: UUID) {
         let rest = ids.map { ids in words(of: stackID).filter { !ids.contains($0.id) } } ?? []
@@ -99,7 +108,7 @@ final class StackFills {
         stored.words[stackID] = nil
         troubles[stackID] = nil
         guard let other else { return }
-        keep(words, for: other)
+        bring(words, to: other)
         // The answers were paid for.
         if let run { move(run, to: other) }
     }
@@ -144,7 +153,7 @@ final class StackFills {
     }
 
     private func work(_ stackID: UUID) async {
-        while !Task.isCancelled, let request = stored.runs[stackID]?.nextRequest {
+        while !Task.isCancelled, let request = nextRequest(for: stackID) {
             let started = Date()
             do {
                 let cards = try await sets.fill(request)
@@ -164,7 +173,24 @@ final class StackFills {
             }
         }
         guard !Task.isCancelled else { return }
+        guard stored.runs[stackID] != nil else { return works[stackID] = nil }
         end(stackID, nil)
+    }
+
+    /// Deleted or changed since the run began: not sent and not counted.
+    private func nextRequest(for stackID: UUID) -> CardFillRequest? {
+        while let run = stored.runs[stackID] {
+            let waiting = Set(words(of: stackID).map(\.id))
+            let gone = Set(run.nextPart.filter { $0.isNew ? !waiting.contains($0.id) : !hasCard($0, stackID) }.map(\.id))
+            guard !gone.isEmpty else { return run.nextRequest }
+            // Another question. A card that was answered already today is not counted again.
+            change(stackID) { run in
+                run.items.removeAll { gone.contains($0.id) }
+                run.requestID = UUID()
+            }
+            if stored.runs[stackID]?.items.isEmpty == true { stored.runs[stackID] = nil }
+        }
+        return nil
     }
 
     private func end(_ stackID: UUID, _ error: TopicSetError?) {

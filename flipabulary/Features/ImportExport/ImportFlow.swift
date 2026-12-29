@@ -134,11 +134,18 @@ final class ImportFlow {
         app.router.showToast(message, action: fill ?? show, secondAction: ToastAction(title: "Undo") { self.takeBack(summary, in: app) })
     }
 
-    /// The page says it above everything until the words that wait are on the phone. Here is the other way out.
+    /// The page says it above everything until the words that wait are on the phone, and offers the undo as long.
     private func warn(_ summary: ImportSummary, in app: AppEnvironment) {
         app.haptics.error()
-        offerUndo(of: summary, in: app, summary.imported > 0 ? L10n.format("Imported %lld words.", summary.imported)
+        undo = { [weak self] in self?.takeBack(summary, in: app) }
+        guard !staysOnPage else { return }
+        app.router.showToast(summary.imported > 0 ? L10n.format("Imported %lld words.", summary.imported)
             : L10n.format("%lld words wait for a translation.", summary.waiting.values.joined().count))
+    }
+
+    /// The words that waited could be saved after all. Only the pages that stay keep the undo.
+    fileprivate func waitingWordsAreSaved() {
+        if !staysOnPage { undo = nil }
     }
 
     private func offerUndo(of summary: ImportSummary, in app: AppEnvironment, _ message: String) {
@@ -158,7 +165,6 @@ final class ImportFlow {
         }
         switch app.library.takeBack(summary, keeping: inUse) {
         case .success(let stayed):
-            app.haptics.success()
             for (stackID, words) in summary.waiting {
                 if app.library.stack(id: stackID) == nil {
                     app.services.stackFills.stackIsGone(stackID, movedTo: nil)
@@ -167,6 +173,14 @@ final class ImportFlow {
                 }
             }
             app.dropMissingStack()
+            if !summary.waiting.isEmpty, fills.isUnsaved {
+                // They would come back with the next start: not everything is as it was.
+                app.haptics.error()
+                (undo, result) = (nil, nil)
+                if !staysOnPage { app.router.showToast("The words could not be saved on this phone. Do not close the app, make some room and try again.") }
+                return
+            }
+            app.haptics.success()
             message = stayed == 0 ? L10n.text("Everything is as it was.")
                 : L10n.format("%lld words stay: they were changed or learned meanwhile.", stayed)
         case .failure(let error):
@@ -198,7 +212,8 @@ private struct ImportWindows: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .warnsOfUnsavedWords()
+            .warnsOfUnsavedWords(undo: flow.staysOnPage ? nil : flow.undo)
+            .onChange(of: app.services.stackFills.isUnsaved) { _, isUnsaved in if !isUnsaved { flow.waitingWordsAreSaved() } }
             .overlay {
                 if flow.loading != nil {
                     ProgressView()

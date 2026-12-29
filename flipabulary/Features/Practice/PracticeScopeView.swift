@@ -155,8 +155,10 @@ struct PracticeWordPickerView: View {
     let revision: Int
     let done: ([UUID]) -> Void
     @State private var picked: Set<UUID>
-    /// Words none of the chosen modes can ask, with the reason. Nil until it is known.
-    @State private var unfit: [UUID: String]?
+    /// Words none of the chosen modes can ask, with the reason.
+    @State private var unfit: [UUID: String] = [:]
+    /// They belong to the words and modes of this moment.
+    @State private var isKnown = false
     @State private var search = ""
 
     init(
@@ -172,8 +174,8 @@ struct PracticeWordPickerView: View {
 
     var body: some View {
         let all = search.isEmpty ? cards : index.cards(ids: cards.map(\.id), search: search)
-        let shown = all.filter { unfit?[$0.id] == nil }
-        let others = all.filter { unfit?[$0.id] != nil }
+        let shown = all.filter { unfit[$0.id] == nil }
+        let others = all.filter { unfit[$0.id] != nil }
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
@@ -242,14 +244,14 @@ struct PracticeWordPickerView: View {
                 }
             }
         }
-        .task(id: revision) { await findUnfit() }
+        .task(id: Asked(revision: revision, modes: modes, cardIDs: cards.map(\.id))) { await findUnfit() }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(AppColor.page)
         .navigationTitle("Pick by hand")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            PrimaryActionButton(title: L10n.format("Take %@", L10n.format("%lld words", picked.count)), isEnabled: !picked.isEmpty && unfit != nil, isQuietWhenDisabled: true) {
+            PrimaryActionButton(title: L10n.format("Take %@", L10n.format("%lld words", picked.count)), isEnabled: !picked.isEmpty && isKnown, isQuietWhenDisabled: true) {
                 // In the order of the list.
                 done(cards.map(\.id).filter(picked.contains))
             }
@@ -273,7 +275,7 @@ struct PracticeWordPickerView: View {
                 Text(verbatim: card.translation)
                     .font(AppFont.rowTranslation())
                     .foregroundStyle(AppColor.textSecondary)
-                Text(verbatim: unfit?[card.id] ?? "")
+                Text(verbatim: unfit[card.id] ?? "")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.accentStrong)
                     .fixedSize(horizontal: false, vertical: true)
@@ -286,11 +288,21 @@ struct PracticeWordPickerView: View {
         .listRowSeparatorTint(AppColor.divider)
     }
 
+    /// Another window can change any of them.
+    private struct Asked: Equatable {
+        let revision: Int
+        let modes: Set<PracticeMode>
+        let cardIDs: [UUID]
+    }
+
     private func findUnfit() async {
-        // A word may be gone meanwhile.
+        // Nothing is taken until it is known again. A word may be gone meanwhile.
+        isKnown = false
         picked.formIntersection(cards.map(\.id))
         // Without a mode every word can still be picked.
-        guard !modes.isEmpty, let pool = await app.practice.loadPool(wordIDs: cards.map(\.id)) else { return unfit = [:] }
+        let pool = modes.isEmpty ? nil : await app.practice.loadPool(wordIDs: cards.map(\.id))
+        guard !Task.isCancelled else { return }
+        guard let pool else { return (unfit, isKnown) = ([:], true) }
         let modes = modes
         let fitting = await Task.detached(priority: .userInitiated) {
             Set(PracticePlan.fitting(in: pool, modes: modes).map(\.id))
@@ -305,5 +317,6 @@ struct PracticeWordPickerView: View {
             unfit[card.id] = isEmpty ? L10n.text("One side of the card is empty.") : reason
         }
         picked.formIntersection(fitting)
+        isKnown = true
     }
 }

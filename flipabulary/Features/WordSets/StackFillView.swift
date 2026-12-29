@@ -56,6 +56,9 @@ struct StackFillView: View {
 
     private func prepare() {
         guard let stack else { return close() }
+        // The app was ended between keeping the words and deleting their cards.
+        let cards = Set(stack.cards.map(\.id)), doubles = words.filter { cards.contains($0.id) }
+        if !doubles.isEmpty { fills.forgetWords(Set(doubles.map(\.id)), of: stackID) }
         missing = StackFillMissing(stack.cards)
         parts = words.isEmpty ? [StackFillPart.allCases.first { missing.counts[$0, default: 0] > 0 } ?? .example] : [.translation]
         let topic = sets.topic(of: stackID)
@@ -161,18 +164,20 @@ struct StackFillView: View {
 
     private func undo() {
         guard let result else { return }
-        switch app.library.takeBack(result) {
-        case .success(let words):
-            fills.keep(words, for: stackID)
-            // The words wait only in memory: the page stays, with the button to save them.
-            if fills.isUnsaved {
-                app.haptics.error()
-                return self.result = nil
-            }
+        var kept: Set<UUID> = []
+        let done = app.library.takeBack(result) { words in
+            fills.bring(words, to: stackID)
+            kept = Set(words.map(\.id))
+            return !fills.isUnsaved
+        }
+        switch done {
+        case .success:
             app.haptics.success()
             app.router.showToast(L10n.text("Everything is as it was."))
             close()
         case .failure(let error):
+            // They are still cards.
+            if !kept.isEmpty { fills.forgetWords(kept, of: stackID) }
             app.haptics.error()
             app.router.showToast(error.localizedDescription)
         }

@@ -12,6 +12,8 @@ struct TopicSetView: View {
     @State private var screen = Screen.request
     @State private var work: Task<Void, Never>?
     @State private var showsPurchase = false
+    /// The learner asked for a set, and it goes on after the purchase. Not when only the subscription was opened.
+    @State private var sendsAfterPurchase = false
     @State private var asksToClose = false
     @State private var checksAge = false
     @State private var buysAfterAge = false
@@ -47,7 +49,7 @@ struct TopicSetView: View {
             guard isSettled else { return screen = .trouble(.offline) }
             hasCheckedAge = true
             guard buys else { return send() }
-            if sets.gate == .open { showsPurchase = true } else { screen = .gate }
+            if sets.gate == .open { offerPurchase(sends: false) } else { screen = .gate }
         }
         .onDisappear { work?.cancel() }
         .onChange(of: sets.gate) { _, gate in
@@ -64,7 +66,7 @@ struct TopicSetView: View {
             if isGone, screen == .list { screen = .request }
         }
         .fullScreenCover(isPresented: $showsPurchase) {
-            TopicSetPurchaseView { send() }
+            TopicSetPurchaseView { if sendsAfterPurchase { send() } }
                 .environment(app)
         }
         .confirmationDialog("This set is not saved yet", isPresented: $asksToClose, titleVisibility: .visible) {
@@ -142,8 +144,7 @@ struct TopicSetView: View {
         guard !sets.isMaking else { return screen = .request }
         guard !sets.isUsedUp else {
             screen = .request
-            showsPurchase = true
-            return
+            return offerPurchase(sends: true)
         }
         screen = .making
         work?.cancel()
@@ -160,7 +161,7 @@ struct TopicSetView: View {
                 app.haptics.error()
                 if error == .freeSetsOver {
                     screen = .request
-                    showsPurchase = true
+                    offerPurchase(sends: true)
                 } else {
                     screen = .trouble(error)
                 }
@@ -168,6 +169,11 @@ struct TopicSetView: View {
                 if !Task.isCancelled { screen = .request }
             }
         }
+    }
+
+    private func offerPurchase(sends: Bool) {
+        sendsAfterPurchase = sends
+        showsPurchase = true
     }
 
     private func save() {

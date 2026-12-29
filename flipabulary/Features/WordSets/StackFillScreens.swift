@@ -186,9 +186,9 @@ struct StackFillSetupView: View {
                 ?? L10n.format("%lld with the subscription", most)
             Group {
                 if now > 0 {
-                    SecondaryActionButton(title: title) { withLanguages { subscribe(count) } }
+                    SecondaryActionButton(title: title) { withLanguages { subscribe(most) } }
                 } else {
-                    PrimaryActionButton(title: title) { withLanguages { subscribe(count) } }
+                    PrimaryActionButton(title: title) { withLanguages { subscribe(most) } }
                 }
             }
             .accessibilityIdentifier("fill.subscribe")

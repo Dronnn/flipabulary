@@ -400,12 +400,14 @@ final class LibraryService {
     /// Deletes cards with their progress and answers. Tags and stacks let go of them in one step first; otherwise every
     /// card updates them alone, which takes minutes for thousands.
     func deleteCards(_ cards: [VocabularyCard]) {
-        let doomed = Set(cards.map(\.id))
-        for tag in tags() where tag.cards.contains(where: { doomed.contains($0.id) }) {
-            tag.cards = tag.cards.filter { !doomed.contains($0.id) }
-        }
-        for stack in Set(cards.compactMap(\.stack)) {
-            stack.cards = stack.cards.filter { !doomed.contains($0.id) }
+        if cards.count > 1 {
+            let doomed = Set(cards.map(\.id))
+            for tag in tags() where tag.cards.contains(where: { doomed.contains($0.id) }) {
+                tag.cards = tag.cards.filter { !doomed.contains($0.id) }
+            }
+            for stack in Set(cards.compactMap(\.stack)) {
+                stack.cards = stack.cards.filter { !doomed.contains($0.id) }
+            }
         }
         for card in cards {
             // What goes with the card is read first: when the deletion cannot be saved, SwiftData brings back only what

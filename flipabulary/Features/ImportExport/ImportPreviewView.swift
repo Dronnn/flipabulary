@@ -43,6 +43,14 @@ struct ImportPreviewView: View {
         Counted(stackID: destinationStackID, version: selection.version, way: way, isTranslating: isTranslating)
     }
 
+    /// Another window can change the languages of the stack.
+    private struct Destination: Equatable { let stackID: UUID?, word: String?, translation: String? }
+
+    private var destination: Destination {
+        let stack = app.library.stack(id: destinationStackID)
+        return Destination(stackID: destinationStackID, word: stack?.wordLanguageCode, translation: stack?.translationLanguageCode)
+    }
+
     private var destinationName: String {
         app.library.stack(id: destinationStackID)?.displayName ?? app.library.unusedStackName(plan.suggestedStackName)
     }
@@ -102,10 +110,7 @@ struct ImportPreviewView: View {
                 }
             }
             .phoneTranslation(words.translator)
-            .onChange(of: destinationStackID) {
-                let stack = app.library.stack(id: destinationStackID)
-                words.changeStack(word: stack?.wordLanguageCode, translation: stack?.translationLanguageCode)
-            }
+            .onChange(of: destination) { words.changeStack(word: destination.word, translation: destination.translation) }
             .task { await words.begin() }
             .sheet(isPresented: $words.asksForLanguages, onDismiss: words.languagesClosed) {
                 StackLanguagesSheet(

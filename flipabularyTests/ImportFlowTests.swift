@@ -78,6 +78,33 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertNil(app.library.stack(named: "Kitchen"))
     }
 
+    func testAnUndoThatCannotBeWrittenIsNotCalledDone() throws {
+        let flow = ImportFlow()
+        _ = try importWords(into: flow)
+        XCTAssertNil(flow.undo, "the message has it")
+        // From now on nothing can be written.
+        let place = folder.appending(path: "fills")
+        try? FileManager.default.removeItem(at: place)
+        try Data().write(to: place)
+        try XCTUnwrap(app.router.toast?.secondAction).perform()
+        XCTAssertNil(app.library.stack(named: "Kitchen"))
+        XCTAssertTrue(fills.isUnsaved)
+        XCTAssertNotEqual(app.router.toast?.text, L10n.text("Everything is as it was."))
+    }
+
+    func testWordsThatCannotBeSavedCanBeTakenBackAsLongAsTheWarningStands() throws {
+        let place = folder.appending(path: "fills")
+        try? FileManager.default.removeItem(at: place)
+        try Data().write(to: place)
+        let flow = ImportFlow()
+        _ = try importWords(into: flow)
+        XCTAssertTrue(fills.isUnsaved)
+        app.router.toast = nil
+        try XCTUnwrap(flow.undo)()
+        XCTAssertNil(app.library.stack(named: "Kitchen"))
+        XCTAssertNil(flow.undo)
+    }
+
     func testWordsThatCannotBeSavedKeepTheWarningAndCanBeTakenBack() throws {
         // A file where the folder should be: nothing can be written.
         let place = folder.appending(path: "fills")

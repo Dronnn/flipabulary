@@ -76,7 +76,7 @@ struct CardFillRow: View {
     private func trouble(_ error: TopicSetError) -> some View {
         switch error {
         case .offline:
-            line("wifi.slash", title: "No internet", text: L10n.text("No card was used up")) { button("Once more", "card.fill.retry", start) }
+            line("wifi.slash", title: "No internet", text: L10n.text("Trying again is not counted twice")) { button("Once more", "card.fill.retry", start) }
         case .monthOver:
             line("calendar", title: "500 cards in a month", text: L10n.format("New ones come on %@.", L10n.dayOfMonth(TopicSets.nextMonth))) { EmptyView() }
         case .gone:
@@ -86,7 +86,7 @@ struct CardFillRow: View {
         case .notOffered:
             line("globe", title: "Not available here", text: nil) { EmptyView() }
         default:
-            line("exclamationmark.icloud", title: "The service does not answer", text: L10n.text("No card was used up")) {
+            line("exclamationmark.icloud", title: "The service does not answer", text: L10n.text("Trying again is not counted twice")) {
                 button("Once more", "card.fill.retry", start)
             }
         }

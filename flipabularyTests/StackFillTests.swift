@@ -83,6 +83,7 @@ final class StackFillTests: XCTestCase {
         let fills = try await makeFills(), stack = UUID()
         var both = run(["nail", "bank"], isNew: true)
         both.items += run(["ladder"]).items
+        fills.bring(both.items.prefix(2).map { WaitingWord(id: $0.id, line: $0.asked) }, to: stack)
         fills.begin(both, for: stack)
         try await wait("the end") { !fills.isWorking(stack) }
         XCTAssertEqual(service.filled.map(\.cards.count), [2, 1])
@@ -185,6 +186,53 @@ final class StackFillTests: XCTestCase {
         let aside = try FileManager.default.contentsOfDirectory(at: file.deletingLastPathComponent(), includingPropertiesForKeys: nil).filter { $0.lastPathComponent.contains("unreadable") }
         XCTAssertEqual(try aside.map { try Data(contentsOf: $0) }, [Data("{broken".utf8)])
         aside.forEach { try? FileManager.default.removeItem(at: $0) }
+    }
+
+    func testWhatWasDeletedMeanwhileIsNotSent() async throws {
+        store.isOwned = true
+        let fills = try await makeFills(), stack = UUID(), asked = run(numbered(45))
+        // Two of the second part, and a new word that waits no longer.
+        let gone = Set(asked.items[20...21].map(\.id))
+        fills.hasCard = { item, _ in !gone.contains(item.id) }
+        var all = asked
+        all.items += run(["nail"], isNew: true).items
+        fills.begin(all, for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(service.filled.map(\.cards.count), [20, 20, 3])
+        XCTAssertEqual(fills.run(of: stack)?.items.count, 43)
+
+        // Nothing is left at all.
+        let other = UUID()
+        fills.hasCard = { _, _ in false }
+        fills.begin(run(numbered(3)), for: other)
+        try await wait("the end") { !fills.isWorking(other) }
+        XCTAssertNil(fills.run(of: other))
+        XCTAssertEqual(service.filled.count, 3)
+    }
+
+    func testTwoMeaningsOfOneWordSurviveAMerge() async throws {
+        let fills = try await makeFills(), money = UUID(), river = UUID()
+        fills.keep([WaitingWord(line: TopicSetLine(word: "bank", translation: "", example: "I went to the bank."))], for: money)
+        fills.keep([WaitingWord(line: TopicSetLine(word: "bank", translation: "", example: "We sat on the bank."), tags: ["river"])], for: river)
+        fills.stackIsGone(river, movedTo: money)
+        XCTAssertEqual(fills.words(of: money).map(\.line.example), ["I went to the bank.", "We sat on the bank."])
+    }
+
+    func testCardsStayWhenTheirWordsCannotBeKept() throws {
+        let stack = try stack()
+        var item = StackFillRun.Item(id: UUID(), isNew: true, asked: TopicSetLine(word: "nail", translation: ""))
+        item.state = .filled
+        item.meanings = [TopicSetLine(word: "", translation: "гвоздь")]
+        let run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.translation], items: [item])
+        let result = try harness.library.write(run, into: stack).get()
+        XCTAssertEqual(stack.cards.map(\.id), [item.id], "one number for the AI")
+        guard case .failure = harness.library.takeBack(result, keep: { _ in false }) else { return XCTFail() }
+        XCTAssertEqual(stack.cards.map(\.translation), ["гвоздь"])
+        XCTAssertEqual(stack.wordLanguageCode, "en")
+        XCTAssertEqual(try harness.library.takeBack(result).get().map(\.id), [item.id])
+        XCTAssertTrue(stack.cards.isEmpty)
+        // Once more with the same number.
+        XCTAssertEqual(try harness.library.write(run, into: stack).get().created.count, 1)
     }
 
     func testASecondWindowDoesNotReplaceWhatIsThere() async throws {

@@ -13,12 +13,13 @@ extension LibraryService {
         for item in run.chosen {
             if item.isNew {
                 let draft = item.line.draft
-                guard draft.validateBasic(stackExists: true).isValid, pairs.insert(draft.pair).inserted else {
+                // The number of the word stays that of the card: the AI counts by it.
+                guard card(id: item.id) == nil, draft.validateBasic(stackExists: true).isValid, pairs.insert(draft.pair).inserted else {
                     result.leftOut += 1
                     continue
                 }
                 let card = VocabularyCard(
-                    word: draft.trimmedWord, translation: draft.trimmedTranslation,
+                    id: item.id, word: draft.trimmedWord, translation: draft.trimmedTranslation,
                     sourceExample: draft.sourceExample.nonBlank, translatedExample: draft.translatedExample.nonBlank,
                     phonetic: draft.phonetic.nonBlank, partOfSpeech: draft.partOfSpeech.nonBlank, stack: nil,
                     // A moment apart, so that they keep their order.
@@ -91,7 +92,9 @@ extension LibraryService {
     }
 
     /// The words that wait for a translation again. Cards changed or learned since then stay as they are.
-    func takeBack(_ result: StackFillResult) -> Result<[WaitingWord], LibraryWriteError> {
+    /// - Parameter keep: puts the words into their file before their cards are deleted. False when it cannot be written:
+    ///   then nothing is taken back.
+    func takeBack(_ result: StackFillResult, keep: ([WaitingWord]) -> Bool = { _ in true }) -> Result<[WaitingWord], LibraryWriteError> {
         guard let stack = stack(id: result.stackID) else { return .failure(.missingStack) }
         // A word that was put into a word set is wanted.
         let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
@@ -105,6 +108,10 @@ extension LibraryService {
                 words.append(word)
                 doomed.append(card)
             }
+        }
+        guard words.isEmpty || keep(words) else {
+            modelContext.rollback()
+            return .failure(.storage("The words could not be saved on this phone. Do not close the app, make some room and try again."))
         }
         // Chosen anew since then: that stays.
         if result.languagesBefore.count == 2, [stack.wordLanguageCode, stack.translationLanguageCode] == result.languagesAfter {

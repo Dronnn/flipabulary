@@ -59,7 +59,7 @@ struct TopicSetTroubleView: View {
         case .unavailable:
             TopicSetNotice(
                 icon: "exclamationmark.icloud", title: "The service does not answer",
-                text: "No set was used up. Your request is kept, try again in a few minutes.", top: Self.top
+                text: "Your request is kept, try again in a few minutes. It is not counted twice.", top: Self.top
             ) {
                 again
             }

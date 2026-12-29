@@ -320,6 +320,8 @@ struct TopicSetListView: View {
     /// Nil takes the line out of the set.
     private func change(_ id: UUID?, to draft: CardDraft?) {
         guard var set = sets.unsaved else { return }
+        // The same word with the same translation is saved once: what was written last by hand is the one that counts.
+        if let draft { set.items.removeAll { $0.id != id && $0.line.draft.pair == draft.pair } }
         if let id, let index = set.items.firstIndex(where: { $0.id == id }) {
             if let draft {
                 var draft = draft

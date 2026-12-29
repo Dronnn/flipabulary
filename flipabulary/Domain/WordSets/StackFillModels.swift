@@ -72,7 +72,7 @@ struct StackFillRun: Codable, Equatable, Sendable {
     var chosen: [Item] { ready.filter(\.isChosen) }
 
     /// New words come alone: they are asked for all texts, the price is the same.
-    private var nextPart: ArraySlice<Item> {
+    var nextPart: ArraySlice<Item> {
         let isNew = waiting.first?.isNew
         return waiting.filter { $0.isNew == isNew }.prefix(Self.partSize)
     }

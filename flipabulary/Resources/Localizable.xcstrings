@@ -112409,100 +112409,6 @@
         }
       }
     },
-    "No set was used up. Your request is kept, try again in a few minutes." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es wurde kein Set verbraucht. Deine Anfrage bleibt gespeichert, versuch es in ein paar Minuten noch einmal."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se gastó ningún conjunto. Tu solicitud está guardada, inténtalo dentro de unos minutos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun ensemble n’a été utilisé. Votre demande est conservée, réessayez dans quelques minutes."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tidak ada set yang terpakai. Permintaan Anda disimpan, coba lagi dalam beberapa menit."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non è stato consumato nessun set. La tua richiesta è salvata, riprova tra qualche minuto."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "セットは消費されていません。リクエストは保存されています。数分後にもう一度お試しください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "세트는 차감되지 않았습니다. 요청은 저장되었으니 몇 분 후에 다시 시도하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Er is geen set gebruikt. Je verzoek is bewaard, probeer het over een paar minuten opnieuw."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Żaden zbiór nie został wykorzystany. Twoje zapytanie zostało zachowane, spróbuj ponownie za kilka minut."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhum conjunto foi usado. Sua solicitação fica guardada, tente de novo em alguns minutos."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Набор не потрачен. Ваш запрос сохранился, попробуйте через несколько минут."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiçbir set kullanılmadı. İsteğiniz saklandı, birkaç dakika sonra tekrar deneyin."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Набір не витрачено. Ваш запит збережено, спробуйте за кілька хвилин."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bạn không bị trừ bộ từ nào. Yêu cầu đã được lưu, hãy thử lại sau vài phút."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有扣除单词集。你的请求已保存，请过几分钟再试。"
-          }
-        }
-      }
-    },
     "This set is not saved yet" : {
       "localizations" : {
         "de" : {
@@ -183844,6 +183750,194 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此单词集已被删除。"
+          }
+        }
+      }
+    },
+    "Trying again is not counted twice" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторная попытка не считается дважды"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neuer Versuch zählt nicht doppelt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a intentarlo no cuenta dos veces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer ne compte pas deux fois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprovare non conta due volte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar de novo não conta duas vezes"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw proberen telt niet dubbel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponowna próba nie liczy się podwójnie"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторна спроба не рахується двічі"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden denemek iki kez sayılmaz"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mencoba lagi tidak dihitung dua kali"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử lại không bị tính hai lần"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度試しても二重には数えられません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시도해도 두 번 차감되지 않습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试不会重复计数"
+          }
+        }
+      }
+    },
+    "Your request is kept, try again in a few minutes. It is not counted twice." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш запрос сохранился, попробуйте через несколько минут. Дважды он не считается."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Anfrage bleibt gespeichert, versuch es in ein paar Minuten noch einmal. Sie zählt nicht doppelt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu solicitud está guardada, inténtalo dentro de unos minutos. No cuenta dos veces."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre demande est conservée, réessayez dans quelques minutes. Elle ne compte pas deux fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua richiesta è salvata, riprova tra qualche minuto. Non conta due volte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua solicitação fica guardada, tente de novo em alguns minutos. Ela não conta duas vezes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je verzoek is bewaard, probeer het over een paar minuten opnieuw. Het telt niet dubbel."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje zapytanie zostało zachowane, spróbuj ponownie za kilka minut. Nie liczy się podwójnie."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш запит збережено, спробуйте за кілька хвилин. Двічі він не рахується."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İsteğiniz saklandı, birkaç dakika sonra tekrar deneyin. İki kez sayılmaz."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permintaan Anda disimpan, coba lagi dalam beberapa menit. Tidak dihitung dua kali."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu đã được lưu, hãy thử lại sau vài phút. Yêu cầu không bị tính hai lần."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストは保存されています。数分後にもう一度お試しください。二重には数えられません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청은 저장되었으니 몇 분 후에 다시 시도하세요. 두 번 차감되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的请求已保存，请过几分钟再试。不会重复计数。"
           }
         }
       }

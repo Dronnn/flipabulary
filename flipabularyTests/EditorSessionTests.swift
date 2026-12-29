@@ -92,6 +92,22 @@ final class EditorSessionTests: XCTestCase {
         XCTAssertEqual(session.draft.phonetic, "kæt")
     }
 
+    func testATextOfTheAIDoesNotGoToAnotherWord() throws {
+        let card = harness.makeCard(word: "bank", translation: "банк", stack: stack)
+        try harness.save()
+        let (session, _) = open(.edit(card.id), drafts: drafts)
+        session.draft.sourceExample = "I went to the bank."
+        session.draft.phonetic = "bæŋk"
+        session.draft.tagNames = ["money"]
+        (card.word, card.translation) = ("river", "река")
+        try harness.save()
+        session.takeChangesFromOtherWindows { $0 == .example || $0 == .phonetic }
+        XCTAssertEqual(session.draft.word, "river")
+        XCTAssertEqual(session.draft.sourceExample, "")
+        XCTAssertEqual(session.draft.phonetic, "")
+        XCTAssertEqual(session.draft.tagNames, ["money"])
+    }
+
     /// "Add another" keeps the tags; when the next word is there already, they go to it with the rest.
     func testGoingOnWithTheWordThatIsThere() throws {
         let dog = harness.makeCard(word: "dog", translation: "собака", stack: stack, tags: ["pets"])

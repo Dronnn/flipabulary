@@ -65,10 +65,13 @@ final class EditorSession {
     func takeChangesFromOtherWindows(isWrittenByAI: (CardText) -> Bool) {
         guard let card else { return }
         let saved = CardDraft(card: card)
-        for text in CardText.allCases where isWrittenByAI(text) && !saved.isBlank(text) {
-            draft[keyPath: text.inDraft] = opened[keyPath: text.inDraft]
-        }
+        let written = CardText.allCases.filter(isWrittenByAI), before = draft
+        for text in written where !saved.isBlank(text) { draft[keyPath: text.inDraft] = opened[keyPath: text.inDraft] }
         draft = draft.rebased(from: opened, onto: saved)
+        // It has become another word over there: an example written for the old one does not belong to it.
+        if draft.word != before.word || draft.translation != before.translation {
+            for text in written { draft[keyPath: text.inDraft] = saved[keyPath: text.inDraft] }
+        }
         opened = saved
     }
 

@@ -107,6 +107,10 @@ final class AppServices {
         self.stackFills = stackFills ?? StackFills(
             sets: self.topicSets, file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : StackFills.defaultFile
         )
+        self.stackFills.hasCard = { [library] item, stackID in
+            guard let card = library.card(id: item.id), card.stack?.id == stackID else { return false }
+            return card.word == item.asked.word && card.translation == item.asked.translation
+        }
         games = GameStore(file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : GameStore.defaultFile)
         library.games = games
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }

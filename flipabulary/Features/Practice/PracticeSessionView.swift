@@ -15,10 +15,8 @@ struct PracticeSessionView: View {
     @State private var lockedRun: PracticeRun?
     @State private var isStarting = false
     @State private var asksToStop = false
-    /// The question behind "Stop here?" is done and moves on when the learner stays.
+    /// The question is done and moves on by itself, but not behind "Stop here?" and not while the app is away.
     @State private var waitsToGoOn = false
-    /// The app is not in use: an answer stays on the screen.
-    @State private var isAway = false
     /// The dictionary lies over the question.
     @State private var isCovered = false
     @State private var unlockedRun: PracticeRun?
@@ -54,11 +52,8 @@ struct PracticeSessionView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, !asksToStop, !isCovered { run.resume() } else { run.pause() }
-            isAway = phase != .active
             // The time to look at the answer begins anew.
-            guard !isAway, !asksToStop, waitsToGoOn else { return }
-            waitsToGoOn = false
-            advance()
+            if phase != .active { advanceTask?.cancel() } else if waitsToGoOn, !asksToStop { advance() }
         }
         .fullScreenCover(item: $lockedRun, onDismiss: {
             guard let next = unlockedRun else { return }
@@ -78,9 +73,12 @@ struct PracticeSessionView: View {
             Text("Your answers are kept.")
         }
         .onChange(of: asksToStop) { _, asks in
-            if asks { return run.pause() }
+            if asks {
+                advanceTask?.cancel()
+                return run.pause()
+            }
             run.resume()
-            if waitsToGoOn { run.next() }
+            if waitsToGoOn { advance() }
         }
         .onDisappear {
             advanceTask?.cancel()
@@ -196,6 +194,7 @@ struct PracticeSessionView: View {
                 run.pause()
                 // Who reads the entry goes on by hand.
                 advanceTask?.cancel()
+                waitsToGoOn = false
             }
         }
     }
@@ -246,11 +245,11 @@ struct PracticeSessionView: View {
     /// With VoiceOver, or when it is switched off in the settings, only the learner goes on.
     private func advance() {
         advanceTask?.cancel()
+        waitsToGoOn = true
         let question = run.current?.id
         advanceTask = Task {
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
             guard app.preferences.preferences.practiceGoesOn, !UIAccessibility.isVoiceOverRunning, run.current?.id == question else { return }
-            guard !asksToStop, !isAway else { return waitsToGoOn = true }
             withAnimation(.easeInOut(duration: 0.2)) { run.next() }
         }
     }
