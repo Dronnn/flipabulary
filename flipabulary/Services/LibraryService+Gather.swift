@@ -93,12 +93,14 @@ extension LibraryService {
     /// - Parameter keepsStack: words without a translation wait in it.
     func takeBack(_ gathered: GatheredStack, keepsStack: Bool = false) -> Result<Int, LibraryWriteError> {
         guard let stack = stack(id: gathered.stackID) else { return .failure(.missingStack) }
+        let sources: [VocabularyStack]
+        do { sources = try maintenance.fetchStacks() } catch { return .failure(unsaved("The words could not be saved. %@", error)) }
         let chosen = wordsInSets
         let doomed = stack.cards.filter { gathered.copies.contains($0.id) && isUntouched($0, chosen: chosen) }
         let doomedIDs = Set(doomed.map(\.id))
         var kept = stack.cards.filter { !doomedIDs.contains($0.id) }
         let returning = Dictionary(grouping: kept.filter { gathered.moved[$0.id] != nil }) { gathered.moved[$0.id]?.stackID }
-        for source in stacks() {
+        for source in sources {
             // Without their old stack the words stay in the new one.
             guard let cards = returning[source.id] else { continue }
             for card in cards {

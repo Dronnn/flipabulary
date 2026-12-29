@@ -106,7 +106,7 @@ enum ImportExportService {
             let translation = quoted(cleanTabField(card.translation))
             // Anki ends a tag at a space: "phrasal verbs" would be two.
             let tags = card.tags.map { $0.name.split(whereSeparator: \.isWhitespace).joined(separator: "_") }.sorted().joined(separator: " ")
-            lines.append("\(word)\t\(translation)\t\(tags)")
+            lines.append("\(word)\t\(translation)\t\(quoted(tags))")
         }
         return Data((lines.joined(separator: "\n") + "\n").utf8)
     }

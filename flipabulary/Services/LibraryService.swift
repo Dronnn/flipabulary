@@ -63,8 +63,10 @@ final class LibraryService {
     /// Nil when the library cannot be read.
     var knownCardIDs: Set<UUID>? { (try? modelContext.fetch(FetchDescriptor<VocabularyCard>())).map { Set($0.map(\.id)) } }
 
-    func tags() -> [VocabularyTag] {
-        (try? modelContext.fetch(FetchDescriptor<VocabularyTag>(sortBy: [SortDescriptor(\.name)]))) ?? []
+    func tags() -> [VocabularyTag] { (try? fetchTags()) ?? [] }
+
+    func fetchTags() throws -> [VocabularyTag] {
+        try modelContext.fetch(FetchDescriptor<VocabularyTag>(sortBy: [SortDescriptor(\.name)]))
     }
 
     /// Deleted ones are left out.
@@ -229,7 +231,12 @@ final class LibraryService {
             return .failure(.duplicate(duplicate.id))
         }
 
-        let card = existing ?? VocabularyCard(id: card(id: newID) == nil ? newID : UUID(), word: draft.trimmedWord, translation: draft.trimmedTranslation, stack: stack, createdAt: clock.now)
+        // A second card with the same number would replace the first one.
+        let isTaken: Bool
+        do { isTaken = try existing == nil && findCard(id: newID) != nil } catch {
+            return .failure(unsaved("The card could not be saved. Your draft is still here. %@", error))
+        }
+        let card = existing ?? VocabularyCard(id: isTaken ? UUID() : newID, word: draft.trimmedWord, translation: draft.trimmedTranslation, stack: stack, createdAt: clock.now)
         if existing == nil { modelContext.insert(card) }
 
         card.word = draft.trimmedWord
@@ -257,7 +264,11 @@ final class LibraryService {
         return .success(card)
     }
 
-    func deleteCard(_ card: VocabularyCard) -> Result<Void, LibraryWriteError> {
+    /// - Parameter shown: the word the learner was asked about. Changed into another one since then, it stays.
+    func deleteCard(_ card: VocabularyCard, shown: CardDraft.Pair? = nil) -> Result<Void, LibraryWriteError> {
+        guard shown == nil || shown == CardDraft.Pair(card) else {
+            return .failure(.storage(L10n.text("This word was changed in another window. Nothing was deleted.")))
+        }
         deleteCards([card])
         if let error = saveError("The card could not be deleted. %@") { return .failure(error) }
         removeUnusedTags()

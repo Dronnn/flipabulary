@@ -206,6 +206,22 @@ private struct GatherNameView: View {
         .accessibilityIdentifier(value ? "gather.move" : "gather.copy")
     }
 
+    /// The sheet is closed by then.
+    private static func offerUndo(of gathered: GatheredStack, comingFrom before: UUID?, in app: AppEnvironment, _ message: String) {
+        app.router.showToast(message, action: ToastAction(title: "Undo") {
+            let fills = app.services.stackFills, isInUse = !fills.words(of: gathered.stackID).isEmpty || fills.run(of: gathered.stackID) != nil
+            switch app.library.takeBack(gathered, keepsStack: isInUse) {
+            case .success(let stayed):
+                app.haptics.success()
+                if app.library.stack(id: gathered.stackID) == nil { app.selectedStackID = before }
+                app.router.showToast(stayed == 0 ? L10n.text("Everything is as it was.") : L10n.format("%lld words stay: they were changed or learned meanwhile.", stayed))
+            case .failure(let error):
+                app.haptics.error()
+                offerUndo(of: gathered, comingFrom: before, in: app, error.localizedDescription)
+            }
+        })
+    }
+
     private func create() {
         isTyping = false
         switch app.library.gather(picked, named: name, moves: moves) {
@@ -213,20 +229,9 @@ private struct GatherNameView: View {
             app.haptics.success()
             let before = app.selectedStackID
             app.showWords(stackID: gathered.stackID)
-            app.router.showToast(
-                L10n.format(moves ? "%lld words moved to the new stack." : "%lld words copied to the new stack.", gathered.count),
-                action: ToastAction(title: "Undo") { [app] in
-                    let fills = app.services.stackFills, isInUse = !fills.words(of: gathered.stackID).isEmpty || fills.run(of: gathered.stackID) != nil
-                    switch app.library.takeBack(gathered, keepsStack: isInUse) {
-                    case .success(let stayed):
-                        app.haptics.success()
-                        if app.library.stack(id: gathered.stackID) == nil { app.selectedStackID = before }
-                        app.router.showToast(stayed == 0 ? L10n.text("Everything is as it was.") : L10n.format("%lld words stay: they were changed or learned meanwhile.", stayed))
-                    case .failure(let error):
-                        app.haptics.error()
-                        app.router.showToast(error.localizedDescription)
-                    }
-                }
+            Self.offerUndo(
+                of: gathered, comingFrom: before, in: app,
+                L10n.format(moves ? "%lld words moved to the new stack." : "%lld words copied to the new stack.", gathered.count)
             )
         case .failure(let error):
             app.haptics.error()

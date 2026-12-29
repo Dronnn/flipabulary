@@ -134,6 +134,37 @@ final class EditorSessionTests: XCTestCase {
         XCTAssertEqual(Set(stack.cards.map(\.word)), ["cat", "dog"])
     }
 
+    /// Each window changed one half: both words stay as they were written.
+    func testHalvesOfTwoWindowsAreNotPutTogether() throws {
+        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack)
+        try harness.save()
+        let (session, _) = open(.edit(card.id), drafts: drafts), (same, _) = open(.edit(card.id), drafts: drafts)
+        session.draft.translation = "кошка"
+        same.draft.translation = "котик"
+        card.word = "dog"
+        try harness.save()
+        session.takeChangesFromOtherWindows { _ in false }
+        XCTAssertNil(session.card)
+        XCTAssertEqual([session.draft.word, session.draft.translation], ["cat", "кошка"])
+
+        // The same half in both: the one saved last counts, no second card.
+        card.word = "cat"
+        card.translation = "кошечка"
+        same.takeChangesFromOtherWindows { _ in false }
+        XCTAssertNotNil(same.card)
+        XCTAssertEqual(same.draft.translation, "котик")
+    }
+
+    func testAWordChangedElsewhereIsNotDeleted() throws {
+        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack), shown = CardDraft(card: card).pair
+        try harness.save()
+        (card.word, card.translation) = ("dog", "собака")
+        guard case .failure = harness.library.deleteCard(card, shown: shown) else { return XCTFail("another word was deleted") }
+        XCTAssertEqual(stack.cards.count, 1)
+        XCTAssertNoThrow(try harness.library.deleteCard(card, shown: CardDraft.Pair(card)).get())
+        XCTAssertTrue(stack.cards.isEmpty)
+    }
+
     func testGoingOnWithTheWordThatIsThere() throws {
         let dog = harness.makeCard(word: "dog", translation: "собака", stack: stack, tags: ["pets"])
         dog.phonetic = "dɒɡ"

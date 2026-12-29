@@ -61,10 +61,10 @@ struct CardDraft: Codable, Equatable, Sendable {
         return result
     }
 
-    /// Changed here while the other window made another word of it: neither pair may be mixed with the other.
-    func isAnotherWord(than saved: CardDraft, opened: CardDraft) -> Bool {
-        let mine = pair, theirs = saved.pair, before = opened.pair
-        return mine != before && mine != theirs && theirs.word != before.word && theirs.translation != before.translation
+    /// One window changed the word and the other its translation: together they would make a pair nobody has written.
+    func mixesWords(with saved: CardDraft, opened: CardDraft) -> Bool {
+        let both = rebased(from: opened, onto: saved).pair
+        return both != pair && both != saved.pair
     }
 
     /// Only what was typed or recorded since the editor opened. The rest belongs to the word it showed.

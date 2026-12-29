@@ -22,7 +22,8 @@ struct CardEditorView: View {
     @State private var sameWordHint: String?
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var showDiscardConfirmation = false
-    @State private var showDeleteConfirmation = false
+    /// The word as it is shown in the question.
+    @State private var asksToDelete: CardDraft?
     @State private var showStackPicker = false
     @State private var showTagPicker = false
     @State private var addAnother = false
@@ -145,12 +146,7 @@ struct CardEditorView: View {
                 }
                 Button("Keep editing", role: .cancel) {}
             }
-            .alert("Delete this word?", isPresented: $showDeleteConfirmation) {
-                Button("Delete word", role: .destructive) { deleteCard() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(verbatim: (existingCard?.word ?? draft.word) + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
-            }
+            .asksToDelete($asksToDelete, word: \.word, delete: deleteCard)
             .sheet(isPresented: $showStackPicker) {
                 StackPickerView(selection: $session.draft.stackID)
                     .environment(app)
@@ -544,7 +540,7 @@ struct CardEditorView: View {
 
     private func deleteButton(@ViewBuilder label: () -> some View) -> some View {
         Button(role: .destructive) {
-            showDeleteConfirmation = true
+            asksToDelete = existingCard.map(CardDraft.init)
         } label: {
             label()
                 .font(AppFont.font(14, .semibold))
@@ -844,9 +840,9 @@ struct CardEditorView: View {
         focus = .word
     }
 
-    private func deleteCard() {
+    private func deleteCard(_ shown: CardDraft) {
         guard let existingCard else { return }
-        switch app.library.deleteCard(existingCard) {
+        switch app.library.deleteCard(existingCard, shown: shown.pair) {
         case .success:
             app.haptics.warning()
             session.discard()

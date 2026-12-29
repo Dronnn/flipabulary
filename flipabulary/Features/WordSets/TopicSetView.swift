@@ -16,7 +16,8 @@ struct TopicSetView: View {
     @State private var sendsAfterPurchase = false
     @State private var asksToClose = false
     @State private var checksAge = false
-    @State private var buysAfterAge = false
+    /// Only the subscription was opened, over the age and the consent: nothing is asked afterwards.
+    @State private var onlyBuys = false
     @State private var hasCheckedAge = false
 
     private var sets: TopicSets { app.services.topicSets }
@@ -27,11 +28,14 @@ struct TopicSetView: View {
             switch screen {
             case .request:
                 TopicSetRequestView(close: close, send: send, isWorking: checksAge || sets.isMaking) {
-                    buysAfterAge = true
+                    onlyBuys = true
                     checksAge = true
                 }
             case .gate:
-                TopicSetGateView(close: close, addWord: addWord, importList: importList, goBack: { screen = .request })
+                TopicSetGateView(close: close, addWord: addWord, importList: importList, goBack: {
+                    onlyBuys = false
+                    screen = .request
+                })
             case .making:
                 making
             case .trouble(let error):
@@ -44,17 +48,17 @@ struct TopicSetView: View {
         }
         .onAppear { if sets.unsaved != nil, screen == .request { screen = sets.gate == .open ? .list : .gate } }
         .checksAge($checksAge) { isSettled in
-            let buys = buysAfterAge
-            buysAfterAge = false
-            guard isSettled else { return screen = .trouble(.offline) }
+            guard isSettled else {
+                onlyBuys = false
+                return screen = .trouble(.offline)
+            }
             hasCheckedAge = true
-            guard buys else { return send() }
-            if sets.gate == .open { offerPurchase(sends: false) } else { screen = .gate }
+            goOn()
         }
         .onDisappear { work?.cancel() }
         .onChange(of: sets.gate) { _, gate in
             // A parent may have answered meanwhile.
-            if gate == .open, screen == .gate { send() }
+            if gate == .open, screen == .gate { goOn() }
             // The system told another age, or the consent was taken back in another window.
             if gate != .open, screen == .list || screen == .making {
                 work?.cancel()
@@ -135,6 +139,15 @@ struct TopicSetView: View {
     }
 
     // MARK: Actions
+
+    /// Age and consent are settled, or the consent is asked now.
+    private func goOn() {
+        guard onlyBuys else { return send() }
+        guard sets.gate == .open else { return screen = .gate }
+        onlyBuys = false
+        screen = .request
+        offerPurchase(sends: false)
+    }
 
     private func send() {
         guard sets.request.problem == nil else { return screen = .request }

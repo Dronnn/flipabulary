@@ -9,12 +9,17 @@ extension LibraryService {
         var pairs = Set(stack.cards.map(CardDraft.Pair.init))
         var created: [VocabularyCard] = []
         var tagsByName: [String: [VocabularyCard]] = [:]
+        // A second card with the same number would replace the first one, so this must be known for sure.
+        let taken: Set<UUID>
+        do { taken = Set(try self.cards(ids: run.chosen.filter(\.isNew).map(\.id)).map(\.id)) } catch {
+            return .failure(unsaved("The words could not be saved. %@", error))
+        }
 
         for item in run.chosen {
             if item.isNew {
                 let draft = item.line.draft
                 // The number of the word stays that of the card: the AI counts by it.
-                guard card(id: item.id) == nil, draft.validateBasic(stackExists: true).isValid, pairs.insert(draft.pair).inserted else {
+                guard !taken.contains(item.id), draft.validateBasic(stackExists: true).isValid, pairs.insert(draft.pair).inserted else {
                     result.leftOut += 1
                     continue
                 }

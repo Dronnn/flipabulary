@@ -33,8 +33,8 @@ final class EditorSession {
         }
         draft = opened
         guard let unsaved = drafts.take(cardID: card?.id) else { return .plain }
-        // The word has become another one since: the text comes back as a word of its own.
-        if card != nil, unsaved.draft.isAnotherWord(than: opened, opened: unsaved.opened) {
+        // The other half of the pair was changed since: the text comes back as a word of its own.
+        if card != nil, unsaved.draft.mixesWords(with: opened, opened: unsaved.opened) {
             drafts.detach(unsaved.id)
             drafts.release(unsaved.id)
             return .plain
@@ -74,7 +74,7 @@ final class EditorSession {
         let written = CardText.allCases.filter(isWrittenByAI), before = draft
         for text in written where !saved.isBlank(text) { draft[keyPath: text.inDraft] = opened[keyPath: text.inDraft] }
         // Both stay: the word of the other window where it is, the one of this window as a new word.
-        if draft.isAnotherWord(than: saved, opened: opened) { return self.card = nil }
+        if draft.mixesWords(with: saved, opened: opened) { return self.card = nil }
         draft = draft.rebased(from: opened, onto: saved)
         // It has become another word over there: an example written for the old one does not belong to it.
         if draft.word != before.word || draft.translation != before.translation {

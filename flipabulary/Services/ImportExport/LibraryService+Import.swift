@@ -6,9 +6,14 @@ extension LibraryService {
     func importPlan(
         _ plan: ImportPlan, destinationStackID: UUID?, alreadyWaiting: (UUID) -> [WaitingWord] = { _ in [] }
     ) -> Result<ImportSummary, LibraryWriteError> {
-        var stackCache = stacksByName()
+        let known: [VocabularyStack], knownTags: [VocabularyTag]
+        do { (known, knownTags) = try (maintenance.fetchStacks(), fetchTags()) } catch {
+            // Not an empty library: every stack would be made a second time.
+            return .failure(unsaved("The imported words could not be saved. %@", error))
+        }
+        var stackCache = Self.byName(known)
         var tagCache: [String: VocabularyTag] = [:]
-        for tag in tags() {
+        for tag in knownTags {
             tagCache[SearchNormalizer.normalize(tag.name)] = tag
         }
 
@@ -19,7 +24,7 @@ extension LibraryService {
         var newStacks: [VocabularyStack] = []
         var summary = ImportSummary(imported: 0, skipped: 0, stacks: [])
         let importDate = clock.now
-        let topSortOrder = (stacks().map(\.sortOrder).min() ?? 0) - 1
+        let topSortOrder = (known.map(\.sortOrder).min() ?? 0) - 1
 
         func normalized(_ value: String) -> String {
             SearchNormalizer.normalize(value)
@@ -201,7 +206,7 @@ extension LibraryService {
 
     /// How many of these words are not added, because the stacks have them already or the list has them twice.
     func duplicates(in plan: ImportPlan, destinationStackID: UUID?, alreadyWaiting: (UUID) -> [WaitingWord] = { _ in [] }) -> Int {
-        let byName = plan.usesDeckNames ? stacksByName() : [:]
+        let byName = plan.usesDeckNames ? Self.byName(stacks()) : [:]
         var filters: [String: ImportFilter] = [:]
         var count = 0
         for deck in plan.decks {
@@ -216,8 +221,8 @@ extension LibraryService {
     }
 
     /// The first stack counts when two have the same name.
-    private func stacksByName() -> [String: VocabularyStack] {
-        stacks().reduce(into: [:]) { result, stack in
+    private static func byName(_ stacks: [VocabularyStack]) -> [String: VocabularyStack] {
+        stacks.reduce(into: [:]) { result, stack in
             for key in stack.nameKeys where result[key] == nil { result[key] = stack }
         }
     }

@@ -28,8 +28,9 @@ final class ReviewService {
     let seedProvider: () -> UInt64
 
     var hasUnpublishedAnswers = false
-    /// When a review was left while nothing could be saved.
-    private var unsavedPauses: [UUID: Date] = [:]
+    /// The clocks of reviews that were left or opened while nothing could be saved. Until the next save works they
+    /// outlive every rollback: otherwise the time away would count.
+    private var unsavedClocks: [UUID: ReviewClocks] = [:]
     /// The last answer of each open review, until the next one.
     var undoableAnswers: [UUID: UndoableAnswer] = [:]
     /// Test hook. When set, replaces the SwiftData save step so retry/failure paths can be verified.
@@ -164,7 +165,7 @@ final class ReviewService {
         do {
             try persist()
         } catch {
-            modelContext.rollback()
+            undoChanges()
             return .failure(L10n.format("The review session could not be started. %@", error.localizedDescription))
         }
         replaced.forEach { undoableAnswers[$0.id] = nil }
@@ -278,7 +279,7 @@ final class ReviewService {
         do {
             try persist()
         } catch {
-            modelContext.rollback()
+            undoChanges()
             return .failure(L10n.format("The rating could not be saved. Nothing was lost. %@", error.localizedDescription))
         }
 
@@ -519,8 +520,7 @@ final class ReviewService {
         guard session.status == .active else { return }
         pauseActive(session, now: clock.now)
         session.lastActiveAt = clock.now
-        // Not written: the clocks of the session run again, and the time away must not count.
-        unsavedPauses[session.id] = saveSilently() ? nil : clock.now
+        saveClocks(of: session)
     }
 
     /// At the start of the app: reviews that were left open are brought in line with the library.
@@ -539,13 +539,24 @@ final class ReviewService {
 
     func resume(_ session: ReviewSession) {
         guard session.status == .active else { return }
-        if let pausedAt = unsavedPauses.removeValue(forKey: session.id) { pauseActive(session, now: pausedAt) }
+        if let clocks = unsavedClocks[session.id] { session.clocks = clocks }
         guard session.activeReviewStartedAt == nil else { return }
         session.activeReviewStartedAt = clock.now
         if session.currentPresentationID != nil {
             session.currentFaceStartedAt = clock.now
         }
-        _ = saveSilently()
+        saveClocks(of: session)
+    }
+
+    private func saveClocks(of session: ReviewSession) {
+        unsavedClocks[session.id] = session.clocks
+        saveSilently()
+    }
+
+    /// After a save that failed.
+    func undoChanges() {
+        modelContext.rollback()
+        for (id, clocks) in unsavedClocks { self.session(id: id)?.clocks = clocks }
     }
 
     private func pauseActive(_ session: ReviewSession, now: Date) {
@@ -579,7 +590,7 @@ final class ReviewService {
             try persist()
             return true
         } catch {
-            modelContext.rollback()
+            undoChanges()
             return false
         }
     }
@@ -590,6 +601,7 @@ final class ReviewService {
         } else {
             try modelContext.save()
         }
+        unsavedClocks = [:]
     }
 
     // MARK: Summary helpers
@@ -616,5 +628,34 @@ final class ReviewService {
             total += max(0, now.timeIntervalSince(started))
         }
         return total
+    }
+}
+
+/// How long a review has taken, and since when its clocks run.
+private struct ReviewClocks {
+    var activeSeconds: Double
+    var activeReviewStartedAt: Date?
+    var currentFaceStartedAt: Date?
+    var currentFrontSeconds: Double?
+    var currentBackSeconds: Double?
+    var lastActiveAt: Date
+}
+
+private extension ReviewSession {
+    var clocks: ReviewClocks {
+        get {
+            ReviewClocks(
+                activeSeconds: activeSeconds, activeReviewStartedAt: activeReviewStartedAt, currentFaceStartedAt: currentFaceStartedAt,
+                currentFrontSeconds: currentFrontSeconds, currentBackSeconds: currentBackSeconds, lastActiveAt: lastActiveAt
+            )
+        }
+        set {
+            activeSeconds = newValue.activeSeconds
+            activeReviewStartedAt = newValue.activeReviewStartedAt
+            currentFaceStartedAt = newValue.currentFaceStartedAt
+            currentFrontSeconds = newValue.currentFrontSeconds
+            currentBackSeconds = newValue.currentBackSeconds
+            lastActiveAt = newValue.lastActiveAt
+        }
     }
 }

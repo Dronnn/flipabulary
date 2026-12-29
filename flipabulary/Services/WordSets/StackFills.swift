@@ -29,6 +29,7 @@ final class StackFills {
         self.file = file
         stored = Stored()
         if let file { (stored, isBlocked) = Self.read(file) }
+        idsOnFile = Self.ids(in: stored)
     }
 
     /// A file that cannot be read is put aside: the next save must not write over the words in it.
@@ -54,6 +55,14 @@ final class StackFills {
     /// What is asked and what has come would be gone with the app.
     private(set) var isUnsaved = false
 
+    /// The words that would be there after a new start.
+    @ObservationIgnored private var idsOnFile: Set<UUID> = []
+
+    private static func ids(in stored: Stored) -> Set<UUID> { Set(stored.words.values.joined().map(\.id)) }
+
+    /// Forgotten here, and still in the file because it cannot be written.
+    func wouldComeBack(_ ids: Set<UUID>) -> Bool { isUnsaved && !idsOnFile.isDisjoint(with: ids) }
+
     /// Tapped by the learner, for example after making room on the phone.
     func saveAgain() {
         if isBlocked, let file { isBlocked = !Self.putAside(file) }
@@ -66,6 +75,7 @@ final class StackFills {
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(stored).write(to: file, options: .atomic)
+            idsOnFile = Self.ids(in: stored)
             if isUnsaved { isUnsaved = false }
         } catch {
             isUnsaved = true
@@ -97,10 +107,31 @@ final class StackFills {
         words.filter { word in !known.contains { $0.id == word.id || $0.line == word.line && $0.tags == word.tags } }
     }
 
-    /// Those that became cards, or all.
+    /// Those that became cards or are not wanted any more, or all. The AI is not asked about them either.
     func forgetWords(_ ids: Set<UUID>? = nil, of stackID: UUID) {
-        let rest = ids.map { ids in words(of: stackID).filter { !ids.contains($0.id) } } ?? []
-        stored.words[stackID] = rest.isEmpty ? nil : rest
+        let words = words(of: stackID), gone = ids ?? Set(words.map(\.id)), rest = words.filter { !gone.contains($0.id) }
+        var next = stored
+        next.words[stackID] = rest.isEmpty ? nil : rest
+        let isAsking = isWorking(stackID)
+        if var run = next.runs[stackID], run.items.contains(where: { $0.isNew && gone.contains($0.id) }) {
+            stop(stackID)
+            run.items.removeAll { $0.isNew && gone.contains($0.id) }
+            run.requestID = UUID()
+            next.runs[stackID] = run.items.isEmpty ? nil : run
+        }
+        stored = next
+        if isAsking { goOn(stackID) }
+    }
+
+    /// Puts everything of these stacks back as it is now, when what comes next fails.
+    func wayBack(for stackIDs: [UUID]) -> @MainActor () -> Void {
+        let words = stored.words, runs = stored.runs
+        return { [weak self] in
+            guard let self else { return }
+            var next = stored
+            for id in stackIDs { (next.words[id], next.runs[id]) = (words[id], runs[id]) }
+            stored = next
+        }
     }
 
     /// A stack is gone or its cards moved to another one.

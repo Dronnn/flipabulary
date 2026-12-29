@@ -110,6 +110,7 @@ final class TopicSets {
         ownAI = Self.read(Key.ownAI, defaults) ?? OwnAIRequest()
         showsOwnAI = defaults.string(forKey: Key.country).map { $0 != "CHN" } ?? (Locale.current.region != .chinaMainland)
         place = Self.read(Key.place, defaults) ?? .open(nil)
+        service.maySend = { [weak self] in self?.gate == .open }
         parent.observe { [weak self] allowed in
             // A "yes" to a question taken back meanwhile opens nothing. A "no" always counts.
             guard let self, self.asksParent || !allowed else { return }

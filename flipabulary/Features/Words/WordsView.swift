@@ -84,12 +84,7 @@ struct WordsView: View {
         } message: {
             Text("Completed ratings are kept. The ungraded card is discarded.")
         }
-        .alert("Delete this word?", isPresented: $pendingDeletion.isPresent(), presenting: pendingDeletion) { card in
-            Button("Delete word", role: .destructive) { delete(card) }
-            Button("Cancel", role: .cancel) {}
-        } message: { card in
-            Text(verbatim: card.word + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
-        }
+        .asksToDelete($pendingDeletion, word: \.word, delete: delete)
         .onChange(of: pendingDeletion != nil || pendingEndSession != nil) { _, asks in app.router.listAsks = asks }
         .task(id: isOutOfSight ? shownInput : listInput) { await reload() }
         .task {
@@ -533,11 +528,7 @@ struct WordsView: View {
 
     private func delete(_ card: CardDisplayModel) {
         guard let model = app.library.card(id: card.id) else { return }
-        // Another word by now, changed in another window: not the one that was asked about.
-        guard model.word == card.word, model.translation == card.translation else {
-            return app.router.showToast("This word was changed in another window. Nothing was deleted.")
-        }
-        switch app.library.deleteCard(model) {
+        switch app.library.deleteCard(model, shown: .init(card.word, card.translation)) {
         case .success:
             app.haptics.warning()
             // The row leaves at once; the refresh that follows every save brings the rest up to date.
@@ -623,5 +614,17 @@ struct WordsView: View {
         visibleLimit = Self.pageSize
         app.filter = .all
         app.closeWordSet()
+    }
+}
+
+extension View {
+    /// The question before a word is deleted, with the word as it was shown.
+    func asksToDelete<Shown>(_ shown: Binding<Shown?>, word: @escaping (Shown) -> String, delete: @escaping (Shown) -> Void) -> some View {
+        alert("Delete this word?", isPresented: shown.isPresent(), presenting: shown.wrappedValue) { card in
+            Button("Delete word", role: .destructive) { delete(card) }
+            Button("Cancel", role: .cancel) {}
+        } message: { card in
+            Text(verbatim: word(card) + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
+        }
     }
 }

@@ -78,6 +78,7 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertNil(app.library.stack(named: "Kitchen"))
     }
 
+    /// The words would come back at the next start: all or nothing, and it can be tried again.
     func testAnUndoThatCannotBeWrittenIsNotCalledDone() throws {
         let flow = ImportFlow()
         _ = try importWords(into: flow)
@@ -86,10 +87,18 @@ final class ImportFlowTests: XCTestCase {
         let place = folder.appending(path: "fills")
         try? FileManager.default.removeItem(at: place)
         try Data().write(to: place)
+        let stackID = try XCTUnwrap(app.library.stack(named: "Kitchen")?.id)
         try XCTUnwrap(app.router.toast?.secondAction).perform()
+        XCTAssertNotNil(app.library.stack(named: "Kitchen"))
+        XCTAssertEqual(fills.words(of: stackID).count, 1)
+        try XCTUnwrap(app.router.toast?.action).perform()
+        XCTAssertNotNil(app.library.stack(named: "Kitchen"), "nor at the second try")
+
+        try FileManager.default.removeItem(at: place)
+        try XCTUnwrap(app.router.toast?.action).perform()
         XCTAssertNil(app.library.stack(named: "Kitchen"))
-        XCTAssertTrue(fills.isUnsaved)
-        XCTAssertNotEqual(app.router.toast?.text, L10n.text("Everything is as it was."))
+        XCTAssertFalse(fills.isUnsaved)
+        XCTAssertEqual(app.router.toast?.text, L10n.text("Everything is as it was."))
     }
 
     func testWordsThatCannotBeSavedCanBeTakenBackAsLongAsTheWarningStands() throws {
@@ -100,6 +109,8 @@ final class ImportFlowTests: XCTestCase {
         _ = try importWords(into: flow)
         XCTAssertTrue(fills.isUnsaved)
         app.router.toast = nil
+        // Another try to import does not take the way back away.
+        flow.open(folder.appending(path: "nothing.csv"), format: .csv)
         try XCTUnwrap(flow.undo)()
         XCTAssertNil(app.library.stack(named: "Kitchen"))
         XCTAssertNil(flow.undo)

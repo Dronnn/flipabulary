@@ -314,9 +314,14 @@ final class AppEnvironment {
 
     /// The words waiting for the AI go where the cards go.
     func deleteStack(_ stack: VocabularyStack, mode: StackDeletionMode) -> Result<Void, LibraryWriteError> {
-        let id = stack.id
-        return library.deleteStack(stack, mode: mode).map { _ in
-            services.stackFills.stackIsGone(id, movedTo: mode == .moveCardsToDefault ? library.defaultStack()?.id : nil)
+        let id = stack.id, fills = services.stackFills, main = library.defaultStack()?.id
+        // Unwanted words go first: left behind, they would come back at the next start.
+        let restore = fills.wayBack(for: [id])
+        if mode == .deleteCards { fills.stackIsGone(id, movedTo: nil) }
+        let done = library.deleteStack(stack, mode: mode)
+        if case .failure = done { restore() }
+        return done.map { _ in
+            if mode == .moveCardsToDefault, let main { fills.stackIsGone(id, movedTo: main) }
             dropMissingStack()
             if router.path.last == .stackSettings(id) { router.path.removeLast() }
         }

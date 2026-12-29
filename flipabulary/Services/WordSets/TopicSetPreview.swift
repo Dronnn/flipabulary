@@ -47,6 +47,7 @@ final class PreviewParent: ParentAsking {
 
 @MainActor
 final class PreviewTopicSetService: TopicSetMaking {
+    var maySend: () -> Bool = { true }
     var error: TopicSetError?
     /// Free sets and those of the month are counted apart.
     var used = 0

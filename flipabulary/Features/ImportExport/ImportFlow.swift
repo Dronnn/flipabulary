@@ -16,6 +16,8 @@ final class ImportFlow {
     private(set) var result: String?
     /// Takes the last import back, on a page that says its result itself.
     private(set) var undo: (@MainActor () -> Void)?
+    /// Words of the last import are not on the phone yet: another try to import does not take the undo away.
+    @ObservationIgnored private var holdsUndo = false
     private(set) var loading: Task<Void, Never>?
     /// Opens when the preview is closed.
     fileprivate var stackToFill: UUID?
@@ -31,7 +33,7 @@ final class ImportFlow {
     func paste(name: String = L10n.text("Imported words")) {
         errorMessage = nil
         result = nil
-        undo = nil
+        if !holdsUndo { undo = nil }
         guard let text = UIPasteboard.general.string.nonBlank else {
             errorMessage = L10n.text("There is no text to paste. Copy the list first.")
             return
@@ -42,7 +44,7 @@ final class ImportFlow {
     func open(_ url: URL, format: ImportFormat) {
         errorMessage = nil
         result = nil
-        undo = nil
+        if !holdsUndo { undo = nil }
         read { try Self.plan(from: url, format: format) }
     }
 
@@ -123,7 +125,7 @@ final class ImportFlow {
         if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
         if staysOnPage {
             result = message
-            undo = { [weak self] in self?.takeBack(summary, in: app) }
+            keepUndo(of: summary, in: app)
             return AccessibilityNotification.Announcement(message).post()
         }
         let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
@@ -137,14 +139,25 @@ final class ImportFlow {
     /// The page says it above everything until the words that wait are on the phone, and offers the undo as long.
     private func warn(_ summary: ImportSummary, in app: AppEnvironment) {
         app.haptics.error()
-        undo = { [weak self] in self?.takeBack(summary, in: app) }
+        keepUndo(of: summary, in: app)
+        holdsUndo = true
         guard !staysOnPage else { return }
         app.router.showToast(summary.imported > 0 ? L10n.format("Imported %lld words.", summary.imported)
             : L10n.format("%lld words wait for a translation.", summary.waiting.values.joined().count))
     }
 
+    /// Together with an earlier import whose words are not saved either.
+    private func keepUndo(of summary: ImportSummary, in app: AppEnvironment) {
+        let earlier = holdsUndo ? undo : nil
+        undo = { [weak self] in
+            self?.takeBack(summary, in: app)
+            earlier?()
+        }
+    }
+
     /// The words that waited could be saved after all. Only the pages that stay keep the undo.
     fileprivate func waitingWordsAreSaved() {
+        holdsUndo = false
         if !staysOnPage { undo = nil }
     }
 
@@ -163,30 +176,27 @@ final class ImportFlow {
         let inUse = summary.newStackIDs.filter { id in
             !mine.isSuperset(of: fills.words(of: id).map(\.id)) || !mine.isSuperset(of: fills.run(of: id)?.items.map(\.id) ?? [])
         }
-        switch app.library.takeBack(summary, keeping: inUse) {
+        // The words that wait go first: with their stack gone they would come back at the next start.
+        let restore = fills.wayBack(for: Array(summary.waiting.keys)), waited = Set(summary.waiting.values.joined().map(\.id))
+        for (stackID, words) in summary.waiting { fills.forgetWords(Set(words.map(\.id)), of: stackID) }
+        let done: Result<Int, LibraryWriteError> = fills.wouldComeBack(waited)
+            ? .failure(.storage(L10n.text("The words could not be saved on this phone. Do not close the app, make some room and try again.")))
+            : app.library.takeBack(summary, keeping: inUse)
+        switch done {
         case .success(let stayed):
-            for (stackID, words) in summary.waiting {
-                fills.forgetWords(Set(words.map(\.id)), of: stackID)
-                if fills.words(of: stackID).isEmpty, app.library.stack(id: stackID) == nil { fills.stackIsGone(stackID, movedTo: nil) }
-            }
+            for id in summary.newStackIDs.subtracting(inUse) where app.library.stack(id: id) == nil { fills.stackIsGone(id, movedTo: nil) }
             app.dropMissingStack()
-            if !summary.waiting.isEmpty, fills.isUnsaved {
-                // They would come back with the next start: not everything is as it was.
-                app.haptics.error()
-                (undo, result) = (nil, nil)
-                if !staysOnPage { app.router.showToast("The words could not be saved on this phone. Do not close the app, make some room and try again.") }
-                return
-            }
             app.haptics.success()
             message = stayed == 0 ? L10n.text("Everything is as it was.")
                 : L10n.format("%lld words stay: they were changed or learned meanwhile.", stayed)
         case .failure(let error):
+            restore()
             app.haptics.error()
             // Nothing was taken back: it can be tried again.
             if staysOnPage { (result, errorMessage) = (nil, error.localizedDescription) }
             return offerUndo(of: summary, in: app, error.localizedDescription)
         }
-        undo = nil
+        if !holdsUndo || !summary.waiting.isEmpty { (undo, holdsUndo) = (nil, false) }
         if staysOnPage {
             result = message
             AccessibilityNotification.Announcement(message).post()

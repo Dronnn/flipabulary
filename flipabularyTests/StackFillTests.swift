@@ -223,7 +223,26 @@ final class StackFillTests: XCTestCase {
         try await wait("no internet") { !fills.isWorking(second) }
         fills.stackIsGone(second, movedTo: first)
         XCTAssertEqual(fills.run(of: first)?.items.map(\.asked.word), ["saw", "Boot"], "the one that waits would be asked in English")
+        XCTAssertEqual(fills.run(of: first)?.items.last, german.items[0], "with its example")
         XCTAssertNil(fills.run(of: second))
+    }
+
+    /// An import taken back while the AI is at its words.
+    func testForgottenWordsLeaveTheRunToo() async throws {
+        store.isOwned = true
+        let fills = try await makeFills(), stack = UUID(), asked = run(["boat", "house"], isNew: true)
+        fills.keep(asked.items.map { WaitingWord(id: $0.id, line: $0.asked) }, for: stack)
+        let restore = fills.wayBack(for: [stack])
+        fills.begin(asked, for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 2)
+        fills.forgetWords([asked.items[0].id], of: stack)
+        XCTAssertEqual(fills.run(of: stack)?.items.map(\.id), [asked.items[1].id])
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 1)
+        fills.forgetWords(of: stack)
+        XCTAssertNil(fills.run(of: stack))
+        restore()
+        XCTAssertEqual(fills.words(of: stack).count, 2)
     }
 
     func testWordsOfAStackThatIsGoneComeBackAtTheStart() async throws {

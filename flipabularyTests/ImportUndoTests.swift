@@ -34,6 +34,11 @@ final class ImportUndoTests: XCTestCase {
         harness.maintenance.readOverride = nil
         XCTAssertEqual(try harness.library.takeBack(summary).get(), 0)
         XCTAssertNil(harness.library.stack(named: "Kitchen"))
+        // Nor is it an empty one to import into: "Kitchen" would be there twice.
+        harness.maintenance.readOverride = { throw CocoaError(.fileReadUnknown) }
+        guard case .failure = harness.library.importPlan(plan([card("cup", "чашка")]), destinationStackID: nil) else { return XCTFail("imported") }
+        harness.maintenance.readOverride = nil
+        XCTAssertNil(harness.library.stack(named: "Kitchen"))
     }
 
     func testWordsThatWereThereStay() throws {

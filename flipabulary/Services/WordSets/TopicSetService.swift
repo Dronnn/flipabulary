@@ -18,6 +18,8 @@ struct TopicSetAnswer: Codable, Equatable, Sendable {
 
 @MainActor
 protocol TopicSetMaking: AnyObject {
+    /// Asked right before words leave the phone: the consent may have been taken back in another window.
+    var maySend: () -> Bool { get set }
     func make(_ request: TopicSetRequest, known: [String], subscription: String?) async throws -> TopicSetAnswer
     func fill(_ request: CardFillRequest, subscription: String?) async throws -> CardFillAnswer
     func left(subscription: String?) async throws -> TopicBalance
@@ -41,6 +43,7 @@ final class RemoteTopicSetService: TopicSetMaking {
     private let session: URLSession
     private let address: URL
     private let appProof: () async throws -> String
+    var maySend: () -> Bool = { true }
 
     init(
         address: URL = RemoteTopicSetService.address,
@@ -86,6 +89,7 @@ final class RemoteTopicSetService: TopicSetMaking {
         question.translation = request.translation?.englishName
         question.level = request.level
         question.known = known.isEmpty ? nil : known
+        guard maySend() else { throw TopicSetError.unavailable }
         return try await send(question, to: "set")
     }
 
@@ -96,6 +100,7 @@ final class RemoteTopicSetService: TopicSetMaking {
         question.translation = request.translation.englishName
         question.cards = request.cards
         question.wanted = request.wanted
+        guard maySend() else { throw TopicSetError.unavailable }
         return try await send(question, to: "cards")
     }
 

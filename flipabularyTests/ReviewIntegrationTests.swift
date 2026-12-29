@@ -267,6 +267,22 @@ final class ReviewIntegrationTests: XCTestCase {
         harness.clock.advance(by: 5)
         harness.review.pause(session)
         XCTAssertEqual(session.activeSeconds, 15, accuracy: 0.5)
+
+        // Still no room when it is opened again, and an answer cannot be saved either.
+        harness.review.resume(session)
+        harness.clock.advance(by: 10)
+        harness.review.saveOverride = { throw CocoaError(.fileWriteOutOfSpace) }
+        harness.review.pause(session)
+        harness.clock.advance(by: 60)
+        harness.review.pause(session)
+        harness.clock.advance(by: 3_600)
+        harness.review.resume(session)
+        harness.clock.advance(by: 5)
+        XCTAssertFalse(harness.review.reveal(session))
+        harness.review.saveOverride = nil
+        harness.review.pause(session)
+        XCTAssertEqual(session.activeSeconds, 30, accuracy: 0.5)
+        XCTAssertEqual((session.currentFrontSeconds ?? 0) + (session.currentBackSeconds ?? 0), 30, accuracy: 0.5)
     }
 
     /// A stack that cannot be read right now is not a deleted one.

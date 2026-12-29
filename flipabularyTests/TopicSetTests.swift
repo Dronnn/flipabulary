@@ -175,6 +175,20 @@ final class TopicSetTests: XCTestCase {
         let error = await failure { try await sets.make { [] } }
         XCTAssertEqual(error, .unavailable)
         XCTAssertTrue(service.asked.isEmpty)
+        XCTAssertFalse(service.maySend(), "asked once more right before it is sent")
+    }
+
+    func testTheServiceAsksAgainBeforeWordsLeaveThePhone() async {
+        var isAllowed = true
+        let remote = RemoteTopicSetService(address: URL(string: "http://127.0.0.1:9/")!) {
+            isAllowed = false
+            return "proof"
+        }
+        remote.maySend = { isAllowed }
+        var request = TopicSetRequest()
+        request.topic = "sea"
+        let error = await failure { _ = try await remote.make(request, known: [], subscription: nil) }
+        XCTAssertEqual(error, .unavailable, "not offline: nothing was sent")
     }
 
     func testNotOfferedWhereTheModelIsNotAndWhileTheCountryIsUnknown() async {

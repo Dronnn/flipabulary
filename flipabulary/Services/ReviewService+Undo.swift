@@ -107,7 +107,7 @@ extension ReviewService {
             // The words that wait here have other dates since then.
             let waiting = session.queue().presentations.filter { $0.isRetry && $0.gradedAt == nil }.map(\.cardID)
             guard let cards = try? library.cards(ids: waiting) else {
-                modelContext.rollback()
+                undoChanges()
                 return false
             }
             session.moveRetries(
