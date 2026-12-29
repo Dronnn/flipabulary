@@ -25,6 +25,17 @@ final class ImportUndoTests: XCTestCase {
         XCTAssertEqual(harness.library.tags().count, tags)
     }
 
+    func testALibraryThatCannotBeReadIsNotTakenBack() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        let summary = try harness.library.importPlan(plan([card("cup", "чашка")]), destinationStackID: nil).get()
+        harness.maintenance.readOverride = { throw CocoaError(.fileReadUnknown) }
+        guard case .failure = harness.library.takeBack(summary) else { return XCTFail("nothing was taken back") }
+        harness.maintenance.readOverride = nil
+        XCTAssertEqual(try harness.library.takeBack(summary).get(), 0)
+        XCTAssertNil(harness.library.stack(named: "Kitchen"))
+    }
+
     func testWordsThatWereThereStay() throws {
         let harness = try TestHarness()
         defer { harness.finish() }

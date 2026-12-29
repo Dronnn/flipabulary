@@ -112,28 +112,19 @@ final class StackFills {
         if let other {
             let known = next.words[other] ?? [], new = Self.new(among: words, beside: known)
             if !new.isEmpty { next.words[other] = known + new }
+            // The answers were paid for.
+            if let run {
+                stop(other)
+                next.runs[other] = next.runs[other].map { $0.joined(with: run) } ?? run
+            }
         }
         stored = next
         troubles[stackID] = nil
-        guard let other else { return }
-        // The answers were paid for.
-        if let run { move(run, to: other) }
     }
 
     /// At the start: the app ended after a stack was deleted and before its words were moved.
     func bringBackWords(from stackIDs: Set<UUID>, to stackID: UUID) {
         for lost in Set(stored.words.keys).union(stored.runs.keys).subtracting(stackIDs) { stackIsGone(lost, movedTo: stackID) }
-    }
-
-    private func move(_ run: StackFillRun, to stackID: UUID) {
-        guard var there = stored.runs[stackID] else { return stored.runs[stackID] = run }
-        guard there.learned == run.learned, there.translation == run.translation else { return }
-        stop(stackID)
-        let known = Set(there.items.map(\.id))
-        there.items += run.items.filter { !known.contains($0.id) }
-        there.parts = StackFillPart.allCases.filter { there.parts.contains($0) || run.parts.contains($0) }
-        there.requestID = UUID()
-        stored.runs[stackID] = there
     }
 
     // MARK: The run

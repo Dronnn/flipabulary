@@ -86,6 +86,17 @@ struct StackFillRun: Codable, Equatable, Sendable {
         )
     }
 
+    /// The run of a stack that has become part of this one. What has come stays whatever the languages are;
+    /// what still waits is asked in the languages of this run, so it comes along only when they are the same.
+    func joined(with other: StackFillRun) -> StackFillRun {
+        let known = Set(items.map(\.id)), isSame = learned == other.learned && translation == other.translation
+        var run = self
+        run.items += other.items.filter { !known.contains($0.id) && (isSame || $0.isReady) }
+        run.parts = StackFillPart.allCases.filter { parts.contains($0) || other.parts.contains($0) }
+        run.requestID = UUID()
+        return run
+    }
+
     /// False when no card was left for some of them.
     mutating func take(_ cards: [FilledCard]) -> Bool {
         let answers = Dictionary(cards.map { ($0.id, $0) }) { first, _ in first }

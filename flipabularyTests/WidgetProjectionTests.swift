@@ -303,6 +303,17 @@ final class WidgetProjectionTests: XCTestCase {
         XCTAssertNil(loaded.languageCode)
         XCTAssertTrue(loaded.stacks.isEmpty)
     }
+    /// The same rule as in the app: `LearningEngine.isDue`.
+    func testAWordInLearningWithoutADateIsDue() {
+        for (lifecycle, isDue) in [("learning", true), ("new", false), ("learned", false)] {
+            let card = WidgetCardSnapshot(id: UUID(), word: "a", translation: "b", lifecycle: lifecycle, repeatCount: 1, threshold: 9, dueAt: nil, createdAt: now)
+            XCTAssertEqual(card.isScheduled(by: now), isDue)
+            var snapshot = LearningSnapshot.fresh
+            snapshot.lifecycle = CardLifecycle(rawValue: lifecycle) ?? .new
+            XCTAssertEqual(LearningEngine.isDue(snapshot, at: now), isDue)
+        }
+    }
+
     func testTimelineProjectsDueWordsAndRestoresNextDayNewQuota() throws {
         let due = now.addingTimeInterval(3600)
         let learned = WidgetCardSnapshot(id: UUID(), word: "learned", translation: "translation", lifecycle: "learned", repeatCount: 9, threshold: 9, dueAt: due, createdAt: now)

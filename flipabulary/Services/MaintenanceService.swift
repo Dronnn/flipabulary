@@ -70,8 +70,9 @@ final class MaintenanceService {
 
     func stacks() -> [VocabularyStack] { (try? fetchStacks()) ?? [] }
 
-    private func fetchStacks() throws -> [VocabularyStack] {
-        try modelContext.fetch(FetchDescriptor<VocabularyStack>(
+    func fetchStacks() throws -> [VocabularyStack] {
+        try readOverride?()
+        return try modelContext.fetch(FetchDescriptor<VocabularyStack>(
             sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
         ))
     }

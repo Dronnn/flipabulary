@@ -42,7 +42,7 @@ struct LockScreenDeck {
             let unlearned = cards.filter { $0.lifecycle != "learned" }
             return unlearned.isEmpty ? (cards, true) : (unlearned, false)
         case .due:
-            let due = cards.filter { $0.dueAt.map { $0 <= date } ?? false }
+            let due = cards.filter { $0.isScheduled(by: date) }
             if !due.isEmpty { return (due, false) }
             let next = cards.filter { $0.dueAt != nil }.sorted { $0.comes(before: $1) }.prefix(10)
             return (next.isEmpty ? pick(.unlearned, from: cards, at: date).0 : Array(next), true)

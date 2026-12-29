@@ -93,12 +93,8 @@ extension LibraryService {
     /// - Parameter keepsStack: words without a translation wait in it.
     func takeBack(_ gathered: GatheredStack, keepsStack: Bool = false) -> Result<Int, LibraryWriteError> {
         guard let stack = stack(id: gathered.stackID) else { return .failure(.missingStack) }
-        // A copy that was put into a word set is wanted.
-        let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
-        let doomed = stack.cards.filter {
-            gathered.copies.contains($0.id) && $0.updatedAt == $0.createdAt && $0.reviewEvents.isEmpty && $0.practiceAnswers.isEmpty
-                && games?.words[$0.id] == nil && !chosen.contains($0.id)
-        }
+        let chosen = wordsInSets
+        let doomed = stack.cards.filter { gathered.copies.contains($0.id) && isUntouched($0, chosen: chosen) }
         let doomedIDs = Set(doomed.map(\.id))
         var kept = stack.cards.filter { !doomedIDs.contains($0.id) }
         let returning = Dictionary(grouping: kept.filter { gathered.moved[$0.id] != nil }) { gathered.moved[$0.id]?.stackID }

@@ -22,7 +22,14 @@ final class PreviewTopicStore: TopicSubscribing {
         return true
     }
 
-    func proof() async -> String? { isOwned ? "subscription" : nil }
+    /// For tests: what happens while the App Store is asked.
+    var onProof: () -> Void = {}
+
+    func proof() async -> String? {
+        onProof()
+        return isOwned ? "subscription" : nil
+    }
+
     func observe(_ onChange: @escaping @MainActor () async -> Void) {}
     func storefront() async -> String? { country }
 }

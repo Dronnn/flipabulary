@@ -95,7 +95,7 @@ final class LibraryScaleTests: XCTestCase {
     }
 
     @MainActor
-    func testWidgetPublicationForLargeLibrary() throws {
+    func testWidgetPublicationForLargeLibrary() async throws {
         let harness = try TestHarness()
         defer { harness.finish() }
         let stack = harness.makeStack()
@@ -108,9 +108,11 @@ final class LibraryScaleTests: XCTestCase {
         }
         try harness.save()
 
-        measure(metrics: [XCTClockMetric()]) {
-            harness.maintenance.publishSnapshot()
-        }
+        let start = Date()
+        harness.maintenance.publishSnapshot()
+        await harness.maintenance.waitForPublication()
+        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        XCTAssertEqual(try XCTUnwrap(harness.snapshotStore.load()).stacks.map(\.savedCount).max(), 800)
     }
 
     @MainActor

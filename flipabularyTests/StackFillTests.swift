@@ -210,6 +210,22 @@ final class StackFillTests: XCTestCase {
         XCTAssertEqual(service.filled.count, 3)
     }
 
+    func testAnswersSurviveAMergeInOtherLanguages() async throws {
+        let fills = try await makeFills(), first = UUID(), second = UUID()
+        var german = StackFillRun(learned: TopicLanguage(code: "de"), translation: TopicLanguage(code: "ru"), parts: [.example], items: run(["Boot", "Haus"]).items)
+        german.items[0].state = .filled
+        german.items[0].meanings = [TopicSetLine(word: "", translation: "", example: "Ein Boot.")]
+        store.isOwned = true
+        fills.begin(run(["saw"]), for: first)
+        try await wait("the end") { !fills.isWorking(first) }
+        service.error = .offline
+        fills.begin(german, for: second)
+        try await wait("no internet") { !fills.isWorking(second) }
+        fills.stackIsGone(second, movedTo: first)
+        XCTAssertEqual(fills.run(of: first)?.items.map(\.asked.word), ["saw", "Boot"], "the one that waits would be asked in English")
+        XCTAssertNil(fills.run(of: second))
+    }
+
     func testWordsOfAStackThatIsGoneComeBackAtTheStart() async throws {
         let main = try stack("Main"), lost = UUID(), fills = try await makeFills()
         let word = WaitingWord(line: TopicSetLine(word: "boat", translation: ""))
@@ -288,6 +304,17 @@ final class StackFillTests: XCTestCase {
     func testNewerLanguagesOfTheStackStay() throws {
         let stack = try stack()
         let hook = try card("hook", in: stack)
+        // Nothing was chosen when it began, and one of the two is by now.
+        (stack.wordLanguageCode, stack.translationLanguageCode) = (nil, "uk")
+        var early = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: [
+            .init(id: hook.id, asked: TopicSetLine(CardDraft(card: hook)))
+        ], stackLanguages: [nil, nil])
+        early.items[0].state = .filled
+        early.items[0].meanings = [TopicSetLine(word: "", translation: "", example: "A hook.")]
+        let written = try harness.library.write(early, into: stack).get()
+        XCTAssertEqual(written.count, 1)
+        XCTAssertEqual(stack.translationLanguageCode, "uk")
+        _ = try harness.library.takeBack(written).get()
         (stack.wordLanguageCode, stack.translationLanguageCode) = ("en", "de")
         var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: [
             .init(id: hook.id, asked: TopicSetLine(CardDraft(card: hook)))

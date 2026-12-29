@@ -108,7 +108,9 @@ final class AppServices {
             sets: self.topicSets, file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : StackFills.defaultFile
         )
         self.stackFills.hasCard = { [library] item, stackID in
-            guard let card = library.card(id: item.id), card.stack?.id == stackID else { return false }
+            // A library that cannot be read right now has not lost its cards.
+            guard let found = try? library.findCard(id: item.id) as VocabularyCard?? else { return true }
+            guard let card = found, card.stack?.id == stackID else { return false }
             return card.word == item.asked.word && card.translation == item.asked.translation
         }
         games = GameStore(file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : GameStore.defaultFile)

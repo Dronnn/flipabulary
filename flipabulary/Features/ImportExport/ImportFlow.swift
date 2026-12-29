@@ -166,11 +166,8 @@ final class ImportFlow {
         switch app.library.takeBack(summary, keeping: inUse) {
         case .success(let stayed):
             for (stackID, words) in summary.waiting {
-                if app.library.stack(id: stackID) == nil {
-                    app.services.stackFills.stackIsGone(stackID, movedTo: nil)
-                } else {
-                    app.services.stackFills.forgetWords(Set(words.map(\.id)), of: stackID)
-                }
+                fills.forgetWords(Set(words.map(\.id)), of: stackID)
+                if fills.words(of: stackID).isEmpty, app.library.stack(id: stackID) == nil { fills.stackIsGone(stackID, movedTo: nil) }
             }
             app.dropMissingStack()
             if !summary.waiting.isEmpty, fills.isUnsaved {

@@ -173,16 +173,15 @@ extension LibraryService {
     /// Cards changed or learned since then stay, and their stack with them. Returns how many stayed.
     /// - Parameter inUse: new stacks that have got other words meanwhile.
     func takeBack(_ summary: ImportSummary, keeping inUse: Set<UUID> = []) -> Result<Int, LibraryWriteError> {
-        let stacks = stacks().filter { summary.stackIDs.contains($0.id) }
-        // A word that was put into a word set is wanted.
-        let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
+        let stacks: [VocabularyStack]
+        do { stacks = try maintenance.fetchStacks().filter { summary.stackIDs.contains($0.id) } } catch {
+            return .failure(unsaved("The words could not be saved. %@", error))
+        }
+        let chosen = wordsInSets
         var stayed = 0
         for stack in stacks {
             let made = stack.cards.filter { summary.cardIDs.contains($0.id) }
-            let doomed = made.filter {
-                $0.updatedAt == $0.createdAt && $0.reviewEvents.isEmpty && $0.practiceAnswers.isEmpty && $0.recording == nil &&
-                    games?.words[$0.id] == nil && !chosen.contains($0.id)
-            }
+            let doomed = made.filter { isUntouched($0, chosen: chosen) && $0.recording == nil }
             stayed += made.count - doomed.count
             let rest = stack.cards.count - doomed.count
             deleteCards(doomed)

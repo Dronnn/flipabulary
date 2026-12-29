@@ -397,6 +397,15 @@ final class LibraryService {
         }
     }
 
+    var wordsInSets: Set<UUID> { Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs)) }
+
+    /// Nobody has changed, answered or chosen the card since it was made: taking it back loses nothing.
+    /// - Parameter chosen: `wordsInSets`. A word that was put into a word set is wanted.
+    func isUntouched(_ card: VocabularyCard, chosen: Set<UUID>) -> Bool {
+        card.updatedAt == card.createdAt && card.reviewEvents.isEmpty && card.practiceAnswers.isEmpty
+            && games?.words[card.id] == nil && !chosen.contains(card.id)
+    }
+
     /// Deletes cards with their progress and answers. Tags and stacks let go of them in one step first; otherwise every
     /// card updates them alone, which takes minutes for thousands.
     func deleteCards(_ cards: [VocabularyCard]) {

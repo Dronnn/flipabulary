@@ -48,7 +48,7 @@ extension LibraryService {
         guard result.count > 0 else { return .success(result) }
         result.languagesBefore = [stack.wordLanguageCode, stack.translationLanguageCode]
         // Chosen anew since the run began: that stays.
-        if result.languagesBefore.contains(nil) || result.languagesBefore == run.stackLanguages ?? result.languagesBefore {
+        if result.languagesBefore == run.stackLanguages ?? result.languagesBefore {
             stack.wordLanguageCode = run.learned.code
             stack.translationLanguageCode = run.translation.code
         }
@@ -96,15 +96,13 @@ extension LibraryService {
     ///   then nothing is taken back.
     func takeBack(_ result: StackFillResult, keep: ([WaitingWord]) -> Bool = { _ in true }) -> Result<[WaitingWord], LibraryWriteError> {
         guard let stack = stack(id: result.stackID) else { return .failure(.missingStack) }
-        // A word that was put into a word set is wanted.
-        let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
+        let chosen = wordsInSets
         var words: [WaitingWord] = [], doomed: [VocabularyCard] = []
         for card in stack.cards {
             if let written = result.changed[card.id], TopicSetLine(CardDraft(card: card)) == written.after {
                 put(written.before, into: card)
             } else if let word = result.created[card.id], TopicSetLine(CardDraft(card: card)) == result.createdLines[card.id],
-                      card.updatedAt == card.createdAt, card.reviewEvents.isEmpty, card.practiceAnswers.isEmpty, card.recording == nil,
-                      games?.words[card.id] == nil, !chosen.contains(card.id) {
+                      isUntouched(card, chosen: chosen), card.recording == nil {
                 words.append(word)
                 doomed.append(card)
             }

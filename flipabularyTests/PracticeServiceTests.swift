@@ -398,7 +398,6 @@ final class PracticeServiceTests: XCTestCase {
             let question = try XCTUnwrap(run.current)
             XCTAssertEqual(run.choices.count, 4)
             XCTAssertEqual(run.choices.filter(\.isRight).map(\.id), question.wordIDs)
-            XCTAssertEqual(run.choices, run.choices)
             // Another window deletes a word that is not asked any more: it cannot be offered next.
             if let gone = cards.first(where: { !run.wordIDs.contains($0.id) && $0.modelContext != nil }), cards.count == 6 {
                 cards.removeAll { $0 === gone }

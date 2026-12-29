@@ -34,8 +34,8 @@ struct WidgetCardSnapshot: Codable, Hashable, Identifiable, Sendable {
     /// The last answer in a review.
     var reviewedAt: Date? = nil
 
-    /// Comes back by a moment. New words have no date yet.
-    func isScheduled(by date: Date) -> Bool { lifecycle != "new" && (dueAt.map { $0 <= date } ?? false) }
+    /// Comes back by a moment. New words have no date yet; a word in learning without one is due, as in the app.
+    func isScheduled(by date: Date) -> Bool { lifecycle != "new" && (dueAt.map { $0 <= date } ?? (lifecycle == "learning")) }
 
     /// Due first, new words last.
     func comes(before other: WidgetCardSnapshot) -> Bool {

@@ -169,6 +169,14 @@ final class TopicSetTests: XCTestCase {
         XCTAssertNil(sets.left)
     }
 
+    func testAConsentTakenBackWhileTheAppStoreIsAskedStopsTheQuestion() async {
+        let sets = sets()
+        store.onProof = { sets.withdrawConsent() }
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .unavailable)
+        XCTAssertTrue(service.asked.isEmpty)
+    }
+
     func testNotOfferedWhereTheModelIsNotAndWhileTheCountryIsUnknown() async {
         for (country, isOffered) in [(nil, false), ("CHN", false), ("DEU", true), ("RUS", false), ("BLR", false), ("HKG", false)] as [(String?, Bool)] {
             store.country = country

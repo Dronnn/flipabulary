@@ -310,6 +310,8 @@ final class TopicSets {
         // Another window may change them while the set is on its way.
         let asked = request, goal = place
         let proof = await store.proof()
+        // The consent may have been taken back meanwhile.
+        guard gate == .open else { throw TopicSetError.unavailable }
         sent = asked.id
         do {
             let answer = try await service.make(asked, known: known, subscription: proof)
@@ -347,6 +349,7 @@ final class TopicSets {
         guard isOffered else { throw TopicSetError.notOffered }
         guard gate == .open else { throw TopicSetError.unavailable }
         let proof = await store.proof()
+        guard gate == .open else { throw TopicSetError.unavailable }
         do {
             let answer = try await service.fill(request, subscription: proof)
             // It is counted, also when nobody waits for it any longer.
