@@ -14,10 +14,23 @@ final class ImportFlow {
     /// Said on the page itself when it lies over other windows, where no toast is seen.
     var staysOnPage = false
     private(set) var result: String?
-    /// Takes the last import back, on a page that says its result itself.
-    private(set) var undo: (@MainActor () -> Void)?
-    /// Words of the last import are not on the phone yet: another try to import does not take the undo away.
-    @ObservationIgnored private var holdsUndo = false
+    private struct Undo {
+        let id: UUID
+        let perform: @MainActor () -> Void
+    }
+
+    /// Of the last import, on a page that says its result itself.
+    private var last: Undo?
+    /// Of imports whose words are not on the phone yet: another import does not take them away.
+    private var unsaved: [Undo] = []
+
+    /// For the page.
+    var undo: (@MainActor () -> Void)? { (last ?? unsaved.last)?.perform }
+    /// For the warning above everything, unless the page offers the same.
+    var undoOfUnsaved: (@MainActor () -> Void)? {
+        guard let undo = unsaved.last, !staysOnPage || last.map({ $0.id != undo.id }) == true else { return nil }
+        return undo.perform
+    }
     private(set) var loading: Task<Void, Never>?
     /// Opens when the preview is closed.
     fileprivate var stackToFill: UUID?
@@ -33,7 +46,7 @@ final class ImportFlow {
     func paste(name: String = L10n.text("Imported words")) {
         errorMessage = nil
         result = nil
-        if !holdsUndo { undo = nil }
+        last = nil
         guard let text = UIPasteboard.general.string.nonBlank else {
             errorMessage = L10n.text("There is no text to paste. Copy the list first.")
             return
@@ -44,7 +57,7 @@ final class ImportFlow {
     func open(_ url: URL, format: ImportFormat) {
         errorMessage = nil
         result = nil
-        if !holdsUndo { undo = nil }
+        last = nil
         read { try Self.plan(from: url, format: format) }
     }
 
@@ -125,7 +138,7 @@ final class ImportFlow {
         if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
         if staysOnPage {
             result = message
-            keepUndo(of: summary, in: app)
+            last = undo(of: summary, in: app)
             return AccessibilityNotification.Announcement(message).post()
         }
         let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
@@ -139,36 +152,28 @@ final class ImportFlow {
     /// The page says it above everything until the words that wait are on the phone, and offers the undo as long.
     private func warn(_ summary: ImportSummary, in app: AppEnvironment) {
         app.haptics.error()
-        keepUndo(of: summary, in: app)
-        holdsUndo = true
-        guard !staysOnPage else { return }
+        let undo = undo(of: summary, in: app)
+        unsaved.append(undo)
+        guard !staysOnPage else { return last = undo }
         app.router.showToast(summary.imported > 0 ? L10n.format("Imported %lld words.", summary.imported)
             : L10n.format("%lld words wait for a translation.", summary.waiting.values.joined().count))
     }
 
-    /// Together with an earlier import whose words are not saved either.
-    private func keepUndo(of summary: ImportSummary, in app: AppEnvironment) {
-        let earlier = holdsUndo ? undo : nil
-        undo = { [weak self] in
-            self?.takeBack(summary, in: app)
-            earlier?()
+    private func undo(of summary: ImportSummary, in app: AppEnvironment) -> Undo {
+        let id = UUID()
+        return Undo(id: id) { [weak self] in
+            guard let self, takeBack(summary, in: app) else { return }
+            if last?.id == id { last = nil }
+            unsaved.removeAll { $0.id == id }
         }
     }
 
-    /// The words that waited could be saved after all. Only the pages that stay keep the undo.
-    fileprivate func waitingWordsAreSaved() {
-        holdsUndo = false
-        if !staysOnPage { undo = nil }
-    }
+    /// The words that waited could be saved after all.
+    fileprivate func waitingWordsAreSaved() { unsaved = [] }
 
-    private func offerUndo(of summary: ImportSummary, in app: AppEnvironment, _ message: String) {
-        guard staysOnPage else {
-            return app.router.showToast(message, action: ToastAction(title: "Undo") { self.takeBack(summary, in: app) })
-        }
-        undo = { [weak self] in self?.takeBack(summary, in: app) }
-    }
-
-    private func takeBack(_ summary: ImportSummary, in app: AppEnvironment) {
+    /// False when nothing was taken back.
+    @discardableResult
+    private func takeBack(_ summary: ImportSummary, in app: AppEnvironment) -> Bool {
         errorMessage = nil
         let message: String
         let mine = summary.cardIDs.union(summary.waiting.values.joined().map(\.id)), fills = app.services.stackFills
@@ -192,17 +197,20 @@ final class ImportFlow {
         case .failure(let error):
             restore()
             app.haptics.error()
-            // Nothing was taken back: it can be tried again.
-            if staysOnPage { (result, errorMessage) = (nil, error.localizedDescription) }
-            return offerUndo(of: summary, in: app, error.localizedDescription)
+            if staysOnPage {
+                (result, errorMessage) = (nil, error.localizedDescription)
+            } else {
+                app.router.showToast(error.localizedDescription, action: ToastAction(title: "Undo") { self.takeBack(summary, in: app) })
+            }
+            return false
         }
-        if !holdsUndo || !summary.waiting.isEmpty { (undo, holdsUndo) = (nil, false) }
         if staysOnPage {
             result = message
             AccessibilityNotification.Announcement(message).post()
         } else {
             app.router.showToast(message)
         }
+        return true
     }
 }
 
@@ -219,7 +227,7 @@ private struct ImportWindows: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .warnsOfUnsavedWords(undo: flow.staysOnPage ? nil : flow.undo)
+            .warnsOfUnsavedWords(undo: flow.undoOfUnsaved)
             .onChange(of: app.services.stackFills.isUnsaved) { _, isUnsaved in if !isUnsaved { flow.waitingWordsAreSaved() } }
             .overlay {
                 if flow.loading != nil {

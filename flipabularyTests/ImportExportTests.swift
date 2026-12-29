@@ -217,6 +217,8 @@ final class ImportExportTests: XCTestCase {
         // As two joined stacks make it.
         harness.makeCard(word: "long", translation: "длинный", stack: stack).sourceExample = long
         harness.makeCard(word: "\"hello", translation: "привет", stack: stack)
+        // Looks like a line of the file's head, and is the first word.
+        harness.makeCard(word: "#define: x", translation: "макрос", stack: stack).createdAt = .distantPast
         harness.makeCard(word: "goodbye\"", translation: "пока", stack: stack)
         harness.makeCard(word: "\"noir\"", translation: "чёрный", stack: stack, tags: ["\"first"])
         harness.makeCard(word: "blanc", translation: "белый", stack: stack, tags: ["second\""])

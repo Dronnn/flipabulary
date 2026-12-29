@@ -137,7 +137,7 @@ extension LibraryService {
                 destination = existing
             } else {
                 // Chosen as a new stack: found only now, another window may have taken the name meanwhile.
-                destination = stack(named: plan.newStackName.map(unusedStackName) ?? plan.suggestedStackName)
+                destination = stack(named: plan.newStackName.map { unusedStackName($0, among: known) } ?? plan.suggestedStackName)
             }
             for deck in plan.decks {
                 importCards(deck.cards, into: destination)

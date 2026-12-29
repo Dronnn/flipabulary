@@ -116,6 +116,41 @@ final class ImportFlowTests: XCTestCase {
         XCTAssertNil(flow.undo)
     }
 
+    /// Two imports, two ways back: each takes only its own words.
+    func testTheUndoOfALaterImportLeavesTheEarlierOneAlone() throws {
+        let place = folder.appending(path: "fills")
+        try? FileManager.default.removeItem(at: place)
+        try Data().write(to: place)
+        let flow = ImportFlow()
+        flow.staysOnPage = true
+        _ = try importWords(into: flow)
+        XCTAssertNotNil(flow.undo)
+        XCTAssertNil(flow.undoOfUnsaved, "the page has it")
+        flow.report(try app.library.importPlan(try ImportExportService.parsePasted("saw\tпила", name: "Tools"), destinationStackID: nil).get(), in: app)
+        XCTAssertNotNil(flow.undoOfUnsaved)
+        try XCTUnwrap(flow.undo)()
+        XCTAssertNil(app.library.stack(named: "Tools"))
+        XCTAssertEqual(app.library.stack(named: "Kitchen")?.cards.count, 2)
+        try XCTUnwrap(flow.undo)()
+        XCTAssertNil(app.library.stack(named: "Kitchen"))
+        XCTAssertNil(flow.undo)
+    }
+
+    /// Not deleted as long as its waiting words would come back at the next start.
+    func testAStackWhoseWordsCannotBeForgottenStays() throws {
+        let stackID = try XCTUnwrap(try importWords(into: ImportFlow()).waiting.keys.first)
+        let place = folder.appending(path: "fills"), stack = try XCTUnwrap(app.library.stack(id: stackID))
+        try? FileManager.default.removeItem(at: place)
+        try Data().write(to: place)
+        guard case .failure = app.deleteStack(stack, mode: .deleteCards) else { return XCTFail("deleted") }
+        XCTAssertEqual(stack.cards.count, 2)
+        XCTAssertEqual(fills.words(of: stackID).count, 1)
+        try FileManager.default.removeItem(at: place)
+        XCTAssertNoThrow(try app.deleteStack(stack, mode: .deleteCards).get())
+        XCTAssertNil(app.library.stack(id: stackID))
+        XCTAssertTrue(StackFills(sets: app.services.topicSets, file: file).words(of: stackID).isEmpty)
+    }
+
     func testWordsThatCannotBeSavedKeepTheWarningAndCanBeTakenBack() throws {
         // A file where the folder should be: nothing can be written.
         let place = folder.appending(path: "fills")

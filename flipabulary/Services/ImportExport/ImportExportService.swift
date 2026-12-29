@@ -195,9 +195,10 @@ enum ImportExportService {
         return String((trimmed.isEmpty ? L10n.text("Imported words") : trimmed).prefix(60))
     }
 
-    /// Anki and our own reader take a quotation mark at the beginning for the start of a quoted field.
+    /// At the beginning, Anki and our own reader take a quotation mark for the start of a quoted field and "#" for a line
+    /// that holds no word.
     private static func quoted(_ field: String) -> String {
-        field.drop { $0 == " " }.first == "\"" ? "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : field
+        field.drop { $0 == " " }.first.map { "\"#".contains($0) } == true ? "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : field
     }
 
     private static func cleanTabField(_ value: String) -> String {

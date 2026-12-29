@@ -58,7 +58,9 @@ final class StackFills {
     /// The words that would be there after a new start.
     @ObservationIgnored private var idsOnFile: Set<UUID> = []
 
-    private static func ids(in stored: Stored) -> Set<UUID> { Set(stored.words.values.joined().map(\.id)) }
+    private static func ids(in stored: Stored) -> Set<UUID> {
+        Set(stored.words.values.joined().map(\.id)).union(stored.runs.values.flatMap(\.items).map(\.id))
+    }
 
     /// Forgotten here, and still in the file because it cannot be written.
     func wouldComeBack(_ ids: Set<UUID>) -> Bool { isUnsaved && !idsOnFile.isDisjoint(with: ids) }

@@ -264,9 +264,10 @@ final class LibraryService {
         return .success(card)
     }
 
-    /// - Parameter shown: the word the learner was asked about. Changed into another one since then, it stays.
-    func deleteCard(_ card: VocabularyCard, shown: CardDraft.Pair? = nil) -> Result<Void, LibraryWriteError> {
-        guard shown == nil || shown == CardDraft.Pair(card) else {
+    /// - Parameter shown: the word and the translation the learner was asked about. Changed since then, in one letter
+    ///   or altogether, the card stays.
+    func deleteCard(_ card: VocabularyCard, shown: (word: String, translation: String)? = nil) -> Result<Void, LibraryWriteError> {
+        guard shown.map({ $0 == (card.word, card.translation) }) ?? true else {
             return .failure(.storage(L10n.text("This word was changed in another window. Nothing was deleted.")))
         }
         deleteCards([card])
@@ -322,8 +323,8 @@ final class LibraryService {
     }
 
     /// The name itself, or with the first number that makes it different from every stack.
-    func unusedStackName(_ name: String) -> String {
-        let taken = stacks().reduce(into: Set<String>()) { $0.formUnion($1.nameKeys) }
+    func unusedStackName(_ name: String, among known: [VocabularyStack]? = nil) -> String {
+        let taken = (known ?? stacks()).reduce(into: Set<String>()) { $0.formUnion($1.nameKeys) }
         var unused = name
         var number = 2
         while taken.contains(SearchNormalizer.normalize(unused)) {

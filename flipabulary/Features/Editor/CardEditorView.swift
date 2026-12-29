@@ -842,7 +842,7 @@ struct CardEditorView: View {
 
     private func deleteCard(_ shown: CardDraft) {
         guard let existingCard else { return }
-        switch app.library.deleteCard(existingCard, shown: shown.pair) {
+        switch app.library.deleteCard(existingCard, shown: (shown.word, shown.translation)) {
         case .success:
             app.haptics.warning()
             session.discard()

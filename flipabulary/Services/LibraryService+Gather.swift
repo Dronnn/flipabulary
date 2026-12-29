@@ -30,10 +30,9 @@ extension LibraryService {
 
     /// Copies begin anew and leave the old ones alone. Moved cards keep their progress, answers and places in the sets.
     func gather(_ cardIDs: [UUID], named rawName: String, moves: Bool) -> Result<GatheredStack, LibraryWriteError> {
-        let allStacks = stacks()
+        let allStacks: [VocabularyStack], words: [VocabularyCard]
+        do { (allStacks, words) = try (maintenance.fetchStacks(), withoutRepeats(cards(ids: cardIDs))) } catch { return .failure(unsaved("The stack could not be created. %@", error)) }
         if let error = nameError(rawName, among: allStacks) { return .failure(error) }
-        let words: [VocabularyCard]
-        do { words = withoutRepeats(try cards(ids: cardIDs)) } catch { return .failure(unsaved("The stack could not be created. %@", error)) }
         guard !words.isEmpty else { return .failure(.storage("These words are no longer there.")) }
 
         let sourceIDs = Set(words.compactMap(\.stack?.id)), sources = allStacks.filter { sourceIDs.contains($0.id) }

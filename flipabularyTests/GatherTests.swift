@@ -177,6 +177,14 @@ final class GatherTests: XCTestCase {
         XCTAssertEqual([ticket.snapshot.nextDueAt, spoon.snapshot.nextDueAt], due)
     }
 
+    func testNothingIsMovedOutOfALibraryThatCannotBeRead() throws {
+        let ticket = word("ticket", in: travel)
+        harness.maintenance.readOverride = { throw CocoaError(.fileReadUnknown) }
+        guard case .failure = harness.library.gather([ticket.id], named: "New", moves: true) else { return XCTFail("moved") }
+        harness.maintenance.readOverride = nil
+        XCTAssertEqual(ticket.stack?.id, travel.id)
+    }
+
     func testAStackWithWaitingWordsStaysAtTheUndo() throws {
         let (made, _) = try gather([word("ticket", in: travel)], moves: false)
         XCTAssertEqual(try harness.library.takeBack(made, keepsStack: true).get(), 0)

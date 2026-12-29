@@ -147,6 +147,14 @@ final class EditorSessionTests: XCTestCase {
         XCTAssertNil(session.card)
         XCTAssertEqual([session.draft.word, session.draft.translation], ["cat", "кошка"])
 
+        // Both made another word of it: neither replaces the other.
+        let (other, _) = open(.edit(card.id), drafts: drafts)
+        (other.draft.word, other.draft.translation) = ("house", "дом")
+        (card.word, card.translation) = ("bird", "птица")
+        other.takeChangesFromOtherWindows { _ in false }
+        XCTAssertNil(other.card)
+        XCTAssertEqual([other.draft.word, other.draft.translation], ["house", "дом"])
+
         // The same half in both: the one saved last counts, no second card.
         card.word = "cat"
         card.translation = "кошечка"
@@ -156,12 +164,14 @@ final class EditorSessionTests: XCTestCase {
     }
 
     func testAWordChangedElsewhereIsNotDeleted() throws {
-        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack), shown = CardDraft(card: card).pair
+        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack)
         try harness.save()
-        (card.word, card.translation) = ("dog", "собака")
-        guard case .failure = harness.library.deleteCard(card, shown: shown) else { return XCTFail("another word was deleted") }
+        for (word, translation) in [("dog", "собака"), ("Cat", "кот"), ("cät", "кот")] {
+            (card.word, card.translation) = (word, translation)
+            guard case .failure = harness.library.deleteCard(card, shown: ("cat", "кот")) else { return XCTFail("another word was deleted") }
+        }
         XCTAssertEqual(stack.cards.count, 1)
-        XCTAssertNoThrow(try harness.library.deleteCard(card, shown: CardDraft.Pair(card)).get())
+        XCTAssertNoThrow(try harness.library.deleteCard(card, shown: (card.word, card.translation)).get())
         XCTAssertTrue(stack.cards.isEmpty)
     }
 

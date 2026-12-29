@@ -317,7 +317,14 @@ final class AppEnvironment {
         let id = stack.id, fills = services.stackFills, main = library.defaultStack()?.id
         // Unwanted words go first: left behind, they would come back at the next start.
         let restore = fills.wayBack(for: [id])
-        if mode == .deleteCards { fills.stackIsGone(id, movedTo: nil) }
+        if mode == .deleteCards {
+            let unwanted = Set(fills.words(of: id).map(\.id)).union(fills.run(of: id)?.items.map(\.id) ?? [])
+            fills.stackIsGone(id, movedTo: nil)
+            guard !fills.wouldComeBack(unwanted) else {
+                restore()
+                return .failure(.storage(L10n.text("The words could not be saved on this phone. Do not close the app, make some room and try again.")))
+            }
+        }
         let done = library.deleteStack(stack, mode: mode)
         if case .failure = done { restore() }
         return done.map { _ in

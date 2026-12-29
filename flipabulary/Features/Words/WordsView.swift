@@ -528,7 +528,7 @@ struct WordsView: View {
 
     private func delete(_ card: CardDisplayModel) {
         guard let model = app.library.card(id: card.id) else { return }
-        switch app.library.deleteCard(model, shown: .init(card.word, card.translation)) {
+        switch app.library.deleteCard(model, shown: (card.word, card.translation)) {
         case .success:
             app.haptics.warning()
             // The row leaves at once; the refresh that follows every save brings the rest up to date.
