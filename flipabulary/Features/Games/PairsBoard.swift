@@ -71,7 +71,7 @@ struct PairsBoard: View {
     @State private var betweenText: String?
 
     private func button(_ tile: PairsGame.Tile, _ row: Int, _ size: CGSize) -> some View {
-        let word = stage.hall.words?.word(tile.id)
+        let word = stage.words?.word(tile.id)
         let text = tile.side == .word ? word?.word : word?.translation
         let isChosen = game.chosen == tile, isFound = game.found.contains(tile.id), isFlat = isFlat(tile.id), isRed = red.contains(tile)
         let isDark = isChosen || isFound && !isFlat

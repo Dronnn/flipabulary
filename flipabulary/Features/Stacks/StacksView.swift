@@ -217,7 +217,7 @@ struct StacksView: View {
         ) { set in
             Button("Delete", role: .destructive) {
                 app.haptics.warning()
-                app.deleteWordSet(set.id)
+                app.library.deleteWordSet(set.id)
             }
             Button("Cancel", role: .cancel) {}
         } message: { set in

@@ -17,7 +17,7 @@ extension Task where Success == Void, Failure == Never {
     /// Starts work that iOS lets finish when the learner leaves the app meanwhile.
     @MainActor
     @discardableResult
-    static func finishingInBackground(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+    static func withBackgroundTime(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
         let application = UIApplication.shared
         var assertion = UIBackgroundTaskIdentifier.invalid
         let endAssertion = { @MainActor in
@@ -44,7 +44,6 @@ final class MaintenanceService {
     let snapshotStore: WidgetSnapshotStore
     let widgetReloader: WidgetReloading
 
-    var lastError: String?
     private(set) var publicationFailed = false
     var onPublicationEnded: (() -> Void)?
     private var publicationTask: Task<Void, Never>?
@@ -202,7 +201,7 @@ final class MaintenanceService {
     func publishSnapshot() {
         needsPublication = true
         guard publicationTask == nil else { return }
-        publicationTask = Task.finishingInBackground {
+        publicationTask = Task.withBackgroundTime {
             while self.needsPublication {
                 self.needsPublication = false
                 await self.publishSavedLibrary()
@@ -261,10 +260,8 @@ final class MaintenanceService {
         case .success:
             publicationFailed = false
             widgetReloader.reloadAll()
-            lastError = nil
-        case .failure(let error):
+        case .failure:
             publicationFailed = true
-            lastError = L10n.format("Widget data could not be published: %@", error.localizedDescription)
         }
         // Also after a failure: the library has changed, and reminders are read from it.
         onPublicationEnded?()
@@ -288,7 +285,6 @@ final class MaintenanceService {
             return true
         } catch {
             modelContext.rollback()
-            lastError = L10n.format("Changes could not be saved: %@", error.localizedDescription)
             return false
         }
     }

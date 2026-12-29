@@ -268,7 +268,7 @@ final class ScreensUITests: XCTestCase {
         try "Word,Translation,Example\nlemon,лимон,I drink tea with lemon.\nmilk,молоко,\n,пусто,\ncheese,сыр,".write(to: file, atomically: true, encoding: .utf8)
         open("-DebugRoute", "import", "-DebugImport", file.path)
         shot("import-preview")
-        tap("Import")
+        app.buttons["import.confirm"].firstMatch.tap()
         shot("import-done")
     }
 

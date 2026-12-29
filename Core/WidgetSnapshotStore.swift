@@ -13,7 +13,8 @@ struct WidgetSnapshotStore: Sendable {
     let fileURL: URL?
 
     func save(_ snapshot: WidgetSnapshot) throws {
-        guard let fileURL else { return }
+        // Without the folder the widgets keep the old words: the caller has to know.
+        guard let fileURL else { throw CocoaError(.fileNoSuchFile) }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -12,8 +12,8 @@ final class AppEnvironment {
     let services: AppServices
     let router = AppRouter()
     @ObservationIgnored private(set) lazy var onboarding = services.makeOnboarding()
-    @ObservationIgnored private(set) var ratingRequestTask: Task<Void, Never>?
-    private(set) var ratingRequestTrigger = 0
+    @ObservationIgnored var ratingRequestTask: Task<Void, Never>?
+    var ratingRequestTrigger = 0
 
     /// The stack whose words this window shows, nil for all. A new window starts with the last choice.
     var selectedStackID: UUID? {
@@ -112,7 +112,7 @@ final class AppEnvironment {
     /// Everything a new window does by itself, in this order.
     func start() async {
         await bootstrap()
-        try? await Task.sleep(for: .milliseconds(450))
+        guard (try? await Task.sleep(for: .milliseconds(450))) != nil else { return }
         // An unsaved word goes first, What's New waits for the next launch.
         reopenUnsavedWord()
         showWhatsNewIfNeeded()
@@ -161,69 +161,9 @@ final class AppEnvironment {
         router.whatsNewVisible = true
     }
 
-    /// Called when a finished review is closed from its summary. The rating prompt waits a moment and
-    /// appears only on an uncovered main screen.
-    func reviewSummaryDidClose(_ session: ReviewSession) {
-        // One window by itself per start is enough.
-        guard !services.hasShownNews, session.goodCount > 0,
-              session.status == .completed,
-              session.queue().presentations.allSatisfy({ $0.gradedAt != nil }) else { return }
-        ratingRequestTask?.cancel()
-        ratingRequestTask = Task { @MainActor [weak self] in
-            do { try await Task.sleep(for: .seconds(1)) } catch { return }
-            guard let self, !Task.isCancelled else { return }
-            if await !self.requestRatingIfAppropriate() { await self.offerDonationIfAppropriate() }
-        }
-    }
-
     /// Nothing covers the words, and no other screen is open.
     var isMainScreenFree: Bool {
         !onboarding.isPresented && !router.isCovered && !router.listAsks && router.path.isEmpty
-    }
-
-    /// True when the request was made.
-    private func requestRatingIfAppropriate() async -> Bool {
-        guard services.asksForRating else { return false }
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        func mayAsk(days: Int, learned: Int) -> Bool {
-            let last = preferences.preferences.lastRatingRequest
-            return isActive && isMainScreenFree && RatingRequestRule.shouldAsk(
-                daysReviewed: days, learnedWords: learned,
-                lastRequestDate: last?.date, lastRequestVersion: last?.version,
-                currentVersion: version, now: maintenance.clock.now
-            )
-        }
-        // When the last request still blocks, no count can make the rule true; skip reading the library.
-        guard mayAsk(days: RatingRequestRule.minimumDays, learned: RatingRequestRule.minimumLearnedWords) else { return false }
-        let learned = await library.learnedWordCount()
-        let isEnough = learned >= RatingRequestRule.minimumLearnedWords
-        let days = isEnough ? 0 : await library.reviewedDayCount(calendar: maintenance.calendar)
-        guard mayAsk(days: days, learned: learned) else { return false }
-        // The system does not tell whether the window came, so the request is recorded now.
-        preferences.preferences.lastRatingRequest = RatingRequestRecord(date: maintenance.clock.now, version: version)
-        ratingRequestTrigger += 1
-        return true
-    }
-
-    private func offerDonationIfAppropriate() async {
-        // Asked once: skip reading the library and the purchases ever after.
-        guard isActive, isMainScreenFree, preferences.preferences.lastDonationOffer == nil else { return }
-        let now = maintenance.clock.now
-        let usesLockScreen = DonationOfferRule.usesLockScreen(services.lockScreenUsage(), now: now, calendar: maintenance.calendar)
-        let learned = await library.learnedWordCount(limit: .max)
-        guard usesLockScreen || learned >= DonationOfferRule.minimumLearnedWords else { return }
-        let hasPaid = await purchasing.hasPaid()
-        guard isActive, isMainScreenFree, DonationOfferRule.shouldOffer(
-            learnedWords: learned,
-            usesLockScreen: usesLockScreen,
-            hasPaid: hasPaid || services.practiceAccess.isUnlocked,
-            lastOffer: preferences.preferences.lastDonationOffer,
-            lastRatingRequest: preferences.preferences.lastRatingRequest?.date,
-            now: now,
-            calendar: maintenance.calendar
-        ) else { return }
-        preferences.preferences.lastDonationOffer = now
-        router.donationOffer = DonationOffer(learnedWords: usesLockScreen ? nil : learned)
     }
 
     private func becomeActive() {
@@ -319,7 +259,7 @@ final class AppEnvironment {
         if case .review = destination, router.reviewLaunch != nil || router.practice != nil || router.game != nil { return }
         if router.closeCovers() {
             // The next cover can open only after the previous one is gone.
-            try? await Task.sleep(for: .milliseconds(600))
+            guard (try? await Task.sleep(for: .milliseconds(600))) != nil else { return }
             // A newer link wins, and so does text typed meanwhile.
             guard number == linkNumber, !router.hasUnsavedText else { return }
         }
@@ -468,23 +408,9 @@ final class AppEnvironment {
         router.topicSetVisible = true
     }
 
-    /// Own word sets serve widgets and Practice.
-    @discardableResult
-    func createWordSet(name: String, cardIDs: [UUID]) -> WidgetWordSet {
-        let set = WidgetWordSet(name: name, cardIDs: cardIDs)
-        preferences.preferences.widgetWordSets.append(set)
-        maintenance.publishSnapshot()
-        return set
-    }
-
     func newWordSet() -> WordSetEditing {
         let count = preferences.preferences.widgetWordSets.count
-        return WordSetEditing(set: createWordSet(name: L10n.format("Word set %lld", count + 1), cardIDs: []), isNew: true)
-    }
-
-    func deleteWordSet(_ id: UUID) {
-        preferences.preferences.deleteWordSet(id)
-        maintenance.publishSnapshot()
+        return WordSetEditing(set: library.createWordSet(name: L10n.format("Word set %lld", count + 1), cardIDs: []), isNew: true)
     }
 
     func startPractice(_ scope: PracticeScope) {

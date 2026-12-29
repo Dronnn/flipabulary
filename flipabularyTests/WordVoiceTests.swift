@@ -151,7 +151,7 @@ final class WordVoiceTests: XCTestCase {
     func testChoicesOutliveTheStartAndTheirWordsOnlyWhenTheLibraryIsRead() throws {
         let word = UUID(), gone = UUID(), copy = UUID()
         preferences.preferences.speech.words = [word: .apple, gone: .silent]
-        preferences.copyVoice(from: word, to: copy)
+        preferences.preferences.speech.copyVoice(from: word, to: copy)
         let again = PreferencesStore(defaults: defaults)
         XCTAssertEqual(again.preferences.speech.words, [word: .apple, gone: .silent, copy: .apple])
         again.forgetVoices(except: nil)

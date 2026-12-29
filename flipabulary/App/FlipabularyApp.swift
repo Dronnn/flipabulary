@@ -7,18 +7,22 @@ import UIKit
 struct FlipabularyApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    @State private var services = PersistenceContainer.make().map { AppServices(container: $0) }
+    @State private var services = Self.makeServices()
 
     var body: some Scene {
         WindowGroup {
             if let services {
                 WindowView(services: services)
             } else {
-                StorageFailureView {
-                    services = PersistenceContainer.make().map { AppServices(container: $0) }
-                }
+                StorageFailureView { services = Self.makeServices() }
             }
         }
+    }
+
+    /// Nil when the library cannot be used right now.
+    private static func makeServices() -> AppServices? {
+        guard let services = PersistenceContainer.make().map({ AppServices(container: $0) }), services.isLibraryReady else { return nil }
+        return services
     }
 }
 

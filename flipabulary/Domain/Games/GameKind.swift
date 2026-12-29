@@ -30,9 +30,6 @@ enum GameKind: String, CaseIterable, Codable, Identifiable, Sendable {
 
     /// Moves and seconds are better when there are fewer of them.
     var fewerIsBetter: Bool { self == .memory || self == .search || self == .pairs }
-
-    /// The mode under which the answers about words are kept.
-    var answerMode: String { "game." + rawValue }
 }
 
 /// One game that was played to its end.

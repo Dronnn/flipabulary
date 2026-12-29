@@ -27,7 +27,6 @@ final class ReviewService {
     var calendar: Calendar
     let seedProvider: () -> UInt64
 
-    var onSessionCompleted: (() -> Void)?
     var hasUnpublishedAnswers = false
     /// The last answer of each open review, until the next one.
     var undoableAnswers: [UUID: UndoableAnswer] = [:]
@@ -155,11 +154,10 @@ final class ReviewService {
         resetFaceTiming(session, now: now)
         // Replaced: an unfinished review of one word, and one of the same words. The review of another stack
         // stays unfinished and is offered again, so nothing the learner started ends silently.
-        for old in activeSessions() where !openElsewhere.contains(old.id)
-            && (old.singleCardID != nil || (singleCard == nil && old.stackID == stack.id)) {
-            markEnded(old, now: now)
-            undoableAnswers[old.id] = nil
+        let replaced = activeSessions().filter { old in
+            !openElsewhere.contains(old.id) && (old.singleCardID != nil || (singleCard == nil && old.stackID == stack.id))
         }
+        replaced.forEach { markEnded($0, now: now) }
         modelContext.insert(session)
         do {
             try persist()
@@ -167,6 +165,7 @@ final class ReviewService {
             modelContext.rollback()
             return .failure(L10n.format("The review session could not be started. %@", error.localizedDescription))
         }
+        replaced.forEach { undoableAnswers[$0.id] = nil }
         return .started(session.id)
     }
 
@@ -206,12 +205,12 @@ final class ReviewService {
         guard let config = session.config else {
             return .failure("This session is missing its saved settings.")
         }
-        guard library.stack(id: session.stackID) != nil else {
-            _ = endSession(session)
-            return .completed
-        }
+        // Only a stack that is really gone ends the review, not one that cannot be read right now.
         let found: VocabularyCard?
         do {
+            guard try library.findStack(id: session.stackID) != nil else {
+                return endSession(session) ? .completed : .failure("The session could not be updated.")
+            }
             found = try library.findCard(id: presentation.cardID)
         } catch {
             return .failure(L10n.format("The rating could not be saved. Nothing was lost. %@", error.localizedDescription))
@@ -219,55 +218,32 @@ final class ReviewService {
         guard let card = found else {
             return skipCurrent(session, reason: "A deleted card was skipped.")
         }
-        guard isAvailable(presentation, in: session, queue: session.queue()) else {
+        var queue = session.queue()
+        guard isAvailable(presentation, card: card, in: session, answered: queue.answered) else {
             return skipCurrent(session, reason: nil)
         }
 
         let before = card.snapshot
         let dailyRecord = maintenance.dailyRecord(stackID: session.stackID, now: now)
-        if session.singleCardID == nil,
-           before.lifecycle == .new,
-           !dailyRecord.cardIDs.contains(card.id),
-           dailyRecord.cardIDs.count >= config.newCardsPerDay {
+        let takesDailyPlace = before.lifecycle == .new && !dailyRecord.cardIDs.contains(card.id)
+        if session.singleCardID == nil, takesDailyPlace, dailyRecord.cardIDs.count >= config.newCardsPerDay {
             return skipCurrent(session, reason: "Today's new-card limit is reached. The remaining new cards stay in your library.")
         }
 
         let beforeRulesVersion = card.learningState?.rulesVersion ?? config.rules.version
-        let usedDailyPlace = before.lifecycle == .new && !dailyRecord.cardIDs.contains(card.id)
+        let state = card.learningState ?? newState(of: card)
         let transition = LearningEngine.grade(before, grade: grade, rules: config.rules, at: now, calendar: calendar)
-        if card.learningState == nil {
-            let state = CardLearningState(card: card)
-            modelContext.insert(state)
-            card.learningState = state
-        }
-        guard let state = card.learningState else {
-            return .failure("This card's learning state is unavailable.")
-        }
         state.apply(transition.after, rulesVersion: config.rules.version)
         state.totalGrades += 1
-        if before.lifecycle == .new {
-            dailyRecord.record(card.id)
-        }
+        if takesDailyPlace { dailyRecord.record(card.id) }
+        card.updatedAt = now
 
         accumulateFace(in: session, now: now)
         let undoable = UndoableAnswer(
-            presentationID: presentation.id,
-            cardID: card.id,
-            before: before,
-            beforeRulesVersion: beforeRulesVersion,
-            after: state.snapshot,
-            steps: config.rules.steps,
-            dailyScopeKey: usedDailyPlace ? dailyRecord.scopeKey : nil,
-            queueData: session.queueData,
-            committedPresentationIDsData: session.committedPresentationIDsData,
-            goodCount: session.goodCount,
-            againCount: session.againCount,
-            revealed: session.revealed,
-            showingBack: session.showingBack,
-            frontSeconds: session.currentFrontSeconds,
-            backSeconds: session.currentBackSeconds
+            presentationID: presentation.id, cardID: card.id, before: before, beforeRulesVersion: beforeRulesVersion, after: state.snapshot,
+            steps: config.rules.steps, dailyScopeKey: takesDailyPlace ? dailyRecord.scopeKey : nil, session: session
         )
-        let event = ReviewEvent(
+        modelContext.insert(ReviewEvent(
             presentationID: presentation.id,
             sessionID: session.id,
             cardID: card.id,
@@ -281,30 +257,11 @@ final class ReviewService {
             card: card,
             frontSeconds: session.currentFrontSeconds ?? 0,
             backSeconds: session.currentBackSeconds ?? 0
-        )
-        modelContext.insert(event)
-        card.updatedAt = now
+        ))
 
-        var queue = session.queue()
-        if let index = queue.presentations.firstIndex(where: { $0.id == presentation.id }) {
-            queue.presentations[index].gradedAt = now
-        }
+        queue.markAnswered(presentation.id, at: now)
         if grade == .again {
-            let retries = queue.retryCounts[card.id, default: 0]
-            if retries < LearningEngine.maximumRetryPresentations {
-                queue.retryCounts[card.id] = retries + 1
-                queue.presentations.append(
-                    ReviewPresentation(
-                        id: UUID(),
-                        cardID: card.id,
-                        isRetry: true,
-                        retryNumber: retries + 1,
-                        availableAt: LearningEngine.retryDueAt(now: now, rules: config.rules),
-                        gradedAt: nil,
-                        translationFirst: config.nextShowsTranslationFirst()
-                    )
-                )
-            }
+            addRetry(of: card.id, to: &queue, config: config, now: now)
             session.againCount += 1
         } else {
             session.goodCount += 1
@@ -328,11 +285,35 @@ final class ReviewService {
         return result(in: session, queue: queue) ?? .advanced
     }
 
+    private func newState(of card: VocabularyCard) -> CardLearningState {
+        let state = CardLearningState(card: card)
+        modelContext.insert(state)
+        card.learningState = state
+        return state
+    }
+
+    /// A word answered Again comes once more in the same review, a few times at most.
+    private func addRetry(of cardID: UUID, to queue: inout ReviewQueueEnvelope, config: SessionConfig, now: Date) {
+        let retries = queue.retryCounts[cardID, default: 0]
+        guard retries < LearningEngine.maximumRetryPresentations else { return }
+        queue.retryCounts[cardID] = retries + 1
+        queue.presentations.append(
+            ReviewPresentation(
+                id: UUID(),
+                cardID: cardID,
+                isRetry: true,
+                retryNumber: retries + 1,
+                availableAt: LearningEngine.retryDueAt(now: now, rules: config.rules),
+                gradedAt: nil,
+                translationFirst: config.nextShowsTranslationFirst()
+            )
+        )
+    }
+
     /// Nil when there is a next word.
     private func result(in session: ReviewSession, queue: ReviewQueueEnvelope) -> ReviewGradeResult? {
         if session.status == .completed {
             publishAnswers()
-            onSessionCompleted?()
             return .completed
         }
         guard session.currentPresentationID == nil else { return nil }
@@ -341,8 +322,13 @@ final class ReviewService {
 
     func repair(_ session: ReviewSession) {
         guard session.status == .active else { return }
-        if library.stack(id: session.stackID) == nil {
-            _ = endSession(session)
+        do {
+            guard try library.findStack(id: session.stackID) != nil else {
+                endSession(session)
+                return
+            }
+        } catch {
+            // Cannot be read right now: the review stays as it is.
             return
         }
         guard let presentation = session.currentPresentation() else {
@@ -368,32 +354,35 @@ final class ReviewService {
 
     private func isAvailable(_ presentation: ReviewPresentation, in session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
         do {
-            guard let card = try library.findCard(id: presentation.cardID), belongs(card, to: session) else { return false }
-            return !wasAnsweredElsewhere(card, session: session, queue: queue)
-                && !wasPutOff(card, session: session, queue: queue)
-                // Its place was changed by hand after the mistake: there is nothing to repeat any more.
-                && !(presentation.isRetry && presentation.gradedAt == nil && !card.snapshot.mistakeReturn)
+            guard let card = try library.findCard(id: presentation.cardID) else { return false }
+            return isAvailable(presentation, card: card, in: session, answered: queue.answered)
         } catch {
             // A word that cannot be read right now stays in the review.
             return true
         }
     }
 
+    /// - Parameter answered: when the words were answered in this review.
+    private func isAvailable(_ presentation: ReviewPresentation, card: VocabularyCard, in session: ReviewSession, answered: [UUID: [Date]]) -> Bool {
+        let answers = answered[card.id] ?? []
+        return belongs(card, to: session)
+            && !wasAnsweredElsewhere(card, session: session, answers: answers)
+            && !wasPutOff(card, session: session, answers: answers)
+            // Its place was changed by hand after the mistake: there is nothing to repeat any more.
+            && !(presentation.isRetry && presentation.gradedAt == nil && !card.snapshot.mistakeReturn)
+    }
+
     /// Moved up its ladder or marked as learned by hand while it waited in this review.
-    private func wasPutOff(_ card: VocabularyCard, session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
+    private func wasPutOff(_ card: VocabularyCard, session: ReviewSession, answers: [Date]) -> Bool {
         let snapshot = card.snapshot
-        return session.singleCardID == nil && snapshot.lifecycle != .new && !LearningEngine.isDue(snapshot, at: clock.now)
-            && !queue.presentations.contains { $0.cardID == card.id && $0.gradedAt != nil }
+        return session.singleCardID == nil && snapshot.lifecycle != .new && !LearningEngine.isDue(snapshot, at: clock.now) && answers.isEmpty
     }
 
     /// Answered since the start of this review in another one: the word has a new date from there.
-    private func wasAnsweredElsewhere(_ card: VocabularyCard, session: ReviewSession, queue: ReviewQueueEnvelope) -> Bool {
+    private func wasAnsweredElsewhere(_ card: VocabularyCard, session: ReviewSession, answers: [Date]) -> Bool {
         // An answer in the future was given before the clock was set back.
         guard let answeredAt = card.snapshot.lastGradedAt, answeredAt > session.startedAt, answeredAt <= clock.now else { return false }
-        return !queue.presentations.contains { presentation in
-            presentation.cardID == card.id
-                && presentation.gradedAt.map { abs($0.timeIntervalSince(answeredAt)) < 0.001 } == true
-        }
+        return !answers.contains { abs($0.timeIntervalSince(answeredAt)) < 0.001 }
     }
 
     /// True while the word on the screen can still be answered here.
@@ -410,9 +399,15 @@ final class ReviewService {
 
     /// Words that left the review also leave its counters and its list of what comes next.
     private func removeUnavailable(from queue: inout ReviewQueueEnvelope, in session: ReviewSession) -> Bool {
-        let all = queue
-        queue.presentations.removeAll { $0.gradedAt == nil && !isAvailable($0, in: session, queue: all) }
-        guard queue.presentations.count != all.presentations.count else { return false }
+        let count = queue.presentations.count, answered = queue.answered
+        // All at once: one by one the words of a long review are read again after every answer.
+        guard let cards = try? library.cards(ids: queue.presentations.filter { $0.gradedAt == nil }.map(\.cardID)) else { return false }
+        let byID = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        queue.presentations.removeAll { presentation in
+            guard presentation.gradedAt == nil else { return false }
+            return byID[presentation.cardID].map { !isAvailable(presentation, card: $0, in: session, answered: answered) } ?? true
+        }
+        guard queue.presentations.count != count else { return false }
         dropCardsWithoutPresentation(from: &queue)
         return true
     }
@@ -494,7 +489,6 @@ final class ReviewService {
         guard saveSilently() else { return false }
         if session.status == .completed {
             publishAnswers()
-            onSessionCompleted?()
         }
         return session.currentPresentationID != nil || session.status == .completed
     }
@@ -505,7 +499,6 @@ final class ReviewService {
         guard saveSilently() else { return false }
         hasUnpublishedAnswers = false
         maintenance.publishSnapshot()
-        onSessionCompleted?()
         return true
     }
 
@@ -527,7 +520,16 @@ final class ReviewService {
         _ = saveSilently()
     }
 
-    func recoverAfterRelaunch(_ session: ReviewSession) {
+    /// At the start of the app: reviews that were left open are brought in line with the library.
+    func repairIfNeeded() {
+        for session in activeSessions() {
+            recoverAfterRelaunch(session)
+            repair(session)
+        }
+        saveSilently()
+    }
+
+    private func recoverAfterRelaunch(_ session: ReviewSession) {
         // Preserve time known at the last save, but never count process downtime.
         pauseActive(session, now: min(clock.now, session.lastActiveAt))
     }

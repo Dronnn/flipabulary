@@ -33,9 +33,11 @@ struct GameWords: Sendable {
         }
         self.byTranslation = byTranslation
         var otherMeanings: [String: Set<String>] = [:]
-        for other in others where byWord[AnswerText.key(other.word, language: other.wordLanguage)] != nil {
+        for other in others {
+            let shared = keys(other.word, other.wordLanguage).filter { byWord[$0] != nil }
+            guard !shared.isEmpty else { continue }
             let its = keys(other.translation, other.translationLanguage)
-            for key in keys(other.word, other.wordLanguage) { otherMeanings[key, default: []].formUnion(its) }
+            for key in shared { otherMeanings[key, default: []].formUnion(its) }
         }
         self.otherMeanings = otherMeanings
         stacks = Dictionary(grouping: words.indices, by: { words[$0].stackID }).sorted { $0.key.uuidString < $1.key.uuidString }.map(\.value)
@@ -117,8 +119,12 @@ struct GameWords: Sendable {
     /// Another language or other letters would give the wrong one away.
     private func looksAlike(_ first: PracticeWord, _ second: PracticeWord) -> Bool {
         if let one = first.translationLanguage, let other = second.translationLanguage { return one == other }
-        func script(_ text: String) -> WordSearchGrid.Script? { text.first(where: \.isLetter).flatMap(WordSearchGrid.Script.init) }
-        return script(first.translation) == script(second.translation)
+        func letter(_ text: String) -> Character? { text.first(where: \.isLetter) }
+        /// Arabic, Thai and others have no script of the grid: their letters lie in one block of 256.
+        func block(_ letter: Character?) -> UInt32? { letter?.unicodeScalars.first.map { $0.value >> 8 } }
+        let one = letter(first.translation), other = letter(second.translation)
+        let script = one.flatMap(WordSearchGrid.Script.init)
+        return script == other.flatMap(WordSearchGrid.Script.init) && (script != nil || block(one) == block(other))
     }
 
     /// Several wrong ones for one question, all different.

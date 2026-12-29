@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var managesSubscription = false
     @State private var asksForConsent = false
     @State private var buysAfterConsent = false
+    @State private var checksAge = false
     @State private var setsPrice: String?
 
     private var sets: TopicSets { app.services.topicSets }
@@ -116,7 +117,7 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var setsRows: some View {
-        SettingsRow(title: "AI helper", detail: sets.leftText + ". " + sets.cardsLeftText + ".") { app.router.aiHelperVisible = true }
+        SettingsRow(title: "AI helper", detail: sets.leftText.trimmingCharacters(in: ["."]) + " · " + sets.cardsLeftText) { app.router.aiHelperVisible = true }
             .accessibilityIdentifier("settings.ai")
         SettingsDivider(inset: 16)
         SettingsToggleRow(
@@ -236,12 +237,8 @@ struct SettingsView: View {
                         ) {
                             if sets.isSubscribed {
                                 managesSubscription = true
-                            } else if sets.gate == .open {
-                                purchase = .sets
                             } else {
-                                // Age and consent first: nobody pays for what stays closed.
-                                buysAfterConsent = true
-                                asksForConsent = true
+                                checksAge = true
                             }
                         }
                         .accessibilityIdentifier("settings.sets")
@@ -320,6 +317,16 @@ struct SettingsView: View {
         }
         .pageBackground()
         .manageSubscriptionsSheet(isPresented: $managesSubscription)
+        .checksAge($checksAge) { isSettled in
+            guard isSettled else { return app.router.showToast(L10n.text("No internet")) }
+            // Age and consent first: nobody pays for what stays closed.
+            if sets.gate == .open {
+                purchase = .sets
+            } else {
+                buysAfterConsent = true
+                asksForConsent = true
+            }
+        }
         .fullScreenCover(item: $purchase) { window in
             Group {
                 if window == .sets { TopicSetPurchaseView {} } else { PracticePurchaseView(onlyForever: window == .forever) {} }

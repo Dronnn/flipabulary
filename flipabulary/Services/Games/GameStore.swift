@@ -18,12 +18,10 @@ final class GameStore {
     /// Words of the last game of each kind; they rest in the next one.
     @ObservationIgnored var seen: [GameKind: Set<UUID>] = [:]
     @ObservationIgnored private let file: URL?
-    @ObservationIgnored private let clock: DateProviding
 
     /// Without a file nothing is kept (tests, previews).
-    init(file: URL?, clock: DateProviding = SystemClock()) {
+    init(file: URL?) {
         self.file = file
-        self.clock = clock
         stored = Stored()
         if let file { (stored, isBlocked) = Self.read(file) }
     }

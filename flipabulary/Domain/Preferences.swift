@@ -1,6 +1,4 @@
 import Foundation
-import Observation
-import SwiftUI
 
 enum AppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     case system
@@ -74,13 +72,12 @@ struct WidgetWordSet: Codable, Equatable, Identifiable, Sendable {
     /// The edited order on top of what another window did to the set since it was read.
     static func merge(edited: [UUID], base: [UUID], latest: [UUID]) -> [UUID] {
         guard latest != base else { return edited }
-        let known = Set(base).union(edited)
-        let removed = Set(base).subtracting(latest)
-        let left = Set(edited)
-        if edited.filter(Set(base).contains) == base.filter(left.contains) {
+        let before = Set(base), left = Set(edited)
+        let known = before.union(left), removed = before.subtracting(latest)
+        if edited.filter(before.contains) == base.filter(left.contains) {
             // Only added or removed here: the order of the other window stays.
-            let there = Set(latest).union(base)
-            return latest.filter { !base.contains($0) || left.contains($0) } + edited.filter { !there.contains($0) }
+            let there = before.union(latest)
+            return latest.filter { !before.contains($0) || left.contains($0) } + edited.filter { !there.contains($0) }
         }
         return edited.filter { !removed.contains($0) } + latest.filter { !known.contains($0) }
     }
@@ -264,90 +261,5 @@ extension AppPreferences {
         gameRulesSeen = saved.readList(.gameRulesSeen) ?? gameRulesSeen
         saved.read(.gameKeyboards, into: &gameKeyboards)
         saved.read(.speech, into: &speech)
-    }
-}
-
-extension AppearancePreference {
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .light: .light
-        case .dark: .dark
-        case .system: nil
-        }
-    }
-}
-
-@MainActor
-@Observable
-final class PreferencesStore {
-    static let storageKey = "flipabulary.preferences.v1"
-    static let backupKey = "flipabulary.preferences.v1.unreadable"
-
-    private let defaults: UserDefaults
-    private(set) var storageError: String?
-    var preferences: AppPreferences {
-        didSet { persist() }
-    }
-
-    init(defaults: UserDefaults = .standard, reset: Bool = false) {
-        self.defaults = defaults
-        if reset {
-            defaults.removeObject(forKey: Self.storageKey)
-        }
-        let data = defaults.data(forKey: Self.storageKey)
-        let saved = data.flatMap { try? JSONDecoder().decode(AppPreferences.self, from: $0) }
-        // An unreadable payload is kept aside once, so a later save cannot destroy it.
-        if let data, saved == nil, defaults.data(forKey: Self.backupKey) == nil {
-            defaults.set(data, forKey: Self.backupKey)
-        }
-        preferences = saved ?? AppPreferences()
-    }
-
-    func reconcile(validStackIDs: Set<UUID>) {
-        // There is always a starting stack: an empty list means the library could not be read.
-        guard !validStackIDs.isEmpty else { return }
-        var updated = preferences
-        func drop(_ id: inout UUID?) {
-            if let known = id, !validStackIDs.contains(known) { id = nil }
-        }
-        drop(&updated.selectedStackID)
-        drop(&updated.widgetDefaults.stackID)
-        drop(&updated.reminders.stackID)
-        updated.gameChoice.stacks.removeAll { !validStackIDs.contains($0) }
-        let known = updated
-        updated.gameChoice.sets.removeAll { known.widgetWordSet(id: $0) == nil }
-        if updated != preferences {
-            preferences = updated
-        }
-    }
-
-    /// Words that are gone need no voice.
-    /// - Parameter known: nil when the library could not be read.
-    func forgetVoices(except known: Set<UUID>?) {
-        guard let known else { return }
-        let left = preferences.speech.words.filter { known.contains($0.key) }
-        if left.count < preferences.speech.words.count { preferences.speech.words = left }
-    }
-
-    /// What is heard for the first word is heard for the second as well.
-    func copyVoice(from old: UUID, to new: UUID) {
-        guard let choice = preferences.speech.words[old], preferences.speech.words[new] == nil else { return }
-        preferences.speech.words[new] = choice
-    }
-
-    func reset() {
-        defaults.removeObject(forKey: Self.storageKey)
-        preferences = AppPreferences()
-        storageError = nil
-    }
-
-    private func persist() {
-        do {
-            let data = try JSONEncoder().encode(preferences)
-            defaults.set(data, forKey: Self.storageKey)
-            storageError = nil
-        } catch {
-            storageError = L10n.format("Preferences could not be saved: %@", error.localizedDescription)
-        }
     }
 }

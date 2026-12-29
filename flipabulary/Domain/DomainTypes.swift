@@ -191,6 +191,18 @@ struct ReviewQueueEnvelope: Codable, Equatable, Sendable {
     var admittedCardIDs: [UUID]
     var retryCounts: [UUID: Int]
     var nextRetryAt: Date?
+
+    /// When each word was answered here.
+    var answered: [UUID: [Date]] {
+        presentations.reduce(into: [:]) { answered, presentation in
+            if let date = presentation.gradedAt { answered[presentation.cardID, default: []].append(date) }
+        }
+    }
+
+    mutating func markAnswered(_ presentationID: UUID, at date: Date) {
+        guard let index = presentations.firstIndex(where: { $0.id == presentationID }) else { return }
+        presentations[index].gradedAt = date
+    }
 }
 
 // MARK: - Learning value snapshots

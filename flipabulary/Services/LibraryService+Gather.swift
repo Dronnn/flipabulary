@@ -22,8 +22,8 @@ struct GatheredStack {
 extension LibraryService {
     /// The words without the ones that are chosen twice; the first one counts.
     func withoutRepeats(_ cards: [VocabularyCard]) -> [VocabularyCard] {
-        var seen = Set<String>()
-        return cards.filter { seen.insert(SearchNormalizer.normalize($0.word) + "\u{1f}" + SearchNormalizer.normalize($0.translation)).inserted }
+        var seen = Set<CardDraft.Pair>()
+        return cards.filter { seen.insert(CardDraft.Pair($0)).inserted }
     }
 
     /// Copies begin anew and leave the old ones alone. Moved cards keep their progress, answers and places in the sets.
@@ -40,7 +40,8 @@ extension LibraryService {
         stack.translationLanguageCode = Self.shared(sources.map(\.translationLanguageCode))
         // One rhythm for all: the new stack keeps it, and no word changes its day.
         if Set(sources.map(\.steps)).count == 1, let steps = sources.first?.steps { stack.steps = steps }
-        let now = clock.now, voices = preferences.preferences.speech.words
+        let now = clock.now
+        var speech = preferences.preferences.speech
         var result = GatheredStack(stackID: stack.id, count: words.count, date: now)
 
         if moves {
@@ -65,7 +66,7 @@ extension LibraryService {
                     phonetic: source.phonetic, partOfSpeech: source.partOfSpeech, stack: nil, createdAt: now
                 )
                 copy.recording = source.recording
-                preferences.copyVoice(from: source.id, to: copy.id)
+                speech.copyVoice(from: source.id, to: copy.id)
                 copy.updatedAt = now
                 modelContext.insert(copy)
                 copy.tags = source.tags
@@ -78,10 +79,8 @@ extension LibraryService {
                 return copy
             }
         }
-        if let error = saveError("The stack could not be created. %@") {
-            preferences.preferences.speech.words = voices
-            return .failure(error)
-        }
+        if let error = saveError("The stack could not be created. %@") { return .failure(error) }
+        if speech != preferences.preferences.speech { preferences.preferences.speech = speech }
         maintenance.refresh()
         return .success(result)
     }

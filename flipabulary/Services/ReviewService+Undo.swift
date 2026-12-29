@@ -20,6 +20,28 @@ struct UndoableAnswer {
     let showingBack: Bool
     let frontSeconds: Double?
     let backSeconds: Double?
+
+    /// Called before the answer changes the review.
+    init(
+        presentationID: UUID, cardID: UUID, before: LearningSnapshot, beforeRulesVersion: Int, after: LearningSnapshot,
+        steps: [TimeInterval], dailyScopeKey: String?, session: ReviewSession
+    ) {
+        self.presentationID = presentationID
+        self.cardID = cardID
+        self.before = before
+        self.beforeRulesVersion = beforeRulesVersion
+        self.after = after
+        self.steps = steps
+        self.dailyScopeKey = dailyScopeKey
+        queueData = session.queueData
+        committedPresentationIDsData = session.committedPresentationIDsData
+        goodCount = session.goodCount
+        againCount = session.againCount
+        revealed = session.revealed
+        showingBack = session.showingBack
+        frontSeconds = session.currentFrontSeconds
+        backSeconds = session.currentBackSeconds
+    }
 }
 
 extension ReviewService {

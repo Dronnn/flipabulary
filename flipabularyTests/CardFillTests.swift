@@ -12,6 +12,8 @@ final class CardFillTests: XCTestCase {
     override func setUp() async throws {
         defaults = UserDefaults(suiteName: suite)
         defaults.removePersistentDomain(forName: suite)
+        // The App Store has told the country before.
+        defaults.set(true, forKey: "flipabulary.sets.offered.v1")
     }
 
     override func tearDown() async throws { defaults.removePersistentDomain(forName: suite) }

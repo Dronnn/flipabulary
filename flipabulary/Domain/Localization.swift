@@ -1,9 +1,16 @@
 import Foundation
+import os
 
 enum L10n {
     /// The in-app language, kept in sync by `AppEnvironment`. `nil` or `.system` follows the device.
     /// Lets services and models produce messages in the chosen language when they create them.
-    static var language: AppLanguage?
+    /// Behind a lock: work beside the main thread reads it as well.
+    static var language: AppLanguage? {
+        get { chosen.withLock { $0 } }
+        set { chosen.withLock { $0 = newValue } }
+    }
+
+    private static let chosen = OSAllocatedUnfairLock<AppLanguage?>(initialState: nil)
 
     static var locale: Locale { language?.locale ?? .current }
 

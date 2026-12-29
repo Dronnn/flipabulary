@@ -27,8 +27,19 @@ final class FakeNotificationAdapter: NotificationCenterAdapter {
     var delivered: Set<String> = []
     var added: [ReminderRequest] = []
 
+    /// While set, iOS is still asking: `answerAuthorization()` lets the question go on.
+    var holdsAuthorization = false
+    private var authorizationGate: CheckedContinuation<Void, Never>?
+
+    func answerAuthorization() {
+        holdsAuthorization = false
+        authorizationGate?.resume()
+        authorizationGate = nil
+    }
+
     func requestAuthorization() async -> Bool {
         requestAuthorizationCallCount += 1
+        if holdsAuthorization { await withCheckedContinuation { authorizationGate = $0 } }
         return grantsAuthorization
     }
 

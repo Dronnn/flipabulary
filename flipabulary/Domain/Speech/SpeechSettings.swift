@@ -34,4 +34,10 @@ struct SpeechSettings: Codable, Equatable, Sendable {
         saved.read(.words, into: &texts)
         words = texts.compactMapValues(WordVoiceChoice.init)
     }
+
+    /// What is heard for the first word is heard for the second as well.
+    mutating func copyVoice(from old: UUID, to new: UUID) {
+        guard let choice = words[old], words[new] == nil else { return }
+        words[new] = choice
+    }
 }

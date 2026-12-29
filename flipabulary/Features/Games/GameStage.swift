@@ -43,6 +43,8 @@ final class GameStage {
     private(set) var phase = Phase.start
     private(set) var round: GameRound?
     private(set) var roundID = UUID()
+    /// As they were at the beginning: a word deleted or changed in another window does not change a running game.
+    private(set) var words: GameWords?
     /// 3, 2, 1 before a game with a clock.
     private(set) var count: Int?
     private(set) var cover: Cover?
@@ -87,9 +89,13 @@ final class GameStage {
         await hall.ready()
         size = hall.size(of: kind)
         let only = sameWords && kind.canRepeatWords ? lastWords : nil
+        var words = hall.words
         var made = await hall.round(of: kind, size: size, only: only)
         // A word was changed or deleted meanwhile.
-        if made == nil, only != nil { made = await hall.round(of: kind, size: size) }
+        if made == nil, only != nil {
+            words = hall.words
+            made = await hall.round(of: kind, size: size)
+        }
         guard let made else {
             hall.reload()
             return app.router.showToast("The words have changed. Please try again.")
@@ -97,6 +103,7 @@ final class GameStage {
         if hasSound, app.sound.activity == .idle { sounds.prepare() }
         stopTasks()
         lastWords = made.wordIDs
+        self.words = words
         app.services.games.seen[kind] = made.wordIDs
         (round, roundID, end, cover) = (made, UUID(), nil, nil)
         (hasActed, isCalm) = (false, UIAccessibility.isVoiceOverRunning)
@@ -104,6 +111,8 @@ final class GameStage {
         isPaused = kind.hasClock && !isCalm
         withAnimation(.easeInOut(duration: 0.25)) { phase = .playing }
         if isPaused { countDown() } else { clock.start(at: .now) }
+        // The app was left while the words were being prepared.
+        if UIApplication.shared.applicationState == .background { pause() }
     }
 
     private func countDown() {
@@ -289,7 +298,7 @@ final class GameStage {
         let result = GameResult(kind: kind, size: size, date: .now, value: value, extra: extra, stars: stars, isAided: isAided || isCalm)
         let record = store.record(of: kind, size: size)
         var seen = Set<UUID>()
-        let known = lines.filter { seen.insert($0.id).inserted }.compactMap { line in hall.words?.word(line.id).map { GameEnd.Line(word: $0, mark: line.mark) } }
+        let known = lines.filter { seen.insert($0.id).inserted }.compactMap { line in words?.word(line.id).map { GameEnd.Line(word: $0, mark: line.mark) } }
         let mistakes = known.filter { $0.mark != .right }
         end = GameEnd(
             result: result, record: record,

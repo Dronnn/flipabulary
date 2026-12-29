@@ -502,7 +502,7 @@ struct PracticeSetupView: View {
         // The words that would be asked; from now on they are the set and stay chosen.
         let ids = picked ?? app.practice.start(wordIDs: candidates, modes: chosenModes, count: count, pool: pool)?.wordIDs ?? []
         guard !name.isEmpty, !ids.isEmpty else { return }
-        let set = app.createWordSet(name: name, cardIDs: ids)
+        let set = app.library.createWordSet(name: name, cardIDs: ids)
         choose(.wordSet(set.id))
         picked = ids
         app.haptics.success()

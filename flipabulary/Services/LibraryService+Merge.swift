@@ -37,7 +37,8 @@ extension LibraryService {
         let groups = groupedCards(in: selected)
         var removedCardIDMap: [UUID: UUID] = [:]
         var duplicateCount = 0
-        let voices = preferences.preferences.speech.words
+        // Written once and after the library: every change of the settings encodes them all.
+        var speech = preferences.preferences.speech
         var joining: [VocabularyCard] = []
         var duplicates: [VocabularyCard] = []
         let now = clock.now
@@ -52,11 +53,12 @@ extension LibraryService {
                 mergedCard = winner
             } else {
                 mergedCard = copyCard(winner, now: now)
+                speech.copyVoice(from: winner.id, to: mergedCard.id)
             }
             if let steps = winner.stack?.steps { keepIntervals(of: [mergedCard], from: steps, to: merged.steps) }
             joining.append(mergedCard)
 
-            mergeFields(from: group, into: mergedCard, winner: winner, now: now)
+            mergeFields(from: group, into: mergedCard, winner: winner, speech: &speech, now: now)
 
             if deleteOriginals {
                 for card in group where card.id != winner.id && !isProtected(card, protectedStackIDs: protectedStackIDs) {
@@ -79,19 +81,21 @@ extension LibraryService {
                 modelContext.delete(stack)
             }
             deleteCards(duplicates)
-            moveSessions(from: Array(removedStackIDs), to: merged.id)
+            do {
+                try moveSessions(from: Array(removedStackIDs), to: merged.id)
+            } catch {
+                return .failure(unsaved("The merged stack could not be saved. %@", error))
+            }
         }
         merged.cards = joining
 
-        if let error = saveError("The merged stack could not be saved. %@") {
-            preferences.preferences.speech.words = voices
-            return .failure(error)
-        }
+        if let error = saveError("The merged stack could not be saved. %@") { return .failure(error) }
         removeUnusedTags()
         games?.moveWords(removedCardIDMap)
 
         var updatedPreferences = preferences.preferences
         updatedPreferences.selectedStackID = merged.id
+        updatedPreferences.speech = speech
         if deleteOriginals {
             if let widgetStackID = updatedPreferences.widgetDefaults.stackID,
                removedStackIDs.contains(widgetStackID) {
@@ -222,7 +226,6 @@ private extension LibraryService {
         )
         copy.difficultOverride = source.difficultOverride
         copy.recording = source.recording
-        preferences.copyVoice(from: source.id, to: copy.id)
         copy.updatedAt = now
         modelContext.insert(copy)
 
@@ -242,6 +245,7 @@ private extension LibraryService {
         from group: [VocabularyCard],
         into target: VocabularyCard,
         winner: VocabularyCard,
+        speech: inout SpeechSettings,
         now: Date
     ) {
         let winnerWord = SearchNormalizer.normalize(winner.word)
@@ -258,7 +262,7 @@ private extension LibraryService {
                 target.phonetic = target.phonetic.nonBlank ?? card.phonetic.nonBlank
                 target.partOfSpeech = target.partOfSpeech.nonBlank ?? card.partOfSpeech.nonBlank
                 target.recording = target.recording ?? card.recording
-                preferences.copyVoice(from: card.id, to: target.id)
+                speech.copyVoice(from: card.id, to: target.id)
             } else if word == winnerTranslation && translation == winnerWord {
                 target.sourceExample = CardDraft.joinedExamples(target.sourceExample, card.translatedExample)
                 target.translatedExample = CardDraft.joinedExamples(target.translatedExample, card.sourceExample)

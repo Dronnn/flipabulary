@@ -50,6 +50,30 @@ final class GameWordsTests: XCTestCase {
         }
     }
 
+    /// "car / automobile" is not played with, and still "автомобиль" is right for "car".
+    func testAWordAmongSeveralOnACardThatIsNotPlayed() {
+        let stack = UUID(), car = word("car", "машина", stack: stack)
+        let words = GameWords(
+            [car, word("vehicle", "автомобиль", stack: stack), word("cat", "кошка", stack: stack)], knowing: [word("car / automobile", "автомобиль", stack: UUID())]
+        )
+        for seed in 1...50 {
+            var generator = SeededGenerator(seed: UInt64(seed))
+            XCTAssertEqual(words.wrongTranslation(for: car, using: &generator)?.translation, "кошка")
+        }
+    }
+
+    /// Letters that would give the wrong one away, also where the languages are not known.
+    func testArabicDoesNotStandAmongThai() {
+        func plain(_ word: String, _ translation: String) -> PracticeWord {
+            PracticeWord(id: UUID(), stackID: UUID(), word: word, translation: translation, wordLanguage: nil, translationLanguage: nil)
+        }
+        let cat = plain("cat", "แมว"), words = GameWords([cat, plain("dog", "كلب"), plain("house", "บ้าน"), plain("tree", "дерево")])
+        for seed in 1...50 {
+            var generator = SeededGenerator(seed: UInt64(seed))
+            XCTAssertEqual(words.wrongTranslation(for: cat, using: &generator)?.translation, "บ้าน")
+        }
+    }
+
     func testAWrongTranslationIsNeverRightOnAnotherCard() {
         let one = UUID(), two = UUID()
         let dog = word("dog", "собака", stack: one)

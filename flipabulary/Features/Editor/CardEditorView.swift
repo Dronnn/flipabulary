@@ -213,7 +213,7 @@ struct CardEditorView: View {
                     .environment(app)
             }
             .checksAge($checksAge) { isSettled in
-                guard isSettled else { return }
+                guard isSettled else { return app.router.showToast(L10n.text("No internet")) }
                 hasCheckedAge = true
                 startFilling()
             }
@@ -539,7 +539,11 @@ struct CardEditorView: View {
 
     private var moreDetails: some View {
         GroupedSurface {
-            DisclosureGroup(isExpanded: $moreDetailsExpanded) {
+            DisclosureGroup(isExpanded: Binding(get: { moreDetailsExpanded }, set: { isOpen in
+                // On a small phone the keyboard would lie over what has just opened.
+                focus = nil
+                withAnimation { moreDetailsExpanded = isOpen }
+            })) {
                 VStack(spacing: 0) {
                     if draft.recording != nil || Speech.text(of: draft.trimmedWord) != nil {
                         WordVoiceRow(word: heard, choice: $voiceChoice)

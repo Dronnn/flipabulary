@@ -74,6 +74,8 @@ extension AppEnvironment {
         case "donation": router.donationOffer = DonationOffer(learnedWords: 24)
         case "topicList":
             // The words for a picture of the store.
+            services.topicSets.answer(.adult)
+            services.topicSets.agree()
             services.topicSets.unsaved = StoreDemo.topicSet
             openTopicSets()
         case "topic":
@@ -154,7 +156,7 @@ extension AppEnvironment {
         let store = StoreDemo.game
         let pairs = store?.words ?? text.split(separator: ",").map { $0.split(separator: " ").map(String.init) }
         guard let language = store == nil ? language : "en", !pairs.isEmpty,
-              case .success(let stack) = library.createStack(named: "Games " + language) else { return }
+              case .success(let stack) = library.createStack(named: store?.stack ?? "Games " + language) else { return }
         (stack.wordLanguageCode, stack.translationLanguageCode) = (language, store?.language ?? "ru")
         for pair in pairs {
             var draft = CardDraft()

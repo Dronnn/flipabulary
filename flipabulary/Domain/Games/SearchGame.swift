@@ -53,5 +53,6 @@ struct SearchGame: Equatable, Sendable {
     var stars: Int { hints.isEmpty ? 3 : hints.count == 1 ? 2 : 1 }
     /// The size of the grid and the number of words in one number.
     var size: Int { grid.size * 10 + grid.hidden.count }
-    var answers: [GameAnswer] { found.map { GameAnswer(wordID: $0, hints[$0] == nil ? .met : .helped) } }
+    /// Not seen among the letters is not the same as not known: a hint tells nothing about the word.
+    var answers: [GameAnswer] { found.map { GameAnswer(wordID: $0, .met) } }
 }

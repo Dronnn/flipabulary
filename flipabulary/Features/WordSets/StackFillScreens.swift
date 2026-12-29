@@ -96,7 +96,15 @@ struct StackFillSetupView: View {
                 chosen: side == .learned ? learned : translation, onlyListed: true
             ) { language in
                 sets.chose(language)
-                if side == .learned { learned = language } else { translation = language }
+                // Never the same language twice: the other one takes what this one had.
+                switch side {
+                case .learned:
+                    if translation == language { translation = learned }
+                    learned = language
+                case .translation:
+                    if learned == language { learned = translation }
+                    translation = language
+                }
             }
             .environment(app)
         }

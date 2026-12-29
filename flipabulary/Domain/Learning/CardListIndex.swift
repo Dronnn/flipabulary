@@ -90,9 +90,9 @@ struct CardListIndex: Sendable {
 
     /// The words of a set in the order of the set.
     func cards(ids: [UUID], search: String) -> [CardDisplayModel] {
-        let query = SearchNormalizer.normalize(search)
+        let query = Data(SearchNormalizer.normalize(search).utf8)
         let wanted = Set(ids)
-        let found = entries.filter { wanted.contains($0.card.id) && (query.isEmpty || $0.matches(Data(query.utf8))) }
+        let found = entries.filter { wanted.contains($0.card.id) && (query.isEmpty || $0.matches(query)) }
         let byID = Dictionary(found.map { ($0.card.id, $0.card) }, uniquingKeysWith: { first, _ in first })
         return ids.compactMap { byID[$0] }
     }

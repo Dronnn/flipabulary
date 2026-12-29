@@ -11,6 +11,7 @@ struct AIHelperView: View {
     @State private var price: String?
     @State private var showsPurchase = false
     @State private var asksForConsent = false
+    @State private var checksAge = false
     @State private var showsSent = false
 
     private var sets: TopicSets { app.services.topicSets }
@@ -43,6 +44,10 @@ struct AIHelperView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .pageBackground()
+        .checksAge($checksAge) { isSettled in
+            guard isSettled else { return app.router.showToast(L10n.text("No internet")) }
+            if sets.gate == .open { showsPurchase = true } else { asksForConsent = true }
+        }
         .fullScreenCover(isPresented: $showsPurchase) {
             TopicSetPurchaseView {}.environment(app)
         }
@@ -88,7 +93,7 @@ struct AIHelperView: View {
                 SettingsDivider(inset: 16)
                 SettingsRow(title: price.map { L10n.format("More for %@ a month", $0) } ?? L10n.text("More with the subscription")) {
                     // Age and consent first: nobody pays for what stays closed.
-                    if sets.gate == .open { showsPurchase = true } else { asksForConsent = true }
+                    checksAge = true
                 }
                 .accessibilityIdentifier("ai.subscribe")
             }

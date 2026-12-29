@@ -18,6 +18,8 @@ final class TopicSetTests: XCTestCase {
     override func tearDown() async throws { defaults.removePersistentDomain(forName: suite) }
 
     private func sets(open: Bool = true) -> TopicSets {
+        // Somebody who already uses it: the App Store has told the country.
+        if open { defaults.set(true, forKey: "flipabulary.sets.offered.v1") }
         let sets = TopicSets(store: store, service: service, parent: parent, defaults: defaults)
         if open {
             sets.answer(.adult)
@@ -343,14 +345,51 @@ final class TopicSetTests: XCTestCase {
         XCTAssertTrue(sets.isUsedUp)
     }
 
-    func testASetNoLongerKeptByTheServiceIsMadeAnew() async throws {
+    /// It was counted already: another one is made only when the learner asks for it.
+    func testASetNoLongerKeptByTheServiceIsNotMadeAnewByItself() async throws {
         let sets = sets()
         let old = sets.request.id
         service.forgotten = [old]
+        let error = await failure { try await sets.make { [] } }
+        XCTAssertEqual(error, .gone)
+        XCTAssertNil(sets.unsaved)
+        XCTAssertEqual(service.asked.count, 1)
         try await sets.make { [] }
         XCTAssertNotNil(sets.unsaved)
         XCTAssertEqual(service.asked.count, 2)
         XCTAssertNotEqual(service.asked.last?.id, old)
+    }
+
+    /// The set of the first question may be ready: another topic of a stack must not push it away.
+    func testMoreWordsDoNotReplaceALostSet() async throws {
+        let sets = sets(), stackID = UUID()
+        var fishing = sets.request
+        fishing.topic = "fishing"
+        sets.remember(fishing, for: stackID)
+        service.losesAnswer = true
+        _ = await failure { try await sets.make { [] } }
+        let lost = sets.request.id
+        sets.prepareMore(for: stackID)
+        XCTAssertEqual(sets.request.id, lost)
+        XCTAssertEqual(sets.request.topic, "holiday")
+        service.losesAnswer = false
+        try await sets.make { [] }
+        XCTAssertEqual(service.used, 1)
+        sets.prepareMore(for: stackID)
+        XCTAssertEqual(sets.request.topic, "fishing")
+    }
+
+    /// A stack that waits stays readable, but nothing goes out and nothing is sold.
+    func testNothingIsAskedOrSoldInAClosedCountry() async throws {
+        store.country = "RUS"
+        let sets = sets()
+        await sets.refresh()
+        let made = await failure { try await sets.make { [] } }
+        let bought = await failure { _ = try await sets.purchase() }
+        XCTAssertEqual(made, .notOffered)
+        XCTAssertEqual(bought, .notOffered)
+        XCTAssertTrue(service.asked.isEmpty)
+        XCTAssertFalse(store.isOwned)
     }
 
     func testGivingUpTellsTheService() async throws {

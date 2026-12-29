@@ -229,7 +229,7 @@ struct StackSettingsView: View {
                     .accessibilityIdentifier("stack.language.translation")
             }
             if app.services.topicSets.isOffered {
-                Text("The AI helper needs them.")
+                Text("The AI helper, the translation and the voice need them.")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
                     .padding(.horizontal, 4)

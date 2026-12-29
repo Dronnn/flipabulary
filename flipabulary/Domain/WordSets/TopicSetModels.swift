@@ -201,7 +201,7 @@ struct TopicSet: Codable, Equatable, Sendable {
 
     /// Saved words are not ticked; a tick the learner has set stays.
     mutating func compare(with library: [CardDraft.Pair]) {
-        let words = Set(library.map(\.word))
+        let words = Set(library.map(\.word)), library = Set(library)
         for index in items.indices {
             let pair = items[index].line.draft.pair
             let before = items[index].state

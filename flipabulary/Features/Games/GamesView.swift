@@ -43,7 +43,13 @@ struct GamesView: View {
                 .frame(maxWidth: .infinity)
             }
             .onAppear {
-                if hall == nil { hall = GameHall(app: app, picked: app.router.gameWords) } else { hall?.reload() }
+                if hall == nil {
+                    hall = GameHall(app: app, picked: app.router.gameWords)
+                } else if let words = app.router.gameWords {
+                    hall?.play(with: words)
+                } else {
+                    hall?.reload()
+                }
                 app.router.gameWords = nil
                 // The cover of a game has the whole window.
                 hall?.room = GameRoom.of(CGSize(width: box.size.width, height: box.size.height + box.safeAreaInsets.top * 0.4), isLarge: typeSize.isAccessibilitySize)

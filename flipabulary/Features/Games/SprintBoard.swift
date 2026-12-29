@@ -262,7 +262,7 @@ struct SprintBoard: View {
         guard !isOver else { return }
         isOver = true
         let marks = game.wrong.map { ($0, GameEnd.Mark.wrong) } + game.answers.map { ($0.wordID, .right) }
-        let corrected = game.corrected.compactMap { stage.hall.words?.word($0)?.word }
+        let corrected = game.corrected.compactMap { stage.words?.word($0)?.word }
         stage.finish(
             size: 0, value: Double(game.points), stars: stage.isCalm ? game.calmStars : game.stars,
             detail: L10n.text("points") + " · " + L10n.format("%lld right", game.right) + ", " + GameEnd.mistakes(game.wrong.count),

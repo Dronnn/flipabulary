@@ -3,6 +3,12 @@ import XCTest
 
 @MainActor
 final class WidgetPublicationIntegrationTests: XCTestCase {
+    /// Without the shared folder nothing is written, and that is no success.
+    func testAMissingFolderIsAFailure() throws {
+        let snapshot = LibraryProjection.widgetSnapshot(stacks: [], cards: [], records: [], preferences: AppPreferences(), now: Date(), calendar: .current)
+        XCTAssertThrowsError(try WidgetSnapshotStore(fileURL: nil).save(snapshot))
+    }
+
     private var harness: TestHarness!
 
     override func setUp() async throws {

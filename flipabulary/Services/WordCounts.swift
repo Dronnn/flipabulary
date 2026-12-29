@@ -52,9 +52,8 @@ extension ModelContext {
     }
 
     /// The last five answers of every word, the newest first.
-    func recentGrades() -> [UUID: [CardHistoryItem]] {
-        let events = (try? fetch(FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)]))) ?? []
-        return events.reduce(into: [:]) { recent, event in
+    func recentGrades() throws -> [UUID: [CardHistoryItem]] {
+        try fetch(FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])).reduce(into: [:]) { recent, event in
             guard recent[event.cardID, default: []].count < 5 else { return }
             recent[event.cardID, default: []].append(CardHistoryItem(grade: event.grade, timestamp: event.timestamp))
         }

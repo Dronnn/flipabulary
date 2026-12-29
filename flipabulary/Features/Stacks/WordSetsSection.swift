@@ -119,7 +119,7 @@ extension View {
             .environment(app)
             .onDisappear {
                 if item.isNew, app.preferences.preferences.widgetWordSet(id: item.id)?.cardIDs.isEmpty == true {
-                    app.deleteWordSet(item.id)
+                    app.library.deleteWordSet(item.id)
                 }
             }
         }

@@ -61,9 +61,10 @@ enum StoreDemo {
     }
 
     /// Words of the games and the language of their translations.
-    static var game: (words: [[String]], language: String)? {
+    static var game: (stack: String, words: [[String]], language: String)? {
         guard let content = file.flatMap({ try? content(of: $0) }), let words = content.game, let language = content.language else { return nil }
-        return (words, language)
+        let name = (content.stacks["english"] ?? "English").replacingOccurrences(of: "B[12]", with: "A2", options: .regularExpression)
+        return (name, words, language)
     }
 
     /// Words by topic as they come from the AI.

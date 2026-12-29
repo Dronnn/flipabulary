@@ -31,6 +31,8 @@ final class LibraryService {
     let clock: DateProviding
     /// What the games keep about words goes with them when cards are merged.
     weak var games: GameStore?
+    /// Test hook: throws as a library that cannot be read right now.
+    var readOverride: (() throws -> Void)?
     /// Progress of words moved on their ladder or marked as fully learned by hand, so that it can be taken back. Memory only.
     var progressBeforeMark: [UUID: ProgressBeforeMark] = [:]
 
@@ -65,7 +67,9 @@ final class LibraryService {
 
     /// Deleted ones are left out.
     func cards(ids: [UUID]) throws -> [VocabularyCard] {
-        let cards = try modelContext.fetch(FetchDescriptor<VocabularyCard>(predicate: #Predicate { ids.contains($0.id) }))
+        var descriptor = FetchDescriptor<VocabularyCard>(predicate: #Predicate { ids.contains($0.id) })
+        descriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
+        let cards = try modelContext.fetch(descriptor)
         let byID = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ids.compactMap { byID[$0] }
     }
@@ -81,8 +85,7 @@ final class LibraryService {
                 FetchDescriptor<VocabularyStack>(
                     sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
                 )
-            ), let cards = try? context.fetch(cardDescriptor) else { return nil }
-            let recentByCard = context.recentGrades()
+            ), let cards = try? context.fetch(cardDescriptor), let recentByCard = try? context.recentGrades() else { return nil }
             let displays = LibraryProjection.displayModels(
                 cards: cards,
                 stacks: stacks,
@@ -100,7 +103,13 @@ final class LibraryService {
 
     func stack(id: UUID?) -> VocabularyStack? {
         guard let id else { return nil }
-        return try? modelContext.fetch(FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.id == id })).first
+        return try? findStack(id: id)
+    }
+
+    /// Nil only when the stack is gone, as with `findCard`.
+    func findStack(id: UUID) throws -> VocabularyStack? {
+        try readOverride?()
+        return try modelContext.fetch(FetchDescriptor<VocabularyStack>(predicate: #Predicate { $0.id == id })).first
     }
 
     /// A stack whose only waiting words are new ones that its daily limit of 0 never lets in.
@@ -192,9 +201,14 @@ final class LibraryService {
             try modelContext.save()
             return nil
         } catch {
-            modelContext.rollback()
-            return .storage(L10n.format(message, error.localizedDescription))
+            return unsaved(message, error)
         }
+    }
+
+    /// Everything is as it was before.
+    func unsaved(_ message: String, _ error: Error) -> LibraryWriteError {
+        modelContext.rollback()
+        return .storage(L10n.format(message, error.localizedDescription))
     }
 
     func saveCard(
@@ -370,12 +384,12 @@ final class LibraryService {
 
     /// Finished reviews of a stack that is going away follow its cards, so statistics keep them. An unfinished
     /// one stays behind and ends, because its stack and settings are gone.
-    func moveSessions(from stackIDs: [UUID], to destinationID: UUID) {
+    func moveSessions(from stackIDs: [UUID], to destinationID: UUID) throws {
         let active = ReviewSessionStatus.active.rawValue
         let descriptor = FetchDescriptor<ReviewSession>(
             predicate: #Predicate { stackIDs.contains($0.stackID) && $0.statusRaw != active }
         )
-        for session in (try? modelContext.fetch(descriptor)) ?? [] {
+        for session in try modelContext.fetch(descriptor) {
             session.stackID = destinationID
         }
     }
@@ -398,12 +412,17 @@ final class LibraryService {
             guard let destination = defaultStack(), destination.id != stack.id else {
                 return .failure(.invalidName("A destination stack is unavailable."))
             }
+            // Before anything changes: without them the reviews of the stack would be lost.
+            do {
+                try moveSessions(from: [stack.id], to: destination.id)
+            } catch {
+                return .failure(unsaved("The stack could not be deleted. %@", error))
+            }
             let now = clock.now
             let moving = detachCards(from: stack)
             moving.forEach { $0.updatedAt = now }
             keepIntervals(of: moving, from: stack.steps, to: destination.steps)
             destination.cards.append(contentsOf: moving)
-            moveSessions(from: [stack.id], to: destination.id)
         case .deleteCards:
             deleteCards(detachCards(from: stack))
         }
@@ -436,20 +455,25 @@ final class LibraryService {
 
     /// Words in the middle of learning keep their place.
     func saveSteps(_ steps: [TimeInterval], for stack: VocabularyStack) -> Result<Void, LibraryWriteError> {
+        // A paused review counts the steps of its words in its own copy, so that copy changes with them.
+        let stackID = stack.id
+        let active = ReviewSessionStatus.active.rawValue
+        let sessions: [ReviewSession]
+        do {
+            sessions = try modelContext.fetch(
+                FetchDescriptor<ReviewSession>(predicate: #Predicate { $0.stackID == stackID && $0.statusRaw == active })
+            )
+        } catch {
+            return .failure(unsaved("Settings could not be saved. %@", error))
+        }
         let old = stack.steps
         stack.steps = steps
         let new = stack.steps
         keepIntervals(of: stack.cards, from: old, to: new)
-        // A paused review counts the steps of its words in its own copy, so that copy changes with them.
-        let stackID = stack.id
-        let active = ReviewSessionStatus.active.rawValue
-        let sessions = try? modelContext.fetch(
-            FetchDescriptor<ReviewSession>(predicate: #Predicate { $0.stackID == stackID && $0.statusRaw == active })
-        )
         let dueDates = Dictionary(
             stack.cards.compactMap { card in card.learningState?.nextDueAt.map { (card.id, $0) } }, uniquingKeysWith: { first, _ in first }
         )
-        for session in sessions ?? [] {
+        for session in sessions {
             session.setSteps(new)
             if old != new { session.moveRetries(to: dueDates) }
         }

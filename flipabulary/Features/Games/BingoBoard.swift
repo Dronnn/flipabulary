@@ -45,7 +45,7 @@ struct BingoBoard: View {
     private func left(at date: Date = .now) -> TimeInterval { game.seconds - ((stoodAt ?? stage.elapsed(at: date)) - calledAt) }
 
     private var call: some View {
-        let word = game.called.flatMap { stage.hall.words?.word($0) }
+        let word = game.called.flatMap { stage.words?.word($0) }
         return ZStack {
             HStack(spacing: 14) {
                 if !stage.isCalm {
@@ -105,7 +105,7 @@ struct BingoBoard: View {
     }
 
     private func tile(_ index: Int, _ side: CGFloat) -> some View {
-        let id = game.board[index], text = stage.hall.words?.word(id)?.translation ?? ""
+        let id = game.board[index], text = stage.words?.word(id)?.translation ?? ""
         let isStamped = game.stamped.contains(index), isClosed = game.closed.contains(index), isShown = shown == index, isInLine = glowing[index] != nil
         return Button { tap(index) } label: {
             VStack(spacing: 4) {
@@ -150,7 +150,7 @@ struct BingoBoard: View {
     }
 
     private func sayCall() {
-        guard let id = game.called, let word = stage.hall.words?.word(id) else { return }
+        guard let id = game.called, let word = stage.words?.word(id) else { return }
         stage.say(id)
         stage.announce(word.word)
     }
@@ -167,7 +167,7 @@ struct BingoBoard: View {
             inARow = 0
             stage.wrong()
             shakes[index, default: 0] += 1
-            if let word = stage.hall.words?.word(game.board[index]) { hint = L10n.format("This is “%@”", word.word) }
+            if let word = stage.words?.word(game.board[index]) { hint = L10n.format("This is “%@”", word.word) }
             stage.announce(hint)
             if event == .callLost { lose() }
         case .stamped(let lines):
@@ -179,7 +179,7 @@ struct BingoBoard: View {
             stage.after(0.06) { stage.app.haptics.impact(.medium) }
             stamps[index, default: 0] += 1
             hint = ""
-            if let called, let word = stage.hall.words?.word(called) { stage.announce(L10n.format("Right, it is “%@”", word.translation)) }
+            if let called, let word = stage.words?.word(called) { stage.announce(L10n.format("Right, it is “%@”", word.translation)) }
             guard !lines.isEmpty else { return stage.after(0.5, nextCall) }
             stage.after(0.3) { celebrate(lines) }
         }
@@ -213,7 +213,7 @@ struct BingoBoard: View {
         played += stage.elapsed - calledAt
         inARow = 0
         withAnimation(.gameMove) { shown = game.place }
-        if let called = game.called, let word = stage.hall.words?.word(called) { hint = "\(word.word) - \(word.translation)" }
+        if let called = game.called, let word = stage.words?.word(called) { hint = "\(word.word) - \(word.translation)" }
         stage.announce(hint)
         stage.after(1.4) {
             withAnimation(.gameFade) { shown = nil }

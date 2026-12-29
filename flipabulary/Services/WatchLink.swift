@@ -32,7 +32,7 @@ final class WatchLink: NSObject {
         needsSending = true
         self.reported = reported ?? self.reported
         guard sending == nil else { return }
-        sending = Task.finishingInBackground {
+        sending = Task.withBackgroundTime {
             while self.needsSending {
                 if self.reported == nil { try? await Task.sleep(for: .seconds(3)) }
                 // The words are read after this: all changes and questions until here get the same answer.
@@ -165,7 +165,7 @@ extension WatchLink: WCSessionDelegate {
 extension WatchCopy {
     /// Adds what the widgets of the phone do not need.
     init(_ snapshot: WidgetSnapshot, in context: ModelContext, now: Date, calendar: Calendar, speech: SpeechSettings = SpeechSettings()) throws {
-        let recent = context.recentGrades()
+        let recent = try context.recentGrades()
         var examples: [UUID: String] = [:], difficult = Set<UUID>()
         for card in try context.fetch(FetchDescriptor<VocabularyCard>()) {
             if let example = card.sourceExample.nonBlank { examples[card.id] = example }

@@ -441,7 +441,7 @@ final class AppFlowTests: XCTestCase {
     func testALinkOfAWidgetShowsItsWordSetUntilTheLearnerChoosesSomethingElse() async throws {
         let stack = try app.library.createStack(named: "Travel").get()
         let card = try addWord("ticket", to: stack)
-        let set = app.createWordSet(name: "Trip", cardIDs: [card.id])
+        let set = app.library.createWordSet(name: "Trip", cardIDs: [card.id])
         app.selectedStackID = stack.id
         app.filter = .difficult
         app.searchText = "left over"
@@ -463,7 +463,7 @@ final class AppFlowTests: XCTestCase {
         app.router.practice = nil
 
         await app.handle(url: AppLinks.words(stackID: nil, wordSetID: set.id))
-        app.deleteWordSet(set.id)
+        app.library.deleteWordSet(set.id)
         XCTAssertNil(app.shownWordSet, "a deleted set is not shown on")
         await app.handle(url: AppLinks.words(stackID: nil, wordSetID: set.id))
         XCTAssertEqual(app.router.toast?.text, "That word set is no longer available. Showing all words.")
@@ -612,7 +612,7 @@ final class AppFlowTests: XCTestCase {
 
     func testWidgetsAndLiveWordsFollowAWordSet() async throws {
         let first = try addWord("first"), second = try addWord("second")
-        let set = app.createWordSet(name: "Trip", cardIDs: [first.id])
+        let set = app.library.createWordSet(name: "Trip", cardIDs: [first.id])
         app.preferences.preferences.widgetDefaults.wordSetID = set.id
         app.preferences.preferences.widgetDefaults.sort = .manual
         app.preferences.preferences.lockScreen.live.source = .wordSet(set.id)
@@ -633,7 +633,7 @@ final class AppFlowTests: XCTestCase {
         XCTAssertEqual(changed?.words.map(\.word), ["second"])
         XCTAssertEqual(changed?.sourceName, "Holiday")
 
-        app.deleteWordSet(set.id)
+        app.library.deleteWordSet(set.id)
         shown = try await snapshot()
         XCTAssertTrue(shown.wordSets.isEmpty)
         XCTAssertNil(shown.defaultWordSetID)

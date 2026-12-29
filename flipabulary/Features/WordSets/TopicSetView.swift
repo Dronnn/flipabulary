@@ -14,6 +14,7 @@ struct TopicSetView: View {
     @State private var showsPurchase = false
     @State private var asksToClose = false
     @State private var checksAge = false
+    @State private var buysAfterAge = false
     @State private var hasCheckedAge = false
 
     private var sets: TopicSets { app.services.topicSets }
@@ -24,7 +25,8 @@ struct TopicSetView: View {
             switch screen {
             case .request:
                 TopicSetRequestView(close: close, send: send, isWorking: checksAge || sets.isMaking) {
-                    if sets.gate == .open { showsPurchase = true } else { screen = .gate }
+                    buysAfterAge = true
+                    checksAge = true
                 }
             case .gate:
                 TopicSetGateView(close: close, addWord: addWord, importList: importList, goBack: { screen = .request })
@@ -40,9 +42,12 @@ struct TopicSetView: View {
         }
         .onAppear { if sets.unsaved != nil, screen == .request { screen = sets.gate == .open ? .list : .gate } }
         .checksAge($checksAge) { isSettled in
+            let buys = buysAfterAge
+            buysAfterAge = false
             guard isSettled else { return screen = .trouble(.offline) }
             hasCheckedAge = true
-            send()
+            guard buys else { return send() }
+            if sets.gate == .open { showsPurchase = true } else { screen = .gate }
         }
         .onDisappear { work?.cancel() }
         .onChange(of: sets.gate) { _, gate in

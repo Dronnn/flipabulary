@@ -138,7 +138,7 @@ final class StackFills {
     func goOn(_ stackID: UUID) {
         guard works[stackID] == nil, stored.runs[stackID]?.waiting.isEmpty == false else { return }
         troubles[stackID] = nil
-        works[stackID] = Task.finishingInBackground { [weak self] in await self?.work(stackID) }
+        works[stackID] = Task.withBackgroundTime { [weak self] in await self?.work(stackID) }
     }
 
     private func work(_ stackID: UUID) async {

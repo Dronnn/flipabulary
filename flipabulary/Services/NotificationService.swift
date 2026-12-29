@@ -125,6 +125,8 @@ final class ReminderService {
         self.calendar = calendar
     }
 
+    @ObservationIgnored private var switches = 0
+
     var prefs: ReminderPreferences {
         get { preferences.preferences.reminders }
         set { preferences.preferences.reminders = newValue }
@@ -139,7 +141,11 @@ final class ReminderService {
     }
 
     func setEnabled(_ enabled: Bool) async {
+        switches += 1
+        let mine = switches
         let isGranted = enabled ? await notifications.requestAuthorization() : false
+        // Switched once more in another window while iOS was asking: the last one counts.
+        guard mine == switches else { return }
         prefs.enabled = isGranted
         await reconcile()
     }

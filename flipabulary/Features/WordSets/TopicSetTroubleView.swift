@@ -47,7 +47,16 @@ struct TopicSetTroubleView: View {
             TopicSetNotice(icon: "globe", title: "Not available here", text: "Words by topic are not offered in your country.", top: Self.top) {
                 PrimaryActionButton(title: "Add a word myself", action: addWord)
             }
-        case .unavailable, .gone:
+        case .gone:
+            TopicSetNotice(
+                icon: "clock.arrow.circlepath", title: "These words are no longer kept",
+                text: "They were ready, but did not reach your phone within a day. Making them again uses one more set.", top: Self.top
+            ) {
+                PrimaryActionButton(title: "Make them again", action: retry)
+                    .accessibilityIdentifier("topic.retry")
+                TextLinkButton(title: "Add a word myself", action: addWord)
+            }
+        case .unavailable:
             TopicSetNotice(
                 icon: "exclamationmark.icloud", title: "The service does not answer",
                 text: "No set was used up. Your request is kept, try again in a few minutes.", top: Self.top

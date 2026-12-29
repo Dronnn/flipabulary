@@ -253,6 +253,44 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertEqual(fetched.learningState?.lifecycle, originalLifecycle)
     }
 
+    /// A stack that cannot be read right now is not a deleted one.
+    func testAReviewOutlivesALibraryThatCannotBeRead() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        let card = dueCard(word: "first", stack: stack)
+        try harness.save()
+        let session = try start(stack)
+        XCTAssertTrue(harness.review.reveal(session))
+        let before = card.snapshot, current = session.currentPresentationID
+
+        harness.library.readOverride = { throw CocoaError(.fileReadUnknown) }
+        guard case .failure = harness.review.grade(session, grade: .good) else { return XCTFail("Expected failure") }
+        harness.review.repair(session)
+        XCTAssertEqual(session.status, .active)
+        XCTAssertEqual(session.currentPresentationID, current)
+        XCTAssertEqual(card.snapshot, before)
+
+        harness.library.readOverride = nil
+        XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
+    }
+
+    /// A new review that could not be saved replaces nothing.
+    func testTheLastAnswerCanBeTakenBackWhenANewReviewCouldNotStart() throws {
+        let stack = harness.makeStack(newCardsPerDay: 0)
+        _ = dueCard(word: "first", stack: stack)
+        _ = dueCard(word: "second", stack: stack)
+        try harness.save()
+        let session = try start(stack)
+        XCTAssertTrue(harness.review.reveal(session))
+        XCTAssertEqual(harness.review.grade(session, grade: .good), .advanced)
+
+        harness.review.saveOverride = { throw CocoaError(.fileWriteOutOfSpace) }
+        guard case .failure = harness.review.requestReview(scopeID: stack.id) else { return XCTFail("Expected failure") }
+        harness.review.saveOverride = nil
+        XCTAssertEqual(session.status, .active)
+        XCTAssertTrue(harness.review.canUndoLastAnswer(in: session))
+        XCTAssertTrue(harness.review.undoLastAnswer(in: session))
+    }
+
     func testDailyNewQuotaAcrossSessionsAndNoConsumptionOnRevealOrAbandon() throws {
         let stack = harness.makeStack(newCardsPerDay: 1)
         harness.makeCard(word: "new-one", stack: stack)

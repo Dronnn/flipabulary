@@ -72,7 +72,7 @@ struct SearchBoard: View {
     }
 
     private var hint: String {
-        guard let helped, let word = stage.hall.words?.word(helped), let level = game.hints[helped] else { return L10n.text("Find the words by their translations") }
+        guard let helped, let word = stage.words?.word(helped), let level = game.hints[helped] else { return L10n.text("Find the words by their translations") }
         return L10n.format(level == 1 ? "“%@” begins here" : "“%@” goes this way", word.translation)
     }
 
@@ -211,7 +211,7 @@ struct SearchBoard: View {
         if helped == id { helped = nil }
         stage.right(game.found.count)
         stage.say(id)
-        if let word = stage.hall.words?.word(id) { stage.announce(L10n.format("Found: %@", word.word)) }
+        if let word = stage.words?.word(id) { stage.announce(L10n.format("Found: %@", word.word)) }
         if game.isOver {
             // The time of the last word, not of the celebration.
             doneAt = stage.elapsed
@@ -222,7 +222,7 @@ struct SearchBoard: View {
     // MARK: Slips
 
     private func slip(_ hidden: WordSearchGrid.Hidden) -> some View {
-        let word = stage.hall.words?.word(hidden.id), isFound = game.found.contains(hidden.id)
+        let word = stage.words?.word(hidden.id), isFound = game.found.contains(hidden.id)
         return Button { help(hidden.id) } label: {
             HStack(spacing: 8) {
                 if isFound { Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)) }
@@ -265,7 +265,7 @@ struct SearchBoard: View {
         let help = game.hints.isEmpty ? L10n.text("No help") : L10n.format("Help with %lld words", game.hints.count)
         stage.finish(
             size: game.size, value: (doneAt ?? stage.elapsed).rounded(.down), stars: game.stars, isAided: !game.hints.isEmpty, detail: help,
-            answers: answers, lines: answers.map { ($0.wordID, $0.outcome == .helped ? .helped : .right) }
+            answers: answers, lines: answers.map { ($0.wordID, game.hints[$0.wordID] == nil ? .right : .helped) }
         )
     }
 }

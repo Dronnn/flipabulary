@@ -34,6 +34,8 @@ final class AppServices {
     /// The window of Apple cannot be shown everywhere.
     let asksForRating: Bool
     let inbox: NotificationInbox
+    /// False when the file could be opened, but not read or written.
+    let isLibraryReady: Bool
     let lockScreenUsage: () -> LockScreenUsage
 
     init(
@@ -104,7 +106,7 @@ final class AppServices {
         stackFills = StackFills(
             sets: self.topicSets, file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : StackFills.defaultFile
         )
-        games = GameStore(file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : GameStore.defaultFile, clock: clock)
+        games = GameStore(file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : GameStore.defaultFile)
         library.games = games
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
         reminders = ReminderService(
@@ -114,14 +116,14 @@ final class AppServices {
         watch = WatchLink(maintenance: maintenance)
         self.purchasing = purchasing ?? Self.supportStore()
 
-        maintenance.lastError = SeedService.prepare(context: modelContext, preferences: preferences)
+        isLibraryReady = SeedService.prepare(context: modelContext, preferences: preferences)
         if DebugLaunch.has("-DebugDark") { preferences.preferences.appearance = .dark }
 
         maintenance.onPublicationEnded = { [weak self] in
             guard let self else { return }
             // After a failure the file still holds the old words, and asking for it would publish again without end.
             if !self.maintenance.publicationFailed { self.watch.wordsChanged() }
-            Task.finishingInBackground {
+            Task.withBackgroundTime {
                 await self.reminders.reconcile()
                 await self.liveWords.refresh()
             }
@@ -215,7 +217,7 @@ final class AppServices {
         maintenance.refresh()
         let stackIDs = Set(maintenance.stacks().map(\.id))
         preferences.reconcile(validStackIDs: stackIDs)
-        await review.repairIfNeeded()
+        review.repairIfNeeded()
         practice.endInterrupted()
         if !preferences.preferences.speech.words.isEmpty { preferences.forgetVoices(except: library.knownCardIDs) }
         // Reminders wait on iOS notification settings, which can answer late; launch work must not wait for them.
@@ -268,15 +270,5 @@ final class AppServices {
 
     func currentAppUsageInterval(now: Date = Date()) -> AppUsageInterval? {
         usageTracker.liveInterval(now: now)
-    }
-}
-
-extension ReviewService {
-    func repairIfNeeded() async {
-        for session in activeSessions() {
-            recoverAfterRelaunch(session)
-            repair(session)
-        }
-        try? modelContext.save()
     }
 }

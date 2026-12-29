@@ -69,7 +69,7 @@ struct WidgetWordSetEditorView: View {
         .confirmationDialog("Delete word set?", isPresented: $asksToDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 app.haptics.warning()
-                app.deleteWordSet(setID)
+                app.library.deleteWordSet(setID)
                 dismiss()
             }
             Button("Cancel", role: .cancel) {}
@@ -112,21 +112,11 @@ struct WidgetWordSetEditorView: View {
     }
 
     private func persist() {
-        // The same set can be open in a second iPad window. Only what was changed here may be written.
-        var preferences = app.preferences.preferences
-        guard let stored, let index = preferences.widgetWordSets.firstIndex(where: { $0.id == setID }) else { return }
-        if savedName != stored.name { preferences.widgetWordSets[index].name = savedName }
-        if cardIDs != stored.cardIDs {
-            cardIDs = WidgetWordSet.merge(
-                edited: cardIDs, base: stored.cardIDs, latest: preferences.widgetWordSets[index].cardIDs
-            )
-            readWords()
-            preferences.widgetWordSets[index].cardIDs = cardIDs
-        }
-        self.stored = WidgetWordSet(id: setID, name: savedName, cardIDs: cardIDs)
-        guard preferences != app.preferences.preferences else { return }
-        app.preferences.preferences = preferences
-        app.maintenance.publishSnapshot()
+        guard let stored, let saved = app.library.saveWordSet(WidgetWordSet(id: setID, name: savedName, cardIDs: cardIDs), since: stored) else { return }
+        self.stored = saved
+        guard saved.cardIDs != cardIDs else { return }
+        cardIDs = saved.cardIDs
+        readWords()
     }
 }
 

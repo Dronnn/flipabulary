@@ -15,6 +15,8 @@ final class StackFillTests: XCTestCase {
     override func setUp() async throws {
         defaults = UserDefaults(suiteName: suite)
         defaults.removePersistentDomain(forName: suite)
+        // The App Store has told the country before.
+        defaults.set(true, forKey: "flipabulary.sets.offered.v1")
         try? FileManager.default.removeItem(at: file)
         harness = try TestHarness()
     }

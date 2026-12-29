@@ -8,7 +8,7 @@ struct StackFillView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the windows of age, consent and purchase lead to.
-    private enum Wish { case begin(Int), goOn }
+    private enum Wish { case begin(Int), subscribe(Int), goOn }
 
     @State private var parts: Set<StackFillPart> = []
     @State private var learned: TopicLanguage?
@@ -44,10 +44,7 @@ struct StackFillView: View {
                 StackFillSetupView(
                     name: stack?.displayName ?? "", missing: missing, words: words.count, parts: $parts, learned: $learned, translation: $translation,
                     begin: { ask(.begin($0)) },
-                    subscribe: { count in
-                        wish = .begin(count)
-                        if sets.gate == .open { showsPurchase = true } else { showsGate = true }
-                    },
+                    subscribe: { ask(.subscribe($0)) },
                     forgetWords: {
                         fills.forgetWords(of: stackID)
                         parts.remove(.translation)
@@ -114,6 +111,9 @@ struct StackFillView: View {
         if case .begin = wish, sets.areCardsUsedUp { return showsPurchase = true }
         switch wish {
         case .goOn: fills.goOn(stackID)
+        case .subscribe(let count):
+            self.wish = .begin(count)
+            showsPurchase = true
         case .begin(let count): begin(count)
         }
     }

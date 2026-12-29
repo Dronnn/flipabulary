@@ -154,6 +154,7 @@ final class TopicSets {
         await refresh()
         guard !isSubscribed else { return .bought }
         // Nobody pays for what cannot be used: without consent, where the service refuses, or while it does not answer.
+        guard isOffered else { throw TopicSetError.notOffered }
         guard gate == .open else { throw TopicSetError.unavailable }
         try await askLeft()
         let outcome = try await store.purchase()
@@ -256,7 +257,8 @@ final class TopicSets {
 
     /// The same question once more, for words the stack does not have yet.
     func prepareMore(for stackID: UUID) {
-        guard let topic = topics[stackID] else { return }
+        // As above: a set that is ready and waiting is fetched first.
+        guard let topic = topics[stackID], sent != request.id else { return }
         var request = self.request
         request.kind = topic.kind
         request.topic = topic.topic
@@ -296,6 +298,7 @@ final class TopicSets {
     /// The request keeps its number until its set has arrived, so a repeat after a lost connection costs nothing.
     /// `known`: words that must not come again.
     func make(known: [String] = [], library: () -> [CardDraft.Pair]) async throws {
+        guard isOffered else { throw TopicSetError.notOffered }
         guard gate == .open, request.problem == nil, !isMaking else { throw TopicSetError.unavailable }
         isMaking = true
         defer { isMaking = false }
@@ -319,10 +322,8 @@ final class TopicSets {
             unsaved = set
             renewRequest()
         } catch let error as TopicSetError {
-            if error == .gone {
-                renewRequest()
-                return try await ask(known: known, library: library)
-            }
+            // It was counted, and another one counts again: the learner decides.
+            if error == .gone { renewRequest() }
             if error == .freeSetsOver || error == .monthOver {
                 sent = nil
                 setLeft(0)
@@ -342,6 +343,7 @@ final class TopicSets {
 
     /// Fills in what is empty. The texts come back and are written by the one who asked.
     func fill(_ request: CardFillRequest) async throws -> [FilledCard] {
+        guard isOffered else { throw TopicSetError.notOffered }
         guard gate == .open else { throw TopicSetError.unavailable }
         let proof = await store.proof()
         do {

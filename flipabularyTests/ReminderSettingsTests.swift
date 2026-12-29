@@ -105,6 +105,20 @@ final class ReminderSettingsTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(dates.last), testDate("2026-11-12T20:00:00Z"))
     }
 
+    /// Switched off while iOS was still asking: the late "yes" does not switch them on again.
+    func testALateAnswerOfIOSDoesNotSwitchThemOnAgain() async {
+        await harness.reminders.setEnabled(false)
+        harness.notifications.holdsAuthorization = true
+        let calls = harness.notifications.requestAuthorizationCallCount
+        let asking = Task { await harness.reminders.setEnabled(true) }
+        while harness.notifications.requestAuthorizationCallCount == calls { await Task.yield() }
+        await harness.reminders.setEnabled(false)
+        harness.notifications.answerAuthorization()
+        await asking.value
+        XCTAssertFalse(prefs.enabled)
+        XCTAssertTrue(harness.notifications.pending.isEmpty)
+    }
+
     // MARK: iOS refuses
 
     /// Takes no reminder at the refused minute.
