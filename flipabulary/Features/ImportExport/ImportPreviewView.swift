@@ -403,7 +403,9 @@ struct ImportPreviewView: View {
                     let part = Array(deck.untranslated[start..<min(start + 40, deck.untranslated.count)])
                     guard let answers = await translator.translate(part.map(\.word), pair) else { return fail("The translation did not work.") }
                     for (offset, answer) in answers.enumerated() {
-                        let text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let text = TranslationCase.fitted(
+                            answer.trimmingCharacters(in: .whitespacesAndNewlines), to: part[offset].word, language: pair.target
+                        )
                         guard !text.isEmpty, text.caseInsensitiveCompare(part[offset].word) != .orderedSame else { continue }
                         var card = part[offset]
                         card.translation = text

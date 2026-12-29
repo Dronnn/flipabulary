@@ -62,7 +62,7 @@ final class CardTranslation {
             case .ready:
                 let answers = await translator.translate(asked.map(\.text), pair) ?? []
                 for (question, answer) in zip(asked, answers) {
-                    let text = Self.trimmed(answer)
+                    let text = TranslationCase.fitted(Self.trimmed(answer), to: question.text, language: pair.target)
                     // The same word back is no translation.
                     if !text.isEmpty, text.caseInsensitiveCompare(question.text) != .orderedSame { new[question.target] = .text(text) }
                 }

@@ -46,6 +46,14 @@ final class PhoneTranslationTests: XCTestCase {
         XCTAssertNil(marks.marked, "a tap on a marked word starts again")
     }
 
+    func testAnAnswerHasTheLetterOfTheQuestion() {
+        XCTAssertEqual(TranslationCase.fitted("Stepladder", to: "стремянка", language: "en"), "stepladder")
+        XCTAssertEqual(TranslationCase.fitted("Stepladder", to: "Стремянка", language: "en"), "Stepladder")
+        XCTAssertEqual(TranslationCase.fitted("Monday", to: "понедельник", language: "en"), "Monday")
+        XCTAssertEqual(TranslationCase.fitted("Leiter", to: "ladder", language: "de"), "Leiter")
+        XCTAssertEqual(TranslationCase.fitted("NATO", to: "нато", language: "en"), "NATO")
+    }
+
     func testAnEditedImportKeepsWhatTheSmallEditorDoesNotShow() {
         let card = ImportedCard(word: "nail", translation: "гвоздь", example: nil, translatedExample: nil, phonetic: "neɪl", partOfSpeech: "noun", tags: ["tools"])
         var draft = card.draft
