@@ -27,7 +27,7 @@ final class OnboardingUITests: XCTestCase {
     private func openSettings(_ app: XCUIApplication) {
         XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
         app.buttons["words.more"].tap()
-        let settings = app.buttons["Settings"].firstMatch
+        let settings = app.buttons["App settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 3))
         settings.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))

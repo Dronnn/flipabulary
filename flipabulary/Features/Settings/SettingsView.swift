@@ -64,10 +64,6 @@ struct SettingsView: View {
         }
     }
 
-    private var selectedStackName: String {
-        app.selectedStack()?.displayName ?? L10n.text(VocabularyStack.defaultName)
-    }
-
     private var selectedLanguage: AppLanguage {
         app.preferences.preferences.language ?? .system
     }
@@ -116,7 +112,7 @@ struct SettingsView: View {
 
     private var goesOnRow: some View {
         SettingsToggleRow(
-            title: "Continue automatically",
+            title: "Cram continues by itself",
             detail: "After a right answer, in 3 seconds.",
             isOn: Binding(
                 get: { app.preferences.preferences.practiceGoesOn },
@@ -131,18 +127,12 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var setsRows: some View {
-        if let left = sets.left {
-            SettingsRow(
-                title: "Sets left",
-                value: L10n.format("%lld of %lld", left, sets.isSubscribed ? TopicSets.setsAMonth : TopicSets.freeSets),
-                showsChevron: false
-            )
-            .accessibilityIdentifier("settings.sets.left")
-            SettingsDivider(inset: 16)
-        }
+        SettingsRow(title: "AI helper", detail: sets.leftText + ". " + sets.cardsLeftText + ".") { app.router.aiHelperVisible = true }
+            .accessibilityIdentifier("settings.ai")
+        SettingsDivider(inset: 16)
         SettingsToggleRow(
             title: "Send requests to OpenAI",
-            detail: "Without it the sets do not work.",
+            detail: "Without it the AI helper does not work.",
             isOn: Binding(
                 get: { sets.gate == .open },
                 set: { isOn in
@@ -155,9 +145,6 @@ struct SettingsView: View {
             ),
             accessibilityIdentifier: "settings.sets.consent"
         )
-        SettingsDivider(inset: 16)
-        SettingsRow(title: "Restore purchases") { Task { await restore() } }
-            .accessibilityIdentifier("settings.sets.restore")
     }
 
     private func restore() async {
@@ -167,27 +154,6 @@ struct SettingsView: View {
             app.router.showToast(hasSets || access.isUnlocked ? "Purchases restored" : "No purchases were found.")
         } catch {
             app.router.showToast(error.localizedDescription)
-        }
-    }
-
-    /// Age and consent, as before the first request.
-    private var consent: some View {
-        TopicSetGateView(
-            close: { asksForConsent = false },
-            addWord: {
-                asksForConsent = false
-                app.router.popToRoot()
-            },
-            importList: {
-                asksForConsent = false
-                app.router.path = [.importExport]
-            },
-            goBack: { asksForConsent = false }
-        )
-        .pageBackground()
-        .environment(app)
-        .onChange(of: sets.gate) { _, gate in
-            if gate == .open { asksForConsent = false }
         }
     }
 
@@ -214,7 +180,35 @@ struct SettingsView: View {
                     languageMenu
                 }
 
-                TitledGroup(title: "Feedback") {
+                if sets.isOffered {
+                    TitledGroup(title: "AI") { setsRows }
+                }
+
+                TitledGroup(title: "Learning section") {
+                    SettingsRow(
+                        title: "Reminders",
+                        value: L10n.text(app.reminders.isEnabled ? "On" : "Off"),
+                        detail: "Local notifications that respect your review workload."
+                    ) {
+                        app.router.push(.reminders)
+                    }
+                    .accessibilityIdentifier("settings.reminders")
+                    SettingsDivider(inset: 16)
+                    SettingsToggleRow(
+                        title: "Play words automatically",
+                        detail: "Your recording plays by itself every time the word appears on a card.",
+                        isOn: Binding(
+                            get: { app.preferences.preferences.playsRecordings },
+                            set: { newValue in
+                                app.preferences.preferences.playsRecordings = newValue
+                                app.haptics.selection()
+                            }
+                        ),
+                        accessibilityIdentifier: "settings.playsRecordings"
+                    )
+                    SettingsDivider(inset: 16)
+                    goesOnRow
+                    SettingsDivider(inset: 16)
                     SettingsToggleRow(
                         title: "Haptics",
                         detail: "Vibrate for swipes, ratings, and important actions.",
@@ -230,77 +224,21 @@ struct SettingsView: View {
                         ),
                         accessibilityIdentifier: "settings.haptics"
                     )
-                    SettingsDivider(inset: 16)
-                    SettingsToggleRow(
-                        title: "Play words automatically",
-                        detail: "Your recording plays by itself every time the word appears on a card.",
-                        isOn: Binding(
-                            get: { app.preferences.preferences.playsRecordings },
-                            set: { newValue in
-                                app.preferences.preferences.playsRecordings = newValue
-                                app.haptics.selection()
-                            }
-                        ),
-                        accessibilityIdentifier: "settings.playsRecordings"
-                    )
                 }
 
-                TitledGroup(title: "Learning section") {
-                    SettingsRow(title: "Learning rules", value: selectedStackName, detail: "Learning intervals and long-term reviews.") {
-                        guard let stack = app.selectedStack() else { return }
-                        app.router.push(.stackRules(stack.id))
+                TitledGroup(title: "Data") {
+                    SettingsRow(title: "Import & Export", detail: "Bring in decks or export your words.") {
+                        app.router.push(.importExport)
                     }
-                    .accessibilityIdentifier("settings.rules")
-                    SettingsDivider(inset: 16)
-                    SettingsRow(title: "Stack settings", value: selectedStackName) {
-                        if let stack = app.selectedStack() {
-                            app.router.push(.stackSettings(stack.id))
-                        } else if let stack = app.library.defaultStack() {
-                            app.router.push(.stackSettings(stack.id))
-                        }
-                    }
-                    .accessibilityIdentifier("settings.stack")
+                    .accessibilityIdentifier("settings.importExport")
                     SettingsDivider(inset: 16)
                     SettingsRow(title: "Statistics", detail: "Time, reviews, accuracy, and progress by day and stack.") {
                         app.router.push(.statistics(nil))
                     }
                     .accessibilityIdentifier("settings.statistics")
                     SettingsDivider(inset: 16)
-                    SettingsRow(title: "Import & Export", detail: "Bring in decks or export your words.") {
-                        app.router.push(.importExport)
-                    }
-                    .accessibilityIdentifier("settings.importExport")
-                }
-
-                TitledGroup(title: "Reminders") {
-                    SettingsRow(
-                        title: "Reminders",
-                        value: L10n.text(app.reminders.isEnabled ? "On" : "Off"),
-                        detail: "Local notifications that respect your review workload."
-                    ) {
-                        app.router.push(.reminders)
-                    }
-                    .accessibilityIdentifier("settings.reminders")
-                }
-
-                TitledGroup(title: "Help") {
-                    SettingsRow(
-                        title: "Show onboarding again",
-                        detail: "Replay the welcome, word sets, learning, and widget setup."
-                    ) {
-                        app.onboarding.presentAgain()
-                    }
-                    .accessibilityIdentifier("settings.onboarding")
-                    SettingsDivider(inset: 16)
-                    SettingsRow(title: "What’s New", detail: "What each version brought.") {
-                        app.router.whatsNewVisible = true
-                    }
-                    .accessibilityIdentifier("settings.whatsNew")
-                    SettingsDivider(inset: 16)
-                    SettingsRow(title: "Apple Watch", detail: "Try it out and see everything the watch can show.") {
-                        app.router.push(.watch)
-                    }
-                    .accessibilityIdentifier("settings.watch")
+                    SettingsRow(title: "Stacks", detail: "Languages, limits and rules of each stack.") { app.router.push(.stacks) }
+                        .accessibilityIdentifier("settings.stacks")
                 }
 
                 if sets.isOffered {
@@ -326,16 +264,40 @@ struct SettingsView: View {
                             }
                         }
                         .accessibilityIdentifier("settings.sets")
+                        SettingsDivider(inset: 16)
+                        SettingsRow(title: "Restore purchases") { Task { await restore() } }
+                            .accessibilityIdentifier("settings.sets.restore")
                     }
-                    TitledGroup(title: "Words by topic") { setsRows }
-                    TitledGroup(title: "Cram") { goesOnRow }
                 } else {
                     TitledGroup(title: "Cram") {
                         cramRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail)
                         foreverRow
-                        SettingsDivider(inset: 16)
-                        goesOnRow
                     }
+                }
+
+                TitledGroup(title: "Help") {
+                    if sets.showsOwnAI {
+                        SettingsRow(title: "A stack from your own AI", detail: "A ready request for any chat with an AI.") { app.router.push(.ownAI) }
+                            .accessibilityIdentifier("settings.ownAI")
+                        SettingsDivider(inset: 16)
+                    }
+                    SettingsRow(
+                        title: "Show onboarding again",
+                        detail: "Replay the welcome, word sets, learning, and widget setup."
+                    ) {
+                        app.onboarding.presentAgain()
+                    }
+                    .accessibilityIdentifier("settings.onboarding")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "What’s New", detail: "What each version brought.") {
+                        app.router.whatsNewVisible = true
+                    }
+                    .accessibilityIdentifier("settings.whatsNew")
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "Apple Watch", detail: "Try it out and see everything the watch can show.") {
+                        app.router.push(.watch)
+                    }
+                    .accessibilityIdentifier("settings.watch")
                 }
 
                 TitledGroup(title: "Support") {
@@ -389,7 +351,7 @@ struct SettingsView: View {
             if buysAfterConsent, sets.gate == .open { purchase = .sets }
             buysAfterConsent = false
         } content: {
-            consent
+            TopicSetConsentView(isPresented: $asksForConsent).environment(app)
         }
         .task {
             await access.refresh()

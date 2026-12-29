@@ -462,7 +462,7 @@ final class JourneyUITests: XCTestCase {
     @MainActor
     func testSettingsStayAsTheyWereChosen() {
         start("-UITestDemoData")
-        open("Settings")
+        open("App settings", title: "Settings")
         tap(app.buttons["settings.appearance.dark"])
         tap(app.buttons["settings.language"])
         tap(app.buttons["Deutsch"].firstMatch)
@@ -501,7 +501,7 @@ final class JourneyUITests: XCTestCase {
         reopen(language: [])
         words("Meine Wörter", saved: 5, due: 3, format: "%@, %d gespeichert, %d fällig")
         shot("settings-3-reopened")
-        open("Einstellungen")
+        open("App-Einstellungen", title: "Einstellungen")
         XCTAssertTrue(app.buttons["settings.appearance.dark"].isSelected)
         wait(app.buttons["settings.language"], "label CONTAINS 'Deutsch'")
         reach(reminders)
@@ -640,10 +640,10 @@ final class JourneyUITests: XCTestCase {
 
     /// Through the menu of the main screen.
     @MainActor
-    private func open(_ screen: String, line: UInt = #line) {
+    private func open(_ screen: String, title: String? = nil, line: UInt = #line) {
         tap(app.buttons["words.more"], line: line)
         tap(app.buttons[screen].firstMatch, line: line)
-        XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5), screen, line: line)
+        XCTAssertTrue(app.navigationBars[title ?? screen].waitForExistence(timeout: 5), screen, line: line)
     }
 
     @MainActor

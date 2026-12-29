@@ -82,6 +82,7 @@ final class AppRouter {
     var editorTarget: EditorTarget?
     var supportVisible = false
     var topicSetVisible = false
+    var aiHelperVisible = false
     /// The stack whose cards are being completed.
     var stackFill: StackFillLaunch?
     var whatsNewVisible = false
@@ -131,6 +132,7 @@ final class AppRouter {
         scopePicker = nil
         supportVisible = false
         topicSetVisible = false
+        aiHelperVisible = false
         stackFill = nil
         whatsNewVisible = false
         donationOffer = nil
@@ -140,7 +142,7 @@ final class AppRouter {
 
     var isCovered: Bool {
         editorTarget != nil || reviewLaunch != nil || practice != nil || scopePicker != nil || supportVisible || whatsNewVisible
-            || donationOffer != nil || topicSetVisible || stackFill != nil
+            || donationOffer != nil || topicSetVisible || aiHelperVisible || stackFill != nil
     }
 
     /// A link that came while text was typed opens when nothing of this is left.

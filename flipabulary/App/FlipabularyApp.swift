@@ -113,6 +113,10 @@ struct RootView: View {
                 .showsToasts(at: .top)
                 .environment(app)
         }
+        .sheet(isPresented: $router.aiHelperVisible, onDismiss: router.openNext) {
+            AIHelperView()
+                .environment(app)
+        }
         .fullScreenCover(item: $router.stackFill, onDismiss: router.openNext) { launch in
             StackFillView(stackID: launch.id)
                 .showsToasts(at: .top)

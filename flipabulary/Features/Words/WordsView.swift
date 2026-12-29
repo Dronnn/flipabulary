@@ -33,7 +33,7 @@ struct WordsView: View {
     /// After the first time nothing is read for a list that is out of sight.
     private var isOutOfSight: Bool {
         shownInput != nil && (app.router.reviewLaunch != nil || app.router.editorTarget != nil
-            || app.router.supportVisible || !app.router.path.isEmpty)
+            || app.router.supportVisible || app.router.aiHelperVisible || !app.router.path.isEmpty)
     }
 
     private var selectedStack: VocabularyStack? {
@@ -197,11 +197,15 @@ struct WordsView: View {
                 Divider()
                 Button("Stacks") { app.router.push(.stacks) }
                 Button("Statistics") { app.router.push(.statistics(nil)) }
+                if app.services.topicSets.isOffered {
+                    Button("AI helper") { app.router.aiHelperVisible = true }
+                }
                 Divider()
                 Button("Widgets") { app.router.push(.widgets) }
                 Button("Lock Screen") { app.router.push(.lockScreen(.overview)) }
                 Divider()
-                Button("Settings") { app.router.push(.settings) }
+                if let id = app.selectedStackID { Button("Stack settings") { app.router.push(.stackSettings(id)) } }
+                Button("App settings") { app.router.push(.settings) }
                 Button("Import & Export") { app.router.push(.importExport) }
                 Button("Support") { app.router.supportVisible = true }
             } label: {

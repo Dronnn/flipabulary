@@ -382,6 +382,26 @@ final class AppEnvironment {
         router.topicSetVisible = true
     }
 
+    /// The same topic again if the stack was made by one.
+    func addWordsByTopic(to stack: VocabularyStack) {
+        if offersMoreWords(for: stack.id) { return openMoreWords(for: stack.id) }
+        services.topicSets.prepareRequest(
+            wordLanguage: stack.wordLanguageCode, translationLanguage: stack.translationLanguageCode,
+            interface: OnboardingSample.interfaceLanguage.rawValue, place: .sameStack(stack.id)
+        )
+        router.topicSetVisible = true
+    }
+
+    /// The words waiting for the AI go where the cards go.
+    func deleteStack(_ stack: VocabularyStack, mode: StackDeletionMode) -> Result<Void, LibraryWriteError> {
+        let id = stack.id
+        return library.deleteStack(stack, mode: mode).map { _ in
+            services.stackFills.stackIsGone(id, movedTo: mode == .moveCardsToDefault ? library.defaultStack()?.id : nil)
+            dropMissingStack()
+            if router.path.last == .stackSettings(id) { router.path.removeLast() }
+        }
+    }
+
     /// Languages of the stack or of the last set, when none were chosen here yet.
     func prepareOwnAI() {
         let sets = services.topicSets, stack = selectedStack()

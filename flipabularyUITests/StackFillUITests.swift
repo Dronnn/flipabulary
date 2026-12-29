@@ -137,4 +137,52 @@ final class StackFillUITests: XCTestCase {
         tap("import.confirm")
         XCTAssertTrue(any("import.confirm").waitForNonExistence(timeout: 5))
     }
+
+    @MainActor
+    func testTheHelperExplainsAndOpensWhatItCanDo() {
+        launch("ok", ["-DebugTopicSetsOpen", "-DebugRoute", "aiHelper"])
+        see("ai.sets")
+        shot("F1-helper")
+        tap("ai.sent")
+        shot("F1-sent")
+        tap("topic.close")
+        tap("ai.topic")
+        see("topic.left")
+        tap("topic.left")
+        see("ai.cards")
+        XCTAssertFalse(any("ai.topic").exists, "over another window it only explains")
+        shot("F1-over-request")
+    }
+
+    @MainActor
+    func testAStackHasItsLanguagesNameAndDeletion() {
+        launch("ok", ["-DebugRoute", "fill"])
+        see("stack.language.word")
+        shot("F4-stack")
+        app.swipeUp(velocity: .fast)
+        app.swipeUp(velocity: .fast)
+        see("stack.delete")
+        shot("F4-stack-end")
+        tap("stack.rename")
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText(" 2")
+        app.alerts.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        tap("stack.delete")
+        app.sheets.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(any("stack.delete").waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAppSettings() {
+        launch("ok", ["-DebugRoute", "settings"])
+        see("settings.ai")
+        shot("F5-settings-1")
+        for number in 2...4 {
+            app.swipeUp()
+            shot("F5-settings-\(number)")
+        }
+        XCTAssertFalse(any("settings.rules").exists)
+    }
 }

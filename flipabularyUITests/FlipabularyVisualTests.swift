@@ -21,11 +21,37 @@ final class FlipabularyVisualTests: XCTestCase {
         add(attachment)
     }
 
+    /// Over the list of stacks: the settings of the app hold nothing about one stack.
+    @MainActor
+    private func openStackSettings(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
+        app.buttons["words.more"].tap()
+        app.buttons["Stacks"].firstMatch.tap()
+        let settings = app.buttons["Settings for My words"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Stack settings"].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     private func openSettings(_ app: XCUIApplication) {
         app.buttons["words.more"].tap()
-        app.buttons["Settings"].firstMatch.tap()
+        app.buttons["App settings"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func captureStackSettings(_ app: XCUIApplication) {
+        openStackSettings(app)
+        attach("stack-settings", app)
+        let rules = app.buttons["stack.rules"]
+        for _ in 0..<5 where !rules.isHittable { app.swipeUp() }
+        rules.tap()
+        XCTAssertTrue(app.navigationBars["Learning rules"].waitForExistence(timeout: 3))
+        attach("learning-rules", app)
+        app.buttons["Close"].firstMatch.tap()
+        back(app)
+        back(app)
     }
 
     @MainActor
@@ -154,17 +180,8 @@ final class FlipabularyVisualTests: XCTestCase {
         attach("widget-config", app)
         back(app)
 
+        captureStackSettings(app)
         openSettings(app)
-        app.staticTexts["Stack settings"].tap()
-        XCTAssertTrue(app.navigationBars["Stack"].waitForExistence(timeout: 3))
-        attach("stack-settings", app)
-        back(app)
-
-        app.staticTexts["Learning rules"].tap()
-        XCTAssertTrue(app.navigationBars["Learning rules"].waitForExistence(timeout: 3))
-        attach("learning-rules", app)
-        back(app)
-
         app.staticTexts["Support Flipabulary"].tap()
         XCTAssertTrue(app.navigationBars["Support"].waitForExistence(timeout: 5))
         attach("support", app)
@@ -189,18 +206,9 @@ final class FlipabularyVisualTests: XCTestCase {
         attach("widget-config", app)
         back(app)
 
+        captureStackSettings(app)
         openSettings(app)
         attach("settings", app)
-
-        app.staticTexts["Learning rules"].tap()
-        XCTAssertTrue(app.navigationBars["Learning rules"].waitForExistence(timeout: 3))
-        attach("learning-rules", app)
-        back(app)
-
-        app.staticTexts["Stack settings"].tap()
-        XCTAssertTrue(app.navigationBars["Stack"].waitForExistence(timeout: 3))
-        attach("stack-settings", app)
-        back(app)
 
         app.staticTexts["Import & Export"].tap()
         XCTAssertTrue(app.navigationBars["Import & Export"].waitForExistence(timeout: 3))

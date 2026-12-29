@@ -387,7 +387,7 @@ final class PracticeUITests: XCTestCase {
     func testARightAnswerWaitsWhenGoingOnIsSwitchedOff() throws {
         let app = launchApp()
         app.buttons["words.more"].tap()
-        app.buttons["Settings"].firstMatch.tap()
+        app.buttons["App settings"].firstMatch.tap()
         let goesOn = app.switches["settings.practice.goesOn"]
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         for _ in 0..<8 where !goesOn.exists || !goesOn.isHittable { app.swipeUp(velocity: .slow) }
@@ -779,8 +779,8 @@ final class PracticeUITests: XCTestCase {
         endCram(app)
         XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
         app.buttons["words.more"].tap()
-        XCTAssertTrue(app.buttons["Settings"].firstMatch.waitForExistence(timeout: 3))
-        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["App settings"].firstMatch.waitForExistence(timeout: 3))
+        app.buttons["App settings"].firstMatch.tap()
         let forever = app.buttons["settings.practice.forever"]
         XCTAssertTrue(app.buttons["settings.practice"].waitForExistence(timeout: 5))
         for _ in 0..<6 where !forever.isHittable { app.swipeUp() }

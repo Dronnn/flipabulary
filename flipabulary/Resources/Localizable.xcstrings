@@ -122705,6 +122705,272 @@
           }
         }
       }
+    },
+    "AI helper" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ-помощник"
+          }
+        }
+      }
+    },
+    "AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ"
+          }
+        }
+      }
+    },
+    "Finds words and completes your cards. Look through its texts: sometimes it is wrong." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подбирает слова и дописывает карточки. Проверяйте его: иногда он ошибается."
+          }
+        }
+      }
+    },
+    "Requests go to OpenAI. What is sent?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запросы уходят в OpenAI. Что отправляется?"
+          }
+        }
+      }
+    },
+    "Left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осталось"
+          }
+        }
+      }
+    },
+    "Sets by topic" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наборы по теме"
+          }
+        }
+      }
+    },
+    "Free, given once." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесплатные, даются один раз."
+          }
+        }
+      }
+    },
+    "More for %@ a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше за %@ в месяц"
+          }
+        }
+      }
+    },
+    "More with the subscription" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше по подписке"
+          }
+        }
+      }
+    },
+    "What it can do" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что он умеет"
+          }
+        }
+      }
+    },
+    "20 words or phrases with translations" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "20 слов или фраз с переводом"
+          }
+        }
+      }
+    },
+    "Fill in a card" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполнить карточку"
+          }
+        }
+      }
+    },
+    "Write the word, it adds the rest" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Напишите слово, он допишет остальное"
+          }
+        }
+      }
+    },
+    "Complete a stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дополнить колоду"
+          }
+        }
+      }
+    },
+    "Examples and translations for your words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Примеры и переводы к вашим словам"
+          }
+        }
+      }
+    },
+    "Our limits are not used" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наши лимиты не тратятся"
+          }
+        }
+      }
+    },
+    "App settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки приложения"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Einstellungen"
+          }
+        }
+      }
+    },
+    "Add words by topic" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить слова по теме"
+          }
+        }
+      }
+    },
+    "New words go right into this stack." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые слова сразу в эту колоду."
+          }
+        }
+      }
+    },
+    "Delete the stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить колоду"
+          }
+        }
+      }
+    },
+    "Languages" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Языки"
+          }
+        }
+      }
+    },
+    "The AI helper needs them." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужны ИИ-помощнику."
+          }
+        }
+      }
+    },
+    "Without it the AI helper does not work." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без этого помощник не работает."
+          }
+        }
+      }
+    },
+    "Data" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные"
+          }
+        }
+      }
+    },
+    "Languages, limits and rules of each stack." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Языки, лимиты и правила у каждой своей."
+          }
+        }
+      }
+    },
+    "Cram continues by itself" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зубрёжка идёт дальше сама"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

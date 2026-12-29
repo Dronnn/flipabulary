@@ -181,21 +181,7 @@ struct TopicSetGateView: View {
             text: "This is an AI service from the USA. It chooses words or fills in your cards.", isReadFirst: true
         ) {
             VStack(spacing: 14) {
-                TitledGroup(title: "Sent") {
-                    sent("Text of your request, languages, level", isSent: true)
-                    SettingsDivider(inset: 48)
-                    sent("Texts of the card you fill in", isSent: true)
-                    SettingsDivider(inset: 48)
-                    sent("Words of the stack, so that they do not come again", isSent: true)
-                }
-                TitledGroup(title: "Not sent") {
-                    sent("Your other words and voice recordings", isSent: false)
-                    SettingsDivider(inset: 48)
-                    sent("Name and statistics", isSent: false)
-                }
-                Text("Our server keeps the answer for one day, in case it gets lost on the way. After that only the number of sets and cards and an anonymous number of your App Store purchase.")
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
+                SentToOpenAI()
                 Link("Privacy Policy", destination: PracticePurchaseView.privacy)
                     .font(AppFont.font(13.5, .semibold))
                     .foregroundStyle(AppColor.accentStrong)
@@ -209,6 +195,30 @@ struct TopicSetGateView: View {
             .accessibilityIdentifier("topic.agree")
             TextLinkButton(title: "Not now", action: goBack)
                 .accessibilityIdentifier("topic.decline")
+        }
+    }
+
+}
+
+/// Also shown later, in the window about the AI.
+struct SentToOpenAI: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            TitledGroup(title: "Sent") {
+                sent("Text of your request, languages, level", isSent: true)
+                SettingsDivider(inset: 48)
+                sent("Texts of the card you fill in", isSent: true)
+                SettingsDivider(inset: 48)
+                sent("Words of the stack, so that they do not come again", isSent: true)
+            }
+            TitledGroup(title: "Not sent") {
+                sent("Your other words and voice recordings", isSent: false)
+                SettingsDivider(inset: 48)
+                sent("Name and statistics", isSent: false)
+            }
+            Text("Our server keeps the answer for one day, in case it gets lost on the way. After that only the number of sets and cards and an anonymous number of your App Store purchase.")
+                .font(AppFont.caption())
+                .foregroundStyle(AppColor.textSecondary)
         }
     }
 

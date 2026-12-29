@@ -22,11 +22,23 @@ final class FlipabularyUITests: XCTestCase {
         return app
     }
 
+    /// Over the list of stacks: the settings of the app hold nothing about one stack.
+    @MainActor
+    private func openStackSettings(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
+        app.buttons["words.more"].tap()
+        app.buttons["Stacks"].firstMatch.tap()
+        let settings = app.buttons["Settings for My words"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Stack settings"].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     private func openSettings(_ app: XCUIApplication) {
         XCTAssertTrue(app.buttons["words.more"].waitForExistence(timeout: 5))
         app.buttons["words.more"].tap()
-        let settings = app.buttons["Settings"].firstMatch
+        let settings = app.buttons["App settings"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 3))
         settings.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
@@ -236,10 +248,10 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testTranslationFirstKeepsSourceHiddenUntilReveal() throws {
         let app = launch()
-        openSettings(app)
-        app.staticTexts["Stack settings"].tap()
+        openStackSettings(app)
         let toggle = app.descendants(matching: .any)["stack.translationFirst"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        for _ in 0..<5 where !toggle.isHittable { app.swipeUp() }
         toggle.tap()
         goBack(app)
         goBack(app)
@@ -645,8 +657,10 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testLearningRulesExplainSequentialReviews() throws {
         let app = launch()
-        openSettings(app)
-        app.buttons["settings.rules"].tap()
+        openStackSettings(app)
+        let rules = app.buttons["stack.rules"]
+        for _ in 0..<5 where !rules.isHittable { app.swipeUp() }
+        rules.tap()
         XCTAssertTrue(app.staticTexts["Complete every learning interval before starting long-term reviews. Change learning steps in stack settings."].waitForExistence(timeout: 3), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Good advances to the next interval. Again at any stage restarts learning from the first interval."].exists)
         app.swipeUp()

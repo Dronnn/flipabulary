@@ -452,17 +452,11 @@ struct StacksView: View {
 
     private func performDelete(_ mode: StackDeletionMode) {
         guard let stack = deleteStack else { return }
-        let id = stack.id
-        switch app.library.deleteStack(stack, mode: mode) {
+        switch app.deleteStack(stack, mode: mode) {
         case .success:
             deleteStack = nil
-            app.services.stackFills.stackIsGone(id, movedTo: mode == .moveCardsToDefault ? app.library.defaultStack()?.id : nil)
-            app.dropMissingStack()
             app.haptics.warning()
             error = nil
-            if app.router.path.last == .stackSettings(id) {
-                app.router.path.removeLast()
-            }
         case .failure(let error):
             self.error = error.localizedDescription
         }

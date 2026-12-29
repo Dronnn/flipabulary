@@ -57,6 +57,7 @@ extension AppEnvironment {
             Task { await reminders.reconcile() }
             router.push(.reminders)
         case "stacks": router.push(.stacks)
+        case "aiHelper": router.aiHelperVisible = true
         case "ownAI":
             DebugLaunch.paste()
             router.push(.ownAI)

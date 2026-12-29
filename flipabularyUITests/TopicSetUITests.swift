@@ -248,16 +248,18 @@ final class TopicSetUITests: XCTestCase {
         XCTAssertEqual(consent.value as? String, "0")
         // Nobody pays before age and consent.
         let row = any("settings.sets"), bar = app.navigationBars.firstMatch
-        for _ in 0..<4 where row.frame.minY < bar.frame.maxY { app.swipeDown(velocity: 300) }
+        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: 500) }
         row.tap()
         tap("topic.age.adult")
         tap("topic.agree")
         see("topic.purchase.price")
         tap("topic.purchase.close")
         XCTAssertTrue(any("topic.purchase.close").waitForNonExistence(timeout: 5))
+        for _ in 0..<8 where !consent.isHittable { app.swipeDown(velocity: 500) }
         XCTAssertEqual(consent.value as? String, "1")
         // The bar at the top takes the tap when the row lies half under it.
         let cram = any("settings.practice")
+        for _ in 0..<8 where !cram.isHittable { app.swipeUp(velocity: 500) }
         for _ in 0..<4 where cram.frame.minY < bar.frame.maxY { app.swipeDown(velocity: 300) }
         cram.tap()
         see("purchase.setsNote")

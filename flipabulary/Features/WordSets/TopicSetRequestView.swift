@@ -180,9 +180,7 @@ struct TopicSetRequestView: View {
                 TextLinkButton(title: "The free sets are used up", action: buy)
                     .accessibilityIdentifier("topic.buy")
             } else {
-                Text(verbatim: leftText)
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
+                AILeftButton(text: leftText)
                     .accessibilityIdentifier("topic.left")
             }
         }
