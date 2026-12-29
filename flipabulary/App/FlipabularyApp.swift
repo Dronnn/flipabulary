@@ -230,6 +230,14 @@ struct RootView: View {
             ImportExportView()
         case .export(let id):
             ImportExportView(stackID: id)
+        case .library:
+            LibraryView()
+        case .libraryLanguage(let next):
+            LibraryLanguageView(next: next)
+        case .libraryCollection(let collection):
+            LibraryCollectionView(collection: collection, language: app.libraryLanguage ?? LibraryCatalog.english)
+        case .whatIsFree:
+            WhatIsFreeView()
         case .ownAI:
             OwnAIView()
         case .watch:

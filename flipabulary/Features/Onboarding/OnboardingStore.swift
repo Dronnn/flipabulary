@@ -18,7 +18,7 @@ enum OnboardingStep: Int, CaseIterable, Codable, Sendable {
 
 /// Where the last step leads.
 enum OnboardingExit {
-    case look, addWord, importList, topicSet, ownAI
+    case look, addWord, importList, topicSet, library
 }
 
 /// A word typed in the onboarding. The sample is never kept.

@@ -37,7 +37,7 @@ final class JourneyUITests: XCTestCase {
         }
         wait(any("onboarding.steps"), "label == 'Step 9 of 9'")
         shot("beginner-1-ready")
-        tap(app.buttons["onboarding.start"])
+        tap(app.buttons["onboarding.addWord"])
 
         type("serendipity", into: "card.word")
         type("счастливая случайность", into: "card.translation")

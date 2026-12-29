@@ -215,6 +215,8 @@ struct WordsView: View {
             Menu {
                 Button("New word", systemImage: "plus", action: addWord)
                     .accessibilityIdentifier("words.add.word")
+                Button("Library", systemImage: "book") { app.router.push(.library) }
+                    .accessibilityIdentifier("words.add.library")
                 Button("Import a list", systemImage: "square.and.arrow.down") { app.router.push(.importExport) }
                     .accessibilityIdentifier("words.add.import")
                 if app.services.topicSets.isOffered {
@@ -465,39 +467,33 @@ struct WordsView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if summary.saved == 0, app.services.topicSets.isOffered {
+        if summary.saved == 0 {
             VStack(spacing: 10) {
-                Text("Your word list is empty")
-                    .font(AppFont.font(18, .semibold))
+                Image(systemName: "book")
+                    .font(.system(size: 24))
+                    .foregroundStyle(AppColor.accentStrong)
+                    .frame(width: 60, height: 60)
+                    .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .padding(.bottom, 8)
+                    .accessibilityHidden(true)
+                Text("Start with ready words")
+                    .font(AppFont.font(20, .bold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("Write a topic and get 20 words with translations and examples.")
+                Text("English words with translations and examples. Free.")
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
-                PrimaryActionButton(title: "Words by topic", systemImage: "sparkles") { app.openTopicSets() }
+                PrimaryActionButton(title: "Open the Library") { app.router.push(.library) }
                     .padding(.top, 14)
-                    .accessibilityIdentifier("words.empty.topic")
+                    .accessibilityIdentifier("words.empty.library")
                 TextLinkButton(title: "Add a word myself", action: addWord)
                     .accessibilityIdentifier("words.empty.add")
                 importLink
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
+            .padding(.vertical, 12)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("words.empty")
-        } else if summary.saved == 0 {
-            VStack(spacing: 0) {
-                EmptyStateView(
-                    title: "Your word list is empty",
-                    message: "Save a word and its translation to start practicing.",
-                    actionTitle: "Add your first word",
-                    action: {
-                        addWord()
-                    }
-                )
-                .accessibilityIdentifier("words.empty")
-                importLink
-            }
         } else {
             EmptyStateView(
                 title: app.searchText.isEmpty ? "No words here" : "No matches",

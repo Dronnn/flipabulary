@@ -246,7 +246,7 @@ private struct TopicSetSavedView: View {
 
     var body: some View {
         TopicSetNotice(
-            icon: "checkmark", title: title, text: text
+            icon: "checkmark", title: saved.title(kind), text: saved.text(kind)
         ) {
             let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
             layout {
@@ -281,27 +281,30 @@ private struct TopicSetSavedView: View {
             }
         }
     }
+}
 
-    private var isOverForToday: Bool { saved.today == 0 && saved.dailyLimit > 0 }
+extension SavedTopicSet {
+    private var isOverForToday: Bool { today == 0 && dailyLimit > 0 }
 
-    private var title: String {
-        guard isOverForToday, !saved.isNewStack else { return kind == .words ? "Words saved" : "Phrases saved" }
-        return L10n.format("%1$@ in the stack “%2$@”", L10n.format(kind == .words ? "%lld words" : "%lld phrases", saved.count), saved.stackName)
+    func title(_ kind: TopicSetKind) -> String {
+        guard isOverForToday, !isNewStack else { return kind == .words ? "Words saved" : "Phrases saved" }
+        return L10n.format("%1$@ in the stack “%2$@”", L10n.format(kind == .words ? "%lld words" : "%lld phrases", count), stackName)
     }
 
-    private var text: String {
+    /// Where they are, and how many come today.
+    func text(_ kind: TopicSetKind) -> String {
         if isOverForToday {
-            return L10n.format("You have started %lld new words today, this is the daily limit of the stack.", saved.dailyLimit)
-                + "\n" + L10n.format("The next %lld come tomorrow.", min(saved.dailyLimit, saved.count))
+            return L10n.format("You have started %lld new words today, this is the daily limit of the stack.", dailyLimit)
+                + "\n" + L10n.format("The next %lld come tomorrow.", min(dailyLimit, count))
         }
-        let count = L10n.format(kind == .words ? "%lld words" : "%lld phrases", saved.count)
-        let first = L10n.format(saved.isNewStack ? "%1$@ in the new stack “%2$@”." : "%1$@ in the stack “%2$@”.", count, saved.stackName)
-        if saved.dailyLimit == 0 { return first + "\n" + L10n.text("This stack takes no new words at the moment. You can change it in its settings.") }
+        let count = L10n.format(kind == .words ? "%lld words" : "%lld phrases", self.count)
+        let first = L10n.format(isNewStack ? "%1$@ in the new stack “%2$@”." : "%1$@ in the stack “%2$@”.", count, stackName)
+        if dailyLimit == 0 { return first + "\n" + L10n.text("This stack takes no new words at the moment. You can change it in its settings.") }
         // In a stack with words of its own the review begins with those.
-        guard saved.isNewStack, saved.today > 0, saved.today < saved.count else { return first }
-        let isTomorrow = saved.count - saved.today <= saved.today
+        guard isNewStack, today > 0, today < self.count else { return first }
+        let isTomorrow = self.count - today <= today
         return first + "\n" + L10n.format(
-            isTomorrow ? "Start with %lld, the rest comes tomorrow." : "Start with %lld, the rest comes in the next days.", saved.today
+            isTomorrow ? "Start with %lld, the rest comes tomorrow." : "Start with %lld, the rest comes in the next days.", today
         )
     }
 }

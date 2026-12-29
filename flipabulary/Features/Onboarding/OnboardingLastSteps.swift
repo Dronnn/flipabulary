@@ -614,9 +614,10 @@ struct OnboardingProgressStep: View {
 struct OnboardingReadyStep: View {
     let words: [OnboardingWord]
     let offersTopics: Bool
-    let offersOwnAI: Bool
     @Binding var keepsWords: Bool
     let leave: (OnboardingExit) -> Void
+
+    @State private var showsWhatIsFree = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -641,62 +642,53 @@ struct OnboardingReadyStep: View {
                     .raisedSurface()
                 }
             }
-            VStack(spacing: 10) {
-                OnboardingCaption(title: "Sample words")
-                VStack(spacing: 0) {
-                    ForEach(Array(Self.samples.enumerated()), id: \.element.0.english) { index, sample in
-                        if index > 0 { SettingsDivider(inset: 66) }
-                        sampleRow(sample.0, repeats: sample.1)
-                    }
-                }
-                .raisedSurface()
-            }
+            library
+            choice("plus", "Add your own word", "The phone suggests the translation", .addWord)
+                .accessibilityIdentifier("onboarding.addWord")
+            choice("square.and.arrow.down", "Import a list", "A file, text or an Anki deck", .importList)
+                .accessibilityIdentifier("onboarding.import")
             if offersTopics {
-                choice("sparkles", "Get 20 words on a topic", "Write a topic, AI chooses the words", .topicSet)
+                choice("sparkles", "Words on any topic", "Chosen by AI, 3 sets for free", .topicSet)
                     .accessibilityIdentifier("onboarding.topic")
             }
-            if offersOwnAI {
-                choice("bubble.left", "A stack from your own AI", "Copy our request, bring the answer back", .ownAI)
-                    .accessibilityIdentifier("onboarding.ownAI")
-            }
-            choice("square.and.arrow.down", "Import a list", "Anki, Quizlet, CSV", .importList)
-                .accessibilityIdentifier("onboarding.import")
-            choice("eye", "Look around", "See what is in the app", .look)
-                .accessibilityIdentifier("onboarding.look")
-            Text("These are samples. They don't go into your stack.")
-                .font(AppFont.caption())
-                .foregroundStyle(AppColor.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            TextLinkButton(title: "What is free and what is not") { showsWhatIsFree = true }
+                .accessibilityIdentifier("onboarding.whatIsFree")
         }
+        .modifier(WhatIsFreeSheet(isPresented: $showsWhatIsFree))
     }
 
-    private static let samples = [(OnboardingSample.cards[0], 3), (OnboardingSample.cards[1], 9), (OnboardingSample.cards[2], 1)]
-
-    private func sampleRow(_ sample: OnboardingSample, repeats: Int) -> some View {
-        HStack(spacing: 12) {
-            Text(verbatim: String(sample.word.prefix(1)).uppercased())
-                .font(AppFont.font(15, .bold, upTo: 18))
-                .foregroundStyle(AppColor.accentInk)
-                .frame(width: 38, height: 38)
-                .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: sample.word)
-                    .font(AppFont.font(15.5, .semibold))
+    private var library: some View {
+        Button { leave(.library) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Free")
+                    .font(AppFont.sectionLabel())
+                    .textCase(.uppercase)
                     .foregroundStyle(AppColor.textPrimary)
-                Text(verbatim: sample.translation)
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
+                Text("Take ready words")
+                    .font(AppFont.font(22, .bold, relativeTo: .title2))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("English: first words, levels A1-B1, café, shop, airport.")
+                    .font(AppFont.font(13.5, .medium))
+                    .foregroundStyle(AppColor.textPrimary)
+                Text("Open the Library")
+                    .font(AppFont.font(14, .bold))
+                    .foregroundStyle(AppColor.onAccent)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 4)
+                    .frame(minHeight: 36)
+                    .background(AppColor.accentStrong, in: Capsule())
+                    .padding(.top, 8)
             }
-            Spacer(minLength: 8)
-            Text(verbatim: "\(repeats) / \(RepeatLadder().count)")
-                .font(AppFont.font(10.5, .semibold, upTo: 16))
-                .foregroundStyle(AppColor.textSecondary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppColor.sun, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, words.isEmpty ? 14 : 9)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("onboarding.library")
     }
 
     private func choice(_ icon: String, _ title: String, _ text: String, _ exit: OnboardingExit) -> some View {

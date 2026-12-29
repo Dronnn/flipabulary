@@ -227,6 +227,9 @@ struct SettingsView: View {
                 }
 
                 TitledGroup(title: "Purchases") {
+                    SettingsRow(title: "What is free", detail: "And what can be paid for.") { app.router.push(.whatIsFree) }
+                        .accessibilityIdentifier("settings.whatIsFree")
+                    SettingsDivider(inset: 16)
                     cramRow
                     foreverRow
                     if sets.isOffered {
@@ -305,10 +308,17 @@ struct SettingsView: View {
                         SettingsRow(title: "Terms of Use") { openURL(PracticePurchaseView.terms) }
                             .accessibilityIdentifier("settings.terms")
                     }
-                    Text("Flipabulary works offline. Widgets and reminders use the data already on this device.")
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .padding(.horizontal, 4)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Flipabulary works offline. Widgets and reminders use the data already on this device.")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Levels follow the CEFR-J list. The examples are ours.")
+                            // The owners of the list ask for these words.
+                            Text(verbatim: "The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from cefr-j.org on 29/12/2026.")
+                        }
+                    }
+                    .font(AppFont.caption())
+                    .foregroundStyle(AppColor.textSecondary)
+                    .padding(.horizontal, 4)
                 }
             }
             .padding(20)

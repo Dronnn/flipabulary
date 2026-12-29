@@ -16,6 +16,11 @@ enum AppRoute: Hashable {
     case importExport
     /// The same page with this stack chosen.
     case export(UUID)
+    case library
+    /// The collection opens when the language is chosen.
+    case libraryLanguage(LibraryCollection?)
+    case libraryCollection(LibraryCollection)
+    case whatIsFree
     case ownAI
     case watch
     case statistics(UUID?, rangeDays: Int = 30)

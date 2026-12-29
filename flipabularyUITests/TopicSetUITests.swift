@@ -89,9 +89,10 @@ final class TopicSetUITests: XCTestCase {
     @MainActor
     func testFromAnEmptyListToTheReview() {
         launch("ok", demo: false)
-        see("words.empty.topic")
+        see("words.empty.library")
         shot("01-empty")
-        tap("words.empty.topic")
+        tap("words.add")
+        tap("words.add.topic")
         see("topic.text")
         XCTAssertFalse(app.buttons["topic.get"].isEnabled)
         shot("03-request-empty")

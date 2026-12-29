@@ -210,7 +210,7 @@ struct TopicSetListView: View {
         let stack = set.stackID.flatMap { id in stacks.first { $0.id == id } }
         return VStack(spacing: 8) {
             if !dynamicTypeSize.isAccessibilitySize { madeByAI(isWords) }
-            if let stack, hasOtherLanguages(stack, set) {
+            if let stack, !stack.fits(set.request) {
                 InlineMessage(text: "This stack has words in other languages.", kind: .info)
             }
             if set.isPlaceFixed {
@@ -283,12 +283,6 @@ struct TopicSetListView: View {
             sets.unsaved?.stackID = id
         } label: {
             if isChosen { Label(name, systemImage: "checkmark") } else { Text(verbatim: name) }
-        }
-    }
-
-    private func hasOtherLanguages(_ stack: VocabularyStack, _ set: TopicSet) -> Bool {
-        [(stack.wordLanguageCode, set.request.learned), (stack.translationLanguageCode, set.request.translation)].contains { code, language in
-            code.map { TopicLanguage(code: $0) != language } ?? false
         }
     }
 
@@ -458,5 +452,14 @@ struct TopicLineEditor: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension VocabularyStack {
+    /// False when its words are known to be in other languages.
+    func fits(_ request: TopicSetRequest) -> Bool {
+        ![(wordLanguageCode, request.learned), (translationLanguageCode, request.translation)].contains { code, language in
+            code.map { TopicLanguage(code: $0) != language } ?? false
+        }
     }
 }

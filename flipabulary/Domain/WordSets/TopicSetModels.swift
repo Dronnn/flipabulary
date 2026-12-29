@@ -197,6 +197,12 @@ struct TopicSet: Codable, Equatable, Sendable {
         found = items.count
     }
 
+    /// Lines that are known already; a translation may still be missing.
+    init(request: TopicSetRequest, title: String, items: [Item]) {
+        (self.request, self.title, self.items) = (request, title, items)
+        found = items.count
+    }
+
     var chosen: [Item] { items.filter(\.isChosen) }
     var savedCount: Int { items.filter { $0.state == .saved }.count }
 

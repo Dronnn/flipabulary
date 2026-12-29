@@ -343,9 +343,8 @@ struct PracticePurchaseView: View {
     }
 
     private var freeNote: some View {
-        Text("Cards, widgets, reminders and the game Memory stay free.")
-            .font(AppFont.caption())
-            .foregroundStyle(AppColor.textSecondary)
+        // The area to tap reaches into the gaps, so that no price is pushed out of sight.
+        WhatIsFreeLink(text: "Cards, widgets and Memory stay free.").padding(.vertical, -12)
     }
 
     @ViewBuilder

@@ -107,7 +107,7 @@ final class AppEnvironment {
         case .addWord: router.presentEditor(.new(stackID: library.defaultStack()?.id))
         // As with the editor.
         case .topicSet: openTopicSets()
-        case .ownAI: router.path = [.ownAI]
+        case .library: router.path = [.library]
         case .importList:
             // A file shared with the app meanwhile is the list that was meant.
             if case .importFile? = postponedLink { openPostponedLink() } else {

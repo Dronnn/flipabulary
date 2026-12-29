@@ -218,6 +218,8 @@ struct AppPreferences: Codable, Equatable, Sendable {
     /// Languages whose words are guessed with the keyboard of the phone, and those with our keys.
     var gameKeyboards: [String: Bool] = [:]
     var speech = SpeechSettings()
+    /// Of the translations in the Library; nil until it is chosen or known from the app.
+    var libraryLanguage: TopicLanguage?
 
     /// Widgets that showed the set go back to all words.
     mutating func deleteWordSet(_ id: UUID) {
@@ -261,5 +263,6 @@ extension AppPreferences {
         gameRulesSeen = saved.readList(.gameRulesSeen) ?? gameRulesSeen
         saved.read(.gameKeyboards, into: &gameKeyboards)
         saved.read(.speech, into: &speech)
+        saved.read(.libraryLanguage, into: &libraryLanguage)
     }
 }

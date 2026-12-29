@@ -78,6 +78,7 @@ struct TopicSetPurchaseView: View {
                 }
                 reason
                 if sets.showsOwnAI { ownAI }
+                WhatIsFreeLink().frame(maxWidth: .infinity)
                 if isLargeText { notes }
             }
             .padding(.horizontal, 20)

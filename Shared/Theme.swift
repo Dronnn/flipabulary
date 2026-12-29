@@ -51,6 +51,10 @@ enum AppColor {
     static let mint = Color(light: "#CDE9D6", dark: "#2F4A3C")
     static let blue = Color(light: "#A9D5F0", dark: "#2F4457")
     static let sand = Color(light: "#F1E2BC", dark: "#4A3F27")
+    static let sun = Color(light: "#F3DFA2", dark: "#54461F")
+    static let periwinkle = Color(light: "#CBD3F6", dark: "#373E5E")
+    static let olive = Color(light: "#D9E3B5", dark: "#414A2A")
+    static let pink = Color(light: "#F5CAD3", dark: "#593A43")
     static let danger = Color(light: "#A5463B", dark: "#E58F82")
     static let success = Color(light: "#537A5C", dark: "#9AC4A3")
     /// Short messages over a screen: dark in both appearances, so none of them flashes up in the dark one.

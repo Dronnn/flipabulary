@@ -104,7 +104,8 @@ final class LocalizationGlossaryTests: XCTestCase {
 
     func testRetiredTermsDoNotComeBack() throws {
         var problems: [String] = []
-        for (key, localizations) in try entries() where !key.contains("Smart Stack") {
+        // A collection of the Library is a third idea, with the word that was once used for sets.
+        for (key, localizations) in try entries() where !key.contains("Smart Stack") && key != "Other collections" {
             for (language, pattern) in Self.retired {
                 guard let localization = localizations[language] else { continue }
                 for text in texts(localization) where matches(pattern, text) {

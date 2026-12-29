@@ -47,6 +47,9 @@ extension AppEnvironment {
             router.push(.lockScreen(.schedule))
         case "lockHelp": router.push(.lockScreen(.help))
         case "watch": router.push(.watch)
+        case "library": router.push(.library)
+        case "libraryCollection": DebugLaunch.value(of: "-DebugCollection").flatMap(LibraryCollection.init).map { router.path = [.library, .libraryCollection($0)] }
+        case "whatIsFree": router.push(.whatIsFree)
         case "reminders": router.push(.reminders)
         case "voice": router.push(.voice)
         case "voiceEnglish": router.push(.voices("en"))

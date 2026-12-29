@@ -11,13 +11,16 @@ extension XCUIApplication {
     }
 
     /// Contrast, size of the buttons, descriptions and cut texts of what is on the screen.
+    /// - Parameter drawn: a text inside a drawing, hidden from VoiceOver, that the audit still measures with the shadow around it.
     @MainActor
-    func auditScreen() throws {
+    func auditScreen(drawn: String? = nil) throws {
+        try performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
         let screen = windows.firstMatch.frame
-        try performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped]) { issue in
+        // On its own: together with the others the audit does not tell which element it means.
+        try performAccessibilityAudit(for: .contrast) { issue in
             // What the edge of the screen cuts off has no picture to measure: the rest of it is black.
-            guard issue.auditType == .contrast, let element = issue.element else { return false }
-            return !screen.contains(element.frame)
+            guard let element = issue.element else { return false }
+            return !screen.contains(element.frame) || element.label == drawn
         }
     }
 

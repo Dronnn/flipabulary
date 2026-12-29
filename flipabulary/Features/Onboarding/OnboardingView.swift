@@ -201,8 +201,8 @@ struct OnboardingView: View {
                 OnboardingProgressStep(time: reminderTime, isOn: app.reminders.isEnabled)
             }
         case .ready:
-            OnboardingPage(title: "You're ready", text: "Choose where to start. Everything can be changed later.") {
-                OnboardingReadyStep(words: store.ownWords, offersTopics: sets.isOffered, offersOwnAI: sets.showsOwnAI, keepsWords: Bindable(store).keepsWords) { leave($0) }
+            OnboardingPage(title: "Where do we start?", text: "You can learn words without paying and without ads.") {
+                OnboardingReadyStep(words: store.ownWords, offersTopics: sets.isOffered, keepsWords: Bindable(store).keepsWords) { leave($0) }
             }
         }
     }
@@ -224,9 +224,7 @@ struct OnboardingView: View {
                         .accessibilityIdentifier("onboarding.reminders")
                 }
             case .ready:
-                PrimaryActionButton(title: savesWords ? "Start learning" : "Add my first word") {
-                    leave(savesWords ? .look : .addWord)
-                }
+                SecondaryActionButton(title: "To my words") { leave(.look) }
                 .accessibilityIdentifier("onboarding.start")
             case _ where isQuiet:
                 SecondaryActionButton(title: "Continue") { go() }

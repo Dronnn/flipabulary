@@ -152,7 +152,6 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertFalse(app.buttons["onboarding.skip"].exists)
         XCTAssertTrue(app.staticTexts["efímeros - short-lived"].exists)
         attach("on-10", app)
-        XCTAssertEqual(app.buttons["onboarding.start"].label, "Start learning")
         app.buttons["onboarding.start"].tap()
 
         let search = app.textFields["words.search"].firstMatch
@@ -269,12 +268,19 @@ final class OnboardingUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheLastStepLeadsToTheEditorAndTheImport() throws {
+    func testTheLastStepLeadsToTheLibraryTheEditorAndTheImport() throws {
         var app = launchOnboarding()
         go(to: 10, app)
-        XCTAssertEqual(app.buttons["onboarding.start"].label, "Add my first word")
-        app.buttons["onboarding.start"].tap()
+        app.buttons["onboarding.addWord"].tap()
         XCTAssertTrue(app.buttons["card.save"].waitForExistence(timeout: 5))
+        app.terminate()
+
+        app = launchOnboarding()
+        go(to: 10, app)
+        app.buttons["onboarding.whatIsFree"].tap()
+        app.buttons["free.done"].tap()
+        app.buttons["onboarding.library"].tap()
+        XCTAssertTrue(app.buttons["library.first"].waitForExistence(timeout: 5))
         app.terminate()
 
         app = launchOnboarding()
