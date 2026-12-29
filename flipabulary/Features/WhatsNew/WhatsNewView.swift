@@ -7,7 +7,7 @@ enum WhatsNew {
     static let seenKey = "flipabulary.whatsNew.seen"
 
     /// What can be tried at once.
-    enum Destination { case lockScreen, practice, topicSet, ownAI, importExport, games, voice, newWord, newStack, stackSettings }
+    enum Destination { case lockScreen, practice, library, topicSet, ownAI, importExport, games, voice, newWord, newStack, stackSettings }
 
     /// Not everything is offered in every country.
     enum Need { case ai, ownAI }
@@ -41,9 +41,13 @@ enum WhatsNew {
                 heading: "Hear a word"
             ),
             Item(
+                icon: "books.vertical", title: "Library",
+                text: "Ready English words with translations and examples: by level, by situation, by topic. All free.", opens: .library,
+                heading: "More words"
+            ),
+            Item(
                 icon: "sparkles", title: "Words by topic",
-                text: "Name a topic, and the AI finds 20 words with examples. The first three sets are free.", opens: .topicSet,
-                heading: "More words", needs: .ai
+                text: "Name a topic, and the AI finds 20 words with examples. The first three sets are free.", opens: .topicSet, needs: .ai
             ),
             Item(
                 icon: "bubble.left", title: "A stack from your own AI",

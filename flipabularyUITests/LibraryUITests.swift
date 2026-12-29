@@ -138,6 +138,18 @@ final class LibraryUITests: XCTestCase {
     }
 
     @MainActor
+    func testWhatsNewLeadsToTheLibrary() {
+        launch("-UITestDemoData", "-UITestWhatsNew")
+        XCTAssertTrue(app.buttons["whatsNew.continue"].waitForExistence(timeout: 10))
+        // The second one of 2.0, after the words read aloud.
+        let open = app.buttons.matching(identifier: "whatsNew.open").element(boundBy: 1)
+        for _ in 0..<4 where !(open.exists && open.isHittable) { app.swipeUp() }
+        shot("whats-new-library")
+        open.tap()
+        see("library.first")
+    }
+
+    @MainActor
     func testAudit() throws {
         launch("-UITestDemoData", "-DebugRoute", "library")
         see("library.first")

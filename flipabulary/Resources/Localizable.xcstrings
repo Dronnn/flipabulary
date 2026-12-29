@@ -28590,6 +28590,101 @@
         }
       }
     },
+    "Ready English words with translations and examples: by level, by situation, by topic. All free." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertige englische Wörter mit Übersetzung und Beispielen: nach Niveau, Situation und Thema. Alles kostenlos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palabras en inglés listas, con traducción y ejemplos: por nivel, por situación, por tema. Todo gratis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des mots anglais prêts, avec traduction et exemples : par niveau, par situation, par thème. Tout est gratuit."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata bahasa Inggris siap pakai dengan terjemahan dan contoh: menurut level, situasi, dan topik. Semua gratis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parole inglesi pronte, con traduzione ed esempi: per livello, per situazione, per tema. Tutto gratis."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訳と例文つきの英単語をすぐに使えます。レベル別、シーン別、テーマ別。すべて無料。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "번역과 예문이 있는 바로 쓸 수 있는 영어 단어: 수준별, 상황별, 주제별. 모두 무료예요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kant-en-klare Engelse woorden met vertaling en voorbeelden: op niveau, op situatie, op onderwerp. Alles gratis."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gotowe angielskie słowa z tłumaczeniem i przykładami: według poziomu, sytuacji i tematu. Wszystko za darmo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palavras em inglês prontas, com tradução e exemplos: por nível, por situação, por tema. Tudo grátis."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовые английские слова с переводом и примерами: по уровню, по ситуации, по теме. Всё бесплатно."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevirisi ve örnekleriyle hazır İngilizce kelimeler: seviyeye, duruma ve konuya göre. Hepsi ücretsiz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готові англійські слова з перекладом і прикладами: за рівнем, за ситуацією, за темою. Усе безкоштовно."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ tiếng Anh có sẵn, kèm bản dịch và ví dụ: theo trình độ, theo tình huống, theo chủ đề. Tất cả miễn phí."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现成的英语单词，附翻译和例句：按级别、按场景、按主题。全部免费。"
+          }
+        }
+      },
+      "comment" : "What's New"
+    },
     "Ready English words. All free." : {
       "localizations" : {
         "de" : {

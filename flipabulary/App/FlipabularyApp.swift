@@ -141,6 +141,7 @@ struct RootView: View {
                     case .voice: router.push(.voice)
                     case .newWord: router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id))
                     case .newStack: router.push(.newFromWords)
+                    case .library: router.push(.library)
                     case .stackSettings: if let id = app.selectedStackID ?? app.library.defaultStack()?.id { router.push(.stackSettings(id)) }
                     }
                 }
