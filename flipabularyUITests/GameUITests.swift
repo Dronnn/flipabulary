@@ -285,6 +285,17 @@ final class GameUITests: XCTestCase {
         }
     }
 
+    /// The alphabet with the most letters: all of its keys are on the screen and can be tapped.
+    @MainActor
+    func testTheArmenianAlphabetFits() {
+        launch("guess", words: "hy")
+        start("guess.key")
+        shot("guess-armenian", after: 0.8)
+        let keys = app.buttons.matching(identifier: "guess.key")
+        XCTAssertGreaterThanOrEqual(keys.count, 38)
+        for index in [0, keys.count - 1] { XCTAssertTrue(keys.element(boundBy: index).isHittable, "\(index)") }
+    }
+
     @MainActor
     func testGuessTheWord() {
         launch("guess")
