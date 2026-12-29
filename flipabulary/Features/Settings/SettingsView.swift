@@ -117,7 +117,7 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var setsRows: some View {
-        SettingsRow(title: "AI helper", detail: sets.leftText.trimmingCharacters(in: ["."]) + " · " + sets.cardsLeftText) { app.router.aiHelperVisible = true }
+        SettingsRow(title: "AI helper", detail: sets.leftText.trimmingCharacters(in: [".", "。"]) + " · " + sets.cardsLeftText) { app.router.aiHelperVisible = true }
             .accessibilityIdentifier("settings.ai")
         SettingsDivider(inset: 16)
         SettingsToggleRow(

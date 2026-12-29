@@ -149,7 +149,7 @@ final class FlipabularyVisualTests: XCTestCase {
         attach("settings", app)
         back(app)
         attach("words", app)
-        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped])
+        try app.auditScreen()
 
         app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
@@ -213,7 +213,7 @@ final class FlipabularyVisualTests: XCTestCase {
         app.staticTexts["Import & Export"].tap()
         XCTAssertTrue(app.navigationBars["Import & Export"].waitForExistence(timeout: 3))
         attach("import-export", app)
-        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped])
+        try app.auditScreen()
         back(app)
 
         app.staticTexts["Local notifications that respect your review workload."].tap()

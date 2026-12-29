@@ -140,7 +140,7 @@ final class ScreensUITests: XCTestCase {
         open("-DebugRoute", "review")
         answerAll(misses: 0)
         shot("review-end-all")
-        tap("Done")
+        tap("review.done")
         tap("words.review")
         shot("review-nothing-due")
         open("-DebugRoute", "review")
@@ -288,7 +288,8 @@ final class ScreensUITests: XCTestCase {
         open("-DebugRoute", "practice", "-DebugPracticeModes", "typing")
         tap("practice.close")
         shot("cram-stop")
-        tap("End Cram")
+        // In whatever language: the question has this button and "Continue".
+        app.alerts.buttons.matching(NSPredicate(format: "NOT (label IN %@)", ["Continue", "Продолжить"])).firstMatch.tap()
         shot("cram-end-nothing")
     }
 }
