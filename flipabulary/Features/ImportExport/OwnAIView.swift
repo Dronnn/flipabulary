@@ -2,6 +2,8 @@ import SwiftUI
 
 /// A stack from the learner's own chat with an AI: our request out, the answer in. It costs nothing of ours.
 struct OwnAIView: View {
+    /// Over the purchase window, not in the settings.
+    var isOverWindows = false
     @Environment(AppEnvironment.self) private var app
     @State private var flow = ImportFlow()
     @State private var choosing: TopicSetRequestView.Side?
@@ -28,7 +30,7 @@ struct OwnAIView: View {
                     .padding(16)
                     .background(AppColor.accentSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .accessibilityIdentifier("ownAI.request")
-                PrimaryActionButton(title: isCopied ? "Copied" : "Copy the request", systemImage: isCopied ? "checkmark" : nil, action: copy)
+                PrimaryActionButton(title: isCopied ? "Copied" : "Copy request", systemImage: isCopied ? "checkmark" : nil, action: copy)
                     .accessibilityIdentifier("ownAI.copy")
                 step(3, "Paste it into your chat with an AI", "Wait for the table and copy the whole answer, or save the file.")
                 step(4, "Come back with the answer", "You see the words before they are saved.")
@@ -39,6 +41,7 @@ struct OwnAIView: View {
                         .accessibilityIdentifier("ownAI.file")
                 }
                 if let error = flow.errorMessage { InlineMessage(text: error) }
+                if let result = flow.result { InlineMessage(text: result, kind: .success).accessibilityIdentifier("ownAI.result") }
                 Text("An AI makes mistakes: look at the words before the import. Write nothing personal into the request.")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
@@ -55,7 +58,11 @@ struct OwnAIView: View {
         .navigationTitle("A stack from your own AI")
         .navigationBarTitleDisplayMode(.large)
         .importsLists(flow)
-        .onAppear { app.prepareOwnAI() }
+        .onAppear {
+            flow.staysOnPage = isOverWindows
+            let request = app.preparedOwnAI
+            if request != sets.ownAI { sets.ownAI = request }
+        }
         .onChange(of: sets.ownAI, initial: true) { _, request in
             isCopied = false
             flow.languages = (request.learned, request.translation)

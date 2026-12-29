@@ -132,7 +132,7 @@ final class LocalizationSweepUITests: XCTestCase {
         }
 
         app.terminate()
-        app = launch(["-UITestOnboarding"])
+        app = launch(["-UITestOnboarding", "-DebugTopicSets", "ok"])
         let next = app.buttons["onboarding.next"]
         var step = 0
         while next.waitForExistence(timeout: 3), step < 12 {

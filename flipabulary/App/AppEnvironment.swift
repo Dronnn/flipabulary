@@ -403,7 +403,7 @@ final class AppEnvironment {
     }
 
     /// Languages of the stack or of the last set, when none were chosen here yet.
-    func prepareOwnAI() {
+    var preparedOwnAI: OwnAIRequest {
         let sets = services.topicSets, stack = selectedStack()
         var request = sets.ownAI
         if request.learned == nil { request.learned = stack?.wordLanguageCode.map(TopicLanguage.init(code:)) ?? sets.request.learned }
@@ -412,7 +412,7 @@ final class AppEnvironment {
             request.translation = stack?.translationLanguageCode.map(TopicLanguage.init(code:)) ?? sets.request.translation
                 ?? (request.learned == native ? nil : native)
         }
-        if request != sets.ownAI { sets.ownAI = request }
+        return request
     }
 
     /// Offered when everything of a stack made by topic is repeated.

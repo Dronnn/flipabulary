@@ -28,12 +28,12 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(store.hasCompleted)
         XCTAssertEqual(store.step, .welcome)
         XCTAssertEqual(store.stepNumber, 1)
-        XCTAssertEqual(store.stepCount, 8)
+        XCTAssertEqual(store.stepCount, 9)
     }
 
     func testStepsForwardAndBack() {
         let store = makeStore()
-        let steps: [OnboardingStep] = [.welcome, .words, .cards, .widgets, .lockScreen, .practice, .progress, .ready]
+        let steps: [OnboardingStep] = [.welcome, .words, .importing, .cards, .widgets, .lockScreen, .practice, .progress, .ready]
         for step in steps {
             XCTAssertEqual(store.step, step)
             XCTAssertEqual(store.isLastStep, step == .ready)
@@ -53,13 +53,13 @@ final class OnboardingTests: XCTestCase {
 
     func testTheQuestionWhereToStartIsOnlyWhereSetsAreOffered() {
         let store = makeStore()
-        store.offerStart(true)
-        XCTAssertEqual(store.stepCount, 9)
+        store.offer(sets: true, ownAI: true)
+        XCTAssertEqual(store.stepCount, 11)
         store.advance()
         XCTAssertEqual(store.step, .start)
         XCTAssertEqual(store.stepNumber, 2)
-        store.offerStart(false)
-        XCTAssertEqual(store.stepCount, 9, "the learner stands on it")
+        store.offer(sets: false, ownAI: false)
+        XCTAssertEqual(store.stepCount, 10, "the learner stands on it")
         store.advance()
         XCTAssertEqual(store.step, .words)
         store.goBack()
@@ -69,10 +69,23 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(store.isPresented)
     }
 
+    func testTheStepAboutTheAIIsThereForTheOwnOneToo() {
+        let store = makeStore()
+        store.offer(sets: false, ownAI: true)
+        XCTAssertEqual(store.stepCount, 10)
+        store.select(.importing)
+        store.advance()
+        XCTAssertEqual(store.step, .ai)
+        store.offer(sets: false, ownAI: false)
+        XCTAssertEqual(store.stepCount, 10, "the learner stands on it")
+        store.advance()
+        XCTAssertEqual(store.step, .cards)
+    }
+
     /// Typed, not added, gone back, and another way taken.
     func testATypedWordIsKeptOnTheOtherWaysToo() {
         let store = makeStore()
-        store.offerStart(true)
+        store.offer(sets: true, ownAI: true)
         store.advance()
         store.startOwnWords()
         XCTAssertEqual(store.entry.word, "")

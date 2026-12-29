@@ -9,6 +9,9 @@ final class ImportFlow {
     private(set) var format = ImportFormat.csv
     var plan: ImportPlan?
     var errorMessage: String?
+    /// Said on the page itself when it lies over other windows, where no toast is seen.
+    var staysOnPage = false
+    fileprivate(set) var result: String?
     private(set) var loading: Task<Void, Never>?
     /// Opens when the preview is closed.
     fileprivate var stackToFill: UUID?
@@ -23,6 +26,7 @@ final class ImportFlow {
     /// `name`: of the new stack.
     func paste(name: String = L10n.text("Imported words")) {
         errorMessage = nil
+        result = nil
         guard let text = UIPasteboard.general.string.nonBlank else {
             errorMessage = L10n.text("There is no text to paste. Copy the list first.")
             return
@@ -32,6 +36,7 @@ final class ImportFlow {
 
     func open(_ url: URL, format: ImportFormat) {
         errorMessage = nil
+        result = nil
         read { try Self.plan(from: url, format: format) }
     }
 
@@ -126,10 +131,14 @@ private struct ImportWindows: ViewModifier {
 
     private func report(_ summary: ImportSummary) {
         summary.waiting.forEach { app.services.stackFills.keep($1, for: $0) }
-        if summary.waiting.count == 1 { return flow.stackToFill = summary.waiting.keys.first }
+        if summary.waiting.count == 1, !flow.staysOnPage { return flow.stackToFill = summary.waiting.keys.first }
         var message = L10n.format("Imported %lld words.", summary.imported)
         if !summary.waiting.isEmpty { message += " " + L10n.text("Words without a translation wait in the settings of their stacks.") }
         if summary.skipped > 0 { message += " " + L10n.format("%lld rows were skipped.", summary.skipped) }
+        if flow.staysOnPage {
+            flow.result = message
+            return AccessibilityNotification.Announcement(message).post()
+        }
         let stackID = summary.stacks.count == 1 ? app.library.stack(named: summary.stacks[0])?.id : nil
         app.router.showToast(message, action: ToastAction(title: "Show words") { [app] in app.showWords(stackID: stackID) })
     }

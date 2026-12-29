@@ -13,6 +13,7 @@ struct TopicSetPurchaseView: View {
 
     @State private var phase = Phase.loading
     @State private var price: String?
+    @State private var showsOwnAI = false
     @State private var message: (text: String, kind: InlineMessage.Kind)?
 
     private var sets: TopicSets { app.services.topicSets }
@@ -38,6 +39,18 @@ struct TopicSetPurchaseView: View {
                 .padding(.top, 6)
         }
         .task { await load() }
+        // Over this window: the card or the request behind it stays as it is.
+        .sheet(isPresented: $showsOwnAI) {
+            NavigationStack {
+                OwnAIView(isOverWindows: true)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showsOwnAI = false }.accessibilityIdentifier("ownAI.done")
+                        }
+                    }
+            }
+            .environment(app)
+        }
         // Approved by a parent, or bought on another device, while the window is open.
         .onChange(of: sets.isSubscribed) { _, isSubscribed in
             if isSubscribed { showBought() }
@@ -64,6 +77,7 @@ struct TopicSetPurchaseView: View {
                     tariff
                 }
                 reason
+                if sets.showsOwnAI { ownAI }
                 if isLargeText { notes }
             }
             .padding(.horizontal, 20)
@@ -163,6 +177,12 @@ struct TopicSetPurchaseView: View {
         .raisedSurface()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("topic.purchase.reason")
+    }
+
+    private var ownAI: some View {
+        SettingsRow(title: "It also works without paying", detail: "Make a stack in your own AI, ChatGPT for example, and import it.") { showsOwnAI = true }
+            .raisedSurface()
+            .accessibilityIdentifier("topic.purchase.ownAI")
     }
 
     private var bottom: some View {

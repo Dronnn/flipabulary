@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Eight or nine steps, each with something to do. Nothing here touches the library before the last one.
+/// Up to eleven steps, most with something to do. Nothing here touches the library before the last one.
 struct OnboardingView: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -16,8 +16,11 @@ struct OnboardingView: View {
     @State private var problem: String?
     @State private var showsWidgetHelp = false
     @State private var wasLockScreenUsed = false
+    @State private var prefersOwnAI = false
 
     private var store: OnboardingStore { app.onboarding }
+    private var sets: TopicSets { app.services.topicSets }
+    private var usesOwnAI: Bool { prefersOwnAI || !sets.isOffered }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,7 +42,8 @@ struct OnboardingView: View {
         .interactiveDismissDisabled()
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
-        .onChange(of: app.services.topicSets.isOffered, initial: true) { _, isOffered in store.offerStart(isOffered) }
+        .onChange(of: sets.isOffered, initial: true) { store.offer(sets: sets.isOffered, ownAI: sets.showsOwnAI) }
+        .onChange(of: sets.showsOwnAI) { store.offer(sets: sets.isOffered, ownAI: sets.showsOwnAI) }
         .onChange(of: store.step, initial: true) { _, step in
             problem = nil
             guard step == .practice else { return }
@@ -80,11 +84,13 @@ struct OnboardingView: View {
     // MARK: Frame
 
     private var dots: some View {
-        HStack(spacing: 8) {
+        // Eleven have to fit between the arrow and "Skip".
+        let size: CGFloat = store.stepCount > 9 ? 6 : 8
+        return HStack(spacing: size) {
             ForEach(store.steps, id: \.rawValue) { step in
                 Capsule()
                     .fill(step == store.step ? AppColor.accentStrong : step.rawValue < store.step.rawValue ? AppColor.accent : AppColor.divider)
-                    .frame(width: step == store.step ? 22 : 8, height: 8)
+                    .frame(width: step == store.step ? size * 2.75 : size, height: size)
             }
         }
         .frame(height: 44)
@@ -156,6 +162,22 @@ struct OnboardingView: View {
         case .words:
             OnboardingPage(title: "Your words", text: "Type a word and its translation. If you already have it, you will be told.", hidesText: isKeyboardUp) {
                 OnboardingWordsStep()
+            }
+        case .importing:
+            OnboardingPage(
+                title: "Have words already? Import them",
+                text: "No need to type them one by one. You can do it later too: “...”, “Import & Export”."
+            ) {
+                OnboardingImportStep { leave(.importList) }
+            }
+        case .ai:
+            OnboardingPage(
+                title: "An AI makes the stack",
+                text: usesOwnAI
+                    ? "The request is always in the settings: “A stack from your own AI”."
+                    : "Name a topic or start a card, it does the rest. You check the words."
+            ) {
+                OnboardingAIStep(usesOwnAI: Binding { usesOwnAI } set: { prefersOwnAI = $0 }) { leave(.topicSet) }
             }
         case .cards:
             OnboardingPage(

@@ -31,11 +31,11 @@ final class JourneyUITests: XCTestCase {
     @MainActor
     func testBeginnerComesFromTheOnboardingToTheFirstAnswer() {
         start("-UITestOnboarding")
-        for step in 1...7 {
-            wait(any("onboarding.steps"), "label == 'Step \(step) of 8'")
+        for step in 1...8 {
+            wait(any("onboarding.steps"), "label == 'Step \(step) of 9'")
             tap(app.buttons["onboarding.next"])
         }
-        wait(any("onboarding.steps"), "label == 'Step 8 of 8'")
+        wait(any("onboarding.steps"), "label == 'Step 9 of 9'")
         shot("beginner-1-ready")
         tap(app.buttons["onboarding.start"])
 

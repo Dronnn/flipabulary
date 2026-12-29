@@ -7,6 +7,9 @@ enum OnboardingStep: Int, CaseIterable, Codable, Sendable {
     /// Only where the sets by AI are offered.
     case start
     case words
+    case importing
+    /// The AI of the app, the learner's own, or both.
+    case ai
     case cards
     case widgets
     case lockScreen
@@ -58,7 +61,7 @@ struct OnboardingWord: Codable, Equatable, Identifiable {
 final class OnboardingStore {
     nonisolated static let completedKey = "flipabulary.onboarding.completed.v1"
     /// The steps had other numbers before.
-    static let stepKey = "flipabulary.onboarding.step.v4"
+    static let stepKey = "flipabulary.onboarding.step.v5"
     static let wordsKey = "flipabulary.onboarding.words.v1"
     static let declinedKey = "flipabulary.onboarding.declinesWords.v1"
 
@@ -85,12 +88,16 @@ final class OnboardingStore {
     var isPresented: Bool
     /// The step "Where do we start?" is there.
     private(set) var hasStartStep = false
+    private(set) var hasAIStep = false
 
-    var steps: [OnboardingStep] { OnboardingStep.allCases.filter { $0 != .start || hasStartStep } }
+    var steps: [OnboardingStep] {
+        OnboardingStep.allCases.filter { ($0 != .start || hasStartStep) && ($0 != .ai || hasAIStep) }
+    }
 
-    func offerStart(_ isOffered: Bool) {
+    func offer(sets: Bool, ownAI: Bool) {
         // Never taken away from under the learner.
-        hasStartStep = isOffered || step == .start
+        hasStartStep = sets || step == .start
+        hasAIStep = sets || ownAI || step == .ai
     }
 
     init(defaults: UserDefaults = .standard) {

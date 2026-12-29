@@ -122971,6 +122971,316 @@
           }
         }
       }
+    },
+    "An .apkg deck: your own or a shared one from the web" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Колода .apkg: своя или общая из интернета"
+          }
+        }
+      }
+    },
+    "Export a set, copy it, paste it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт набора, скопировать, вставить"
+          }
+        }
+      }
+    },
+    "Table" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таблица"
+          }
+        }
+      }
+    },
+    "A CSV file: word, translation, example" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл CSV: слово, перевод, пример"
+          }
+        }
+      }
+    },
+    "Notes or a textbook" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметки или учебник"
+          }
+        }
+      }
+    },
+    "Just a list of words. AI adds the translations." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просто список слов. Перевод подберёт ИИ."
+          }
+        }
+      }
+    },
+    "A list: a word and its translation in every line" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Список: в каждой строке слово и перевод"
+          }
+        }
+      }
+    },
+    "Import now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать сейчас"
+          }
+        }
+      }
+    },
+    "Your own AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свой ИИ"
+          }
+        }
+      }
+    },
+    "“Fishing at the lake”: 20 words with examples" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Рыбалка на озере»: 20 слов с примерами"
+          }
+        }
+      }
+    },
+    "One card" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одна карточка"
+          }
+        }
+      }
+    },
+    "You write the word, it adds translation and example" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы пишете слово, он - перевод и пример"
+          }
+        }
+      }
+    },
+    "A whole stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вся колода"
+          }
+        }
+      }
+    },
+    "It adds examples to your words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Допишет примеры к вашим словам"
+          }
+        }
+      }
+    },
+    "3 sets and 20 cards are free" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 набора и 20 карточек бесплатно"
+          }
+        }
+      }
+    },
+    "Later, if you like, %@ a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дальше по желанию, %@ в месяц"
+          }
+        }
+      }
+    },
+    "Later, if you like, with the subscription" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дальше по желанию, с подпиской"
+          }
+        }
+      }
+    },
+    "Make the first stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собрать первую колоду"
+          }
+        }
+      }
+    },
+    "Paste it into any chat with an AI and fill in what is in brackets" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте в любой чат с ИИ и впишите то, что в скобках"
+          }
+        }
+      }
+    },
+    "Copy its answer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте его ответ"
+          }
+        }
+      }
+    },
+    "In the app: “Import & Export”, “Paste the text”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В приложении: «Импорт и экспорт», «Вставить текст»"
+          }
+        }
+      }
+    },
+    "Free and without limits of ours" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесплатно и без наших лимитов"
+          }
+        }
+      }
+    },
+    "Have words already? Import them" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готовые слова? Импортируйте"
+          }
+        }
+      }
+    },
+    "No need to type them one by one. You can do it later too: “...”, “Import & Export”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переписывать по одному не нужно. Это можно сделать и потом: «...», «Импорт и экспорт»."
+          }
+        }
+      }
+    },
+    "An AI makes the stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Колоду соберёт ИИ"
+          }
+        }
+      }
+    },
+    "The request is always in the settings: “A stack from your own AI”." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос всегда лежит в настройках: «Колода из своего ИИ»."
+          }
+        }
+      }
+    },
+    "Name a topic or start a card, it does the rest. You check the words." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назовите тему или начните карточку, он допишет. Слова проверяете вы."
+          }
+        }
+      }
+    },
+    "It also works without paying" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно и без оплаты"
+          }
+        }
+      }
+    },
+    "Make a stack in your own AI, ChatGPT for example, and import it." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Составьте колоду в своём ИИ, например в ChatGPT, и импортируйте её."
+          }
+        }
+      }
+    },
+    "Copy request" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать запрос"
+          }
+        }
+      }
+    },
+    "Then the exact format for the import, so that the answer fits." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дальше точный формат импорта, чтобы ответ подошёл."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
