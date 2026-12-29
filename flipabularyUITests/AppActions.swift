@@ -20,4 +20,16 @@ extension XCUIApplication {
             return !screen.contains(element.frame)
         }
     }
+
+    /// The list of languages is long: the learner finds one by its name, in English too.
+    @MainActor
+    func chooseLanguage(_ code: String, line: UInt = #line) {
+        let search = descendants(matching: .any)["topic.language.search"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5), line: line)
+        search.tap()
+        search.typeText(Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code)
+        let language = descendants(matching: .any)["topic.language.\(code)"].firstMatch
+        XCTAssertTrue(language.waitForExistence(timeout: 5), "\(code) is not in the list", line: line)
+        language.tap()
+    }
 }

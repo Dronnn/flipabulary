@@ -258,10 +258,12 @@ final class OnboardingUITests: XCTestCase {
     func testLettersAreDraggedWithoutTurningThePage() throws {
         let app = launchOnboarding()
         go(to: 8, app)
-        drag(app, y: 0.22, from: 0.9, to: 0.1)
+        let height = app.windows.firstMatch.frame.height
+        let row = app.buttons["onboarding.mode.quiz"].frame.midY / height
+        drag(app, y: row, from: 0.9, to: 0.1)
         app.buttons["onboarding.mode.mixedLetters"].tap()
         XCTAssertTrue(app.staticTexts["Put the letters in order"].waitForExistence(timeout: 3))
-        for y in [0.38, 0.42, 0.46, 0.5] { drag(app, y: y, from: 0.15, to: 0.6) }
+        for below in [0.16, 0.2, 0.24, 0.28] { drag(app, y: row + below, from: 0.15, to: 0.6) }
         assertStep(app, 8)
         attach("on-7-mixed", app)
     }

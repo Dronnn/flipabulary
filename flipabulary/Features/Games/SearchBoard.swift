@@ -48,6 +48,10 @@ struct SearchBoard: View {
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: 560)
         .layoutPriority(1)
+        #if DEBUG
+        // For a picture of the store: some words are found.
+        .onAppear { grid.hidden.prefix(DebugLaunch.value(of: "-DebugGameFound").flatMap(Int.init) ?? 0).forEach { check($0.places) } }
+        #endif
         ScrollView {
             FlowLayout(spacing: 10, lineSpacing: 10, isCentered: true) {
                 ForEach(grid.hidden) { slip($0) }

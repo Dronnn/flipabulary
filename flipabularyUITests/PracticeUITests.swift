@@ -718,6 +718,8 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["practice.start"].waitForExistence(timeout: 5))
         app.buttons["practice.start"].tap()
         XCTAssertTrue(app.buttons["purchase.more"].waitForExistence(timeout: 5))
+        // On a small phone the row lies under the bar with the button.
+        app.swipeUp()
         app.buttons["purchase.more"].tap()
         app.swipeUp()
         app.buttons["purchase.halfYear"].tap()

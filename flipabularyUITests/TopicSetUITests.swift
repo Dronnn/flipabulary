@@ -53,7 +53,7 @@ final class TopicSetUITests: XCTestCase {
         shot("B2-request")
         tap("topic.get")
         if any("topic.language.search").waitForExistence(timeout: 2) {
-            tap("topic.language.es")
+            app.chooseLanguage("es")
             tap("topic.get")
         }
         see("topic.save")

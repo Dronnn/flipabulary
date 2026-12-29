@@ -69689,7 +69689,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Предпросмотр"
+            "value" : "Просмотр"
           }
         },
         "tr" : {
@@ -141726,7 +141726,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Импортировать %lld"
+            "value" : "Добавить %lld"
           }
         },
         "tr" : {

@@ -53,7 +53,7 @@ final class PhoneTranslationUITests: XCTestCase {
     @MainActor
     private func answerLanguages() {
         tap("languages.word")
-        tap("topic.language.en")
+        app.chooseLanguage("en")
         tap("languages.done")
     }
 

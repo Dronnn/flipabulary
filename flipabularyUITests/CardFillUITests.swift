@@ -55,12 +55,12 @@ final class CardFillUITests: XCTestCase {
         shot("A8-languages")
         if any("languages.word").label.contains("Choose") || any("languages.word").label.contains("Выбрать") {
             tap("languages.word")
-            tap("topic.language.en")
+            app.chooseLanguage("en")
             see("languages.done")
         }
         tap("languages.done")
         if any("topic.language.search").waitForExistence(timeout: 2) {
-            tap("topic.language.es")
+            app.chooseLanguage("es")
             tap("languages.done")
         }
     }

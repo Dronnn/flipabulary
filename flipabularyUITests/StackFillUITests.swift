@@ -36,8 +36,14 @@ final class StackFillUITests: XCTestCase {
     @MainActor
     private func chooseLanguages() {
         tap("fill.language.word")
-        tap("topic.language.en")
+        app.chooseLanguage("en")
         see("fill.begin")
+        // On a phone in English the language of the translation is still open.
+        if any("fill.language.translation").label.contains("Choose") {
+            tap("fill.language.translation")
+            app.chooseLanguage("es")
+            see("fill.begin")
+        }
     }
 
     @MainActor

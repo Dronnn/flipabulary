@@ -145,7 +145,8 @@ enum StoreDemo {
                     sessionID: sessionID,
                     cardID: card.id,
                     grade: card.id != cards[0].id && Int.random(in: 0..<100, using: &random) < 12 ? .again : .good,
-                    timestamp: date.addingTimeInterval(-Double(index) * 12),
+                    // Before the words became due.
+                    timestamp: date.addingTimeInterval(-3_600 - Double(index) * 12),
                     beforeRepeatCount: 1,
                     afterRepeatCount: 2,
                     beforeLifecycle: lifecycle(card, day),
