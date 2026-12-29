@@ -1,0 +1,103 @@
+import Foundation
+
+/// The words of the chosen stacks, for any game. Meanings are compared across the stacks: two of them can hold the same word.
+struct GameWords: Sendable {
+    let words: [PracticeWord]
+    /// Forms two texts are compared in, by the place in `words`.
+    private let wordKeys: [Set<String>]
+    private let translationKeys: [Set<String>]
+    private let places: [UUID: Int]
+    private let byWord: [String: [Int]]
+    private let stacks: [[Int]]
+
+    init(_ all: [PracticeWord]) {
+        let words = all.filter { !$0.word.allSatisfy(\.isWhitespace) && !$0.translation.allSatisfy(\.isWhitespace) }
+        self.words = words
+        func keys(_ text: String, _ language: String?) -> Set<String> {
+            Set((AnswerText.variants(of: text) + [text]).map { AnswerText.key($0, language: language) }).subtracting([""])
+        }
+        wordKeys = words.map { keys($0.word, $0.wordLanguage) }
+        translationKeys = words.map { keys($0.translation, $0.translationLanguage) }
+        places = Dictionary(words.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var byWord: [String: [Int]] = [:]
+        for (index, keys) in wordKeys.enumerated() {
+            for key in keys { byWord[key, default: []].append(index) }
+        }
+        self.byWord = byWord
+        stacks = Dictionary(grouping: words.indices, by: { words[$0].stackID }).sorted { $0.key.uuidString < $1.key.uuidString }.map(\.value)
+    }
+
+    func word(_ id: UUID) -> PracticeWord? { places[id].map { words[$0] } }
+
+    /// Every translation the learner has saved for this word, on any card.
+    private func meanings(_ index: Int) -> Set<String> {
+        wordKeys[index].reduce(into: translationKeys[index]) { result, key in
+            for other in byWord[key] ?? [] { result.formUnion(translationKeys[other]) }
+        }
+    }
+
+    /// On one board nobody could tell which of the two is meant.
+    func collide(_ first: UUID, _ second: UUID) -> Bool {
+        guard let first = places[first], let second = places[second] else { return false }
+        return !wordKeys[first].isDisjoint(with: wordKeys[second])
+            || !meanings(first).isDisjoint(with: translationKeys[second])
+            || !meanings(second).isDisjoint(with: translationKeys[first])
+    }
+
+    /// Words for one board: the same number from every stack as far as it goes, none of them in doubt with another.
+    /// - Parameter seen: words of the last games; they come only when there are no others.
+    func pick(
+        _ count: Int,
+        after seen: Set<UUID> = [],
+        where fits: (PracticeWord) -> Bool = { _ in true },
+        using generator: inout some RandomNumberGenerator
+    ) -> [PracticeWord] {
+        var queues = stacks.shuffled(using: &generator).map { stack in
+            let mixed = stack.shuffled(using: &generator)
+            return Array((mixed.filter { seen.contains(words[$0].id) } + mixed.filter { !seen.contains(words[$0].id) }))
+        }
+        var result: [Int] = [], taken: Set<String> = [], takenMeanings: Set<String> = []
+        // Seen ones lie at the bottom of each stack, but a new word of another stack comes before them.
+        for allowsSeen in [false, true] {
+            var isMoving = true
+            while result.count < count, isMoving {
+                isMoving = false
+                for queue in queues.indices where result.count < count {
+                    while let next = queues[queue].last, allowsSeen || !seen.contains(words[next].id) {
+                        queues[queue].removeLast()
+                        let its = meanings(next)
+                        guard fits(words[next]), wordKeys[next].isDisjoint(with: taken), its.isDisjoint(with: takenMeanings) else { continue }
+                        taken.formUnion(wordKeys[next])
+                        takenMeanings.formUnion(its)
+                        result.append(next)
+                        isMoving = true
+                        break
+                    }
+                }
+            }
+        }
+        return result.map { words[$0] }.shuffled(using: &generator)
+    }
+
+    /// A translation that is wrong for this word on every card of the learner. From the same stack where there is one.
+    func wrongTranslation(for word: PracticeWord, using generator: inout some RandomNumberGenerator) -> PracticeWord? {
+        guard let index = places[word.id] else { return nil }
+        let right = meanings(index)
+        let own = stacks.first { $0.contains(index) } ?? []
+        func candidates(_ from: [Int], _ generator: inout some RandomNumberGenerator) -> [Int] {
+            // A few tries are enough in a big stack.
+            var found: [Int] = []
+            for other in from.count > 60 ? (0..<60).map({ _ in from.randomElement(using: &generator)! }) : from.shuffled(using: &generator)
+            where translationKeys[other].isDisjoint(with: right) {
+                found.append(other)
+                if found.count == 5 { break }
+            }
+            return found
+        }
+        var found = candidates(own, &generator)
+        if found.isEmpty { found = candidates(Array(words.indices), &generator) }
+        // Of like length, or the length gives it away.
+        let length = word.translation.count
+        return found.min { abs(words[$0].translation.count - length) < abs(words[$1].translation.count - length) }.map { words[$0] }
+    }
+}

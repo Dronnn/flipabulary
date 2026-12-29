@@ -34,7 +34,7 @@ struct TopicBalance: Codable, Equatable, Sendable {
 /// The own small service that asks the model. The key to the model is there, never in the app.
 @MainActor
 final class RemoteTopicSetService: TopicSetMaking {
-    static let address = URL(string: "https://sets.mrmaier.com/v1/")!
+    nonisolated static let address = URL(string: "https://sets.mrmaier.com/v1/")!
 
     private let session: URLSession
     private let address: URL

@@ -281,10 +281,7 @@ final class TopicSetUITests: XCTestCase {
         app.launchArguments += extra ?? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         tap("onboarding.next")
-        see("onboarding.topic")
-        shot("12-start")
-        // A word typed and not added is not lost by going back and taking the other way.
-        tap("onboarding.ownWords")
+        // A word typed and not added is not lost by leaving on another way.
         tap("onboarding.words.word")
         app.textFields["onboarding.words.word"].typeText("sunrise")
         tap("onboarding.words.translation")
@@ -298,7 +295,8 @@ final class TopicSetUITests: XCTestCase {
         tap("onboarding.ai.own")
         see("onboarding.ai.copy")
         shot("12d-own-ai")
-        for _ in 0..<3 { tap("onboarding.back") }
+        for _ in 0..<6 { tap("onboarding.next") }
+        shot("12-ready")
         tap("onboarding.topic")
         see("topic.text")
         tap("topic.close")

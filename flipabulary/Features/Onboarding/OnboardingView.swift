@@ -84,7 +84,7 @@ struct OnboardingView: View {
     // MARK: Frame
 
     private var dots: some View {
-        // Eleven have to fit between the arrow and "Skip".
+        // Ten have to fit between the arrow and "Skip".
         let size: CGFloat = store.stepCount > 9 ? 6 : 8
         return HStack(spacing: size) {
             ForEach(store.steps, id: \.rawValue) { step in
@@ -150,15 +150,6 @@ struct OnboardingView: View {
             OnboardingPage(title: "Welcome", text: "Choose the language of the app. You can change it later in Settings.") {
                 OnboardingWelcomeStep()
             }
-        case .start:
-            OnboardingStartStep(
-                topic: { leave(.topicSet) },
-                ownWords: {
-                    store.startOwnWords()
-                    go()
-                },
-                importList: { leave(.importList) }
-            )
         case .words:
             OnboardingPage(title: "Your words", text: "Type a word and its translation. If you already have it, you will be told.", hidesText: isKeyboardUp) {
                 OnboardingWordsStep()
@@ -211,7 +202,7 @@ struct OnboardingView: View {
             }
         case .ready:
             OnboardingPage(title: "You're ready", text: "Choose where to start. Everything can be changed later.") {
-                OnboardingReadyStep(words: store.ownWords, keepsWords: Bindable(store).keepsWords) { leave($0) }
+                OnboardingReadyStep(words: store.ownWords, offersTopics: sets.isOffered, keepsWords: Bindable(store).keepsWords) { leave($0) }
             }
         }
     }
@@ -232,9 +223,6 @@ struct OnboardingView: View {
                     PrimaryActionButton(title: "Turn on", isWorking: isAsking, action: turnOnReminders)
                         .accessibilityIdentifier("onboarding.reminders")
                 }
-            case .start:
-                TextLinkButton(title: "See the app with examples") { go() }
-                    .accessibilityIdentifier("onboarding.next")
             case .ready:
                 PrimaryActionButton(title: savesWords ? "Start learning" : "Add my first word") {
                     leave(savesWords ? .look : .addWord)

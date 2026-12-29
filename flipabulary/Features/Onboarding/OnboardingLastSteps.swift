@@ -577,6 +577,7 @@ struct OnboardingProgressStep: View {
 
 struct OnboardingReadyStep: View {
     let words: [OnboardingWord]
+    let offersTopics: Bool
     @Binding var keepsWords: Bool
     let leave: (OnboardingExit) -> Void
 
@@ -612,6 +613,10 @@ struct OnboardingReadyStep: View {
                     }
                 }
                 .raisedSurface()
+            }
+            if offersTopics {
+                choice("sparkles", "Get 20 words on a topic", "Write a topic, AI chooses the words", .topicSet)
+                    .accessibilityIdentifier("onboarding.topic")
             }
             choice("square.and.arrow.down", "Import a list", "Anki, Quizlet, CSV", .importList)
                 .accessibilityIdentifier("onboarding.import")

@@ -4,8 +4,6 @@ import SwiftUI
 
 enum OnboardingStep: Int, CaseIterable, Codable, Sendable {
     case welcome
-    /// Only where the sets by AI are offered.
-    case start
     case words
     case importing
     /// The AI of the app, the learner's own, or both.
@@ -86,18 +84,15 @@ final class OnboardingStore {
     private(set) var exit = OnboardingExit.look
 
     var isPresented: Bool
-    /// The step "Where do we start?" is there.
-    private(set) var hasStartStep = false
     private(set) var hasAIStep = false
     @ObservationIgnored private var knowsOffer = false
 
     var steps: [OnboardingStep] {
-        OnboardingStep.allCases.filter { ($0 != .start || hasStartStep) && ($0 != .ai || hasAIStep) }
+        OnboardingStep.allCases.filter { $0 != .ai || hasAIStep }
     }
 
     func offer(sets: Bool, ownAI: Bool) {
         // A step that is behind the learner does not appear there later. The first answer comes with the page itself.
-        hasStartStep = sets && (hasStartStep || !knowsOffer || step.rawValue <= OnboardingStep.start.rawValue)
         hasAIStep = (sets || ownAI) && (hasAIStep || !knowsOffer || step.rawValue <= OnboardingStep.ai.rawValue)
         knowsOffer = true
         // Not allowed in this country after all.
@@ -214,11 +209,6 @@ final class OnboardingStore {
     /// Also after going back from the step where it was typed.
     func keepTyped() {
         if typed != nil { addEntry() }
-    }
-
-    /// An empty line instead of the sample, unless something is typed already.
-    func startOwnWords() {
-        if words.isEmpty, typed == nil { typed = OnboardingWord() }
     }
 
     /// A word typed by hand is not lost: the last step offers to keep it.
