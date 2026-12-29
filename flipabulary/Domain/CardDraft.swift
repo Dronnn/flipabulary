@@ -65,7 +65,8 @@ struct CardDraft: Codable, Equatable, Sendable {
     /// a correction, and the last one counts. Otherwise one would be lost, or half of each make a pair nobody has written.
     func isAnotherWord(than saved: CardDraft, opened: CardDraft) -> Bool {
         let mine = pair, theirs = saved.pair, before = opened.pair
-        return mine != before && theirs != before && mine.word != theirs.word && mine.translation != theirs.translation
+        // In common means letter by letter: "si" and "sí" are two words.
+        return mine != before && theirs != before && trimmedWord != saved.trimmedWord && trimmedTranslation != saved.trimmedTranslation
     }
 
     /// Only what was typed or recorded since the editor opened. The rest belongs to the word it showed.

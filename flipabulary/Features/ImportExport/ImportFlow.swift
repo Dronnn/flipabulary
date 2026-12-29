@@ -25,7 +25,7 @@ final class ImportFlow {
     private var unsaved: [Undo] = []
 
     /// For the page.
-    var undo: (@MainActor () -> Void)? { (last ?? unsaved.last)?.perform }
+    var undo: (@MainActor () -> Void)? { staysOnPage ? (last ?? unsaved.last)?.perform : nil }
     /// For the warning above everything, unless the page offers the same.
     var undoOfUnsaved: (@MainActor () -> Void)? {
         guard let undo = unsaved.last, !staysOnPage || last.map({ $0.id != undo.id }) == true else { return nil }

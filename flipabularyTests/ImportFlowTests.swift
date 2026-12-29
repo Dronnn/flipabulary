@@ -111,9 +111,10 @@ final class ImportFlowTests: XCTestCase {
         app.router.toast = nil
         // Another try to import does not take the way back away.
         flow.open(folder.appending(path: "nothing.csv"), format: .csv)
-        try XCTUnwrap(flow.undo)()
+        XCTAssertNil(flow.undo, "a page would take it for the undo of the latest import")
+        try XCTUnwrap(flow.undoOfUnsaved)()
         XCTAssertNil(app.library.stack(named: "Kitchen"))
-        XCTAssertNil(flow.undo)
+        XCTAssertNil(flow.undoOfUnsaved)
     }
 
     /// Two imports, two ways back: each takes only its own words.
@@ -145,6 +146,9 @@ final class ImportFlowTests: XCTestCase {
         guard case .failure = app.deleteStack(stack, mode: .deleteCards) else { return XCTFail("deleted") }
         XCTAssertEqual(stack.cards.count, 2)
         XCTAssertEqual(fills.words(of: stackID).count, 1)
+        // Nor when they were given up on the page before.
+        fills.forgetWords(of: stackID)
+        guard case .failure = app.deleteStack(stack, mode: .deleteCards) else { return XCTFail("deleted") }
         try FileManager.default.removeItem(at: place)
         XCTAssertNoThrow(try app.deleteStack(stack, mode: .deleteCards).get())
         XCTAssertNil(app.library.stack(id: stackID))

@@ -318,9 +318,8 @@ final class AppEnvironment {
         // Unwanted words go first: left behind, they would come back at the next start.
         let restore = fills.wayBack(for: [id])
         if mode == .deleteCards {
-            let unwanted = Set(fills.words(of: id).map(\.id)).union(fills.run(of: id)?.items.map(\.id) ?? [])
             fills.stackIsGone(id, movedTo: nil)
-            guard !fills.wouldComeBack(unwanted) else {
+            guard !fills.wouldComeBack(of: id) else {
                 restore()
                 return .failure(.storage(L10n.text("The words could not be saved on this phone. Do not close the app, make some room and try again.")))
             }

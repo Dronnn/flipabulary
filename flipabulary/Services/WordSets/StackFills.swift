@@ -29,7 +29,7 @@ final class StackFills {
         self.file = file
         stored = Stored()
         if let file { (stored, isBlocked) = Self.read(file) }
-        idsOnFile = Self.ids(in: stored)
+        onFile = Self.ids(in: stored)
     }
 
     /// A file that cannot be read is put aside: the next save must not write over the words in it.
@@ -55,15 +55,17 @@ final class StackFills {
     /// What is asked and what has come would be gone with the app.
     private(set) var isUnsaved = false
 
-    /// The words that would be there after a new start.
-    @ObservationIgnored private var idsOnFile: Set<UUID> = []
+    /// What would be there after a new start, by stack.
+    @ObservationIgnored private var onFile: [UUID: Set<UUID>] = [:]
 
-    private static func ids(in stored: Stored) -> Set<UUID> {
-        Set(stored.words.values.joined().map(\.id)).union(stored.runs.values.flatMap(\.items).map(\.id))
+    private static func ids(in stored: Stored) -> [UUID: Set<UUID>] {
+        stored.words.mapValues { Set($0.map(\.id)) }.merging(stored.runs.mapValues { Set($0.items.map(\.id)) }) { $0.union($1) }
     }
 
     /// Forgotten here, and still in the file because it cannot be written.
-    func wouldComeBack(_ ids: Set<UUID>) -> Bool { isUnsaved && !idsOnFile.isDisjoint(with: ids) }
+    func wouldComeBack(_ ids: Set<UUID>) -> Bool { onFile.values.contains { !$0.isDisjoint(with: ids) } }
+
+    func wouldComeBack(of stackID: UUID) -> Bool { onFile[stackID] != nil }
 
     /// Tapped by the learner, for example after making room on the phone.
     func saveAgain() {
@@ -77,7 +79,7 @@ final class StackFills {
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(stored).write(to: file, options: .atomic)
-            idsOnFile = Self.ids(in: stored)
+            onFile = Self.ids(in: stored)
             if isUnsaved { isUnsaved = false }
         } catch {
             isUnsaved = true

@@ -155,6 +155,13 @@ final class EditorSessionTests: XCTestCase {
         XCTAssertNil(other.card)
         XCTAssertEqual([other.draft.word, other.draft.translation], ["house", "дом"])
 
+        // An accent makes another word too.
+        let (accent, _) = open(.edit(card.id), drafts: drafts)
+        (accent.draft.word, accent.draft.translation) = ("sí", "да")
+        (card.word, card.translation) = ("si", "если")
+        accent.takeChangesFromOtherWindows { _ in false }
+        XCTAssertNil(accent.card)
+
         // The same half in both: the one saved last counts, no second card.
         card.word = "cat"
         card.translation = "кошечка"
