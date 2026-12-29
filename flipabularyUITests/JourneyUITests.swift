@@ -133,17 +133,17 @@ final class JourneyUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["1 row was skipped."].exists)
         shot("collector-1-preview")
-        app.navigationBars["Preview"].buttons["Import"].tap()
+        app.buttons["import.confirm"].firstMatch.tap()
         // The message with this button goes away by itself.
         tap(app.buttons["toast.action"])
         words("Travel words", saved: 4, due: 4)
         shot("collector-2-new-words")
 
         // A word that is there already: what was typed goes into the saved one.
-        tap(app.buttons["words.add"])
+        app.openNewWord()
         type("milk", into: "card.word")
         type("молоко", into: "card.translation")
-        tap(any("card.sourceExample"))
+        tap(app.buttons["card.example.add"])
         any("card.sourceExample").typeText("The milk is cold.")
         tap(app.buttons["card.save"])
         tap(app.alerts["Word already saved"].buttons["Edit existing"])
@@ -250,7 +250,7 @@ final class JourneyUITests: XCTestCase {
         words("Kitchen", saved: 0, due: 0)
 
         let pairs = ["spoon": "ложка", "fork": "вилка", "plate": "тарелка", "cup": "чашка"]
-        tap(app.buttons["words.add"])
+        app.openNewWord()
         tap(any("card.addAnother"))
         for (word, translation) in pairs {
             type(word, into: "card.word")

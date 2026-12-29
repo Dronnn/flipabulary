@@ -24,7 +24,21 @@ enum PastedList {
         }
         // Cut off before the end.
         if let current { blocks.append(current) }
-        return blocks.max { $0.count < $1.count }.flatMap { $0.isEmpty ? nil : $0 }
+        blocks.removeAll { $0.allSatisfy { $0.allSatisfy(\.isWhitespace) } }
+        guard let longest = blocks.max(by: { $0.count < $1.count }) else { return nil }
+        // A long list comes in several blocks of the same form; a block of another form is talk.
+        func form(_ block: [String]) -> (columns: Int, delimiter: CSVDelimiter) {
+            let table = CSVParser.parse(straightQuotes(block.first { !$0.allSatisfy(\.isWhitespace) } ?? ""))
+            return (table.rows.first?.count ?? 0, table.delimiter)
+        }
+        let wanted = form(longest)
+        let header = longest.first { !$0.allSatisfy(\.isWhitespace) }
+        var rows: [String] = []
+        for block in blocks where form(block) == wanted {
+            // The names of the columns once.
+            rows += rows.isEmpty ? block : block.filter { $0 != header || !isHeader($0) }
+        }
+        return rows
     }
 
     private static func markdownTable(_ lines: [String]) -> String? {
@@ -41,18 +55,27 @@ enum PastedList {
         }.joined(separator: "\n")
     }
 
+    private static func isHeader(_ line: String) -> Bool {
+        let row = CSVParser.parse(straightQuotes(line)).rows.first ?? []
+        guard (2...12).contains(row.count), row.allSatisfy({ $0.count <= 40 }) else { return false }
+        let names = ImportField.columns(named: row)
+        return names[.word] != nil && names[.translation] != nil
+    }
+
     /// The words of the chat before our header and after the table. False without a header.
     private static func startAtHeader(_ lines: inout [String]) -> Bool {
-        guard let start = lines.firstIndex(where: { line in
-            let row = CSVParser.parse(straightQuotes(line)).rows.first ?? []
-            guard (2...12).contains(row.count), row.allSatisfy({ $0.count <= 40 }) else { return false }
-            let names = ImportField.columns(named: row)
-            return names[.word] != nil && names[.translation] != nil
-        }) else { return false }
+        guard let start = lines.firstIndex(where: isHeader) else { return false }
         let delimiter = CSVParser.detectDelimiter(in: lines[start]).rawValue
         lines.removeFirst(start)
-        // "Good luck!" is no word.
-        while let last = lines.last, !last.contains(delimiter) { lines.removeLast() }
+        // "Good luck!" is no word, the second line of a cell in quotes is one.
+        var end = 0, inQuotes = false
+        for (index, line) in lines.enumerated() {
+            if inQuotes || line.contains(delimiter) { end = index + 1 }
+            if !straightQuotes(line).count(where: { $0 == "\"" }).isMultiple(of: 2) { inQuotes.toggle() }
+        }
+        // A quote that never ends is a slip.
+        if inQuotes { end = (lines.lastIndex { $0.contains(delimiter) } ?? 0) + 1 }
+        lines = Array(lines.prefix(end))
         return true
     }
 

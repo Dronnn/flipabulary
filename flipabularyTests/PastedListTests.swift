@@ -28,6 +28,43 @@ final class PastedListTests: XCTestCase {
         XCTAssertNil(cards[1].example)
     }
 
+    /// A long answer comes in parts, each with the names of the columns.
+    func testSeveralBlocksOfOneForm() throws {
+        let cards = try cards("""
+        Part 1:
+        ```csv
+        \(header)
+        "ladder","лестница","","","","noun"
+        "hook","крючок","","","","noun"
+        ```
+        Part 2:
+        ```csv
+        \(header)
+        "boat","лодка","","","","noun"
+        ```
+        Save it as:
+        ```
+        cards.csv
+        ```
+        """)
+        XCTAssertEqual(cards.map(\.word), ["ladder", "hook", "boat"])
+    }
+
+    /// Cells copied out of a spreadsheet: a line break and commas inside of quotes.
+    func testCellsWithSeveralLines() {
+        let table = CSVParser.parse("Hund\t\"dog,\nhound, pooch, \"\"mutt\"\"\"\nKatze\tcat\n")
+        XCTAssertEqual(table.delimiter, .tab)
+        XCTAssertEqual(table.rows, [["Hund", "dog,\nhound, pooch, \"mutt\""], ["Katze", "cat"]])
+        XCTAssertEqual(CSVParser.detectDelimiter(in: "nail 5\" long;гвоздь\nboat;лодка"), .semicolon)
+        XCTAssertEqual(CSVParser.detectDelimiter(in: "\"nail;гвоздь\nboat;лодка"), .semicolon)
+    }
+
+    func testTheLastCellInQuotesKeepsItsLines() throws {
+        let cards = try cards("word,translation\ndog,\"dog\nor hound\"\n\nGood luck!")
+        XCTAssertEqual(cards.map(\.word), ["dog"])
+        XCTAssertEqual(cards[0].translation, "dog\nor hound")
+    }
+
     func testTalkAroundWithoutABlock() throws {
         let cards = try cards("Вот карточки, как вы просили:\n\n\(header)\n\"boat\", \"лодка\", \"We rented a boat.\", \"Мы взяли лодку.\", \"bəʊt\", \"noun\"\n\nУдачи!")
         XCTAssertEqual(cards.map(\.word), ["boat"])

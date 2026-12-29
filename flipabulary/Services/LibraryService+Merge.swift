@@ -97,6 +97,10 @@ extension LibraryService {
                removedStackIDs.contains(widgetStackID) {
                 updatedPreferences.widgetDefaults.stackID = merged.id
             }
+            let games = updatedPreferences.gameChoice.stacks
+            if games.contains(where: removedStackIDs.contains) {
+                updatedPreferences.gameChoice.stacks = games.filter { !removedStackIDs.contains($0) } + [merged.id]
+            }
             updatedPreferences.lockScreen.replaceStacks(Set(removedStackIDs), with: merged.id)
             updatedPreferences.lockScreen.replaceCards(removedCardIDMap)
             if let reminderStackID = updatedPreferences.reminders.stackID,
@@ -155,7 +159,19 @@ private extension LibraryService {
                 groups[key, default: []].append(card)
             }
         }
-        return order.compactMap { groups[$0] }
+        return order.compactMap { groups[$0] }.flatMap(apart)
+    }
+
+    /// A word with a recording of its own stays a word of its own: a recording cannot be made again.
+    func apart(_ group: [VocabularyCard]) -> [[VocabularyCard]] {
+        guard group.contains(where: { $0.recording != nil }), let winner = bestCard(in: group) else { return [group] }
+        let word = SearchNormalizer.normalize(winner.word)
+        var recording = winner.recording, alone: Set<UUID> = []
+        for card in group where card.id != winner.id {
+            guard let own = card.recording else { continue }
+            if SearchNormalizer.normalize(card.word) != word || (recording ?? own) != own { alone.insert(card.id) } else { recording = own }
+        }
+        return [group.filter { !alone.contains($0.id) }] + group.filter { alone.contains($0.id) }.map { [$0] }
     }
 
     func mergeKey(word: String, translation: String) -> String {

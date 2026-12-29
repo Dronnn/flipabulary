@@ -171,7 +171,7 @@ extension LibraryService {
                   stack.wordLanguageCode == nil, stack.translationLanguageCode == nil else { continue }
             stack.wordLanguageCode = plan.wordLanguageCode
             stack.translationLanguageCode = plan.translationLanguageCode
-            summary.stacksWithNewLanguages.insert(id)
+            summary.newLanguages[id] = [plan.wordLanguageCode, plan.translationLanguageCode]
         }
 
         if let error = saveError("The imported words could not be saved. %@") { return .failure(error) }
@@ -185,21 +185,25 @@ extension LibraryService {
     }
 
     /// Cards changed or learned since then stay, and their stack with them. Returns how many stayed.
-    func takeBack(_ summary: ImportSummary) -> Result<Int, LibraryWriteError> {
+    /// - Parameter inUse: new stacks that have got other words meanwhile.
+    func takeBack(_ summary: ImportSummary, keeping inUse: Set<UUID> = []) -> Result<Int, LibraryWriteError> {
         let stacks = stacks().filter { summary.stackIDs.contains($0.id) }
+        // A word that was put into a word set is wanted.
+        let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
         var stayed = 0
         for stack in stacks {
             let made = stack.cards.filter { summary.cardIDs.contains($0.id) }
             let doomed = made.filter {
                 $0.updatedAt == $0.createdAt && $0.reviewEvents.isEmpty && $0.practiceAnswers.isEmpty && $0.recording == nil &&
-                    games?.words[$0.id] == nil
+                    games?.words[$0.id] == nil && !chosen.contains($0.id)
             }
             stayed += made.count - doomed.count
             let rest = stack.cards.count - doomed.count
             deleteCards(doomed)
-            if summary.newStackIDs.contains(stack.id), rest == 0 {
+            if summary.newStackIDs.contains(stack.id), rest == 0, !inUse.contains(stack.id) {
                 modelContext.delete(stack)
-            } else if summary.stacksWithNewLanguages.contains(stack.id) {
+            } else if summary.newLanguages[stack.id] == [stack.wordLanguageCode, stack.translationLanguageCode] {
+                // Chosen anew since then: that stays.
                 stack.wordLanguageCode = nil
                 stack.translationLanguageCode = nil
             }

@@ -21,13 +21,14 @@ struct GamesView: View {
                         .accessibilityAddTraits(.isHeader)
                     if let hall {
                         rows(hall)
-                        if isLocked { offer } else if let days = access.freeDaysText {
+                        if !isLocked, let days = access.freeDaysText {
                             Text(verbatim: L10n.format("Memory is always free. The other games: %@", L10n.inLine(days)))
                                 .font(AppFont.caption())
                                 .foregroundStyle(AppColor.textSecondary)
                         }
-                        if hall.sizes != nil, !GameKind.allCases.contains(where: hall.canPlay) { tooFew }
+                        if hall.sizes != nil, !GameKind.allCases.contains(where: { hall.canPlay($0) && ($0 == .memory || !isLocked) }) { tooFew }
                         tiles(hall, width: min(box.size.width, 760) - 40)
+                        if isLocked { offer }
                         Text("Games do not change the schedule of your cards.")
                             .font(AppFont.caption())
                             .foregroundStyle(AppColor.textSecondary)
@@ -109,7 +110,7 @@ struct GamesView: View {
     private var tooFew: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("There are not enough words yet").font(AppFont.font(16, .bold)).foregroundStyle(AppColor.textPrimary)
-            Text("Three words with translations are enough for the first game.").font(AppFont.font(14, .regular)).foregroundStyle(AppColor.textSecondary)
+            Text(isLocked ? "Memory needs four words with translations." : "Three words with translations are enough for the first game.").font(AppFont.font(14, .regular)).foregroundStyle(AppColor.textSecondary)
             HStack(spacing: 18) {
                 Button("Choose words") { choosesWords = true }
                 Button("Add a word") { app.router.presentEditor(.new(stackID: nil)) }

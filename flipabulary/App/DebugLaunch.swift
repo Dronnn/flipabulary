@@ -72,6 +72,10 @@ extension AppEnvironment {
             (cards.first { $0.word == "ephemeral" } ?? cards.first).map { router.presentEditor(.edit($0.id)) }
         case "donationLock": router.donationOffer = DonationOffer(learnedWords: nil)
         case "donation": router.donationOffer = DonationOffer(learnedWords: 24)
+        case "topicList":
+            // The words for a picture of the store.
+            services.topicSets.unsaved = StoreDemo.topicSet
+            openTopicSets()
         case "topic":
             openTopicSets()
             if DebugLaunch.has("-DebugTopicSetsReady") {
@@ -147,9 +151,12 @@ extension AppEnvironment {
         case "en": "cat кошка,house дом,bread хлеб,water вода,friend друг,summer лето,winter зима,window окно,table стол,chair стул,garden сад,river река,forest лес,bridge мост,street улица,school школа,teacher учитель,doctor врач,market рынок,ticket билет,train поезд,plane самолёт,ship корабль,bicycle велосипед,morning утро,evening вечер,night ночь,cloud облако,rain дождь,snow снег,apple яблоко,cheese сыр,butter масло,spoon ложка,knife нож,mirror зеркало"
         default: ""
         }
-        guard let language, !text.isEmpty, case .success(let stack) = library.createStack(named: "Games " + language) else { return }
-        (stack.wordLanguageCode, stack.translationLanguageCode) = (language, "ru")
-        for pair in text.split(separator: ",").map({ $0.split(separator: " ").map(String.init) }) {
+        let store = StoreDemo.game
+        let pairs = store?.words ?? text.split(separator: ",").map { $0.split(separator: " ").map(String.init) }
+        guard let language = store == nil ? language : "en", !pairs.isEmpty,
+              case .success(let stack) = library.createStack(named: "Games " + language) else { return }
+        (stack.wordLanguageCode, stack.translationLanguageCode) = (language, store?.language ?? "ru")
+        for pair in pairs {
             var draft = CardDraft()
             draft.stackID = stack.id
             (draft.word, draft.translation) = (pair[0], pair[1])

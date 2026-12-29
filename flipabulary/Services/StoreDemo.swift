@@ -10,6 +10,18 @@ enum StoreDemo {
         let stacks: [String: String]
         /// English word: translation and translated example.
         let words: [String: [String]]
+        /// Of the translations.
+        var language: String?
+        /// Short words for the games: word and translation.
+        var game: [[String]]?
+        var topic: Topic?
+    }
+
+    private struct Topic: Decodable {
+        let title: String
+        let request: String
+        /// Word, translation, example, translated example, transcription, part of speech.
+        let lines: [[String]]
     }
 
     private struct Word {
@@ -44,18 +56,45 @@ enum StoreDemo {
 
     static var file: String? { DebugLaunch.value(of: "-StoreDemo") }
 
+    private static func content(of path: String) throws -> Content {
+        try JSONDecoder().decode(Content.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+    }
+
+    /// Words of the games and the language of their translations.
+    static var game: (words: [[String]], language: String)? {
+        guard let content = file.flatMap({ try? content(of: $0) }), let words = content.game, let language = content.language else { return nil }
+        return (words, language)
+    }
+
+    /// Words by topic as they come from the AI.
+    static var topicSet: TopicSet? {
+        guard let content = file.flatMap({ try? content(of: $0) }), let topic = content.topic else { return nil }
+        var request = TopicSetRequest()
+        request.topic = topic.request
+        request.learned = TopicLanguage(code: "en")
+        request.translation = content.language.map(TopicLanguage.init(code:))
+        return TopicSet(request: request, title: topic.title, lines: topic.lines.map {
+            TopicSetLine(word: $0[0], translation: $0[1], example: $0[2], exampleTranslation: $0[3], phonetic: $0[4], partOfSpeech: $0[5])
+        })
+    }
+
     static func seed(from path: String, context: ModelContext, stack: VocabularyStack, now: Date, calendar: Calendar) throws {
-        let content = try JSONDecoder().decode(Content.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        let content = try content(of: path)
         let tag = VocabularyTag(name: "B2", createdAt: now)
         context.insert(tag)
         stack.name = content.stacks["english"] ?? stack.name
         stack.shuffleOrder = false
+        // The words are English, the translations have the language of the page: the speaker asks nothing.
+        stack.wordLanguageCode = "en"
+        stack.translationLanguageCode = content.language
         var cards: [VocabularyCard] = []
         for (offset, part) in [(0, main), (1, travel), (2, work)] {
             var target = stack
             if offset > 0 {
                 target = VocabularyStack(name: content.stacks[offset == 1 ? "travel" : "work"] ?? "", createdAt: now.addingTimeInterval(Double(offset)))
                 context.insert(target)
+                target.wordLanguageCode = "en"
+                target.translationLanguageCode = content.language
             }
             for (index, item) in part.enumerated() {
                 let texts = content.words[item.word] ?? []

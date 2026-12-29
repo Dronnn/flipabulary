@@ -137,7 +137,6 @@ final class GameUITests: XCTestCase {
             // Read in one picture of the screen: two questions one after the other could see two cards.
             guard let screen = try? app.snapshot() else { continue }
             let cards = Self.all("sprint.card", in: screen)
-            print("SPRINT", step, cards.map { "\($0.label)=\($0.value ?? "")" }, Self.all("sprint.points", in: screen).map(\.label))
             guard let card = cards.last else { continue }
             let isRight = card.value as? String == "true"
             // The third answer is wrong on purpose.

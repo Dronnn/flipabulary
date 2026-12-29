@@ -232,6 +232,7 @@ final class StackFillTests: XCTestCase {
 
         let result = try harness.library.write(run, into: stack).get()
         XCTAssertEqual(result.count, 3)
+        XCTAssertEqual([stack.wordLanguageCode, stack.translationLanguageCode], ["en", "ru"])
         XCTAssertEqual(empty.sourceExample, "New.")
         XCTAssertEqual(half.sourceExample, "My saw.")
         XCTAssertEqual(half.translatedExample, "Новый.")
@@ -247,6 +248,59 @@ final class StackFillTests: XCTestCase {
         XCTAssertNil(empty.sourceExample)
         XCTAssertEqual(half.translatedExample, "Моя пила.")
         XCTAssertEqual(stack.cards.count, 3)
+        XCTAssertNil(stack.wordLanguageCode, "nobody had chosen the languages before")
+        XCTAssertNil(stack.translationLanguageCode)
+    }
+
+    /// Marked as learned by hand, or put into a word set: no longer only the work of the AI.
+    func testANewWordThatWasUsedStays() throws {
+        let stack = try stack()
+        var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: ["nail", "hook", "boat"].map {
+            var item = StackFillRun.Item(id: UUID(), isNew: true, asked: TopicSetLine(word: $0, translation: ""))
+            item.state = .filled
+            item.meanings = [TopicSetLine(word: "", translation: "перевод \($0)")]
+            return item
+        })
+        run.requestID = UUID()
+        let result = try harness.library.write(run, into: stack).get()
+        let nail = try XCTUnwrap(stack.cards.first { $0.word == "nail" }), hook = try XCTUnwrap(stack.cards.first { $0.word == "hook" })
+        harness.clock.now += 60
+        _ = try harness.library.setFullyLearned(cardID: nail.id, mastered: true).get()
+        harness.preferences.preferences.widgetWordSets = [WidgetWordSet(name: "One", cardIDs: [hook.id])]
+        XCTAssertEqual(try harness.library.takeBack(result).get().map(\.line.word), ["boat"])
+        XCTAssertEqual(Set(stack.cards.map(\.word)), ["nail", "hook"])
+    }
+
+    func testAFileThatCannotBeMovedIsNotWrittenOver() async throws {
+        let folder = URL.temporaryDirectory.appending(path: "stack-fills-locked"), locked = folder.appending(path: "fills.json")
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("broken".utf8).write(to: locked)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fills = StackFills(sets: TopicSets(store: store, service: service, parent: PreviewParent(), defaults: defaults), file: locked)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        let word = WaitingWord(line: TopicSetLine(word: "nail", translation: ""), tags: []), stack = UUID()
+        XCTAssertEqual(fills.keep([word, word], for: stack).count, 1)
+        XCTAssertEqual(fills.keep([word], for: stack).count, 0, "already there")
+        XCTAssertTrue(fills.isUnsaved)
+        XCTAssertEqual(try Data(contentsOf: locked), Data("broken".utf8))
+        fills.saveAgain()
+        XCTAssertFalse(fills.isUnsaved)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 2)
+    }
+
+    func testLanguagesChosenAfterTheAIStay() throws {
+        let stack = try stack(), ladder = try card("ladder", in: stack)
+        var run = StackFillRun(learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example], items: [
+            .init(id: ladder.id, asked: TopicSetLine(CardDraft(card: ladder)))
+        ])
+        XCTAssertTrue(run.take([FilledCard(id: ladder.id, state: .filled, meanings: [TopicSetLine(word: "", translation: "", example: "New.", exampleTranslation: "Новый.")])]))
+        let result = try harness.library.write(run, into: stack).get()
+        stack.translationLanguageCode = "uk"
+        _ = try harness.library.takeBack(result).get()
+        XCTAssertNil(ladder.sourceExample)
+        XCTAssertEqual([stack.wordLanguageCode, stack.translationLanguageCode], ["en", "uk"])
     }
 
     func testACardThatBecameAnotherWordStaysAsItIs() throws {

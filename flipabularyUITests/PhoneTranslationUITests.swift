@@ -96,6 +96,7 @@ final class PhoneTranslationUITests: XCTestCase {
         app.terminate()
 
         launch("ok", route: "editor")
+        tap("card.example.add")
         tap("card.translatedExample")
         any("card.translatedExample").typeText("Поставь лестницу к стене.")
         tap("card.translate")

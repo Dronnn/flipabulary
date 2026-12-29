@@ -58,7 +58,7 @@ struct WordsView: View {
                 search: app.searchText,
                 limit: visibleLimit
             )
-            if effectiveMode == .compact {
+            if isLibraryEmpty || effectiveMode == .compact {
                 compactContent(width: width, cards: cards)
             } else {
                 expandedContent(width: width, mode: effectiveMode, cards: cards)
@@ -176,28 +176,27 @@ struct WordsView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(AppColor.accentSoft, in: Capsule())
-                        Text("\(summary.saved) saved")
-                            .font(AppFont.font(13, .regular))
-                            .foregroundStyle(AppColor.textSecondary)
+                        if !isLibraryEmpty {
+                            Text("\(summary.saved) saved")
+                                .font(AppFont.font(13, .regular))
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
                     }
                     .frame(minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(scopeName), \(summary.saved) saved, \(dueCount) due")
+                .accessibilityLabel(isLibraryEmpty ? Text(verbatim: scopeName) : Text("\(scopeName), \(summary.saved) saved, \(dueCount) due"))
                 .accessibilityHint("Choose stack")
                 .accessibilityIdentifier("words.due")
             }
             Spacer(minLength: 4)
             Menu {
-                Button("Review due cards") {
-                    app.startReview(scopeID: app.selectedStackID)
-                }
-                if hasWords { Button("Cram") { app.startPractice() } }
                 Button("Games") { app.router.push(.games) }
+                Button("Statistics") { app.router.push(.statistics(nil)) }
                 Divider()
                 Button("Stacks") { app.router.push(.stacks) }
-                Button("Statistics") { app.router.push(.statistics(nil)) }
+                Button("Import & Export") { app.router.push(.importExport) }
                 if app.services.topicSets.isOffered {
                     Button("AI helper") { app.router.aiHelperVisible = true }
                 }
@@ -207,8 +206,6 @@ struct WordsView: View {
                 Divider()
                 if let id = app.selectedStackID { Button("Stack settings") { app.router.push(.stackSettings(id)) } }
                 Button("App settings") { app.router.push(.settings) }
-                Button("Import & Export") { app.router.push(.importExport) }
-                Button("Support") { app.router.supportVisible = true }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 18, weight: .semibold))
@@ -220,26 +217,24 @@ struct WordsView: View {
             .accessibilityLabel("More")
             .accessibilityIdentifier("words.more")
 
-            if app.services.topicSets.isOffered || app.services.topicSets.showsOwnAI {
-                Menu {
-                    Button("New word", systemImage: "plus", action: addWord)
-                        .accessibilityIdentifier("words.add.word")
-                    if app.services.topicSets.isOffered {
-                        Button("Words by topic", systemImage: "sparkles") { app.openTopicSets() }
-                            .accessibilityIdentifier("words.add.topic")
-                    }
-                    if app.services.topicSets.showsOwnAI {
-                        Button("A stack from your own AI", systemImage: "bubble.left") { app.router.push(.ownAI) }
-                            .accessibilityIdentifier("words.add.ownAI")
-                    }
-                } label: {
-                    CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {}
+            Menu {
+                Button("New word", systemImage: "plus", action: addWord)
+                    .accessibilityIdentifier("words.add.word")
+                Button("Import a list", systemImage: "square.and.arrow.down") { app.router.push(.importExport) }
+                    .accessibilityIdentifier("words.add.import")
+                if app.services.topicSets.isOffered {
+                    Button("Words by topic", systemImage: "sparkles") { app.openTopicSets() }
+                        .accessibilityIdentifier("words.add.topic")
                 }
-                .accessibilityIdentifier("words.add")
-            } else {
-                CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true, action: addWord)
-                    .accessibilityIdentifier("words.add")
+                if app.services.topicSets.showsOwnAI {
+                    Button("A stack from your own AI", systemImage: "bubble.left") { app.router.push(.ownAI) }
+                        .accessibilityIdentifier("words.add.ownAI")
+                }
+            } label: {
+                CircleIconButton(systemName: "plus", accessibilityLabel: "Add word", filled: true) {}
             }
+            .accessibilityLabel("Add word")
+            .accessibilityIdentifier("words.add")
         }
     }
 
@@ -323,13 +318,16 @@ struct WordsView: View {
                     if let session = app.unfinishedReview() {
                         activeSessionBanner(session)
                     }
-                    if width >= 440 {
-                        DueHero(due: dueCount, total: summary.saved, label: scopeName)
-                    } else {
-                        statCards
+                    // Without a word there is nothing to count, to learn or to look for.
+                    if !isLibraryEmpty {
+                        if width >= 440 {
+                            DueHero(due: dueCount, total: summary.saved, label: scopeName)
+                        } else {
+                            statCards
+                        }
+                        startTiles
+                        searchAndFilters
                     }
-                    startTiles
-                    searchAndFilters
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 2)
@@ -348,6 +346,8 @@ struct WordsView: View {
     }
 
     private var hasWords: Bool { !listIndex.entries.isEmpty }
+    /// Known only after the library was read.
+    private var isLibraryEmpty: Bool { shownInput != nil && !hasWords }
 
     @ViewBuilder
     private var startTiles: some View {
@@ -463,6 +463,11 @@ struct WordsView: View {
         }
     }
 
+    private var importLink: some View {
+        TextLinkButton(title: "Import a list") { app.router.push(.importExport) }
+            .accessibilityIdentifier("words.empty.import")
+    }
+
     @ViewBuilder
     private var emptyState: some View {
         if summary.saved == 0, app.services.topicSets.isOffered {
@@ -478,6 +483,7 @@ struct WordsView: View {
                     .accessibilityIdentifier("words.empty.topic")
                 TextLinkButton(title: "Add a word myself", action: addWord)
                     .accessibilityIdentifier("words.empty.add")
+                importLink
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -485,15 +491,18 @@ struct WordsView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("words.empty")
         } else if summary.saved == 0 {
-            EmptyStateView(
-                title: "Your word list is empty",
-                message: "Save a word and its translation to start practicing.",
-                actionTitle: "Add your first word",
-                action: {
-                    addWord()
-                }
-            )
-            .accessibilityIdentifier("words.empty")
+            VStack(spacing: 0) {
+                EmptyStateView(
+                    title: "Your word list is empty",
+                    message: "Save a word and its translation to start practicing.",
+                    actionTitle: "Add your first word",
+                    action: {
+                        addWord()
+                    }
+                )
+                .accessibilityIdentifier("words.empty")
+                importLink
+            }
         } else {
             EmptyStateView(
                 title: app.searchText.isEmpty ? "No words here" : "No matches",

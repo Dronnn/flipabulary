@@ -131,7 +131,7 @@ struct ImportSummary: Equatable, Sendable {
     var cardIDs: Set<UUID> = []
     var newStackIDs: Set<UUID> = []
     /// Stacks that had no languages before.
-    var stacksWithNewLanguages: Set<UUID> = []
+    var newLanguages: [UUID: [String?]] = [:]
 }
 
 enum ImportExportError: Error, Equatable {

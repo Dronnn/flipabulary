@@ -20,19 +20,9 @@ struct SettingsView: View {
     private var sets: TopicSets { app.services.topicSets }
     private var access: PracticeAccess { app.services.practiceAccess }
 
-    private var purchaseTitle: String {
-        if access.isForever { return "Yours forever" }
-        return access.isUnlocked ? "Your subscription is active" : "Unlock Cram"
-    }
-
-    private var ownedPeriod: String? {
-        guard !access.isForever else { return nil }
-        return PracticeTariff.allCases.first(where: access.owned.contains).map { L10n.text($0.title) }
-    }
-
     private var purchaseDetail: String? {
         guard access.isUnlocked else { return access.freeDaysText }
-        guard access.hasSubscription else { return nil }
+        guard access.hasSubscription else { return "Yours forever" }
         return access.isForever ? "A subscription still runs beside it. You can cancel it." : "Manage subscription"
     }
 
@@ -88,14 +78,13 @@ struct SettingsView: View {
 
     // MARK: Purchases
 
-    private func cramRow(title: String, value: String?, detail: String?) -> some View {
-        SettingsRow(title: title, value: value, detail: detail, showsChevron: access.owned != [.forever]) {
-            if access.hasSubscription {
-                managesSubscription = true
-            } else if !access.isUnlocked {
-                purchase = .tariffs
-            }
-        }
+    private var cramRow: some View {
+        SettingsRow(
+            title: "Cram and all games", value: L10n.text(access.isUnlocked ? "purchased" : "not purchased"),
+            detail: purchaseDetail, showsChevron: access.owned != [.forever],
+            // Bought for good: nothing left to do.
+            action: access.owned == [.forever] ? nil : { if access.hasSubscription { managesSubscription = true } else { purchase = .tariffs } }
+        )
         .accessibilityIdentifier("settings.practice")
     }
 
@@ -236,13 +225,10 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.stacks")
                 }
 
-                if sets.isOffered {
-                    TitledGroup(title: "Purchases") {
-                        cramRow(
-                            title: "Cram", value: L10n.text(access.isUnlocked ? "purchased" : "not purchased"),
-                            detail: access.isUnlocked ? purchaseTitle : purchaseDetail
-                        )
-                        foreverRow
+                TitledGroup(title: "Purchases") {
+                    cramRow
+                    foreverRow
+                    if sets.isOffered {
                         SettingsDivider(inset: 16)
                         SettingsRow(
                             title: "Words by topic", value: L10n.text(sets.isSubscribed ? "purchased" : "not purchased"),
@@ -259,15 +245,10 @@ struct SettingsView: View {
                             }
                         }
                         .accessibilityIdentifier("settings.sets")
-                        SettingsDivider(inset: 16)
-                        SettingsRow(title: "Restore purchases") { Task { await restore() } }
-                            .accessibilityIdentifier("settings.sets.restore")
                     }
-                } else {
-                    TitledGroup(title: "Cram") {
-                        cramRow(title: purchaseTitle, value: ownedPeriod, detail: purchaseDetail)
-                        foreverRow
-                    }
+                    SettingsDivider(inset: 16)
+                    SettingsRow(title: "Restore purchases") { Task { await restore() } }
+                        .accessibilityIdentifier("settings.sets.restore")
                 }
 
                 TitledGroup(title: "Help") {

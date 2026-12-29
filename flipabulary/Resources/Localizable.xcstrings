@@ -35903,100 +35903,6 @@
         }
       }
     },
-    "Voice recordings stay in the app." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sprachaufnahmen bleiben in der App."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las grabaciones de voz se quedan en la app."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les enregistrements vocaux restent dans l’app."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rekaman suara tetap tersimpan di aplikasi."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le registrazioni vocali restano nell'app."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声録音はアプリ内に残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "음성 녹음은 앱 안에 남아 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spraakopnamen blijven in de app."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nagrania głosu pozostają w aplikacji."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As gravações de voz ficam no app."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записи голоса остаются в приложении."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ses kayıtları uygulamada kalır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Записи голосу залишаються в програмі."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bản ghi âm giọng nói vẫn ở trong ứng dụng."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "录音会保留在应用内。"
-          }
-        }
-      }
-    },
     "Which words" : {
       "localizations" : {
         "de" : {
@@ -38635,100 +38541,6 @@
         }
       }
     },
-    "Your subscription is active" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Abo ist aktiv"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu suscripción está activa"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre abonnement est actif"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Langganan Anda aktif"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il tuo abbonamento è attivo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サブスクリプションは有効です"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "구독 이용 중"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je abonnement is actief"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twoja subskrypcja jest aktywna"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sua assinatura está ativa"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подписка действует"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aboneliğiniz etkin"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваша підписка активна"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gói đăng ký của bạn đang hoạt động"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "订阅有效"
-          }
-        }
-      }
-    },
     "Your words" : {
       "localizations" : {
         "de" : {
@@ -38888,7 +38700,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваша навсегда"
+            "value" : "Навсегда ваши"
           }
         },
         "tr" : {
@@ -135279,100 +135091,6 @@
         }
       }
     },
-    "Copy a list, a table or the answer of an AI and paste it here." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте список слов, таблицу или ответ ИИ и вставьте сюда."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopieer een lijst, een tabel of het antwoord van een AI en plak het hier."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リスト、表、またはAIの回答をコピーして、ここにペーストしてください。"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir listeyi, tabloyu veya yapay zekâ yanıtını kopyalayıp buraya yapıştırın."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制列表、表格或 AI 的回答，粘贴到这里。"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia un elenco, una tabella o la risposta di un'IA e incollala qui."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skopiuj listę, tabelę lub odpowiedź AI i wklej tutaj."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопіюйте список, таблицю або відповідь ШІ та вставте сюди."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere eine Liste, eine Tabelle oder die Antwort einer KI und füge sie hier ein."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "목록, 표 또는 AI의 답변을 복사해 여기에 붙여넣으세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie uma lista, uma tabela ou a resposta de uma IA e cole aqui."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez une liste, un tableau ou la réponse d’une IA, puis collez le tout ici."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia una lista, una tabla o la respuesta de una IA y pégala aquí."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sao chép danh sách, bảng hoặc câu trả lời của AI rồi dán vào đây."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salin daftar, tabel, atau jawaban AI, lalu tempel di sini."
-          }
-        }
-      }
-    },
     "No list yet?" : {
       "localizations" : {
         "ru" : {
@@ -144337,16 +144055,6 @@
         }
       }
     },
-    "Everything: words, examples, transcription, tags. Opens in any spreadsheet and comes back whole." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Всё: слова, примеры, транскрипция, теги. Открывается в любой таблице и без потерь загружается обратно."
-          }
-        }
-      }
-    },
     "Word, translation and tags. Import into Anki with File > Import." : {
       "localizations" : {
         "ru" : {
@@ -149331,6 +149039,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скопируйте наш запрос и вставьте ответ"
+          }
+        }
+      }
+    },
+    "Cram and all games" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зубрёжка и все игры"
+          }
+        }
+      }
+    },
+    "Memory needs four words with translations." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для «Мемори» нужны четыре слова с переводом."
+          }
+        }
+      }
+    },
+    "A list from Quizlet, a table or a chat: copy it and paste it here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Список из Quizlet, таблицы или чата: скопируйте и вставьте сюда."
+          }
+        }
+      }
+    },
+    "Words, examples, transcription and tags. Opens in any spreadsheet and can be imported again." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова, примеры, транскрипция и теги. Открывается в любой таблице, и его можно импортировать обратно."
+          }
+        }
+      }
+    },
+    "Voice recordings and your progress stay in the app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи голоса и прогресс остаются в приложении."
           }
         }
       }

@@ -61,7 +61,7 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your word list is empty"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add your first word"].exists)
 
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         let word = app.textFields["card.word"]
         let translation = app.textFields["card.translation"]
         XCTAssertTrue(word.waitForExistence(timeout: 3))
@@ -78,7 +78,7 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testValidationAndAddAnotherKeepsSheetOpen() throws {
         let app = launch(demo: false)
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
 
         app.buttons["card.save"].tap()
@@ -103,7 +103,7 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testAddAnotherSavesEveryWord() throws {
         let app = launch(demo: false)
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
 
         let addAnother = app.descendants(matching: .any)["card.addAnother"]
@@ -440,6 +440,8 @@ final class FlipabularyUITests: XCTestCase {
             XCTAssertTrue(stackRow(app, name: name).waitForExistence(timeout: 3))
         }
 
+        // The ways to a new stack stand above it.
+        for _ in 0..<4 where !app.buttons["stacks.merge"].exists || !app.buttons["stacks.merge"].isHittable { app.swipeUp() }
         app.buttons["stacks.merge"].tap()
         let mergeAction = app.buttons["stacks.merge.action"]
         XCTAssertTrue(mergeAction.waitForExistence(timeout: 3))
@@ -479,7 +481,7 @@ final class FlipabularyUITests: XCTestCase {
 
     @MainActor
     private func addWords(_ app: XCUIApplication, _ pairs: [(String, String)]) {
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         let addAnother = app.descendants(matching: .any)["card.addAnother"]
         XCTAssertTrue(addAnother.exists)
@@ -501,7 +503,7 @@ final class FlipabularyUITests: XCTestCase {
         let app = launch(demo: false)
         addWords(app, [("house", "дом")])
 
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         let word = app.textFields["card.word"]
         XCTAssertTrue(word.waitForExistence(timeout: 3))
         app.descendants(matching: .any)["card.addAnother"].tap()
@@ -524,7 +526,7 @@ final class FlipabularyUITests: XCTestCase {
         let app = launch(demo: false)
         addWords(app, [("bank", "берег")])
 
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         let word = app.textFields["card.word"]
         XCTAssertTrue(word.waitForExistence(timeout: 3))
         word.tap()
@@ -574,6 +576,8 @@ final class FlipabularyUITests: XCTestCase {
         openStacks(app)
         XCTAssertTrue(app.buttons["Merge A, 2 saved, 2 due"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Merge B, 2 saved, 0 due"].exists)
+        // The ways to a new stack stand above it.
+        for _ in 0..<4 where !app.buttons["stacks.merge"].exists || !app.buttons["stacks.merge"].isHittable { app.swipeUp() }
         app.buttons["stacks.merge"].tap()
         stackRow(app, name: "Merge A").tap()
         stackRow(app, name: "Merge B").tap()
@@ -614,6 +618,8 @@ final class FlipabularyUITests: XCTestCase {
             XCTAssertTrue(stackRow(app, name: name).waitForExistence(timeout: 3))
         }
 
+        // The ways to a new stack stand above it.
+        for _ in 0..<4 where !app.buttons["stacks.merge"].exists || !app.buttons["stacks.merge"].isHittable { app.swipeUp() }
         app.buttons["stacks.merge"].tap()
         let rowA = stackRow(app, name: "Keep A")
         let rowB = stackRow(app, name: "Keep B")
@@ -831,8 +837,9 @@ final class FlipabularyUITests: XCTestCase {
         wait("6 of 13")
         XCTAssertEqual(ladder.frame.minY, top, accuracy: 1)
         // Up and down still scrolls.
-        bar(5).press(forDuration: 0.05, thenDragTo: bar(5).withOffset(CGVector(dx: 0, dy: -60)))
-        XCTAssertLessThan(ladder.frame.minY, top - 20)
+        // Down: on a large iPhone the page is at its end already.
+        bar(5).press(forDuration: 0.05, thenDragTo: bar(5).withOffset(CGVector(dx: 0, dy: 60)))
+        XCTAssertGreaterThan(ladder.frame.minY, top + 20)
         XCTAssertEqual(ladder.value as? String, "6 of 13")
         // Back where it was, with the old date.
         let old = try XCTUnwrap(position.flatMap { Int($0.prefix { $0.isNumber }) })
@@ -955,7 +962,7 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testNewWordSingleCardSwipeGoodUpdatesSummary() throws {
         let app = launch()
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         app.textFields["card.word"].tap()
         app.textFields["card.word"].typeText("swipeword")
@@ -978,7 +985,7 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testRealReviewUpdatesGoodCountAndTime() throws {
         let app = launch()
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         app.textFields["card.word"].tap()
         app.textFields["card.word"].typeText("timedword")
@@ -1016,7 +1023,7 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testDuplicateWordAlertNamesTheExistingStack() throws {
         let app = launch()
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         app.textFields["card.word"].tap()
         app.textFields["card.word"].typeText("ephemeral")
@@ -1099,7 +1106,7 @@ final class FlipabularyUITests: XCTestCase {
     func testRotationPreservesEditorDraft() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["words.add"].waitForExistence(timeout: 5))
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         let word = app.textFields["card.word"]
         XCTAssertTrue(word.waitForExistence(timeout: 3))
         word.tap()
@@ -1174,7 +1181,7 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Words"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["words.add"].isHittable)
         XCTAssertTrue(app.buttons["words.review"].isHittable)
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["card.save"].exists)
     }

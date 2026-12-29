@@ -732,8 +732,12 @@ final class StackMergeTests: XCTestCase {
 
         let result = try requireMerge([first.id, second.id], name: "Merged", deleteOriginals: true)
 
-        XCTAssertEqual(cards(in: result.stack).first { $0.word == "Hund" }?.recording, Data([1]))
+        XCTAssertEqual(cards(in: result.stack).first { $0.id == kept.id }?.recording, Data([1]))
         XCTAssertNil(cards(in: result.stack).first { $0.word == "Katze" }?.recording)
+        // A recording cannot be made again: such words stay beside the others.
+        XCTAssertEqual(Set(cards(in: result.stack).compactMap(\.recording)), [Data([1]), Data([2]), Data([3])])
+        XCTAssertEqual(result.stack.cards.count, 4)
+        XCTAssertEqual(result.duplicateCount, 0)
     }
 
     func testDeletingAWordDeletesItsPracticeAnswers() throws {
@@ -894,6 +898,7 @@ final class StackMergeTests: XCTestCase {
         harness.preferences.preferences.selectedStackID = first.id
         harness.preferences.preferences.widgetDefaults.stackID = second.id
         harness.preferences.preferences.reminders.stackID = first.id
+        harness.preferences.preferences.gameChoice.stacks = [first.id, second.id, unrelated.id]
         harness.preferences.preferences.widgetWordSets = [
             WidgetWordSet(name: "One", cardIDs: [loser.id, winner.id, unrelatedCard.id]),
             WidgetWordSet(name: "Two", cardIDs: [loser.id, loser.id])
@@ -910,6 +915,7 @@ final class StackMergeTests: XCTestCase {
             [winner.id, unrelatedCard.id]
         )
         XCTAssertEqual(harness.preferences.preferences.widgetWordSets[1].cardIDs, [winner.id])
+        XCTAssertEqual(harness.preferences.preferences.gameChoice.stacks, [unrelated.id, result.stack.id])
         XCTAssertNotNil(harness.library.stack(id: myWords.id))
     }
 

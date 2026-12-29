@@ -33,7 +33,7 @@ enum CSVParser {
     }
 
     static func detectDelimiter(in text: String) -> CSVDelimiter {
-        let lines = text.split(whereSeparator: \.isNewline).prefix(8)
+        let lines = firstRows(of: text)
         // A tab is never part of a text, commas are: "Hund<tab>dog, hound, pooch".
         if !lines.isEmpty, lines.allSatisfy({ countDelimiter("\t", in: String($0)) > 0 }) { return .tab }
         var best = (delimiter: CSVDelimiter.comma, count: 0)
@@ -42,6 +42,31 @@ enum CSVParser {
             if count > best.count { best = (candidate, count) }
         }
         return best.delimiter
+    }
+
+    /// A field in quotes can have several lines, as cells copied out of a spreadsheet.
+    private static func firstRows(of text: String, limit: Int = 8) -> [Substring] {
+        var rows: [Substring] = [], start = text.startIndex, inQuotes = false, atStartOfField = true
+        var index = text.startIndex
+        while index < text.endIndex, rows.count < limit {
+            let character = text[index]
+            if character == "\"" {
+                // Two quotes inside of a field end and open it again.
+                if inQuotes { inQuotes = false } else if atStartOfField || (index > start && text[text.index(before: index)] == "\"") { inQuotes = true }
+                atStartOfField = false
+            } else if character.isNewline, !inQuotes {
+                if start < index { rows.append(text[start..<index]) }
+                start = text.index(after: index)
+                atStartOfField = true
+            } else {
+                atStartOfField = !inQuotes && CSVDelimiter.allCases.contains { $0.rawValue == character }
+            }
+            index = text.index(after: index)
+        }
+        // A quote that never ends is an inch or a slip.
+        if inQuotes { return Array(text.split(whereSeparator: \.isNewline).prefix(limit)) }
+        if rows.count < limit, start < text.endIndex { rows.append(text[start...]) }
+        return rows
     }
 
     private static func countDelimiter(_ delimiter: Character, in line: String) -> Int {

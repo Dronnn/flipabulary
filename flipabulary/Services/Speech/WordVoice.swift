@@ -123,6 +123,12 @@ final class WordVoice {
 
     func isHeard(_ id: UUID) -> Bool { sound.isPlaying(id) }
 
+    /// The words are out of sight: what is heard ends, what was asked for does not begin.
+    func silence(_ ids: [UUID]) {
+        asked += 1
+        if ids.contains(where: sound.isPlaying) { sound.stop() }
+    }
+
     /// A tap on the speaker: begins, or stops what is heard. What stands in the way is handed back.
     /// - Parameter delay: until a window is out of the way.
     func toggle(_ word: HeardWord, slowly: Bool = false, after delay: Duration? = nil) async -> SpeechProblem? {

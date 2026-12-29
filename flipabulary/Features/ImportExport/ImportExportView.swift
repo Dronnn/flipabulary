@@ -79,7 +79,7 @@ struct ImportExportView: View {
         TitledGroup(title: "Import") {
             actionRow(
                 title: "Paste text",
-                subtitle: "Copy a list, a table or the answer of an AI and paste it here.",
+                subtitle: "A list from Quizlet, a table or a chat: copy it and paste it here.",
                 systemImage: "doc.on.clipboard"
             ) {
                 flow.paste()
@@ -153,7 +153,7 @@ struct ImportExportView: View {
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Voice recordings stay in the app.")
+            Text("Voice recordings and your progress stay in the app.")
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
             GroupedSurface {
@@ -165,7 +165,7 @@ struct ImportExportView: View {
                 .accessibilityIdentifier("export.stack")
 
                 SettingsDivider(inset: 16)
-                actionRow(title: "Export CSV", subtitle: "Everything: words, examples, transcription, tags. Opens in any spreadsheet and comes back whole.", systemImage: "tablecells") {
+                actionRow(title: "Export CSV", subtitle: "Words, examples, transcription and tags. Opens in any spreadsheet and can be imported again.", systemImage: "tablecells") {
                     export(.csv)
                 }
                 SettingsDivider(inset: 16)

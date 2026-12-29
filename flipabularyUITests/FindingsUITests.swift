@@ -91,7 +91,7 @@ final class FindingsUITests: XCTestCase {
     func testTypedTextComesBackAfterTheAppWasClosed() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["words.add"].waitForExistence(timeout: 5))
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         let word = app.textFields["card.word"]
         XCTAssertTrue(word.waitForExistence(timeout: 3))
         word.tap()
@@ -121,7 +121,7 @@ final class FindingsUITests: XCTestCase {
     func testALinkWaitsForTheOpenWord() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["words.add"].waitForExistence(timeout: 5))
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         let word = app.textFields["card.word"]
         XCTAssertTrue(word.waitForExistence(timeout: 3))
         word.tap()

@@ -27,6 +27,8 @@ struct ImportPreviewView: View {
     @State private var left: Set<String> = []
     /// Corrected by hand: another stack does not throw them away.
     @State private var corrected: Set<String> = []
+    /// The same row can be corrected twice.
+    @State private var corrections = 0
     @State private var duplicates = 0
     @State private var asksToClose = false
     @State private var translatedPair: TranslationPair?
@@ -60,11 +62,11 @@ struct ImportPreviewView: View {
 
     /// What the number of repeats depends on.
     private struct Counted: Equatable {
-        let stackID: UUID?, left: Set<String>, corrected: Set<String>, way: Way, translated: Int, isTranslating: Bool
+        let stackID: UUID?, left: Set<String>, corrections: Int, way: Way, translated: Int, isTranslating: Bool
     }
 
     private var counted: Counted {
-        Counted(stackID: destinationStackID, left: left, corrected: corrected, way: way, translated: phoneCards.count, isTranslating: isTranslating)
+        Counted(stackID: destinationStackID, left: left, corrections: corrections, way: way, translated: phoneCards.count, isTranslating: isTranslating)
     }
 
     /// "New stack" must be a new one, so its name may not be taken.
@@ -393,6 +395,7 @@ struct ImportPreviewView: View {
 
     private func change(_ id: String, to card: ImportedCard) {
         corrected.insert(id)
+        corrections += 1
         guard id.hasPrefix("=") else { return phoneCards[id] = card }
         let place = id.dropFirst().split(separator: ".").compactMap { Int($0) }
         plan.decks[place[0]].cards[place[1]] = card

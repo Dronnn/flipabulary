@@ -25,20 +25,27 @@ final class StackFills {
     init(sets: TopicSets, file: URL?) {
         self.sets = sets
         self.file = file
-        stored = file.map(Self.read) ?? Stored()
+        stored = Stored()
+        if let file { (stored, isBlocked) = Self.read(file) }
     }
 
     /// A file that cannot be read is put aside: the next save must not write over the words in it.
-    private static func read(_ file: URL) -> Stored {
-        guard FileManager.default.fileExists(atPath: file.path) else { return Stored() }
+    private static func read(_ file: URL) -> (Stored, isBlocked: Bool) {
+        guard FileManager.default.fileExists(atPath: file.path) else { return (Stored(), false) }
         do {
-            return try JSONDecoder().decode(Stored.self, from: Data(contentsOf: file))
+            return try (JSONDecoder().decode(Stored.self, from: Data(contentsOf: file)), false)
         } catch {
-            let aside = file.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: file, to: aside)
-            return Stored()
+            return (Stored(), !putAside(file))
         }
     }
+
+    private static func putAside(_ file: URL) -> Bool {
+        let aside = file.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
+        return (try? FileManager.default.moveItem(at: file, to: aside)) != nil
+    }
+
+    /// The unreadable file still lies there.
+    @ObservationIgnored private var isBlocked = false
 
     static var defaultFile: URL { URL.applicationSupportDirectory.appending(path: "stack-fills.json") }
 
@@ -46,10 +53,14 @@ final class StackFills {
     private(set) var isUnsaved = false
 
     /// Tapped by the learner, for example after making room on the phone.
-    func saveAgain() { save() }
+    func saveAgain() {
+        if isBlocked, let file { isBlocked = !Self.putAside(file) }
+        save()
+    }
 
     private func save() {
         guard let file else { return }
+        guard !isBlocked else { return isUnsaved = true }
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(stored).write(to: file, options: .atomic)
@@ -63,11 +74,15 @@ final class StackFills {
 
     func words(of stackID: UUID) -> [WaitingWord] { stored.words[stackID] ?? [] }
 
-    func keep(_ words: [WaitingWord], for stackID: UUID) {
-        guard !words.isEmpty else { return }
+    /// Hands back those that were new.
+    @discardableResult
+    func keep(_ words: [WaitingWord], for stackID: UUID) -> [WaitingWord] {
+        guard !words.isEmpty else { return [] }
         // "si" and "sí" are two words.
         var known = Set(self.words(of: stackID).map { $0.line.word.lowercased() })
-        stored.words[stackID, default: []] += words.filter { known.insert($0.line.word.lowercased()).inserted }
+        let new = words.filter { known.insert($0.line.word.lowercased()).inserted }
+        if !new.isEmpty { stored.words[stackID, default: []] += new }
+        return new
     }
 
     /// Those that became cards, or all.

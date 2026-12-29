@@ -135,8 +135,14 @@ private struct ImportWindows: ViewModifier {
             }
     }
 
-    private func report(_ summary: ImportSummary) {
-        summary.waiting.forEach { app.services.stackFills.keep($1, for: $0) }
+    private func report(_ imported: ImportSummary) {
+        var summary = imported
+        for (stackID, words) in imported.waiting {
+            let new = app.services.stackFills.keep(words, for: stackID)
+            summary.waiting[stackID] = new.isEmpty ? nil : new
+            summary.skipped += words.count - new.count
+        }
+        if !summary.waiting.isEmpty, app.services.stackFills.isUnsaved { return warn(summary) }
         // Everything waits for the AI: straight to it. Otherwise the result comes first.
         if summary.waiting.count == 1, summary.imported == 0, !flow.staysOnPage { return flow.stackToFill = summary.waiting.keys.first }
         let waiting = summary.waiting.count == 1 ? summary.waiting.first : nil
@@ -158,10 +164,28 @@ private struct ImportWindows: ViewModifier {
         app.router.showToast(message, action: fill ?? show, secondAction: ToastAction(title: "Undo") { takeBack(summary) })
     }
 
+    /// Stays until the words that wait are on the phone.
+    private func warn(_ summary: ImportSummary) {
+        app.haptics.error()
+        app.router.showToast(
+            L10n.text("The words could not be saved on this phone. Do not close the app, make some room and try again."),
+            action: ToastAction(title: "Try again") { [app] in
+                app.services.stackFills.saveAgain()
+                if app.services.stackFills.isUnsaved { warn(summary) }
+            },
+            secondAction: ToastAction(title: "Undo") { takeBack(summary) }
+        )
+    }
+
     private func takeBack(_ summary: ImportSummary) {
         flow.undo = nil
         let message: String
-        switch app.library.takeBack(summary) {
+        let mine = summary.cardIDs.union(summary.waiting.values.joined().map(\.id)), fills = app.services.stackFills
+        // Words that came into the new stack since then, and what the AI does with them.
+        let inUse = summary.newStackIDs.filter { id in
+            !mine.isSuperset(of: fills.words(of: id).map(\.id)) || !mine.isSuperset(of: fills.run(of: id)?.items.map(\.id) ?? [])
+        }
+        switch app.library.takeBack(summary, keeping: inUse) {
         case .success(let stayed):
             app.haptics.success()
             for (stackID, words) in summary.waiting {

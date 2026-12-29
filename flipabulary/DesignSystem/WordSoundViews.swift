@@ -189,7 +189,7 @@ struct WordSoundButtons: View {
     }
 }
 
-/// Under the word: what is heard for it, and the choice.
+/// In the details of a word: what is heard for it, and the choice.
 struct WordVoiceRow: View {
     @Environment(AppEnvironment.self) private var app
     let word: HeardWord
@@ -202,15 +202,17 @@ struct WordVoiceRow: View {
             option(.apple, "Apple voice")
             option(.silent, "No sound")
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: isSilent ? "speaker.slash" : "speaker.wave.2").font(.system(size: 13)).accessibilityHidden(true)
-                Text(verbatim: text).multilineTextAlignment(.leading)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Voice").font(AppFont.caption()).foregroundStyle(AppColor.textSecondary)
+                    Text(verbatim: text).font(AppFont.fieldValue()).foregroundStyle(AppColor.textPrimary).multilineTextAlignment(.leading)
+                }
                 Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(AppColor.textMuted)
+                    .accessibilityHidden(true)
             }
-            .font(AppFont.font(13, .medium))
-            .foregroundStyle(AppColor.accentInk)
-            .frame(minHeight: 40)
+            .padding(.vertical, 10)
+            .frame(minHeight: 72)
             .contentShape(Rectangle())
         }
         .accessibilityLabel("Voice of the word")
@@ -225,13 +227,6 @@ struct WordVoiceRow: View {
             choice = value
         } label: {
             if choice == value { Label(title, systemImage: "checkmark") } else { Text(title) }
-        }
-    }
-
-    private var isSilent: Bool {
-        switch app.voice.source(of: word) {
-        case .silent, .nothing, .noVoice: true
-        case .recording, .speech, .needsLanguage: false
         }
     }
 

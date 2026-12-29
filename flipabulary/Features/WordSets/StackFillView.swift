@@ -202,6 +202,11 @@ struct StackFillView: View {
         switch app.library.takeBack(result) {
         case .success(let words):
             fills.keep(words, for: stackID)
+            // The words wait only in memory: the page stays, with the button to save them.
+            if fills.isUnsaved {
+                app.haptics.error()
+                return self.result = nil
+            }
             app.haptics.success()
             app.router.showToast(L10n.text("Everything is as it was."))
             close()

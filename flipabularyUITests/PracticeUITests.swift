@@ -459,7 +459,7 @@ final class PracticeUITests: XCTestCase {
     @MainActor
     func testWordsThatDoNotFitStandApartInTheList() throws {
         let app = launchApp()
-        app.buttons["words.add"].firstMatch.tap()
+        app.openNewWord()
         let word = app.textFields["card.word"].firstMatch
         XCTAssertTrue(word.waitForExistence(timeout: 5))
         word.tap()
@@ -741,7 +741,7 @@ final class PracticeUITests: XCTestCase {
         let row = app.buttons["settings.practice"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         for _ in 0..<6 where !row.isHittable { app.swipeUp() }
-        XCTAssertTrue(row.label.contains("Unlock Cram"), row.label)
+        XCTAssertTrue(row.label.contains("not purchased"), row.label)
         shot(app, "settings-locked")
         XCTAssertFalse(app.buttons["settings.practice.forever"].exists)
         row.tap()
@@ -750,7 +750,7 @@ final class PracticeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["purchase.done"].waitForExistence(timeout: 5))
         app.buttons["purchase.done"].tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertFalse(row.label.contains("Unlock"), row.label)
+        XCTAssertFalse(row.label.contains("not purchased"), row.label)
         shot(app, "settings-owned")
         // The purchase window does not open any more; the policy and the terms stay within reach.
         for id in ["settings.write", "settings.rate", "settings.privacy", "settings.terms"] {

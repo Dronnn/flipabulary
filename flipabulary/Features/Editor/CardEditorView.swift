@@ -30,6 +30,7 @@ struct CardEditorView: View {
     @State private var showTagPicker = false
     @State private var addAnother = false
     @State private var moreDetailsExpanded = false
+    @State private var showsExamples = false
     @State private var didLoad = false
     @State private var savedFeedback: String?
     @State private var wordStats: WordStatistics?
@@ -135,6 +136,10 @@ struct CardEditorView: View {
             }
             .speechProblem($speechProblem)
             .onChange(of: existingCard?.id, initial: true) { voiceChoice = savedVoiceChoice }
+            // Written, imported or filled in: an example is always seen.
+            .onChange(of: draft.isBlank(.example) && draft.isBlank(.exampleTranslation), initial: true) { _, isEmpty in
+                if !isEmpty { showsExamples = true }
+            }
             .onChange(of: draft) {
                 // "Enter a word" goes away with the first letter.
                 if !validation.isValid { validation = app.library.validate(draft) }
@@ -429,39 +434,7 @@ struct CardEditorView: View {
                     .padding(.trailing, 12)
                 }
                 offer(.word)
-                if !draft.isBlank(.word) {
-                    DictionaryButton(word: draft.trimmedWord)
-                }
-                if !app.sound.isRecording(soundOwner), draft.recording != nil || Speech.text(of: draft.trimmedWord) != nil {
-                    WordVoiceRow(word: heard, choice: $voiceChoice)
-                        // Chosen in another window: that counts as long as nothing was chosen here.
-                        .onChange(of: savedVoiceChoice) { old, new in if voiceChoice == old { voiceChoice = new } }
-                }
                 WordSoundStatus(hasRecording: draft.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
-                if offersFilling {
-                    CardFillRow(
-                        state: fill.state, draft: draft, start: startFilling, cancel: fill.reset, undo: undoFilling,
-                        choose: chooseMeaning
-                    ) { word in
-                        draft.word = word
-                        // The change of the word closes the proposal first.
-                        Task { startFilling() }
-                    }
-                } else {
-                    SettingsDivider(inset: 16)
-                }
-                fieldBlock(
-                    label: "Example",
-                    text: $draft.sourceExample,
-                    placeholder: "Optional source example",
-                    limit: 2_000,
-                    error: validation.sourceExampleError,
-                    field: .sourceExample,
-                    axis: .vertical,
-                    identifier: "card.sourceExample"
-                )
-                offer(.example)
-                wordFromExample
                 SettingsDivider(inset: 16)
                 fieldBlock(
                     label: "Translation",
@@ -475,20 +448,69 @@ struct CardEditorView: View {
                     isRequired: true
                 )
                 offer(.translation)
-                SettingsDivider(inset: 16)
-                fieldBlock(
-                    label: "Translated example",
-                    text: $draft.translatedExample,
-                    placeholder: "Optional translated example",
-                    limit: 2_000,
-                    error: validation.translatedExampleError,
-                    field: .translatedExample,
-                    axis: .vertical,
-                    identifier: "card.translatedExample"
-                )
-                offer(.exampleTranslation)
+                if !draft.isBlank(.word) {
+                    DictionaryButton(word: draft.trimmedWord)
+                }
+                if offersFilling {
+                    CardFillRow(
+                        state: fill.state, draft: draft, start: startFilling, cancel: fill.reset, undo: undoFilling,
+                        choose: chooseMeaning
+                    ) { word in
+                        draft.word = word
+                        // The change of the word closes the proposal first.
+                        Task { startFilling() }
+                    }
+                } else {
+                    SettingsDivider(inset: 16)
+                }
+                if showsExamples { examples } else { addExampleRow }
             }
         }
+    }
+
+    @ViewBuilder
+    private var examples: some View {
+        fieldBlock(
+            label: "Example",
+            text: $draft.sourceExample,
+            placeholder: "Optional source example",
+            limit: 2_000,
+            error: validation.sourceExampleError,
+            field: .sourceExample,
+            axis: .vertical,
+            identifier: "card.sourceExample"
+        )
+        offer(.example)
+        wordFromExample
+        SettingsDivider(inset: 16)
+        fieldBlock(
+            label: "Translated example",
+            text: $draft.translatedExample,
+            placeholder: "Optional translated example",
+            limit: 2_000,
+            error: validation.translatedExampleError,
+            field: .translatedExample,
+            axis: .vertical,
+            identifier: "card.translatedExample"
+        )
+        offer(.exampleTranslation)
+    }
+
+    /// An example is good to have, but nobody needs it to save a word.
+    private var addExampleRow: some View {
+        Button {
+            showsExamples = true
+            focus = .sourceExample
+        } label: {
+            Label("Add an example", systemImage: "plus")
+                .font(AppFont.font(14.5, .semibold))
+                .foregroundStyle(AppColor.accentInk)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .accessibilityIdentifier("card.example.add")
     }
 
     private var organization: some View {
@@ -519,6 +541,10 @@ struct CardEditorView: View {
         GroupedSurface {
             DisclosureGroup(isExpanded: $moreDetailsExpanded) {
                 VStack(spacing: 0) {
+                    if draft.recording != nil || Speech.text(of: draft.trimmedWord) != nil {
+                        WordVoiceRow(word: heard, choice: $voiceChoice)
+                        SettingsDivider(inset: 16)
+                    }
                     fieldBlock(
                         label: "Transcription",
                         text: $draft.phonetic,
@@ -554,6 +580,8 @@ struct CardEditorView: View {
             }
             .tint(AppColor.accent)
             .padding(.horizontal, 16)
+            // Chosen in another window: that counts as long as nothing was chosen here.
+            .onChange(of: savedVoiceChoice) { old, new in if voiceChoice == old { voiceChoice = new } }
         }
     }
 
@@ -725,7 +753,7 @@ struct CardEditorView: View {
     @ViewBuilder
     private func offer(_ field: CardText) -> some View {
         if let offer = phone.offers[field], draft.isBlank(field), fill.state != .working {
-            let order: [CardText] = [.word, .example, .translation, .exampleTranslation]
+            let order: [CardText] = [.word, .translation, .example, .exampleTranslation]
             CardOfferView(
                 offer: offer,
                 explains: order.first { if case .text = phone.offers[$0] { draft.isBlank($0) } else { false } } == field,
@@ -998,6 +1026,7 @@ struct CardEditorView: View {
         initialDraft.stackID = draft.stackID
         initialDraft.tagNames = draft.tagNames
         draft = initialDraft
+        showsExamples = false
         existingCard = nil
         voiceChoice = nil
         wordStats = nil

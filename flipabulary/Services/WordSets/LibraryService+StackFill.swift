@@ -76,12 +76,15 @@ extension LibraryService {
     /// The words that wait for a translation again. Cards changed or learned since then stay as they are.
     func takeBack(_ result: StackFillResult) -> Result<[WaitingWord], LibraryWriteError> {
         guard let stack = stack(id: result.stackID) else { return .failure(.missingStack) }
+        // A word that was put into a word set is wanted.
+        let chosen = Set(preferences.preferences.widgetWordSets.flatMap(\.cardIDs))
         var words: [WaitingWord] = [], doomed: [VocabularyCard] = []
         for card in stack.cards {
             if let written = result.changed[card.id], TopicSetLine(CardDraft(card: card)) == written.after {
                 put(written.before, into: card)
             } else if let word = result.created[card.id], TopicSetLine(CardDraft(card: card)) == result.createdLines[card.id],
-                      card.reviewEvents.isEmpty, card.practiceAnswers.isEmpty, card.recording == nil, games?.words[card.id] == nil {
+                      card.updatedAt == card.createdAt, card.reviewEvents.isEmpty, card.practiceAnswers.isEmpty, card.recording == nil,
+                      games?.words[card.id] == nil, !chosen.contains(card.id) {
                 words.append(word)
                 doomed.append(card)
             }

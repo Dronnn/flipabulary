@@ -59,7 +59,6 @@ final class VoiceUITests: XCTestCase {
         launch(["-DebugRoute", "editor"])
         tap("card.word")
         any("card.word").typeText("luggage")
-        XCTAssertTrue(any("card.voice").waitForExistence(timeout: 5))
         shot("word-1")
         tap("card.listen")
         XCTAssertTrue(any("speech.language.save").waitForExistence(timeout: 8))
@@ -68,6 +67,11 @@ final class VoiceUITests: XCTestCase {
         tap("speech.language.save")
         XCTAssertTrue(any("speech.language.save").waitForNonExistence(timeout: 5))
         shot("word-3-reads", after: 0.8)
+        // The choice for one word lies in the details.
+        let details = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "More details", "Подробнее")).firstMatch
+        for _ in 0..<5 where !details.isHittable { app.swipeUp(velocity: 400) }
+        details.tap()
+        for _ in 0..<4 where !any("card.voice").isHittable { app.swipeUp(velocity: 400) }
         XCTAssertTrue(any("card.voice").value.map { "\($0)" }?.contains("·") == true)
         tap("card.voice")
         shot("word-4-menu")

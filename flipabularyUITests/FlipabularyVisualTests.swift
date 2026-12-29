@@ -151,7 +151,7 @@ final class FlipabularyVisualTests: XCTestCase {
         attach("words", app)
         try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .textClipped])
 
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         attach("editor", app)
         app.buttons["card.close"].tap()
@@ -195,7 +195,7 @@ final class FlipabularyVisualTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Words"].waitForExistence(timeout: 5))
         attach("words", app)
 
-        app.buttons["words.add"].tap()
+        app.openNewWord()
         XCTAssertTrue(app.textFields["card.word"].waitForExistence(timeout: 3))
         attach("editor", app)
         app.buttons["card.close"].tap()

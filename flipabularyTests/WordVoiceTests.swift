@@ -71,6 +71,21 @@ final class WordVoiceTests: XCTestCase {
         XCTAssertEqual(device.spoken.count, 3, "held once more: once more from the beginning")
     }
 
+    func testOnlyTheNewestWordIsHeard() async {
+        let voice = await voice(), first = word("ladder"), second = word("luggage")
+        async let slow = voice.toggle(first, after: .milliseconds(60))
+        try? await Task.sleep(for: .milliseconds(10))
+        _ = await voice.toggle(second)
+        _ = await slow
+        XCTAssertEqual(device.spoken.map(\.text), ["luggage"])
+        XCTAssertTrue(voice.isHeard(second.id))
+        // The learner speaks: nothing comes between.
+        _ = await sound.record(owner: first.id) { _ in }
+        _ = await voice.toggle(second)
+        XCTAssertTrue(sound.isRecording(first.id))
+        XCTAssertEqual(device.spoken.count, 1)
+    }
+
     func testWhatIsMissingIsHandedBack() async {
         let voice = await voice(), unknown = word("Gift", nil)
         var problem = await voice.toggle(unknown)

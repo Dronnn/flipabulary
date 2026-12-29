@@ -225,7 +225,7 @@ private struct WatchTryoutCase: View {
     }
 
     private func silence() {
-        if watch.cards.contains(where: { app.voice.isHeard($0.id) }) { app.sound.stop() }
+        app.voice.silence(watch.cards.map(\.id))
     }
 
     private var screen: some View {

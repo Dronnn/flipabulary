@@ -18,6 +18,8 @@ final class ImportUndoTests: XCTestCase {
         let before = harness.library.stacks().map(\.id), tags = harness.library.tags().count
         let summary = try harness.library.importPlan(plan([card("cup", "чашка", tags: ["home"]), card("fork", "вилка")]), destinationStackID: nil).get()
         XCTAssertEqual(summary.cardIDs.count, 2)
+        XCTAssertEqual(try harness.library.takeBack(summary, keeping: summary.newStackIDs).get(), 0)
+        XCTAssertNotNil(harness.library.stack(named: "Kitchen"), "other words wait in it")
         XCTAssertEqual(try harness.library.takeBack(summary).get(), 0)
         XCTAssertEqual(harness.library.stacks().map(\.id), before)
         XCTAssertEqual(harness.library.tags().count, tags)
@@ -47,6 +49,16 @@ final class ImportUndoTests: XCTestCase {
         XCTAssertEqual(harness.library.stack(named: "Kitchen")?.cards.map(\.translation), ["кружка"])
     }
 
+    func testAWordChosenForAWordSetStays() throws {
+        let harness = try TestHarness()
+        defer { harness.finish() }
+        let summary = try harness.library.importPlan(plan([card("cup", "чашка"), card("fork", "вилка")]), destinationStackID: nil).get()
+        let cup = try XCTUnwrap(harness.library.stack(named: "Kitchen")?.cards.first { $0.word == "cup" })
+        harness.preferences.preferences.widgetWordSets = [WidgetWordSet(name: "One", cardIDs: [cup.id])]
+        XCTAssertEqual(try harness.library.takeBack(summary).get(), 1)
+        XCTAssertEqual(harness.library.stack(named: "Kitchen")?.cards.map(\.word), ["cup"])
+    }
+
     func testLanguagesComeWithTheWordsAndGoWithThem() throws {
         let harness = try TestHarness()
         defer { harness.finish() }
@@ -59,6 +71,12 @@ final class ImportUndoTests: XCTestCase {
         XCTAssertEqual([stack.wordLanguageCode, stack.translationLanguageCode], ["en", "ru"])
         _ = try harness.library.takeBack(summary).get()
         XCTAssertNil(stack.wordLanguageCode)
+
+        // Chosen anew after the import: that stays.
+        let third = try harness.library.importPlan(second, destinationStackID: stack.id).get()
+        _ = harness.library.setLanguages(of: stack, word: TopicLanguage(code: "en"), translation: TopicLanguage(code: "uk"))
+        _ = try harness.library.takeBack(third).get()
+        XCTAssertEqual([stack.wordLanguageCode, stack.translationLanguageCode], ["en", "uk"])
 
         // A stack that knows its languages keeps them.
         _ = harness.library.setLanguages(of: stack, word: TopicLanguage(code: "de"), translation: TopicLanguage(code: "ru"))
