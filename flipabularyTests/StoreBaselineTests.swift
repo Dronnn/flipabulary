@@ -5,7 +5,7 @@ import SwiftData
 /// Opens a frozen copy of a library written by the shipped 1.5 (40) schema. Every future schema change
 /// must keep this test green through a SwiftData migration, so existing users never lose data.
 ///
-/// `Fixtures/Store-1.7-60` is what the shipped 1.7 (60) left on a device: library, settings, typed text, words for
+/// `Fixtures/Store-1.7-60` and `Store-1.9-70` are what the shipped versions left on a device: library, settings, typed text, words for
 /// the widgets. Both were written by the code of their version and may not be written again by a newer one. For the
 /// next version check out the tag of the shipped one and run `testWriteBaselineFixture` there with the environment
 /// variable `FLIPABULARY_WRITE_STORE_FIXTURE` set to an output directory (for xcodebuild prefix it with `TEST_RUNNER_`).
@@ -15,10 +15,19 @@ final class StoreBaselineTests: XCTestCase {
         .deletingLastPathComponent()
         .appendingPathComponent("Fixtures", isDirectory: true)
     private static let fixtureDirectory = fixtures.appendingPathComponent("Store-1.5-40", isDirectory: true)
-    private static let fixture17 = fixtures.appendingPathComponent("Store-1.7-60", isDirectory: true)
+    /// What a shipped version left on a device. Every file of the test bundle needs its own name.
+    private struct Shipped {
+        let version: String, folder: String
+        var directory: URL { fixtures.appendingPathComponent(folder, isDirectory: true) }
+        var store: String { "library-\(version).store" }
+        var preferences: String { "preferences-\(version).json" }
+        var unsaved: String { "unsaved-\(version).json" }
+        var snapshot: String { "widget-snapshot-\(version).json" }
+    }
+    private static let v17 = Shipped(version: "1.7", folder: "Store-1.7-60"), v19 = Shipped(version: "1.9", folder: "Store-1.9-70")
+    /// The one `testWriteBaselineFixture` writes.
+    private static let newest = v19
     private static let storeName = "default.store"
-    /// Every file of the test bundle needs its own name.
-    private static let store17 = "library-1.7.store"
 
     private enum ID {
         static let stack = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
@@ -169,6 +178,18 @@ final class StoreBaselineTests: XCTestCase {
         return settings
     }
 
+    /// With what came in 1.8 and 1.9.
+    private var settings19: AppPreferences {
+        var settings = settings17
+        settings.lastRatingRequest = RatingRequestRecord(date: Self.graded, version: "1.9")
+        settings.practiceGoesOn = false
+        settings.lockScreen.dueSource = .stack(ID.stack)
+        settings.lockScreen.underClock.source = .wordSet(ID.wordSet)
+        settings.lockScreen.aboveClock.cardID = ID.learnedCard
+        settings.lockScreen.live.source = .stack(ID.stack)
+        return settings
+    }
+
     private var unsaved17: UnsavedWord {
         var draft = CardDraft()
         draft.word = "գիրք"
@@ -188,17 +209,17 @@ final class StoreBaselineTests: XCTestCase {
         let directory = URL(fileURLWithPath: output, isDirectory: true)
         try? FileManager.default.removeItem(at: directory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let configuration = ModelConfiguration(schema: FlipabularySchema.schema, url: directory.appendingPathComponent(Self.store17))
+        let configuration = ModelConfiguration(schema: FlipabularySchema.schema, url: directory.appendingPathComponent(Self.newest.store))
         let container = try ModelContainer(for: FlipabularySchema.schema, configurations: [configuration])
         try populate17(container.mainContext)
-        try JSONEncoder().encode(settings17).write(to: directory.appendingPathComponent("preferences-1.7.json"))
-        try JSONEncoder().encode([unsaved17]).write(to: directory.appendingPathComponent("unsaved-1.7.json"))
+        try JSONEncoder().encode(settings19).write(to: directory.appendingPathComponent(Self.newest.preferences))
+        try JSONEncoder().encode([unsaved17]).write(to: directory.appendingPathComponent(Self.newest.unsaved))
         let card = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<VocabularyCard>()).first { $0.id == ID.learnedCard })
         let word = WidgetCardSnapshot(
             id: card.id, word: card.word, translation: card.translation, lifecycle: "learned", repeatCount: 3,
             threshold: 3, dueAt: Self.due, createdAt: Self.created
         )
-        try WidgetSnapshotStore(fileURL: directory.appendingPathComponent("widget-snapshot-1.7.json")).save(WidgetSnapshot(
+        try WidgetSnapshotStore(fileURL: directory.appendingPathComponent(Self.newest.snapshot)).save(WidgetSnapshot(
             schemaVersion: WidgetSnapshot.currentSchemaVersion, generatedAt: Self.graded, stacks: [], defaultStackID: nil,
             defaultSort: .manual, defaultShowTranslations: true, languageCode: "ru",
             wordSets: [WidgetWordSetSnapshot(
@@ -207,19 +228,23 @@ final class StoreBaselineTests: XCTestCase {
         ))
     }
 
-    /// The whole app starts on what 1.7 left: every word, answer and setting is there, also after a second start.
-    func testTheAppStartsOnWhat17Left() async throws {
+    func testTheAppStartsOnWhat17Left() throws { try checkStart(on: Self.v17, settings: settings17) }
+
+    func testTheAppStartsOnWhat19Left() throws { try checkStart(on: Self.v19, settings: settings19) }
+
+    /// The whole app starts on it: every word, answer and setting is there, also after a second start.
+    private func checkStart(on shipped: Shipped, settings: AppPreferences) throws {
         let directory = fresh("update")
-        try FileManager.default.copyItem(at: Self.fixture17, to: directory)
+        try FileManager.default.copyItem(at: shipped.directory, to: directory)
         defer { try? FileManager.default.removeItem(at: directory) }
         let suite = "update.tests.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        for (file, key) in [("preferences-1.7.json", PreferencesStore.storageKey), ("unsaved-1.7.json", DraftStore.storageKey)] {
+        for (file, key) in [(shipped.preferences, PreferencesStore.storageKey), (shipped.unsaved, DraftStore.storageKey)] {
             defaults.set(try Data(contentsOf: directory.appendingPathComponent(file)), forKey: key)
         }
         for start in ["first", "second"] {
-            let container = try PersistenceContainer.openStore(at: directory.appendingPathComponent(Self.store17))
+            let container = try PersistenceContainer.openStore(at: directory.appendingPathComponent(shipped.store))
             let services = AppServices(container: container, defaults: defaults)
             services.maintenance.refresh()
             services.preferences.reconcile(validStackIDs: Set(services.maintenance.stacks().map(\.id)))
@@ -236,7 +261,7 @@ final class StoreBaselineTests: XCTestCase {
             XCTAssertEqual(answer.result, .almost, start)
             XCTAssertEqual(try context.fetch(FetchDescriptor<PracticeSession>()).map(\.modes), [[.quiz, .typing]], start)
 
-            XCTAssertEqual(services.preferences.preferences, settings17, start)
+            XCTAssertEqual(services.preferences.preferences, settings, start)
             XCTAssertNil(defaults.data(forKey: PreferencesStore.backupKey), start)
             XCTAssertEqual(services.drafts.latest, unsaved17, start)
             services.preferences.preferences.schemaVersion = 1 // Written again by this version.
@@ -244,9 +269,12 @@ final class StoreBaselineTests: XCTestCase {
     }
 
     /// After an update the widgets run before the app is opened.
-    func testTheWidgetsReadTheWordsOf17() throws {
-        let file = Self.fixture17.appendingPathComponent("widget-snapshot-1.7.json")
-        let snapshot = try XCTUnwrap(WidgetSnapshotStore(fileURL: file).load())
+    func testTheWidgetsReadTheWordsOfAShippedVersion() throws {
+        for shipped in [Self.v17, Self.v19] { try checkWidgets(of: shipped) }
+    }
+
+    private func checkWidgets(of shipped: Shipped) throws {
+        let snapshot = try XCTUnwrap(WidgetSnapshotStore(fileURL: shipped.directory.appendingPathComponent(shipped.snapshot)).load())
         XCTAssertEqual(snapshot.wordSets.first?.cards.map(\.word), ["սովորել"])
         XCTAssertEqual(snapshot.defaultWordSetID, ID.wordSet)
         XCTAssertEqual(snapshot.languageCode, "ru")
