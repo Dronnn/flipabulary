@@ -465,9 +465,9 @@ final class TopicSetTests: XCTestCase {
         )
         let request = sets().request
         let left = try await remote.left(subscription: nil)
-        XCTAssertEqual(left, 2)
+        XCTAssertEqual(left, TopicBalance(left: 2, cardsLeft: 7))
         _ = try? await remote.make(request, subscription: "paid")
-        await remote.drop(request, subscription: "paid")
+        await remote.drop(request.id, subscription: "paid")
         let bodies = RecordingProtocol.bodies
         XCTAssertEqual(Set(bodies.keys), ["/v1/left", "/v1/set", "/v1/drop"])
         XCTAssertEqual(bodies["/v1/left"], ["app": "app"], "nothing about the learner")
@@ -489,7 +489,7 @@ final class TopicSetTests: XCTestCase {
     }
 }
 
-/// Keeps what was sent and answers that two sets are left.
+/// Keeps what was sent and answers that two sets and seven cards are left.
 private final class RecordingProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var bodies: [String: [String: String]] = [:]
 
@@ -505,7 +505,7 @@ private final class RecordingProtocol: URLProtocol, @unchecked Sendable {
         stream.close()
         Self.bodies[url.path()] = try? JSONDecoder().decode([String: String].self, from: data)
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data(#"{"left":2}"#.utf8))
+        client?.urlProtocol(self, didLoad: Data(#"{"left":2,"cardsLeft":7}"#.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
 }

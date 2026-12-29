@@ -4,7 +4,8 @@ import SwiftUI
 struct TopicSetGateView: View {
     let close: () -> Void
     let addWord: () -> Void
-    let importList: () -> Void
+    /// Nil where a card is open: there it would be lost.
+    var importList: (() -> Void)?
     let goBack: () -> Void
 
     @Environment(AppEnvironment.self) private var app
@@ -81,7 +82,7 @@ struct TopicSetGateView: View {
 
     private var tooYoung: some View {
         TopicSetNotice(
-            icon: "list.bullet", title: "AI word sets are for ages 13 and up",
+            icon: "list.bullet", title: "The AI is for ages 13 and up",
             text: "Everything else in the app works as usual: cards, Cram, widgets."
         ) { otherWays }
     }
@@ -90,8 +91,10 @@ struct TopicSetGateView: View {
     private var otherWays: some View {
         PrimaryActionButton(title: "Add word", action: addWord)
             .accessibilityIdentifier("topic.addWord")
-        SecondaryActionButton(title: "Import a list", action: importList)
-            .accessibilityIdentifier("topic.import")
+        if let importList {
+            SecondaryActionButton(title: "Import a list", action: importList)
+                .accessibilityIdentifier("topic.import")
+        }
     }
 
     // MARK: Parent
@@ -106,8 +109,8 @@ struct TopicSetGateView: View {
                     .font(AppFont.font(16, .bold))
                     .foregroundStyle(AppColor.textPrimary)
                 line("cloud", "Requests go to OpenAI in the USA")
-                line("list.bullet", "A list of words comes back")
-                line("lock", "Your name and your words are not sent")
+                line("list.bullet", "Words, translations and examples come back")
+                line("lock", "Your name and voice recordings are not sent")
             }
             .multilineTextAlignment(.leading)
             .padding(16)
@@ -143,7 +146,7 @@ struct TopicSetGateView: View {
     private var waiting: some View {
         TopicSetNotice(
             icon: "person.2", title: "Waiting for the parent",
-            text: "The sets open as soon as the parent allows them. Your request is kept."
+            text: "The AI opens as soon as the parent allows it. What you typed is kept."
         ) {
             PrimaryActionButton(title: "Back to my words", action: close)
                 .accessibilityIdentifier("topic.parent.leave")
@@ -156,7 +159,7 @@ struct TopicSetGateView: View {
     private var impossible: some View {
         TopicSetNotice(
             icon: "person.2.slash", title: "The request could not be sent",
-            text: "Under 18, a parent opens the sets through Family Sharing by Apple. It is not set up on this device."
+            text: "Under 18, a parent opens the AI through Family Sharing by Apple. It is not set up on this device."
         ) { otherWays }
     }
 
@@ -175,20 +178,22 @@ struct TopicSetGateView: View {
     private var consent: some View {
         TopicSetNotice(
             icon: "cloud", title: "Your request goes to OpenAI",
-            text: "This is an AI service from the USA. It chooses the words and sends a list back.", isReadFirst: true
+            text: "This is an AI service from the USA. It chooses words or fills in your cards.", isReadFirst: true
         ) {
             VStack(spacing: 14) {
                 TitledGroup(title: "Sent") {
-                    sent("Text of your request", isSent: true)
+                    sent("Text of your request, languages, level", isSent: true)
                     SettingsDivider(inset: 48)
-                    sent("Languages and level", isSent: true)
+                    sent("Texts of the card you fill in", isSent: true)
+                    SettingsDivider(inset: 48)
+                    sent("Words of the stack, so that they do not come again", isSent: true)
                 }
                 TitledGroup(title: "Not sent") {
-                    sent("Your words and voice recordings", isSent: false)
+                    sent("Your other words and voice recordings", isSent: false)
                     SettingsDivider(inset: 48)
                     sent("Name and statistics", isSent: false)
                 }
-                Text("Our server keeps only the number of sets and an anonymous number of your App Store purchase.")
+                Text("Our server keeps the answer for one day, in case it gets lost on the way. After that only the number of sets and cards and an anonymous number of your App Store purchase.")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textSecondary)
                 Link("Privacy Policy", destination: PracticePurchaseView.privacy)

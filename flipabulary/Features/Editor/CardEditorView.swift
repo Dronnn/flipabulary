@@ -41,10 +41,30 @@ struct CardEditorView: View {
     @State private var asksForMicrophone = false
     @State private var needsMicrophone = false
 
+    @State private var fill = CardFill()
+    @State private var checksAge = false
+    @State private var hasCheckedAge = false
+    @State private var showsGate = false
+    @State private var showsPurchase = false
+    @State private var asksForLanguages = false
+    /// The window over the editor has done its part: goes on when it is closed.
+    @State private var continuesFilling = false
+
     @FocusState private var focus: Field?
 
     private enum Field: Hashable {
         case word, sourceExample, translation, translatedExample, phonetic, partOfSpeech
+
+        var text: CardText {
+            switch self {
+            case .word: .word
+            case .sourceExample: .example
+            case .translation: .translation
+            case .translatedExample: .exampleTranslation
+            case .phonetic: .phonetic
+            case .partOfSpeech: .partOfSpeech
+            }
+        }
     }
 
     private var isEditing: Bool { existingCard != nil }
@@ -140,6 +160,49 @@ struct CardEditorView: View {
                 MicrophonePrompt(isPresented: $asksForMicrophone)
                     .environment(app)
             }
+            .sheet(isPresented: $asksForLanguages, onDismiss: continueFilling) {
+                let known = languages(of: stack)
+                StackLanguagesSheet(
+                    learned: known.learned ?? sets.recentLanguages.first,
+                    translation: known.translation ?? TopicLanguage(code: OnboardingSample.interfaceLanguage.rawValue),
+                    action: "Fill in"
+                ) { learned, translation in
+                    if let stack, case .failure(let error) = app.library.setLanguages(of: stack, word: learned, translation: translation) {
+                        generalError = error.localizedDescription
+                    }
+                    fill.languages = (learned, translation)
+                    continuesFilling = true
+                }
+                .environment(app)
+            }
+            .fullScreenCover(isPresented: $showsGate, onDismiss: continueFilling) {
+                TopicSetGateView(close: { showsGate = false }, addWord: { showsGate = false }, goBack: { showsGate = false })
+                    .background(AppColor.page)
+                    .environment(app)
+                    .onChange(of: sets.gate) { _, gate in
+                        guard gate == .open else { return }
+                        continuesFilling = true
+                        showsGate = false
+                    }
+            }
+            .fullScreenCover(isPresented: $showsPurchase, onDismiss: continueFilling) {
+                TopicSetPurchaseView { continuesFilling = true }
+                    .environment(app)
+            }
+            .checksAge($checksAge) { isSettled in
+                guard isSettled else { return }
+                hasCheckedAge = true
+                startFilling()
+            }
+            .onChange(of: draft.trimmedWord) { fill.questionChanged() }
+            .onChange(of: draft.stackID) {
+                fill.languages = nil
+                fill.questionChanged()
+            }
+            .onChange(of: sets.gate) { _, gate in
+                // Taken back in another window.
+                if gate != .open, fill.state == .working { fill.reset() }
+            }
             .interactiveDismissDisabled(isDirty || app.sound.isRecording(soundOwner))
             .onLibraryChange {
                 // Deleted in another window: the text stays here and can be saved as a new word.
@@ -147,6 +210,7 @@ struct CardEditorView: View {
             }
             .task {
                 loadIfNeeded()
+                if sets.isOffered { await sets.readLeft() }
             }
             .onChange(of: showsAnswerHistory || showsPracticeHistory || showStackPicker || showTagPicker) { _, isCovered in
                 if isCovered { app.sound.stop(owner: soundOwner) }
@@ -170,6 +234,7 @@ struct CardEditorView: View {
             if phase != .active { keepUnsavedText() } else { app.sound.refreshMicrophoneAccess() }
         }
         .onDisappear {
+            fill.reset()
             app.sound.cancelRecording(owner: soundOwner)
             app.sound.stop(owner: soundOwner)
             app.router.hasUnsavedText = false
@@ -341,7 +406,18 @@ struct CardEditorView: View {
                     .padding(.trailing, 12)
                 }
                 WordSoundStatus(hasRecording: draft.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
-                SettingsDivider(inset: 16)
+                if offersFilling {
+                    CardFillRow(
+                        state: fill.state, draft: draft, start: startFilling, cancel: fill.reset, undo: undoFilling,
+                        choose: chooseMeaning
+                    ) { word in
+                        draft.word = word
+                        // The change of the word closes the proposal first.
+                        Task { startFilling() }
+                    }
+                } else {
+                    SettingsDivider(inset: 16)
+                }
                 fieldBlock(
                     label: "Example",
                     text: $draft.sourceExample,
@@ -433,7 +509,7 @@ struct CardEditorView: View {
                         .font(AppFont.fieldValue())
                         .foregroundStyle(AppColor.textPrimary)
                     Spacer()
-                    Text("Optional")
+                    Text(isWrittenByAI(.phonetic) || isWrittenByAI(.partOfSpeech) ? "filled in" : "Optional")
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textSecondary)
                 }
@@ -546,11 +622,13 @@ struct CardEditorView: View {
         identifier: String? = nil,
         isRequired: Bool = false
     ) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let isWaiting = fill.state == .working && focus != field && text.wrappedValue.nonBlank == nil
+        let isFilled = isWrittenByAI(field.text)
+        return VStack(alignment: .leading, spacing: 5) {
             Text(LocalizedStringKey(label))
                 .font(AppFont.sectionLabel())
                 .foregroundStyle(AppColor.textSecondary)
-            TextField("", text: text, prompt: Text(LocalizedStringKey(placeholder)).foregroundStyle(AppColor.textMuted), axis: axis)
+            TextField("", text: text, prompt: Text(LocalizedStringKey(placeholder)).foregroundStyle(isWaiting ? .clear : AppColor.textMuted), axis: axis)
                 .font(AppFont.font(17, axis == .vertical ? .regular : .semibold))
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(axis == .vertical ? 2...5 : 1...1)
@@ -562,7 +640,18 @@ struct CardEditorView: View {
                 .accessibilityLabel(Text(LocalizedStringKey(label)))
                 .accessibilityIdentifier(identifier ?? "")
                 // Room for the round buttons of the sound.
-                .padding(.trailing, field == .word ? (draft.recording == nil || app.sound.isRecording(soundOwner) ? 48 : 94) : 0)
+                .padding(.trailing, field == .word ? (draft.recording == nil || app.sound.isRecording(soundOwner) ? 48 : 94) : isFilled ? 32 : 0)
+                .overlay(alignment: .leading) {
+                    if isWaiting { CardFillPlaceholder(isLong: axis == .vertical) }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if isFilled {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(AppColor.accent)
+                            .accessibilityLabel("Filled in by AI")
+                    }
+                }
             HStack {
                 if let error {
                     Text(verbatim: error)
@@ -585,6 +674,65 @@ struct CardEditorView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: 72)
+    }
+
+    // MARK: Filled in by AI
+
+    private var sets: TopicSets { app.services.topicSets }
+
+    private var offersFilling: Bool {
+        sets.isOffered && sets.gate != .tooYoung && CardFillRow.isNeeded(fill.state, draft: draft)
+    }
+
+    private func isWrittenByAI(_ text: CardText) -> Bool { fill.filling?.isWritten(text, in: draft) ?? false }
+
+    private func languages(of stack: VocabularyStack?) -> (learned: TopicLanguage?, translation: TopicLanguage?) {
+        (stack?.wordLanguageCode.map(TopicLanguage.init(code:)), stack?.translationLanguageCode.map(TopicLanguage.init(code:)))
+    }
+
+    /// Age, consent, purchase and languages first, each only when it is missing.
+    private func startFilling() {
+        guard hasCheckedAge else { return checksAge = true }
+        guard sets.gate == .open else { return showsGate = true }
+        guard !sets.areCardsUsedUp || fill.isPaidFor(draft) else { return showsPurchase = true }
+        let known = languages(of: stack)
+        guard let languages = fill.languages ?? known.learned.flatMap({ learned in known.translation.map { (learned, $0) } }) else {
+            focus = nil
+            return asksForLanguages = true
+        }
+        fill.start(draft, cardID: existingCard?.id ?? draftID, languages: languages, sets: sets) { filling in
+            var filling = filling
+            withAnimation(.easeInOut(duration: 0.25)) {
+                filling.choose(0, in: &draft)
+                fill.show(filling)
+            }
+            app.haptics.success()
+            AccessibilityNotification.Announcement(L10n.text("Filled in")).post()
+        } onUsedUp: {
+            showsPurchase = true
+        }
+    }
+
+    private func continueFilling() {
+        guard continuesFilling else { return }
+        continuesFilling = false
+        startFilling()
+    }
+
+    private func chooseMeaning(_ index: Int) {
+        guard var filling = fill.filling else { return }
+        app.haptics.selection()
+        filling.choose(index, in: &draft)
+        fill.show(filling)
+    }
+
+    private func undoFilling() {
+        guard var filling = fill.filling else { return }
+        app.haptics.selection()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            filling.undo(in: &draft)
+            fill.reset()
+        }
     }
 
     // MARK: Load and save
@@ -614,6 +762,10 @@ struct CardEditorView: View {
     private func takeChangesFromOtherWindows() {
         guard let existingCard else { return }
         let saved = CardDraft(card: existingCard)
+        // Written by hand in another window: that counts more than a text of the AI nobody touched here.
+        for text in CardText.allCases where isWrittenByAI(text) && !saved.isBlank(text) {
+            draft[keyPath: text.inDraft] = initialDraft[keyPath: text.inDraft]
+        }
         draft = draft.rebased(from: initialDraft, onto: saved)
         initialDraft = saved
     }
@@ -667,6 +819,8 @@ struct CardEditorView: View {
         }
         switch app.library.saveCard(draft: draft, existing: existingCard, addAnyway: addAnyway) {
         case .success(let card):
+            // An answer on the way has nowhere to go any more.
+            fill.reset()
             existingCard = card
             initialDraft = draft
             onSaved?(card)
@@ -697,6 +851,7 @@ struct CardEditorView: View {
         // It may have been deleted in another window meanwhile.
         guard let duplicate = duplicateID.flatMap(app.library.card) else { return }
         let typed = draft.changes(since: initialDraft)
+        fill.reset()
         existingCard = duplicate
         initialDraft = CardDraft(card: duplicate)
         draft = initialDraft.filled(from: typed)
@@ -714,6 +869,7 @@ struct CardEditorView: View {
     }
 
     private func keepOrganizationAndClear() {
+        fill.reset()
         initialDraft = CardDraft()
         initialDraft.stackID = draft.stackID
         initialDraft.tagNames = draft.tagNames

@@ -167,8 +167,14 @@ final class AppServices {
             if state == "offline" { service.error = .offline }
             if state == "senseless" { service.error = .notUnderstood }
             if state == "down" { service.error = .unavailable }
-            if state == "over" { service.used = TopicSets.freeSets }
-            if state == "month" { service.paid = TopicSets.setsAMonth }
+            if state == "over" {
+                service.used = TopicSets.freeSets
+                service.usedCards = TopicSets.freeCards
+            }
+            if state == "month" {
+                service.paid = TopicSets.setsAMonth
+                service.paidCards = TopicSets.cardsAMonth
+            }
             let sets = TopicSets(store: store, service: service, parent: PreviewParent(), defaults: defaults, reset: reset)
             if DebugLaunch.has("-DebugTopicSetsOpen") {
                 sets.answer(.adult)

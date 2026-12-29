@@ -24,7 +24,7 @@ struct TopicSetPurchaseView: View {
             if phase == .bought {
                 TopicSetNotice(
                     icon: "checkmark", title: "Purchase complete",
-                    text: "Up to 100 sets a month, words and phrases."
+                    text: "100 sets and 500 cards every month."
                 ) {
                     PrimaryActionButton(title: "Done", action: close)
                         .accessibilityIdentifier("topic.purchase.done")
@@ -50,7 +50,7 @@ struct TopicSetPurchaseView: View {
                 signs
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Words by topic").sectionLabelStyle()
-                    Text("Words on any topic")
+                    Text("Words and cards with AI")
                         .font(AppFont.font(26, .bold, relativeTo: .title))
                         .foregroundStyle(AppColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -97,7 +97,7 @@ struct TopicSetPurchaseView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(["Up to 100 sets a month", "Words and phrases in any language", "With translations and examples"], id: \.self) { text in
+            ForEach(["100 sets of words a month", "500 cards a month: translations and examples", "Words and phrases in any language", "A whole stack is filled in at once"], id: \.self) { text in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 14, weight: .bold))

@@ -338,6 +338,16 @@ final class LibraryService {
         return .success(())
     }
 
+    /// A language written by hand has no code and is not kept.
+    func setLanguages(of stack: VocabularyStack, word: TopicLanguage?, translation: TopicLanguage?) -> Result<Void, LibraryWriteError> {
+        stack.wordLanguageCode = word?.code
+        stack.translationLanguageCode = translation?.code
+        stack.updatedAt = clock.now
+        if let error = saveError("The languages could not be saved. %@") { return .failure(error) }
+        maintenance.publishSnapshot()
+        return .success(())
+    }
+
     func reorderStacks(_ orderedIDs: [UUID]) -> Result<Void, LibraryWriteError> {
         let allStacks = stacks()
         let stacksByID = Dictionary(uniqueKeysWithValues: allStacks.map { ($0.id, $0) })

@@ -120837,6 +120837,494 @@
         }
       },
       "comment" : "shown to the parent on their phone"
+    },
+    "Fill in the rest" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполнить остальное"
+          }
+        }
+      }
+    },
+    "Add an example" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить пример"
+          }
+        }
+      }
+    },
+    "Translate the example" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевести пример"
+          }
+        }
+      }
+    },
+    "Filling in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполняю"
+          }
+        }
+      }
+    },
+    "You can go on typing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно писать дальше"
+          }
+        }
+      }
+    },
+    "Which meaning do you need?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Какое значение нужно?"
+          }
+        }
+      }
+    },
+    "Filled in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполнено"
+          }
+        }
+      }
+    },
+    "filled in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "заполнено"
+          }
+        }
+      }
+    },
+    "Check it: the AI makes mistakes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте: ИИ ошибается"
+          }
+        }
+      }
+    },
+    "There is no such word" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Такого слова нет"
+          }
+        }
+      }
+    },
+    "Maybe %@?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Может быть, %@?"
+          }
+        }
+      }
+    },
+    "Correct" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исправить"
+          }
+        }
+      }
+    },
+    "The AI does not know this word" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ не знает этого слова"
+          }
+        }
+      }
+    },
+    "No card was used up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Карточка не потрачена"
+          }
+        }
+      }
+    },
+    "500 cards in a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "500 карточек за месяц"
+          }
+        }
+      }
+    },
+    "New ones come on %@." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые появятся %@."
+          }
+        }
+      }
+    },
+    "Up to 500 cards a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До 500 карточек в месяц"
+          }
+        }
+      }
+    },
+    "The first 20 cards are free" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первые 20 карточек бесплатно"
+          }
+        }
+      }
+    },
+    "Filled in by AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполнил ИИ"
+          }
+        }
+      }
+    },
+    "Which languages are in this stack?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Какие языки в этой колоде?"
+          }
+        }
+      }
+    },
+    "We ask only once. You can change it in the stack settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашиваем один раз. Поменять можно в настройках колоды."
+          }
+        }
+      }
+    },
+    "Fill in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заполнить"
+          }
+        }
+      }
+    },
+    "The languages could not be saved. %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить языки. %@"
+          }
+        }
+      }
+    },
+    "The AI is for ages 13 and up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ доступен с 13 лет"
+          }
+        }
+      }
+    },
+    "Words, translations and examples come back" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обратно приходят слова, переводы и примеры"
+          }
+        }
+      }
+    },
+    "Your name and voice recordings are not sent" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя и записи голоса не отправляются"
+          }
+        }
+      }
+    },
+    "The AI opens as soon as the parent allows it. What you typed is kept." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ откроется, как только родитель разрешит. Введённый текст сохранится."
+          }
+        }
+      }
+    },
+    "Under 18, a parent opens the AI through Family Sharing by Apple. It is not set up on this device." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До 18 лет ИИ открывает родитель через «Семейный доступ» Apple. На этом устройстве он не настроен."
+          }
+        }
+      }
+    },
+    "This is an AI service from the USA. It chooses words or fills in your cards." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это внешний сервис ИИ из США. Он подберёт слова или заполнит ваши карточки."
+          }
+        }
+      }
+    },
+    "Text of your request, languages, level" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст вашего запроса, языки, уровень"
+          }
+        }
+      }
+    },
+    "Texts of the card you fill in" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слово, перевод и пример карточки, которую вы дополняете"
+          }
+        }
+      }
+    },
+    "Words of the stack, so that they do not come again" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова колоды, чтобы не повторяться"
+          }
+        }
+      }
+    },
+    "Your other words and voice recordings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остальные слова и записи голоса"
+          }
+        }
+      }
+    },
+    "Our server keeps only the number of sets and cards and an anonymous number of your App Store purchase." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наш сервер хранит только число наборов и карточек и обезличенный номер покупки App Store."
+          }
+        }
+      }
+    },
+    "Word sets by AI: your child writes a topic or a card. This text, the languages, the level and the words of the open stack go to OpenAI in the USA, and words, translations and examples come back. Name and voice recordings are not sent." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова с помощью ИИ: ребёнок пишет тему или карточку. Этот текст, языки, уровень и слова открытой колоды уходят в OpenAI в США, обратно приходят слова, переводы и примеры. Имя и записи голоса не отправляются."
+          }
+        }
+      }
+    },
+    "%lld free cards left" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталась %lld карточка бесплатно"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld карточки бесплатно"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld карточек бесплатно"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld карточки бесплатно"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld cards left this month" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталась %lld карточка в этом месяце"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld карточки в этом месяце"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld карточек в этом месяце"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld карточки в этом месяце"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть"
+          }
+        }
+      }
+    },
+    "100 sets of words a month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 наборов слов в месяц"
+          }
+        }
+      }
+    },
+    "500 cards a month: translations and examples" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "500 карточек в месяц: перевод и примеры"
+          }
+        }
+      }
+    },
+    "A whole stack is filled in at once" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Целая колода дополняется сразу"
+          }
+        }
+      }
+    },
+    "Words and cards with AI" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слова и карточки с ИИ"
+          }
+        }
+      }
+    },
+    "100 sets and 500 cards every month." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 наборов и 500 карточек каждый месяц."
+          }
+        }
+      }
+    },
+    "Our server keeps the answer for one day, in case it gets lost on the way. After that only the number of sets and cards and an anonymous number of your App Store purchase." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наш сервер хранит ответ сутки, на случай если он потеряется в пути. Потом остаются только число наборов и карточек и обезличенный номер покупки App Store."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

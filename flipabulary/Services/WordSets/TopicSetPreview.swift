@@ -50,6 +50,11 @@ final class PreviewTopicSetService: TopicSetMaking {
     /// Numbers whose words are not kept any longer.
     var forgotten: Set<UUID> = []
     private(set) var leftCalls = 0
+    private(set) var filled: [CardFillRequest] = []
+    var usedCards = 0
+    var paidCards = 0
+    /// Instead of the sample.
+    var fills: ((CardFillRequest.Card) -> FilledCard)?
     private(set) var dropped: [UUID] = []
     /// The set is made and counted, only the answer gets lost.
     var losesAnswer = false
@@ -76,15 +81,64 @@ final class PreviewTopicSetService: TopicSetMaking {
         return answer
     }
 
-    func left(subscription: String?) async throws -> Int {
+    func fill(_ request: CardFillRequest, subscription: String?) async throws -> CardFillAnswer {
+        filled.append(request)
+        if delay > .zero { try await Task.sleep(for: delay) }
+        while holds { try await Task.sleep(for: .milliseconds(5)) }
+        if let error { throw error }
+        var left = cardsLeft(subscription)
+        guard left > 0 else { throw subscription == nil ? TopicSetError.freeSetsOver : .monthOver }
+        let cards = request.cards.map { card -> FilledCard in
+            guard left > 0 else { return FilledCard(id: card.id, state: .over) }
+            let answer = fills?(card) ?? Self.sample(card)
+            if answer.state == .filled { left -= 1 }
+            return answer
+        }
+        if subscription == nil { usedCards = TopicSets.freeCards - left } else { paidCards = TopicSets.cardsAMonth - left }
+        return CardFillAnswer(cards: cards, cardsLeft: left)
+    }
+
+    private func cardsLeft(_ subscription: String?) -> Int {
+        subscription == nil ? TopicSets.freeCards - usedCards : TopicSets.cardsAMonth - paidCards
+    }
+
+    /// "bank" has several meanings, "ligthouse" is misspelt, "zzz" is nothing.
+    static func sample(_ card: CardFillRequest.Card) -> FilledCard {
+        let typed = card.line
+        func meaning(_ translation: String, _ example: String, _ exampleTranslation: String) -> TopicSetLine {
+            TopicSetLine(
+                word: "", translation: typed.translation.isEmpty ? translation : "", example: typed.example.isEmpty ? example : "",
+                exampleTranslation: typed.exampleTranslation.isEmpty ? exampleTranslation : "",
+                phonetic: typed.phonetic.isEmpty ? "ˈlaɪthaʊs" : "", partOfSpeech: typed.partOfSpeech.isEmpty ? "noun" : ""
+            )
+        }
+        switch typed.word.lowercased() {
+        case "zzz": return FilledCard(id: card.id, state: .unknown)
+        case "ligthouse": return FilledCard(id: card.id, state: .misspelt, suggestion: "lighthouse")
+        case "bank" where typed.translation.isEmpty:
+            return FilledCard(id: card.id, state: .filled, meanings: [
+                meaning("банк", "I have an account at this bank.", "У меня счёт в этом банке."),
+                meaning("берег реки", "We sat on the bank of the river.", "Мы сидели на берегу реки."),
+                meaning("насыпь", "A bank of earth protects the house.", "Земляная насыпь защищает дом.")
+            ])
+        default:
+            return FilledCard(id: card.id, state: .filled, meanings: [
+                meaning("маяк", "We saw the \(typed.word) from the boat.", "Мы увидели маяк с лодки.")
+            ])
+        }
+    }
+
+    func left(subscription: String?) async throws -> TopicBalance {
         leftCalls += 1
         if let error { throw error }
-        return (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - count(subscription)
+        return TopicBalance(
+            left: (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - count(subscription), cardsLeft: cardsLeft(subscription)
+        )
     }
 
     private func count(_ subscription: String?) -> Int { subscription == nil ? used : paid }
 
-    func drop(_ request: TopicSetRequest, subscription: String?) async { dropped.append(request.id) }
+    func drop(_ request: UUID, subscription: String?) async { dropped.append(request) }
 
     static func sample(_ kind: TopicSetKind) -> [TopicSetLine] {
         guard kind == .words else {

@@ -38,7 +38,7 @@ struct TopicSetTroubleView: View {
         case .monthOver, .freeSetsOver:
             TopicSetNotice(
                 icon: "calendar", title: "100 sets in a month",
-                text: L10n.format("This is the limit of the subscription. New sets come on %@.", L10n.dayOfMonth(nextMonth)), top: Self.top
+                text: L10n.format("This is the limit of the subscription. New sets come on %@.", L10n.dayOfMonth(TopicSets.nextMonth)), top: Self.top
             ) {
                 PrimaryActionButton(title: "Got it", action: close)
                     .accessibilityIdentifier("topic.ok")
@@ -63,14 +63,5 @@ struct TopicSetTroubleView: View {
             .accessibilityIdentifier("topic.retry")
         TextLinkButton(title: "Add a word myself", action: addWord)
             .accessibilityIdentifier("topic.addWord")
-    }
-
-    /// The service counts the months in UTC.
-    private var nextMonth: Date {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let start = calendar.dateInterval(of: .month, for: Date())?.end ?? Date()
-        // Noon, so that the day is the same in the west.
-        return start.addingTimeInterval(12 * 3_600)
     }
 }

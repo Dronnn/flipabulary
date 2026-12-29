@@ -19,9 +19,16 @@ struct TopicSetAnswer: Codable, Equatable, Sendable {
 @MainActor
 protocol TopicSetMaking: AnyObject {
     func make(_ request: TopicSetRequest, subscription: String?) async throws -> TopicSetAnswer
-    func left(subscription: String?) async throws -> Int
-    /// The learner does not wait any longer: a set not ready yet is not counted.
-    func drop(_ request: TopicSetRequest, subscription: String?) async
+    func fill(_ request: CardFillRequest, subscription: String?) async throws -> CardFillAnswer
+    func left(subscription: String?) async throws -> TopicBalance
+    /// The learner does not wait any longer: what is not ready yet is not counted.
+    func drop(_ request: UUID, subscription: String?) async
+}
+
+/// Free ones, or those of the month for a subscriber.
+struct TopicBalance: Codable, Equatable, Sendable {
+    var left: Int
+    var cardsLeft: Int
 }
 
 /// The own small service that asks the model. The key to the model is there, never in the app.
@@ -58,12 +65,13 @@ final class RemoteTopicSetService: TopicSetMaking {
         var learned: String?
         var translation: String?
         var level: TopicSetLevel?
+        var cards: [CardFillRequest.Card]?
+        var wanted: [CardText]?
         /// Signed by Apple: which app of which account asks. Holds no name.
         let app: String
         let subscription: String?
     }
 
-    private struct Left: Decodable { let left: Int }
     private struct Refusal: Decodable { let reason: String }
 
     func make(_ request: TopicSetRequest, subscription: String?) async throws -> TopicSetAnswer {
@@ -77,16 +85,25 @@ final class RemoteTopicSetService: TopicSetMaking {
         return try await send(question, to: "set")
     }
 
-    func left(subscription: String?) async throws -> Int {
-        let answer: Left = try await send(Question(app: try await proof(), subscription: subscription), to: "left")
-        return answer.left
+    func fill(_ request: CardFillRequest, subscription: String?) async throws -> CardFillAnswer {
+        var question = Question(app: try await proof(), subscription: subscription)
+        question.id = request.id
+        question.learned = request.learned.englishName
+        question.translation = request.translation.englishName
+        question.cards = request.cards
+        question.wanted = request.wanted
+        return try await send(question, to: "cards")
     }
 
-    func drop(_ request: TopicSetRequest, subscription: String?) async {
+    func left(subscription: String?) async throws -> TopicBalance {
+        try await send(Question(app: try await proof(), subscription: subscription), to: "left")
+    }
+
+    func drop(_ request: UUID, subscription: String?) async {
         guard let app = try? await proof() else { return }
         var question = Question(app: app, subscription: subscription)
-        question.id = request.id
-        let _: Left? = try? await send(question, to: "drop")
+        question.id = request
+        let _: TopicBalance? = try? await send(question, to: "drop")
     }
 
     private func proof() async throws -> String {

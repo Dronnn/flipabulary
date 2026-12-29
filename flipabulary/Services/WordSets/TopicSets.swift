@@ -12,6 +12,8 @@ final class TopicSets {
 
     static let freeSets = 3
     static let setsAMonth = 100
+    static let freeCards = 20
+    static let cardsAMonth = 500
     /// Countries of the App Store where OpenAI offers no service.
     static let closedStorefronts: Set<String> = [
         "RUS", "BLR", "CHN", "HKG", "MAC", "VEN", "XKS", "AIA", "MSR", "TCA", "VGB"
@@ -29,6 +31,7 @@ final class TopicSets {
     private(set) var isSubscribed = false
     /// Nil until the service has told it.
     private(set) var left: Int?
+    private(set) var cardsLeft: Int? { didSet { defaults.set(cardsLeft, forKey: Key.cardsLeft) } }
     /// One at a time, also with two windows.
     private(set) var isMaking = false
     private(set) var isPurchasing = false
@@ -66,13 +69,14 @@ final class TopicSets {
         static let recent = "flipabulary.sets.languages.v1"
         static let offered = "flipabulary.sets.offered.v1"
         static let left = "flipabulary.sets.left.v1"
+        static let cardsLeft = "flipabulary.sets.cardsLeft.v1"
         static let age = "flipabulary.sets.age.v1"
         static let systemAge = "flipabulary.sets.systemAge.v1"
         static let consent = "flipabulary.sets.consent.v1"
         static let asksParent = "flipabulary.sets.asksParent.v1"
         static let unsaved = "flipabulary.sets.unsaved.v1"
         static let request = "flipabulary.sets.request.v1"
-        static let all = [offered, left, age, systemAge, consent, asksParent, unsaved, request, recent, sent, destination]
+        static let all = [offered, left, cardsLeft, age, systemAge, consent, asksParent, unsaved, request, recent, sent, destination]
     }
 
     init(store: TopicSubscribing, service: TopicSetMaking, parent: ParentAsking, defaults: UserDefaults = .standard, reset: Bool = false) {
@@ -83,6 +87,7 @@ final class TopicSets {
         if reset { Key.all.forEach(defaults.removeObject) }
         isOffered = defaults.bool(forKey: Key.offered)
         left = defaults.object(forKey: Key.left) as? Int
+        cardsLeft = defaults.object(forKey: Key.cardsLeft) as? Int
         age = defaults.string(forKey: Key.age).flatMap(Age.init)
         systemAge = defaults.string(forKey: Key.systemAge).flatMap(Age.init)
         consent = defaults.string(forKey: Key.consent)
@@ -119,8 +124,11 @@ final class TopicSets {
         let wasSubscribed = isSubscribed
         isSubscribed = await store.proof() != nil
         if isSubscribed { isPending = false }
-        // The number belongs to the other way of paying.
-        if wasSubscribed != isSubscribed { setLeft(nil) }
+        // The numbers belong to the other way of paying.
+        if wasSubscribed != isSubscribed {
+            setLeft(nil)
+            cardsLeft = nil
+        }
     }
 
     /// Nil while another window is buying.
@@ -183,7 +191,7 @@ final class TopicSets {
 
     func askParent(inPerson: Bool) async -> ParentAnswer {
         let answer = await parent.ask(
-            L10n.text("Word sets by AI: your child writes a topic, the text, the languages and the level go to OpenAI in the USA, and a list of words comes back. Name and saved words are not sent."),
+            L10n.text("Word sets by AI: your child writes a topic or a card. This text, the languages, the level and the words of the open stack go to OpenAI in the USA, and words, translations and examples come back. Name and voice recordings are not sent."),
             inPerson: inPerson
         )
         switch answer {
@@ -241,7 +249,9 @@ final class TopicSets {
 
     private func askLeft() async throws {
         do {
-            setLeft(try await service.left(subscription: await store.proof()))
+            let balance = try await service.left(subscription: await store.proof())
+            setLeft(balance.left)
+            cardsLeft = balance.cardsLeft
         } catch TopicSetError.notOffered {
             isOffered = false
             throw TopicSetError.notOffered
@@ -282,7 +292,31 @@ final class TopicSets {
             if error == .notOffered { isOffered = false }
             throw error
         } catch {
-            if Task.isCancelled { Task { await service.drop(asked, subscription: proof) } }
+            if Task.isCancelled { Task { await service.drop(asked.id, subscription: proof) } }
+            throw error
+        }
+    }
+
+    // MARK: Cards
+
+    var areCardsUsedUp: Bool { cardsLeft == 0 && !isSubscribed }
+
+    /// Fills in what is empty. The texts come back and are written by the one who asked.
+    func fill(_ request: CardFillRequest) async throws -> [FilledCard] {
+        guard gate == .open else { throw TopicSetError.unavailable }
+        let proof = await store.proof()
+        do {
+            let answer = try await service.fill(request, subscription: proof)
+            // It is counted, also when nobody waits for it any longer.
+            cardsLeft = answer.cardsLeft
+            try Task.checkCancellation()
+            return answer.cards
+        } catch let error as TopicSetError {
+            if error == .freeSetsOver || error == .monthOver { cardsLeft = 0 }
+            if error == .notOffered { isOffered = false }
+            throw error
+        } catch {
+            if Task.isCancelled { Task { await service.drop(request.id, subscription: proof) } }
             throw error
         }
     }
