@@ -194,6 +194,7 @@ struct WordsView: View {
                     app.startReview(scopeID: app.selectedStackID)
                 }
                 if hasWords { Button("Cram") { app.startPractice() } }
+                Button("Games") { app.router.push(.games) }
                 Divider()
                 Button("Stacks") { app.router.push(.stacks) }
                 Button("Statistics") { app.router.push(.statistics(nil)) }

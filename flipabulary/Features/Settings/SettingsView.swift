@@ -276,6 +276,9 @@ struct SettingsView: View {
                 }
 
                 TitledGroup(title: "Help") {
+                    SettingsRow(title: "Games", detail: "How each game is played.") { app.router.push(.gameHelp) }
+                        .accessibilityIdentifier("settings.games")
+                    SettingsDivider(inset: 16)
                     if sets.showsOwnAI {
                         SettingsRow(title: "A stack from your own AI", detail: "A ready request for any chat with an AI.") { app.router.push(.ownAI) }
                             .accessibilityIdentifier("settings.ownAI")

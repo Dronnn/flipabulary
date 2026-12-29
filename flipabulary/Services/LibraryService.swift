@@ -29,6 +29,8 @@ final class LibraryService {
     let preferences: PreferencesStore
     let maintenance: MaintenanceService
     let clock: DateProviding
+    /// What the games keep about words goes with them when cards are merged.
+    weak var games: GameStore?
     /// Progress of words moved on their ladder or marked as fully learned by hand, so that it can be taken back. Memory only.
     var progressBeforeMark: [UUID: ProgressBeforeMark] = [:]
 

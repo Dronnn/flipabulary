@@ -3,6 +3,7 @@ import SwiftUI
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
+    var isCentered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -36,24 +37,29 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX
+        var line: [(subview: LayoutSubview, size: CGSize)] = []
+        var x: CGFloat = 0
         var y = bounds.minY
-        var rowHeight: CGFloat = 0
+
+        func placeLine() {
+            var place = bounds.minX + (isCentered ? max(0, (bounds.width - x) / 2) : 0)
+            for (subview, size) in line {
+                subview.place(at: CGPoint(x: place, y: y), anchor: .topLeading, proposal: ProposedViewSize(size))
+                place += size.width + spacing
+            }
+            y += (line.map(\.size.height).max() ?? 0) + lineSpacing
+        }
 
         for subview in subviews {
             let size = Self.size(of: subview, maxWidth: bounds.width)
-            if x > bounds.minX, x + size.width > bounds.maxX {
-                x = bounds.minX
-                y += rowHeight + lineSpacing
-                rowHeight = 0
+            if !line.isEmpty, x + spacing + size.width > bounds.width {
+                placeLine()
+                line = []
+                x = 0
             }
-            subview.place(
-                at: CGPoint(x: x, y: y),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(width: size.width, height: size.height)
-            )
-            x += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
+            x += (line.isEmpty ? 0 : spacing) + size.width
+            line.append((subview, size))
         }
+        placeLine()
     }
 }

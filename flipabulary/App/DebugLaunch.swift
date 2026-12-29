@@ -106,6 +106,15 @@ extension AppEnvironment {
             router.push(.importExport)
             router.fileToImport = DebugLaunch.value(of: "-DebugImport").map { URL(fileURLWithPath: $0) }
         case "review": startReview(scopeID: selectedScopeID(), singleCardID: DebugLaunch.has("-DebugLongPhrase") ? saveLongPhrase() : nil)
+        case "games": router.push(.games)
+        case "gameResults":
+            services.games.fillWithSamples(words: library.cards().map(\.id))
+            router.push(.gameResults)
+        case "game":
+            // Straight to the start page of one game.
+            router.push(.games)
+            guard let kind = DebugLaunch.value(of: "-DebugGame").flatMap(GameKind.init) else { return }
+            router.game = GameLaunch(kind: kind, hall: GameHall(app: self))
         case "practice": router.practice = PracticeLaunch(run: debugPractice())
         default: break
         }

@@ -191,7 +191,8 @@ extension LibraryService {
         for stack in stacks {
             let made = stack.cards.filter { summary.cardIDs.contains($0.id) }
             let doomed = made.filter {
-                $0.updatedAt == $0.createdAt && $0.reviewEvents.isEmpty && $0.practiceAnswers.isEmpty && $0.recording == nil
+                $0.updatedAt == $0.createdAt && $0.reviewEvents.isEmpty && $0.practiceAnswers.isEmpty && $0.recording == nil &&
+                    games?.words[$0.id] == nil
             }
             stayed += made.count - doomed.count
             let rest = stack.cards.count - doomed.count

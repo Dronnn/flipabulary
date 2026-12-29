@@ -211,6 +211,15 @@ struct AppPreferences: Codable, Equatable, Sendable {
     var practiceSkipsLearned = true
     /// The next question comes by itself after a right answer.
     var practiceGoesOn = true
+    /// Words of the games; nothing chosen means all.
+    var gameChoice = GameChoice()
+    /// The size of the last game, by the name of the game.
+    var gameSizes: [String: Int] = [:]
+    var gamesHaveSound = true
+    /// Games whose rules were shown.
+    var gameRulesSeen: [GameKind] = []
+    /// Languages whose words are guessed with the keyboard of the phone, and those with our keys.
+    var gameKeyboards: [String: Bool] = [:]
 
     /// Widgets that showed the set go back to all words.
     mutating func deleteWordSet(_ id: UUID) {
@@ -248,6 +257,11 @@ extension AppPreferences {
         practiceModes = saved.readList(.practiceModes) ?? practiceModes
         saved.read(.practiceSkipsLearned, into: &practiceSkipsLearned)
         saved.read(.practiceGoesOn, into: &practiceGoesOn)
+        saved.read(.gameChoice, into: &gameChoice)
+        saved.read(.gameSizes, into: &gameSizes)
+        saved.read(.gamesHaveSound, into: &gamesHaveSound)
+        gameRulesSeen = saved.readList(.gameRulesSeen) ?? gameRulesSeen
+        saved.read(.gameKeyboards, into: &gameKeyboards)
     }
 }
 
@@ -297,6 +311,9 @@ final class PreferencesStore {
         drop(&updated.selectedStackID)
         drop(&updated.widgetDefaults.stackID)
         drop(&updated.reminders.stackID)
+        updated.gameChoice.stacks.removeAll { !validStackIDs.contains($0) }
+        let known = updated
+        updated.gameChoice.sets.removeAll { known.widgetWordSet(id: $0) == nil }
         if updated != preferences {
             preferences = updated
         }

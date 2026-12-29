@@ -84,6 +84,7 @@ extension LibraryService {
 
         if let error = saveError("The merged stack could not be saved. %@") { return .failure(error) }
         removeUnusedTags()
+        games?.moveWords(removedCardIDMap)
 
         var updatedPreferences = preferences.preferences
         updatedPreferences.selectedStackID = merged.id

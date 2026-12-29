@@ -283,7 +283,7 @@ final class AppEnvironment {
             router.showToast("Save or close this word first. What you tapped opens right after.")
             return
         }
-        if case .review = destination, router.reviewLaunch != nil || router.practice != nil { return }
+        if case .review = destination, router.reviewLaunch != nil || router.practice != nil || router.game != nil { return }
         if router.closeCovers() {
             // The next cover can open only after the previous one is gone.
             try? await Task.sleep(for: .milliseconds(600))

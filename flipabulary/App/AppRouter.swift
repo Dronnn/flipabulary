@@ -16,6 +16,9 @@ enum AppRoute: Hashable {
     case ownAI
     case watch
     case statistics(UUID?, rangeDays: Int = 30)
+    case games
+    case gameResults
+    case gameHelp
 }
 
 enum EditorTarget: Identifiable, Hashable {
@@ -96,6 +99,9 @@ final class AppRouter {
     var afterClosing: (@MainActor () -> Void)?
     var reviewLaunch: ReviewLaunch?
     var practice: PracticeLaunch?
+    var game: GameLaunch?
+    /// Words from the results that the games shall take.
+    var gameWords: [UUID]?
     var scopePicker: ScopePickerState?
     var toast: ToastMessage?
     /// A file from another app, waiting for the import screen to read it.
@@ -132,6 +138,7 @@ final class AppRouter {
         editorTarget = nil
         reviewLaunch = nil
         practice = nil
+        game = nil
         scopePicker = nil
         supportVisible = false
         topicSetVisible = false
@@ -145,7 +152,7 @@ final class AppRouter {
 
     var isCovered: Bool {
         editorTarget != nil || reviewLaunch != nil || practice != nil || scopePicker != nil || supportVisible || whatsNewVisible
-            || donationOffer != nil || topicSetVisible || aiHelperVisible || stackFill != nil
+            || donationOffer != nil || game != nil || topicSetVisible || aiHelperVisible || stackFill != nil
     }
 
     /// A link that came while text was typed opens when nothing of this is left.

@@ -296,6 +296,7 @@ struct CardEditorView: View {
                         showsPracticeHistory = true
                     }
                 )
+                if let tally = app.services.games.words[existingCard.id] { GameWordStatistics(tally: tally) }
             }
             moreDetails
         }

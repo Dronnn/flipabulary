@@ -8,9 +8,12 @@ struct GameWords: Sendable {
     private let translationKeys: [Set<String>]
     private let places: [UUID: Int]
     private let byWord: [String: [Int]]
+    private let byTranslation: [String: [Int]]
     private let stacks: [[Int]]
+    private let otherMeanings: [String: Set<String>]
 
-    init(_ all: [PracticeWord]) {
+    /// - Parameter others: words that are not played with. What the learner saved on them is right as well.
+    init(_ all: [PracticeWord], knowing others: [PracticeWord] = []) {
         let words = all.filter { !$0.word.allSatisfy(\.isWhitespace) && !$0.translation.allSatisfy(\.isWhitespace) }
         self.words = words
         func keys(_ text: String, _ language: String?) -> Set<String> {
@@ -24,6 +27,17 @@ struct GameWords: Sendable {
             for key in keys { byWord[key, default: []].append(index) }
         }
         self.byWord = byWord
+        var byTranslation: [String: [Int]] = [:]
+        for (index, keys) in translationKeys.enumerated() {
+            for key in keys { byTranslation[key, default: []].append(index) }
+        }
+        self.byTranslation = byTranslation
+        var otherMeanings: [String: Set<String>] = [:]
+        for other in others where byWord[AnswerText.key(other.word, language: other.wordLanguage)] != nil {
+            let its = keys(other.translation, other.translationLanguage)
+            for key in keys(other.word, other.wordLanguage) { otherMeanings[key, default: []].formUnion(its) }
+        }
+        self.otherMeanings = otherMeanings
         stacks = Dictionary(grouping: words.indices, by: { words[$0].stackID }).sorted { $0.key.uuidString < $1.key.uuidString }.map(\.value)
     }
 
@@ -33,6 +47,7 @@ struct GameWords: Sendable {
     private func meanings(_ index: Int) -> Set<String> {
         wordKeys[index].reduce(into: translationKeys[index]) { result, key in
             for other in byWord[key] ?? [] { result.formUnion(translationKeys[other]) }
+            if let more = otherMeanings[key] { result.formUnion(more) }
         }
     }
 
@@ -44,6 +59,14 @@ struct GameWords: Sendable {
             || !meanings(second).isDisjoint(with: translationKeys[first])
     }
 
+    /// Another word has the same translation, so the translation alone does not tell which one is asked for.
+    func isAmbiguous(_ id: UUID) -> Bool {
+        guard let index = places[id] else { return false }
+        return translationKeys[index].contains { key in
+            (byTranslation[key] ?? []).contains { wordKeys[$0].isDisjoint(with: wordKeys[index]) }
+        }
+    }
+
     /// Words for one board: the same number from every stack as far as it goes, none of them in doubt with another.
     /// - Parameter seen: words of the last games; they come only when there are no others.
     func pick(
@@ -51,6 +74,18 @@ struct GameWords: Sendable {
         after seen: Set<UUID> = [],
         where fits: (PracticeWord) -> Bool = { _ in true },
         using generator: inout some RandomNumberGenerator
+    ) -> [PracticeWord] {
+        var best: [PracticeWord] = []
+        // One word can shut out two others, so a second order may find more.
+        for _ in 0..<8 where best.count < count {
+            let picked = pickOnce(count, after: seen, where: fits, using: &generator)
+            if picked.count > best.count { best = picked }
+        }
+        return best
+    }
+
+    private func pickOnce(
+        _ count: Int, after seen: Set<UUID>, where fits: (PracticeWord) -> Bool, using generator: inout some RandomNumberGenerator
     ) -> [PracticeWord] {
         var queues = stacks.shuffled(using: &generator).map { stack in
             let mixed = stack.shuffled(using: &generator)
@@ -79,20 +114,41 @@ struct GameWords: Sendable {
         return result.map { words[$0] }.shuffled(using: &generator)
     }
 
+    /// Another language or other letters would give the wrong one away.
+    private func looksAlike(_ first: PracticeWord, _ second: PracticeWord) -> Bool {
+        if let one = first.translationLanguage, let other = second.translationLanguage { return one == other }
+        func script(_ text: String) -> WordSearchGrid.Script? { text.first(where: \.isLetter).flatMap(WordSearchGrid.Script.init) }
+        return script(first.translation) == script(second.translation)
+    }
+
+    /// Several wrong ones for one question, all different.
+    func wrongTranslations(
+        _ count: Int, for word: PracticeWord, besides shown: Set<UUID> = [], using generator: inout some RandomNumberGenerator
+    ) -> [PracticeWord] {
+        var result: [PracticeWord] = [], shown = shown
+        while result.count < count, let next = wrongTranslation(for: word, besides: shown, using: &generator) {
+            result.append(next)
+            shown.insert(next.id)
+        }
+        return result
+    }
+
     /// A translation that is wrong for this word on every card of the learner. From the same stack where there is one.
-    func wrongTranslation(for word: PracticeWord, using generator: inout some RandomNumberGenerator) -> PracticeWord? {
+    /// - Parameter shown: words whose translations are seen already.
+    func wrongTranslation(
+        for word: PracticeWord, besides shown: Set<UUID> = [], using generator: inout some RandomNumberGenerator
+    ) -> PracticeWord? {
         guard let index = places[word.id] else { return nil }
-        let right = meanings(index)
+        let right = shown.compactMap { places[$0] }.reduce(into: meanings(index)) { $0.formUnion(translationKeys[$1]) }
         let own = stacks.first { $0.contains(index) } ?? []
         func candidates(_ from: [Int], _ generator: inout some RandomNumberGenerator) -> [Int] {
             // A few tries are enough in a big stack.
-            var found: [Int] = []
-            for other in from.count > 60 ? (0..<60).map({ _ in from.randomElement(using: &generator)! }) : from.shuffled(using: &generator)
-            where translationKeys[other].isDisjoint(with: right) {
-                found.append(other)
-                if found.count == 5 { break }
+            func isUnfit(_ other: Int) -> Bool { !translationKeys[other].isDisjoint(with: right) || !looksAlike(words[other], word) }
+            if from.count > 60 {
+                let found = (0..<60).compactMap { _ in from.randomElement(using: &generator) }.filter { !isUnfit($0) }.prefix(5)
+                if !found.isEmpty { return Array(found) }
             }
-            return found
+            return Array(from.shuffled(using: &generator).lazy.filter { !isUnfit($0) }.prefix(5))
         }
         var found = candidates(own, &generator)
         if found.isEmpty { found = candidates(Array(words.indices), &generator) }

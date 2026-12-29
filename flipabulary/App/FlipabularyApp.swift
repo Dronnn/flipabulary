@@ -158,6 +158,10 @@ struct RootView: View {
                 .showsToasts(at: .top)
                 .environment(app)
         }
+        .fullScreenCover(item: $router.game) { launch in
+            GameView(launch: launch, app: app)
+                .environment(app)
+        }
         .fullScreenCover(isPresented: $onboarding.isPresented, onDismiss: app.onboardingDidClose) {
             OnboardingView()
                 .environment(app)
@@ -223,6 +227,12 @@ struct RootView: View {
             WatchGuideView()
         case .statistics(let stackID, let rangeDays):
             StatisticsView(stackID: stackID, rangeDays: rangeDays)
+        case .games:
+            GamesView()
+        case .gameResults:
+            GameResultsView()
+        case .gameHelp:
+            GameHelpView()
         }
     }
 }

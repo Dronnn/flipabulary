@@ -1,0 +1,195 @@
+import Foundation
+
+/// The keys for one language, and which key opens which letter.
+struct GuessAlphabet: Equatable, Sendable {
+    let keys: [Character]
+    /// Whole signs instead of letters: the keys are only some of them.
+    let isBank: Bool
+    private let locale: Locale
+
+    /// Marks that make a letter of its own; other accents are opened by the plain letter.
+    private static let own: [String: String] = [
+        "de": "äöüß", "es": "ñ", "pl": "ąćęłńóśźż", "tr": "çğıöşü", "sv": "åäö", "fi": "åäö", "da": "æøå", "nb": "æøå", "no": "æøå",
+        "cs": "áčďéěíňóřšťúůýž", "sk": "áäčďéíĺľňóôŕšťúýž", "hu": "áéíóöőúüű", "ro": "ăâîșț", "hr": "čćđšž", "sl": "čšž",
+        "lt": "ąčęėįšųūž", "lv": "āčēģīķļņšūž", "et": "äöõüšž", "sq": "çë", "az": "çəğıöşü", "is": "áðéíóúýþæö", "vi": "ăâđêôơư",
+        "ru": "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", "uk": "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "be": "абвгдеёжзійклмнопрстуўфхцчшыьэюя",
+        "bg": "абвгдежзийклмнопрстуфхцчшщъьюя", "sr": "абвгдђежзијклљмнњопрстћуфхцчџш", "mk": "абвгдѓежзѕијклљмнњопрстќуфхцчџш",
+        "kk": "аәбвгғдеёжзийкқлмнңоөпрстуұүфхһцчшщъыіьэюя", "el": "αβγδεζηθικλμνξοπρστυφχψω",
+    ]
+    private static let latin = "abcdefghijklmnopqrstuvwxyz"
+
+    /// - Parameter words: all letters of the game's words, so that the keys do not tell which word has a rare one.
+    init(language: String?, words: [String]) {
+        let code = language.map { Locale(identifier: $0).language.languageCode?.identifier ?? $0 } ?? ""
+        locale = Locale(identifier: language ?? "en_US_POSIX")
+        let locale = locale
+        let letters = words.flatMap { Array($0.lowercased(with: locale).precomposedStringWithCanonicalMapping) }.filter(\.isLetter)
+        let script = letters.first.flatMap(WordSearchGrid.Script.init)
+        var keys: [Character]
+        switch script {
+        case .latin:
+            keys = Array(Self.latin)
+            // Next to the letter it comes from.
+            for letter in (Self.own[code] ?? "") where !keys.contains(letter) {
+                let base = Self.plain(letter)
+                keys.insert(letter, at: (keys.lastIndex { Self.plain($0) == base } ?? keys.count - 1) + 1)
+            }
+        case .cyrillic: keys = Array(Self.own[code].flatMap { $0.first == "а" ? $0 : nil } ?? Self.own["ru"]!)
+        case .greek: keys = Array(Self.own["el"]!)
+        default: keys = []
+        }
+        guard !keys.isEmpty else {
+            self.keys = []
+            isBank = true
+            return
+        }
+        for letter in letters where Self.key(for: letter, among: keys) == nil && !keys.contains(letter) { keys.append(letter) }
+        self.keys = keys
+        isBank = false
+    }
+
+    private static func plain(_ letter: Character) -> Character {
+        switch letter {
+        case "ß": "s"
+        case "ı": "i"
+        case "ł": "l"
+        case "đ": "d"
+        case "ø": "o"
+        case "æ": "a"
+        case "ς": "σ"
+        default: String(letter).folding(options: .diacriticInsensitive, locale: nil).first ?? letter
+        }
+    }
+
+    private static func key(for letter: Character, among keys: [Character]) -> Character? {
+        if keys.contains(letter) { return letter }
+        let base = plain(letter)
+        return keys.contains(base) ? base : nil
+    }
+
+    /// The key that opens this letter; the sign itself where there is no alphabet.
+    func key(for letter: Character) -> Character? {
+        guard letter.isLetter || isBank && !letter.isWhitespace && !letter.isPunctuation else { return nil }
+        let small = String(letter).lowercased(with: locale).precomposedStringWithCanonicalMapping.first ?? letter
+        return isBank ? small : Self.key(for: small, among: keys)
+    }
+
+    func shown(_ key: Character) -> String {
+        guard !isBank else { return String(key) }
+        let capital = String(key).uppercased(with: locale)
+        // "ß" has no capital that is used.
+        return capital.count == 1 ? capital : String(key)
+    }
+}
+
+struct GuessGame: Sendable {
+    struct Puzzle: Sendable {
+        let word: PracticeWord
+        /// As it is written, without the article.
+        let letters: [Character]
+        /// What the learner can tap: the alphabet, or a bank of signs with those of the word among them.
+        let keys: [Character]
+        let alphabet: GuessAlphabet
+
+        /// Spaces, hyphens and apostrophes are there from the start.
+        func isOpen(_ place: Int, _ tried: Set<Character>) -> Bool {
+            guard let key = alphabet.key(for: letters[place]) else { return true }
+            return tried.contains(key)
+        }
+
+        var needed: Set<Character> { Set(letters.compactMap(alphabet.key)) }
+    }
+
+    enum Event: Equatable { case none, right, wrong, solved, lost }
+
+    static let petals = 6
+    static let bank = 14
+
+    let puzzles: [Puzzle]
+    private(set) var number = 0
+    private(set) var tried: Set<Character> = []
+    private(set) var petals = Self.petals
+    /// Petals kept, for each word that is over.
+    private(set) var log: [Int] = []
+    private(set) var helped: Set<UUID> = []
+
+    static func letters(of word: PracticeWord) -> [Character]? {
+        let letters = Array(WordSearchGrid.withoutArticle(word)), signs = letters.filter(\.isLetter)
+        guard letters.count <= 14, let first = signs.first else { return nil }
+        let isDense = WordSearchGrid.Script(first).map(\.isDense) ?? false
+        return (isDense ? 2...8 : 3...12).contains(signs.count) && Set(signs).count > 1 && !letters.contains(where: \.isNumber) ? letters : nil
+    }
+
+    init?(
+        words: GameWords, after seen: Set<UUID> = [], where fits: (PracticeWord) -> Bool = { _ in true },
+        using generator: inout some RandomNumberGenerator
+    ) {
+        // Two words with one translation: nobody could know which is meant.
+        let picked = words.pick(5, after: seen, where: { Self.letters(of: $0) != nil && !words.isAmbiguous($0.id) && fits($0) }, using: &generator)
+        guard picked.count >= GameKind.guess.leastWords else { return nil }
+        // One alphabet for all words of a language. A part of a big library shows its letters as well.
+        let known = picked + words.words.prefix(400)
+        let alphabets = Dictionary(grouping: known, by: \.wordLanguage).mapValues { group in
+            GuessAlphabet(language: group[0].wordLanguage, words: group.filter { Self.letters(of: $0) != nil }.map(WordSearchGrid.withoutArticle))
+        }
+        puzzles = picked.compactMap { word in
+            guard let letters = Self.letters(of: word), var alphabet = alphabets[word.wordLanguage] else { return nil }
+            // Without a language the words of one stack can be written in two ways.
+            if alphabet.isBank == false, letters.contains(where: { $0.isLetter && alphabet.key(for: $0) == nil }) || alphabet.isBank && word.wordLanguage == nil {
+                alphabet = GuessAlphabet(language: word.wordLanguage, words: [WordSearchGrid.withoutArticle(word)])
+            }
+            guard alphabet.isBank else { return Puzzle(word: word, letters: letters, keys: alphabet.keys, alphabet: alphabet) }
+            let own = Set(letters.compactMap(alphabet.key)), kind = letters.first(where: \.isLetter).flatMap(WordSearchGrid.Script.init)
+            let others = Set(known.flatMap { Array(WordSearchGrid.withoutArticle($0)) }.filter {
+                $0.isLetter && WordSearchGrid.Script($0) == kind
+            }.compactMap(alphabet.key)).subtracting(own).sorted().shuffled(using: &generator)
+            let keys = (own.sorted() + others.prefix(max(0, Self.bank - own.count))).shuffled(using: &generator)
+            return Puzzle(word: word, letters: letters, keys: keys, alphabet: alphabet)
+        }
+    }
+
+    var puzzle: Puzzle { puzzles[min(number, puzzles.count - 1)] }
+    var isWordOver: Bool { log.count > number }
+    var isOver: Bool { log.count == puzzles.count }
+    var isSolved: Bool { puzzle.needed.isSubset(of: tried) }
+
+    func isOpen(_ place: Int) -> Bool { isWordOver || puzzle.isOpen(place, tried) }
+
+    /// A tap on a key or a letter from the keyboard of the phone. One that was tried before costs nothing.
+    mutating func guess(_ letter: Character) -> Event {
+        guard !isWordOver, let key = puzzle.alphabet.key(for: letter), tried.insert(key).inserted else { return .none }
+        if puzzle.needed.contains(key) {
+            guard isSolved else { return .right }
+            log.append(petals)
+            return .solved
+        }
+        petals -= 1
+        guard petals == 0 else { return .wrong }
+        log.append(0)
+        return .lost
+    }
+
+    var canOpen: Bool { !isWordOver && petals > 1 }
+
+    /// All places of one letter, for a petal. The first one that is still closed.
+    mutating func openLetter() -> (key: Character, event: Event)? {
+        guard canOpen, let key = puzzle.letters.lazy.compactMap(puzzle.alphabet.key).first(where: { !tried.contains($0) }) else { return nil }
+        petals -= 1
+        helped.insert(puzzle.word.id)
+        return (key, guess(key))
+    }
+
+    mutating func next() {
+        guard isWordOver, number + 1 < puzzles.count else { return }
+        number += 1
+        tried = []
+        petals = Self.petals
+    }
+
+    var kept: Int { log.reduce(0, +) }
+    var most: Int { puzzles.count * Self.petals }
+    var stars: Int { kept * 4 >= most * 3 ? 3 : kept * 2 >= most ? 2 : 1 }
+    var answers: [GameAnswer] {
+        zip(puzzles, log).map { GameAnswer(wordID: $0.word.id, helped.contains($0.word.id) ? .helped : $1 >= 4 ? .known : .retried) }
+    }
+}

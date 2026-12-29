@@ -29,12 +29,7 @@ struct WordSearchGrid: Equatable, Sendable {
     /// What is laid into the grid, or nil for a phrase, a long word and writing where the letters are joined or marks
     /// change their place. "der Hund" is laid as "HUND".
     static func letters(of word: PracticeWord) -> [Character]? {
-        let first = AnswerText.variants(of: word.word).first ?? word.word
-        let articles = AnswerText.articles(of: word.wordLanguage)
-        var text = first.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
-        let rest = AnswerText.splitArticle(text.lowercased(), articles: articles).rest
-        if rest.count < text.count { text = String(text.suffix(rest.count)) }
-        let characters = Array(text)
+        let characters = Array(withoutArticle(word))
         guard let script = characters.first.flatMap(Script.init), characters.allSatisfy({ Script($0) == script }) else { return nil }
         guard (script.isDense ? 2...longest : 3...longest).contains(characters.count) else { return nil }
         guard script.hasCapitals else { return characters }
@@ -44,6 +39,14 @@ struct WordSearchGrid: Equatable, Sendable {
             // "ß" would become two letters.
             return capital.count == 1 ? capital.first ?? letter : letter
         }
+    }
+
+    /// The first form of the word, "der Hund" as "Hund".
+    static func withoutArticle(_ word: PracticeWord) -> String {
+        let first = AnswerText.variants(of: word.word).first ?? word.word
+        let text = first.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        let rest = AnswerText.splitArticle(text.lowercased(), articles: AnswerText.articles(of: word.wordLanguage)).rest
+        return rest.count < text.count ? String(text.suffix(rest.count)) : text
     }
 
     static func script(of word: PracticeWord) -> Script? { letters(of: word)?.first.flatMap(Script.init) }
@@ -78,7 +81,8 @@ struct WordSearchGrid: Equatable, Sendable {
     init?(words: [PracticeWord], size: Int, using generator: inout some RandomNumberGenerator) {
         let all = words.compactMap { word in Self.letters(of: word).map { (id: word.id, letters: $0) } }
             .sorted { $0.letters.count > $1.letters.count }
-        guard !all.isEmpty, all.count == words.count else { return nil }
+        // One kind of writing: strange letters would show where a word lies.
+        guard !all.isEmpty, all.count == words.count, Set(words.map(Self.script)).count == 1 else { return nil }
         let directions = [(0, 1), (1, 0), (1, 1), (-1, 1)]
         for _ in 0..<100 {
             var cells = [Character?](repeating: nil, count: size * size)
@@ -136,8 +140,14 @@ struct WordSearchGrid: Equatable, Sendable {
     }
 
     /// The line nearest to a finger that is so many cells away from the start; it ends at the edge.
-    func line(from start: Place, down: Double, right: Double) -> [Place] {
-        let turn = (atan2(down, right) / (.pi / 4)).rounded() * (.pi / 4)
+    /// - Parameter held: the line until now. It changes only when the finger is clearly nearer to another one.
+    func line(from start: Place, down: Double, right: Double, holding held: [Place] = []) -> [Place] {
+        let angle = atan2(down, right)
+        var turn = (angle / (.pi / 4)).rounded() * (.pi / 4)
+        if held.count >= 3 {
+            let old = atan2(Double(held[1].row - held[0].row), Double(held[1].column - held[0].column))
+            if abs(remainder(angle - old, 2 * .pi)) < .pi / 4 * 0.7 { turn = old }
+        }
         let step = (row: Int(sin(turn).rounded()), column: Int(cos(turn).rounded()))
         let isDiagonal = step.row != 0 && step.column != 0
         let along = (down * sin(turn) + right * cos(turn)) / (isDiagonal ? 2.0.squareRoot() : 1)

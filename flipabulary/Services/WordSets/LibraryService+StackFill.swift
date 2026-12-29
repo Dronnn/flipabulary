@@ -79,7 +79,7 @@ extension LibraryService {
             if let written = result.changed[card.id], TopicSetLine(CardDraft(card: card)) == written.after {
                 put(written.before, into: card)
             } else if let word = result.created[card.id], TopicSetLine(CardDraft(card: card)) == result.createdLines[card.id],
-                      card.reviewEvents.isEmpty, card.practiceAnswers.isEmpty, card.recording == nil {
+                      card.reviewEvents.isEmpty, card.practiceAnswers.isEmpty, card.recording == nil, games?.words[card.id] == nil {
                 words.append(word)
                 doomed.append(card)
             }

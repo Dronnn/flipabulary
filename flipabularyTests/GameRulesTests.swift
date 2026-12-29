@@ -1,0 +1,319 @@
+import XCTest
+@testable import flipabulary
+
+final class GameRulesTests: XCTestCase {
+    private static let stack = UUID()
+
+    private func word(_ word: String, _ translation: String, stack: UUID = GameRulesTests.stack, language: String? = "en") -> PracticeWord {
+        PracticeWord(id: UUID(), stackID: stack, word: word, translation: translation, wordLanguage: language, translationLanguage: "ru")
+    }
+
+    private static let nouns = [
+        ("bridge", "мост"), ("ticket", "билет"), ("luggage", "багаж"), ("delay", "задержка"), ("tip", "чаевые"), ("receipt", "чек"), ("map", "карта"),
+        ("train", "поезд"), ("window", "окно"), ("key", "ключ"), ("door", "дверь"), ("taxi", "такси"), ("room", "номер"), ("bill", "счёт"),
+        ("visa", "виза"), ("flight", "рейс"), ("street", "улица"), ("market", "рынок"), ("garden", "сад"), ("river", "река"),
+    ]
+    private var words: [PracticeWord] { Self.nouns.map { word($0.0, $0.1) } }
+
+    // MARK: Memory
+
+    func testMemoryBlamesOnlyWhatWasSeen() {
+        var random = SeededGenerator(seed: 1)
+        var game = MemoryGame(words: Array(words.prefix(4)), using: &random)
+        func place(_ index: Int, _ isWord: Bool) -> Int { game.cards.firstIndex { $0.wordID == ids[index] && $0.isWord == isWord }! }
+        let ids = Array(Set(game.cards.map(\.wordID)))
+        XCTAssertEqual(game.tap(place(0, true)), .opened)
+        XCTAssertEqual(game.tap(place(0, true)), .none, "the same card twice")
+        XCTAssertEqual(game.tap(place(1, false)), .noPair)
+        XCTAssertEqual(game.mistakes, 0)
+        // A new card first, then by chance the partner of one that was seen: nobody could know.
+        XCTAssertEqual(game.tap(place(2, true)), .opened)
+        XCTAssertEqual(game.open.count, 1, "the wrong pair closes with the next tap")
+        XCTAssertEqual(game.tap(place(1, true)), .noPair)
+        XCTAssertEqual(game.mistakes, 0)
+        // The partner of the first card was seen before.
+        _ = game.tap(place(1, true))
+        XCTAssertEqual(game.tap(place(3, true)), .noPair)
+        XCTAssertEqual(game.mistakes, 1)
+        for index in 0..<4 {
+            _ = game.tap(place(index, true))
+            XCTAssertEqual(game.tap(place(index, false)), index == 3 ? .finished : .pair)
+        }
+        XCTAssertTrue(game.isOver)
+        XCTAssertEqual(game.moves, 7)
+        XCTAssertEqual(game.stars, 2)
+        XCTAssertEqual(Set(game.answers.map(\.outcome)), [.met])
+    }
+
+    // MARK: Sprint
+
+    func testSprintIsHalfRightAndRepeatsNothingSoon() throws {
+        for seed in 1...30 {
+            var random = SeededGenerator(seed: UInt64(seed))
+            var game = try XCTUnwrap(SprintGame(words: GameWords(Array(words.prefix(8 + seed % 12))), using: &random))
+            var seen: [UUID] = [], truths: [Bool] = []
+            for _ in 0..<40 {
+                let question = game.question
+                XCTAssertEqual(question.isRight, question.shown == question.word.translation)
+                XCTAssertFalse(seen.suffix(7).contains(question.word.id))
+                seen.append(question.word.id)
+                truths.append(question.isRight)
+                XCTAssertNotNil(game.answer(question.isRight))
+                game.next(using: &random)
+            }
+            XCTAssertEqual(truths.prefix(20).count { $0 }, 10)
+            XCTAssertEqual(game.points, 5 + 35 * 2)
+            XCTAssertEqual(game.stars, 3)
+        }
+    }
+
+    func testSprintBringsAMissedWordBackAndBlindTappingGivesOneStar() throws {
+        var random = SeededGenerator(seed: 5)
+        var game = try XCTUnwrap(SprintGame(words: GameWords(words), using: &random))
+        let missed = game.question.word.id
+        XCTAssertNil(game.answer(!game.question.isRight))
+        var came = false
+        for _ in 0..<12 {
+            game.next(using: &random)
+            if game.question.word.id == missed { came = game.question.isAgain }
+            _ = game.answer(game.question.isRight)
+        }
+        XCTAssertTrue(came)
+        XCTAssertEqual(game.corrected, [missed])
+
+        var blind = try XCTUnwrap(SprintGame(words: GameWords(words), using: &random))
+        for _ in 0..<100 {
+            _ = blind.answer(true)
+            blind.next(using: &random)
+        }
+        XCTAssertEqual(blind.stars, 1)
+    }
+
+    // MARK: Pairs
+
+    func testPairsLieApartAndMistakesFreeTheTiles() {
+        for seed in 1...50 {
+            var random = SeededGenerator(seed: UInt64(seed))
+            let game = PairsGame(words: Array(words.prefix(12)), using: &random)
+            XCTAssertEqual(game.boards.count, 2)
+            for board in game.boards {
+                XCTAssertEqual(Set(board.words), Set(board.translations))
+                XCTAssertFalse(zip(board.words, board.translations).contains { $0 == $1 })
+            }
+        }
+        var random = SeededGenerator(seed: 1)
+        var game = PairsGame(words: Array(words.prefix(6)), using: &random)
+        let ids = game.boards[0].words
+        typealias Tile = PairsGame.Tile
+        XCTAssertEqual(game.tap(Tile(side: .translation, id: ids[0])), .chosen, "from either side")
+        XCTAssertEqual(game.tap(Tile(side: .translation, id: ids[1])), .chosen)
+        XCTAssertEqual(game.chosen?.id, ids[1])
+        XCTAssertEqual(game.tap(Tile(side: .translation, id: ids[1])), .put(back: true))
+        _ = game.tap(Tile(side: .word, id: ids[0]))
+        XCTAssertEqual(game.tap(Tile(side: .translation, id: ids[1])), .noPair(Tile(side: .word, id: ids[0]), Tile(side: .translation, id: ids[1])))
+        XCTAssertNil(game.chosen)
+        for id in ids {
+            _ = game.tap(Tile(side: .word, id: id))
+            XCTAssertEqual(game.tap(Tile(side: .translation, id: id)), id == ids[5] ? .finished : .pair)
+        }
+        XCTAssertEqual(game.answers.count { $0.outcome == .known }, 4)
+        XCTAssertEqual(game.stars(seconds: 24), 3)
+        XCTAssertEqual(game.stars(seconds: 30), 2)
+        XCTAssertEqual(game.stars(seconds: 43), 1)
+    }
+
+    // MARK: Odd one out
+
+    func testExactlyOneTranslationIsWrong() throws {
+        for seed in 1...50 {
+            var random = SeededGenerator(seed: UInt64(seed))
+            let count = 7 + seed % 13, all = Array(words.prefix(count))
+            var game = try XCTUnwrap(OddGame(words: GameWords(all), using: &random))
+            let right = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0.translation) })
+            XCTAssertEqual(Set(game.questions.map(\.oddID)).count, game.questions.count)
+            XCTAssertEqual(game.questions.count, min(10, count))
+            for question in game.questions {
+                XCTAssertEqual(question.tiles.count, 4)
+                XCTAssertEqual(question.tiles.filter { right[$0.id] != $0.translation }.map(\.id), [question.oddID])
+                XCTAssertFalse(question.tiles.contains { $0.id == question.owner.id })
+                XCTAssertEqual(Set(question.tiles.map(\.translation)).count, 4)
+            }
+            let first = game.question.tiles.filter { $0.id != game.question.oddID }
+            XCTAssertEqual(game.tap(first[0].id), false)
+            XCTAssertNil(game.tap(first[0].id))
+            XCTAssertEqual(game.tap(first[1].id), false)
+            XCTAssertEqual(game.log, [.shown])
+            XCTAssertNil(game.tap(game.question.oddID), "the question is over")
+            game.next()
+            while !game.isOver {
+                XCTAssertEqual(game.tap(game.question.oddID), true)
+                game.next()
+            }
+            XCTAssertEqual(game.atFirst, game.questions.count - 1)
+        }
+    }
+
+    // MARK: Bingo
+
+    func testBingo() throws {
+        var random = SeededGenerator(seed: 2)
+        XCTAssertNil(BingoGame(words: Array(words.prefix(15)), using: &random))
+        var game = try XCTUnwrap(BingoGame(words: Array(words.prefix(16)), using: &random))
+        XCTAssertEqual(BingoGame.lines.count, 10)
+        let wrong = (0..<16).filter { $0 != game.place }
+        XCTAssertEqual(game.tap(wrong[0]), .wrong)
+        XCTAssertEqual(game.tap(wrong[0]), .none)
+        XCTAssertEqual(game.tap(wrong[1]), .wrong)
+        XCTAssertEqual(game.tap(wrong[2]), .callLost)
+        game.nextCall()
+        var lines = 0
+        while let place = game.place {
+            guard case .stamped(let done) = game.tap(place) else { return XCTFail() }
+            lines += done.count
+            XCTAssertEqual(game.tap(place), .none)
+            XCTAssertTrue(game.nearLines.allSatisfy { !game.doneLines.contains($0) })
+            game.nextCall()
+        }
+        XCTAssertTrue(game.isOver)
+        XCTAssertEqual(game.answers.count, 16)
+        XCTAssertEqual(game.atFirst, 15)
+        XCTAssertEqual(lines, game.doneLines.count)
+        XCTAssertEqual(game.stars, 3)
+    }
+
+    // MARK: Falling words
+
+    func testFallingWords() throws {
+        var random = SeededGenerator(seed: 3)
+        var game = try XCTUnwrap(FallGame(words: GameWords(words), using: &random))
+        let missed = game.drop.word.id
+        let wrong = game.drop.options.map(\.id).filter { $0 != missed }
+        XCTAssertEqual(game.drop.options.count, 4)
+        XCTAssertEqual(game.tap(wrong[0]), .wrong)
+        XCTAssertEqual(game.tap(wrong[0]), .none)
+        XCTAssertEqual(game.tap(wrong[1]), .lost)
+        XCTAssertEqual(game.hearts, 2)
+        XCTAssertEqual(game.tap(missed), .none, "too late")
+        var hasMended = false
+        for _ in 0..<40 {
+            game.next(using: &random)
+            let isAgain = game.drop.isAgain
+            guard case .caught(let mends) = game.tap(game.drop.word.id) else { return XCTFail() }
+            if mends { XCTAssertTrue(isAgain); XCTAssertEqual(game.drop.word.id, missed); hasMended = true }
+            game.land()
+        }
+        XCTAssertTrue(hasMended)
+        XCTAssertEqual(game.hearts, 3)
+        XCTAssertEqual(game.caught, 40)
+        XCTAssertEqual(game.stars, 3)
+        XCTAssertGreaterThanOrEqual(game.seconds, 3)
+        for _ in 0..<3 { game.next(using: &random); game.land() }
+        XCTAssertTrue(game.isOver)
+    }
+
+    // MARK: Guess the word
+
+    func testAlphabets() {
+        let german = GuessAlphabet(language: "de", words: ["Straße", "Café"])
+        XCTAssertEqual(german.key(for: "ß"), "ß")
+        XCTAssertEqual(german.key(for: "Ä"), "ä")
+        XCTAssertEqual(german.key(for: "é"), "e")
+        XCTAssertEqual(german.shown("ß"), "ß")
+        XCTAssertEqual(german.keys.count, 30)
+        let spanish = GuessAlphabet(language: "es", words: ["niño"])
+        XCTAssertEqual(spanish.key(for: "ñ"), "ñ")
+        XCTAssertEqual(spanish.key(for: "ó"), "o")
+        XCTAssertEqual(spanish.keys.firstIndex(of: "ñ"), spanish.keys.firstIndex(of: "n").map { $0 + 1 })
+        let turkish = GuessAlphabet(language: "tr", words: ["ışık"])
+        XCTAssertEqual(turkish.key(for: "I"), "ı")
+        XCTAssertEqual(turkish.key(for: "İ"), "i")
+        XCTAssertEqual(turkish.shown("i"), "İ")
+        XCTAssertEqual(GuessAlphabet(language: "ru", words: ["ёж"]).keys.count, 33)
+        XCTAssertTrue(GuessAlphabet(language: "ko", words: ["공항"]).isBank)
+        XCTAssertTrue(GuessAlphabet(language: "ar", words: ["كتاب"]).isBank)
+    }
+
+    func testGuessing() throws {
+        var random = SeededGenerator(seed: 4)
+        let all = [word("ice-cream", "мороженое"), word("bridge", "мост"), word("the ticket", "билет")]
+        var game = try XCTUnwrap(GuessGame(words: GameWords(all), using: &random))
+        while !game.isOver {
+            let puzzle = game.puzzle
+            XCTAssertTrue(puzzle.letters.indices.allSatisfy { puzzle.letters[$0] != "-" || game.isOpen($0) })
+            XCTAssertNotEqual(String(puzzle.letters), "the ticket", "the article is not asked for")
+            XCTAssertEqual(game.guess("z"), .wrong)
+            XCTAssertEqual(game.guess("Z"), .none, "tried before")
+            XCTAssertEqual(game.guess("5"), .none)
+            for key in puzzle.needed.sorted() { XCTAssertNotEqual(game.guess(key), .wrong) }
+            XCTAssertTrue(game.isSolved)
+            XCTAssertEqual(game.guess("q"), .none, "what is typed on does not count")
+            game.next()
+        }
+        XCTAssertEqual(game.kept, 15)
+        XCTAssertEqual(game.stars, 3)
+    }
+
+    func testAPetalOpensALetterAndTheLastOneStays() throws {
+        var random = SeededGenerator(seed: 4)
+        var game = try XCTUnwrap(GuessGame(words: GameWords(Array(words.prefix(6))), using: &random))
+        for key in "zqxwj" { _ = game.guess(key) }
+        while game.petals > 1, game.openLetter() != nil {}
+        XCTAssertNil(game.openLetter())
+        XCTAssertGreaterThanOrEqual(game.petals, 1)
+    }
+
+    func testKoreanSignsComeFromABank() throws {
+        var random = SeededGenerator(seed: 6)
+        let all = [("공항", "аэропорт"), ("학교", "школа"), ("기차", "поезд"), ("비행기", "самолёт"), ("시장", "рынок")].map { word($0.0, $0.1, language: "ko") }
+        let game = try XCTUnwrap(GuessGame(words: GameWords(all), using: &random))
+        for puzzle in game.puzzles {
+            XCTAssertTrue(Set(puzzle.keys).isSuperset(of: puzzle.needed))
+            XCTAssertLessThanOrEqual(puzzle.keys.count, GuessGame.bank)
+            XCTAssertGreaterThan(puzzle.keys.count, puzzle.needed.count)
+        }
+    }
+
+    // MARK: Word search
+
+    func testSearchTakesOneWritingAndHelps() throws {
+        for seed in 1...20 {
+            var random = SeededGenerator(seed: UInt64(seed))
+            let mixed = GameWords(Array(words.prefix(10)) + [word("дом", "house"), word("кот", "cat"), word("лес", "forest")])
+            var game = try XCTUnwrap(SearchGame(words: mixed, isLarge: seed % 2 == 0, using: &random))
+            XCTAssertEqual(Set(game.grid.hidden.compactMap { $0.letters.first.flatMap(WordSearchGrid.Script.init) }), [.latin])
+            XCTAssertGreaterThanOrEqual(game.grid.hidden.count, 5)
+            let first = try XCTUnwrap(game.help())
+            _ = game.help(with: first.id)
+            XCTAssertEqual(game.hints, [first.id: 2])
+            for word in game.grid.hidden { XCTAssertNotNil(game.draw(word.places)) }
+            XCTAssertTrue(game.isOver)
+            XCTAssertEqual(game.stars, 2)
+            XCTAssertNil(game.draw(first.places))
+        }
+    }
+
+    // MARK: Common
+
+    func testRecords() {
+        func result(_ kind: GameKind, _ value: Double, size: Int = 6, extra: Double = 0, isAided: Bool = false) -> GameResult {
+            GameResult(kind: kind, size: size, date: .now, value: value, extra: extra, stars: 1, isAided: isAided)
+        }
+        let pairs = [result(.pairs, 20.04), result(.pairs, 19.4), result(.pairs, 10, size: 12), result(.pairs, 5, isAided: true)]
+        XCTAssertEqual(GameResult.record(of: .pairs, size: 6, in: pairs)?.value, 19.4)
+        XCTAssertFalse(result(.pairs, 19.38).isBetter(than: pairs[1]), "the same tenth is the same record")
+        XCTAssertTrue(result(.bingo, 14, extra: 3).isBetter(than: result(.bingo, 14, extra: 2)))
+        XCTAssertNil(GameResult.record(of: .sprint, size: 0, in: pairs))
+    }
+
+    func testTheClockStands() {
+        var clock = GameClock()
+        let start = Date(timeIntervalSince1970: 0)
+        clock.start(at: start)
+        clock.stop(at: start + 5)
+        clock.stop(at: start + 50)
+        XCTAssertEqual(clock.elapsed(at: start + 60), 5)
+        clock.start(at: start + 60)
+        clock.add(2)
+        XCTAssertEqual(clock.elapsed(at: start + 61), 8)
+    }
+}

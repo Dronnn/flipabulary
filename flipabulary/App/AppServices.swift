@@ -18,6 +18,7 @@ final class AppServices {
     let practiceAccess: PracticeAccess
     let topicSets: TopicSets
     let stackFills: StackFills
+    let games: GameStore
     let reminders: ReminderService
     let liveWords: LiveWordsService
     let watch: WatchLink
@@ -101,6 +102,8 @@ final class AppServices {
         stackFills = StackFills(
             sets: self.topicSets, file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : StackFills.defaultFile
         )
+        games = GameStore(file: DebugLaunch.hostsUnitTests || DebugLaunch.has("-UITestInMemory") ? nil : GameStore.defaultFile, clock: clock)
+        library.games = games
         practice.onBegin = { [practiceAccess] in practiceAccess.practiceBegan() }
         reminders = ReminderService(
             preferences: preferences, maintenance: maintenance, notifications: notifications, clock: clock, calendar: calendar
