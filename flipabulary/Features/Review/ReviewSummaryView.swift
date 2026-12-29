@@ -57,8 +57,7 @@ struct ReviewSummaryView: View {
             if session.singleCardID == nil, app.review.totalReviewed(session) > 0 {
                 Button {
                     let words = PracticeScope.words(session.queue().presentations.filter { $0.gradedAt != nil }.map(\.cardID))
-                    app.router.afterClosing = { [app] in app.startPractice(words) }
-                    onClose()
+                    goOn { [app] in app.startPractice(words) }
                 } label: {
                     Text("Cram these words")
                         .font(AppFont.font(15, .semibold))
@@ -72,8 +71,7 @@ struct ReviewSummaryView: View {
             }
             if let leftToday, leftToday > 0 {
                 SecondaryActionButton(title: "Continue review") {
-                    app.router.afterClosing = { [app] in app.startReview(scopeID: session.stackID) }
-                    onClose()
+                    goOn { [app] in app.startReview(scopeID: session.stackID) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
@@ -81,8 +79,7 @@ struct ReviewSummaryView: View {
             }
             if leftToday == 0, app.offersMoreWords(for: session.stackID) {
                 MoreWordsButton(isRow: false) {
-                    app.router.afterClosing = { [app] in app.openMoreWords(for: session.stackID) }
-                    onClose()
+                    goOn { [app] in app.openMoreWords(for: session.stackID) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
@@ -195,6 +192,13 @@ struct ReviewSummaryView: View {
             .padding(.horizontal, 20)
             .padding(.top, 20)
         }
+    }
+
+    private func goOn(with next: @escaping () -> Void) {
+        // Nothing can be taken back any more.
+        app.review.undoableAnswers[session.id] = nil
+        app.router.afterClosing = next
+        onClose()
     }
 
     private func close() {

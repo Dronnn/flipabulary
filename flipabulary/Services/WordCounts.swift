@@ -51,9 +51,17 @@ extension ModelContext {
         return try fetch(next).first?.nextDueAt
     }
 
-    /// The last five answers of every word, the newest first.
+    /// The last five answers, the newest first, of every word that was missed twice or more. Only such a word can be
+    /// difficult, and reading the whole history takes most of the time in a large library.
     func recentGrades() throws -> [UUID: [CardHistoryItem]] {
-        try fetch(FetchDescriptor<ReviewEvent>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])).reduce(into: [:]) { recent, event in
+        let again = ReviewGrade.again.rawValue
+        var mistakes = FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.gradeRaw == again })
+        mistakes.propertiesToFetch = [\.cardID]
+        let missed = try fetch(mistakes).reduce(into: [:]) { $0[$1.cardID, default: 0] += 1 }.filter { $0.value > 1 }.map(\.key)
+        guard !missed.isEmpty else { return [:] }
+        return try fetch(FetchDescriptor<ReviewEvent>(
+            predicate: #Predicate { missed.contains($0.cardID) }, sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )).reduce(into: [:]) { recent, event in
             guard recent[event.cardID, default: []].count < 5 else { return }
             recent[event.cardID, default: []].append(CardHistoryItem(grade: event.grade, timestamp: event.timestamp))
         }

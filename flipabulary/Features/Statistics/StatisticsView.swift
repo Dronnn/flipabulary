@@ -9,6 +9,8 @@ struct StatisticsView: View {
     @State private var rangeDays: Int
     @State private var statistics: LibraryStatistics?
     @State private var dataVersion = 0
+    /// The newest question; an older one that takes longer is not shown over it.
+    @State private var loading = 0
 
     init(stackID: UUID?, rangeDays: Int = 30) {
         self.stackID = stackID
@@ -60,17 +62,18 @@ struct StatisticsView: View {
     }
 
     private func load() async {
-        let range = rangeDays
+        loading += 1
+        let number = loading, range = rangeDays
         let live = stackID == nil ? app.services.currentAppUsageInterval() : nil
-        let result = await app.library.libraryStatistics(
+        // When the library cannot be read, the last numbers stay.
+        let result = try? await app.library.libraryStatistics(
             stackID: stackID,
             rangeDays: range,
             now: app.maintenance.clock.now,
             calendar: app.maintenance.calendar,
             liveAppUsage: live
         )
-        // Another range was chosen meanwhile: its numbers must stay.
-        guard !Task.isCancelled, range == rangeDays else { return }
+        guard !Task.isCancelled, number == loading, let result else { return }
         statistics = result
     }
 

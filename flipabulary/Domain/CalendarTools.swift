@@ -14,8 +14,7 @@ enum CalendarTools {
     }
 
     static func nextMidnight(after date: Date, calendar: Calendar) -> Date {
-        // Not "start of today plus a day": where clocks skip midnight, that day starts at 01:00.
-        calendar.dateInterval(of: .day, for: date)?.end ?? date.addingTimeInterval(86_400)
+        CalendarDay.end(of: date, calendar: calendar)
     }
 
     static func date(

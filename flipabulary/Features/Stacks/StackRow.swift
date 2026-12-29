@@ -20,7 +20,8 @@ struct StackRow: View {
                     .font(.system(size: 21, weight: .semibold))
                     .foregroundStyle(isTaken ? AppColor.accentStrong : AppColor.textMuted)
             }
-            InitialTile(word: name, id: tileID, size: 40)
+            // In the largest type the name needs the whole width.
+            if !typeSize.isAccessibilitySize { InitialTile(word: name, id: tileID, size: 40) }
             VStack(alignment: .leading, spacing: 2) {
                 // The badge goes under the name in languages where the two do not fit in one line.
                 ViewThatFits(in: .horizontal) {
@@ -54,7 +55,8 @@ struct StackRow: View {
         Text(name)
             .font(AppFont.fieldValue())
             .foregroundStyle(AppColor.textPrimary)
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            // As many lines as words: a long word gets smaller and is never broken in the middle.
+            .lineLimit(typeSize.isAccessibilitySize ? max(1, name.split(separator: " ").count) : 1)
             .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.6 : 1)
         if isDefault {
             Text("DEFAULT")

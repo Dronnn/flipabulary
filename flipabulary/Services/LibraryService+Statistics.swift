@@ -12,12 +12,11 @@ extension LibraryService {
             cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
             guard let card = try? context.fetch(cardDescriptor).first else { return nil }
 
-            let events = (try? context.fetch(
-                FetchDescriptor<ReviewEvent>(
-                    predicate: #Predicate { $0.cardID == targetID },
-                    sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
-                )
-            )) ?? []
+            // Without its answers a word would look as if it was never learned.
+            guard let events = try? context.fetch(FetchDescriptor<ReviewEvent>(
+                predicate: #Predicate { $0.cardID == targetID }, sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+            )), let practiceAnswers = try? context.fetch(FetchDescriptor<PracticeAnswer>(predicate: #Predicate { $0.cardID == targetID }))
+            else { return nil }
 
             var good = 0
             var again = 0
@@ -36,9 +35,6 @@ extension LibraryService {
             }
 
             var practice = PracticeStatistics()
-            let practiceAnswers = (try? context.fetch(
-                FetchDescriptor<PracticeAnswer>(predicate: #Predicate { $0.cardID == targetID })
-            )) ?? []
             practiceAnswers.forEach { practice.add($0) }
 
             let state = card.learningState
@@ -104,148 +100,14 @@ extension LibraryService {
         }.value
     }
 
+    /// Throws when the library cannot be read: zeros would look like lost answers.
     func libraryStatistics(
-        stackID: UUID?,
-        rangeDays: Int,
-        now: Date,
-        calendar: Calendar,
-        liveAppUsage: AppUsageInterval?
-    ) async -> LibraryStatistics {
+        stackID: UUID?, rangeDays: Int, now: Date, calendar: Calendar, liveAppUsage: AppUsageInterval?
+    ) async throws -> LibraryStatistics {
         let container = modelContext.container
-        return await Task.detached(priority: .userInitiated) {
-            let context = ModelContext(container)
-            let allStacks = (try? context.fetch(FetchDescriptor<VocabularyStack>())) ?? []
-            let allStackIDs = Set(allStacks.map(\.id))
-            let stacks = allStacks.filter { stackID == nil || $0.id == stackID }
-            var cardDescriptor = FetchDescriptor<VocabularyCard>()
-            cardDescriptor.relationshipKeyPathsForPrefetching = [\.stack, \.learningState]
-            let cards = ((try? context.fetch(cardDescriptor)) ?? [])
-                .filter { card in
-                    guard let cardStackID = card.stack?.id else { return false }
-                    return stackID == nil || cardStackID == stackID
-                }
-            let sessions = (try? context.fetch(FetchDescriptor<ReviewSession>())) ?? []
-            let sessionsByID = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            let range = min(max(rangeDays, 1), 366)
-            let today = calendar.startOfDay(for: now)
-            let rangeStart = calendar.date(byAdding: .day, value: -(range - 1), to: today) ?? today
-            let events = (try? context.fetch(
-                FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.timestamp >= rangeStart && $0.timestamp <= now })
-            )) ?? []
-            let usageRecords = (try? context.fetch(FetchDescriptor<AppUsageRecord>())) ?? []
-
-            var dayPoints: [String: DayStatistics] = [:]
-            for offset in stride(from: range - 1, through: 0, by: -1) {
-                guard let date = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
-                let key = CalendarTools.dayKey(for: date, calendar: calendar)
-                dayPoints[key] = DayStatistics(date: date, dayKey: key)
-            }
-
-            var totalAppSeconds = 0.0
-            if stackID == nil {
-                var used = usageRecords.map { (dayKey: $0.dayKey, seconds: max(0, $0.seconds)) }
-                if let liveAppUsage, min(liveAppUsage.end, now) > liveAppUsage.start {
-                    used += AppUsageDaySplitter.split(from: liveAppUsage.start, to: min(liveAppUsage.end, now), calendar: calendar)
-                        .map { ($0.dayKey, $0.seconds) }
-                }
-                for (dayKey, seconds) in used where dayPoints[dayKey] != nil {
-                    totalAppSeconds += seconds
-                    dayPoints[dayKey]?.appSeconds += seconds
-                }
-            }
-
-            var cardStackByID: [UUID: UUID] = [:]
-            var stackStats = Dictionary(
-                stacks.map { ($0.id, StackStatistics(id: $0.id, name: $0.displayName)) }, uniquingKeysWith: { first, _ in first }
-            )
-            for card in cards {
-                guard let id = card.stack?.id else { continue }
-                cardStackByID[card.id] = id
-                stackStats[id]?.saved += 1
-                guard let state = card.learningState, state.lifecycle == .learned else { continue }
-                stackStats[id]?.learned += 1
-                if state.snapshot.isFullyMastered { stackStats[id]?.mastered += 1 }
-            }
-
-            var totalGood = 0
-            var totalAgain = 0
-            var totalReviewSeconds = 0.0
-            var stackBySession: [UUID: UUID] = [:]
-            for event in events {
-                // A stack merged or deleted later no longer exists: its answers count where the word lives now.
-                let sessionStackID = sessionsByID[event.sessionID]?.stackID
-                let eventStackID = sessionStackID.flatMap { allStackIDs.contains($0) ? $0 : nil }
-                    ?? cardStackByID[event.cardID]
-                stackBySession[event.sessionID] = eventStackID
-                if let stackID, eventStackID != stackID { continue }
-
-                let isGood = event.grade == .good
-                let seconds = (event.frontSeconds ?? 0) + (event.backSeconds ?? 0)
-                if isGood { totalGood += 1 } else { totalAgain += 1 }
-                totalReviewSeconds += seconds
-
-                if let eventStackID {
-                    stackStats[eventStackID]?.reviews += 1
-                    if isGood { stackStats[eventStackID]?.good += 1 }
-                    stackStats[eventStackID]?.reviewSeconds += seconds
-                }
-
-                let day = CalendarTools.dayKey(for: event.timestamp, calendar: calendar)
-                if isGood { dayPoints[day]?.good += 1 } else { dayPoints[day]?.again += 1 }
-                dayPoints[day]?.reviewSeconds += seconds
-            }
-
-            // Practice belongs to the stack its word is in now.
-            var practice = PracticeStatistics()
-            let practiceAnswers = (try? context.fetch(
-                FetchDescriptor<PracticeAnswer>(predicate: #Predicate { $0.timestamp >= rangeStart && $0.timestamp <= now })
-            )) ?? []
-            for answer in practiceAnswers where cardStackByID[answer.cardID] != nil {
-                practice.add(answer)
-                dayPoints[CalendarTools.dayKey(for: answer.timestamp, calendar: calendar)]?.practiceSeconds += answer.seconds
-            }
-
-            for session in sessions where session.startedAt >= rangeStart && session.startedAt <= now {
-                // The time goes to the same stack as the answers given in it.
-                let sessionStackID = allStackIDs.contains(session.stackID) ? session.stackID : stackBySession[session.id]
-                guard let sessionStackID else { continue }
-                stackStats[sessionStackID]?.activeSessionSeconds += session.activeSeconds
-            }
-
-            let isLearned = CardLifecycle.learned.rawValue
-            let changes = Dictionary(grouping: events) { $0.cardID }.mapValues { events in
-                events.sorted { $0.timestamp < $1.timestamp }.map {
-                    LearnedHistory.Change(
-                        date: $0.timestamp, before: $0.beforeLifecycleRaw == isLearned, after: $0.afterLifecycleRaw == isLearned
-                    )
-                }
-            }
-            let histories = cards.compactMap { card -> LearnedHistory? in
-                let isLearned = card.learningState?.lifecycle == .learned
-                let changes = changes[card.id] ?? []
-                guard isLearned || changes.contains(where: { $0.before || $0.after }) else { return nil }
-                return LearnedHistory(isLearned: isLearned, since: card.learningState?.learnedAnchor, created: card.createdAt, changes: changes)
-            }
-            var days = dayPoints.values.sorted { $0.date < $1.date }
-            let ends = days.map { calendar.date(byAdding: .day, value: 1, to: $0.date) ?? $0.date }
-            for (index, count) in LearnedHistory.counts(of: histories, ends: ends).enumerated() {
-                days[index].learned = count
-            }
-            let stacksOut = stackStats.values.sorted {
-                $0.name.localizedStandardCompare($1.name) == .orderedAscending
-            }
-            return LibraryStatistics(
-                days: days,
-                stacks: stacksOut,
-                totalAppSeconds: totalAppSeconds,
-                totalReviewSeconds: totalReviewSeconds,
-                totalReviews: totalGood + totalAgain,
-                totalGood: totalGood,
-                totalAgain: totalAgain,
-                saved: stacksOut.reduce(0) { $0 + $1.saved },
-                learned: stacksOut.reduce(0) { $0 + $1.learned },
-                mastered: stacksOut.reduce(0) { $0 + $1.mastered },
-                practice: practice
+        return try await Task.detached(priority: .userInitiated) {
+            try LibraryStatisticsReport.make(
+                in: ModelContext(container), stackID: stackID, rangeDays: rangeDays, now: now, calendar: calendar, liveAppUsage: liveAppUsage
             )
         }.value
     }

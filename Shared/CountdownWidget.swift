@@ -9,6 +9,8 @@ enum WidgetCountdown: Hashable, Sendable {
     /// Everything is learned, or no word has a date yet.
     case nothing
     case noWords, sourceDeleted
+    /// The words cannot be read, like before the first unlock after a restart.
+    case unavailable
 
     init(_ snapshot: WidgetSnapshot, source: LockScreenSource, length: CountdownLength, at date: Date, calendar: Calendar = .current) {
         guard let cards = snapshot.cards(of: source) else { self = .sourceDeleted; return }
@@ -28,16 +30,16 @@ enum WidgetCountdown: Hashable, Sendable {
             let scheduled = cards.compactMap(\.dueAt).filter { $0 > date }.min()
             // New words that only the limit of today holds back come at midnight.
             let isHeldBack = cards.contains { $0.lifecycle == "new" } && snapshot.takesNewWords(of: source)
-            let midnight = isHeldBack ? calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date)) : nil
+            let midnight = isHeldBack ? CalendarDay.end(of: date, calendar: calendar) : nil
             guard let next = [scheduled, midnight].compactMap(\.self).min() else { self = .nothing; return }
             self = .running(from: min(last ?? snapshot.generatedAt, date), to: next)
         }
     }
 
     /// Now, every step of what is shown and the moment it is over; afterwards the count follows the words.
-    static func dates(_ snapshot: WidgetSnapshot, source: LockScreenSource, length: CountdownLength, now: Date) -> [Date] {
-        let changes = WidgetData.changes(of: snapshot, now: now)
-        guard case .running(let start, let end) = WidgetCountdown(snapshot, source: source, length: length, at: now) else { return changes }
+    static func dates(_ snapshot: WidgetSnapshot, source: LockScreenSource, length: CountdownLength, now: Date, calendar: Calendar = .current) -> [Date] {
+        let changes = WidgetData.changes(of: snapshot, now: now, calendar: calendar)
+        guard case .running(let start, let end) = WidgetCountdown(snapshot, source: source, length: length, at: now, calendar: calendar) else { return changes }
         // Days and hours change with every full hour; two days of them are enough, then iOS asks again.
         let hours = stride(from: (end.timeIntervalSince(now) / 3_600).rounded(.up) - 1, through: 24, by: -1).map { end.addingTimeInterval($0 * -3_600) }
         if hours.count > 48 { return [now] + hours.prefix(48) }
@@ -76,7 +78,7 @@ struct CountdownEntry: TimelineEntry {
             case .wordSet(let id): AppLinks.words(stackID: nil, wordSetID: id)
             }
         case .noWords: AppLinks.newWord
-        case .due, .running, .nothing, .sourceDeleted:
+        case .due, .running, .nothing, .sourceDeleted, .unavailable:
             switch source {
             case .all: AppLinks.words(stackID: nil)
             case .stack(let id): AppLinks.words(stackID: id)
@@ -99,7 +101,11 @@ struct CountdownProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: CountdownConfigurationIntent, now: Date = Date()) -> Timeline<CountdownEntry> {
-        let snapshot = WidgetSnapshotStore.shared.load() ?? .empty, source = snapshot.source(configuration.source)
+        guard let snapshot = WidgetSnapshotStore.shared.load() else {
+            let entry = CountdownEntry(date: now, content: .unavailable, source: .all, languageCode: nil)
+            return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(WidgetData.retry)))
+        }
+        let source = snapshot.source(configuration.source)
         let first = Self.entry(snapshot, source: source, length: configuration.length, at: now)
         return Timeline(entries: WidgetCountdown.dates(snapshot, source: source, length: configuration.length, now: now).map { date in
             // Until it is over nothing changes but the time: no need to go through all words again.
@@ -156,6 +162,7 @@ struct CountdownWidgetView: View {
             case .nothing: WidgetEmptyState(title: "All caught up", message: "Nothing due right now.")
             case .noWords: WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.")
             case .sourceDeleted: WidgetEmptyState(title: "Deleted", message: "Choose other words in Edit Widget.")
+            case .unavailable: WidgetEmptyState.unavailable
             }
         }
         .widgetURL(entry.url)

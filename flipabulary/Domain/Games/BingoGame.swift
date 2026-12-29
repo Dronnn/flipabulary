@@ -31,6 +31,8 @@ struct BingoGame: Equatable, Sendable {
     var place: Int? { called.flatMap(board.firstIndex) }
     /// Longer at first, while the board is still full of words.
     var seconds: TimeInterval { number < 8 ? 12 : 8 }
+    /// A tap just after the end still counts.
+    func takesTap(after time: TimeInterval) -> Bool { time <= seconds + Self.grace }
 
     mutating func tap(_ tile: Int) -> Event {
         guard let place, let called, !stamped.contains(tile), !closed.contains(tile) else { return .none }

@@ -13,12 +13,10 @@ struct PracticePairsView: View {
     @State private var translations: [UUID] = []
     @State private var word: UUID?
     @State private var translation: UUID?
-    @State private var found: Set<UUID> = []
-    /// Whose translation goes with a word, after a word took the equal one of another.
-    @State private var swapped: [UUID: UUID] = [:]
+    @State private var pairs = PracticePairs()
     @State private var missed: (word: UUID, translation: UUID)?
 
-    private var isSolved: Bool { question.wordIDs.allSatisfy(found.contains) }
+    private var isSolved: Bool { question.wordIDs.allSatisfy(pairs.found.contains) }
 
     var body: some View {
         PracticeLayout {
@@ -27,7 +25,7 @@ struct PracticePairsView: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .bold))
                         .accessibilityHidden(true)
-                    Text("Pairs found: \(question.wordIDs.filter(found.contains).count) of \(question.wordIDs.count)")
+                    Text("Pairs found: \(question.wordIDs.filter(pairs.found.contains).count) of \(question.wordIDs.count)")
                         .font(AppFont.font(12, .semibold))
                 }
                     .foregroundStyle(AppColor.success)
@@ -81,7 +79,7 @@ struct PracticePairsView: View {
             if isSolved { onSolved() }
         }
         .onChange(of: question.wordIDs) { before, after in
-            for id in before where !after.contains(id) { giveBack(id) }
+            for id in before where !after.contains(id) { pairs.remove(id, from: after) }
         }
     }
 
@@ -89,7 +87,7 @@ struct PracticePairsView: View {
     private var rightColumn: [UUID] { translations.filter(question.wordIDs.contains) }
 
     private func cell(_ id: UUID, _ side: PracticeSide) -> some View {
-        let isFound = side == .word ? found.contains(id) : found.contains { owned(by: $0) == id }
+        let isFound = side == .word ? pairs.found.contains(id) : pairs.isFound(translation: id)
         let isMissed = side == .word ? missed?.word == id : missed?.translation == id
         let isChosen = side == .word ? word == id : translation == id
         let text = run.pool.word(id)?.text(side) ?? ""
@@ -127,44 +125,12 @@ struct PracticePairsView: View {
         .accessibilityIdentifier("practice.pairs.\(side == .word ? "word" : "translation").\(run.pool.word(id)?.word ?? "")")
     }
 
-    private func owned(by word: UUID) -> UUID { swapped[word] ?? word }
-
-    /// The translation of another word is right as well when both words would still have a fitting one.
-    private func matches(_ word: UUID, _ translation: UUID) -> Bool {
-        let own = owned(by: word)
-        if own == translation { return true }
-        guard let other = question.wordIDs.first(where: { owned(by: $0) == translation }) else { return false }
-        func fits(_ word: UUID, _ translation: UUID) -> Bool {
-            guard let word = run.pool.word(word), let other = run.pool.word(translation) else { return false }
-            // Two cells with the same text cannot be told apart, also when their words are from different stacks.
-            return word.word == other.word || run.pool.accepts(word, translationOf: other)
-        }
-        return fits(word, translation) && fits(other, own)
-    }
-
-    private func take(_ translation: UUID, for word: UUID) {
-        let own = owned(by: word)
-        if own != translation, let other = question.wordIDs.first(where: { owned(by: $0) == translation }) {
-            swapped[other] = own
-            swapped[word] = translation
-        }
-        found.insert(word)
-    }
-
-    /// A word was deleted: whoever needs its translation gets the one it had taken.
-    private func giveBack(_ id: UUID) {
-        let freed = owned(by: id)
-        if let heir = question.wordIDs.first(where: { owned(by: $0) == id }) { swapped[heir] = freed }
-        swapped[id] = nil
-        found.remove(id)
-    }
-
     private func choose(_ id: UUID, _ side: PracticeSide) {
         missed = nil
         if side == .word { word = word == id ? nil : id } else { translation = translation == id ? nil : id }
         app.haptics.selection()
         guard let word, let translation else { return }
-        let isRight = matches(word, translation)
+        let isRight = pairs.matches(word, translation, of: question.wordIDs, in: run.pool)
         self.word = nil
         self.translation = nil
         // The attempt belongs to the word. Later ones are not counted.
@@ -177,7 +143,7 @@ struct PracticePairsView: View {
             }
         }
         withAnimation(.easeOut(duration: 0.2)) {
-            if isRight { take(translation, for: word) } else { missed = (word, translation) }
+            if isRight { pairs.take(translation, for: word, of: question.wordIDs) } else { missed = (word, translation) }
         }
         isRight ? app.haptics.success() : app.haptics.error()
         AccessibilityNotification.Announcement(L10n.text(isRight ? "Right!" : "Wrong")).post()

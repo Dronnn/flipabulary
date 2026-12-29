@@ -273,6 +273,23 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
     }
 
+    /// A day that cannot be read is not a day without new words.
+    func testTheDailyLimitOutlivesALibraryThatCannotBeRead() throws {
+        let stack = harness.makeStack(newCardsPerDay: 1)
+        harness.makeCard(word: "first", stack: stack)
+        harness.makeCard(word: "second", stack: stack)
+        try harness.save()
+        let session = try start(stack)
+        harness.maintenance.readOverride = { throw CocoaError(.fileReadUnknown) }
+        guard case .failure = harness.review.grade(session, grade: .good, allowUnrevealed: true) else { return XCTFail("Expected failure") }
+        guard case .failure = harness.review.requestReview(scopeID: stack.id) else { return XCTFail("Expected failure") }
+        XCTAssertEqual(session.status, .active)
+        harness.maintenance.readOverride = nil
+        XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 1)
+        XCTAssertEqual(try harness.context.fetchCount(FetchDescriptor<DailyAdmissionRecord>()), 1)
+    }
+
     /// A new review that could not be saved replaces nothing.
     func testTheLastAnswerCanBeTakenBackWhenANewReviewCouldNotStart() throws {
         let stack = harness.makeStack(newCardsPerDay: 0)
@@ -303,9 +320,9 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertTrue(harness.review.reveal(session))
 
         // Abandoning/revealing does not consume the quota yet.
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
         XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 1)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 1)
         XCTAssertEqual(newCard.learningState?.lifecycle, .learning)
 
         switch harness.review.requestReview(scopeID: stack.id) {
@@ -322,9 +339,9 @@ final class ReviewIntegrationTests: XCTestCase {
         try harness.save()
         let session = try start(stack)
         XCTAssertTrue(harness.review.reveal(session))
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
         XCTAssertTrue(harness.review.endSession(session))
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
     }
 
     func testAgainSchedulesBoundedRetries() throws {
@@ -529,7 +546,7 @@ final class ReviewIntegrationTests: XCTestCase {
         let session = try start(stack)
         XCTAssertTrue(harness.review.reveal(session))
         XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 1)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 1)
 
         switch harness.review.requestReview(scopeID: nil, singleCardID: card.id) {
         case .started(let id):
@@ -537,7 +554,7 @@ final class ReviewIntegrationTests: XCTestCase {
             XCTAssertEqual(single.singleCardID, card.id)
             XCTAssertTrue(harness.review.reveal(single))
             _ = harness.review.grade(single, grade: .good)
-            XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 1)
+            XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 1)
         case .failure(let message):
             XCTFail(message)
         default:
@@ -820,7 +837,7 @@ final class ReviewIntegrationTests: XCTestCase {
         XCTAssertTrue(harness.review.reveal(session))
         XCTAssertEqual(harness.review.grade(session, grade: .good), .completed)
         XCTAssertEqual(session.goodCount, 2)
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 2)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 2)
     }
 
     func testColdStartDropsPersistedRunningClocksWithoutCountingDowntime() async throws {

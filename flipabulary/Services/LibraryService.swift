@@ -214,6 +214,7 @@ final class LibraryService {
     func saveCard(
         draft: CardDraft,
         existing: VocabularyCard?,
+        newID: UUID = UUID(),
         addAnyway: Bool = false
     ) -> Result<VocabularyCard, LibraryWriteError> {
         let validation = validate(draft)
@@ -226,7 +227,7 @@ final class LibraryService {
             return .failure(.duplicate(duplicate.id))
         }
 
-        let card = existing ?? VocabularyCard(word: draft.trimmedWord, translation: draft.trimmedTranslation, stack: stack, createdAt: clock.now)
+        let card = existing ?? VocabularyCard(id: card(id: newID) == nil ? newID : UUID(), word: draft.trimmedWord, translation: draft.trimmedTranslation, stack: stack, createdAt: clock.now)
         if existing == nil { modelContext.insert(card) }
 
         card.word = draft.trimmedWord
@@ -475,7 +476,7 @@ final class LibraryService {
         )
         for session in sessions {
             session.setSteps(new)
-            if old != new { session.moveRetries(to: dueDates) }
+            if old != new { session.moveRetries(to: dueDates, now: clock.now) }
         }
         return saveStackSettings(stack)
     }

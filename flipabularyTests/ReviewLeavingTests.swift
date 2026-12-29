@@ -22,7 +22,7 @@ final class ReviewLeavingTests: XCTestCase {
 
     private func startedSession(_ stack: VocabularyStack) throws -> ReviewSession {
         guard case .started(let id) = harness.review.requestReview(scopeID: stack.id) else {
-            throw XCTSkip("session did not start")
+            throw NotStarted()
         }
         return try XCTUnwrap(harness.review.session(id: id))
     }

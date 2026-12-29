@@ -18,7 +18,7 @@ final class TakeBackTests: XCTestCase {
 
     private func start(_ stack: VocabularyStack) throws -> ReviewSession {
         guard case .started(let id) = harness.review.requestReview(scopeID: stack.id) else {
-            throw XCTSkip("session did not start")
+            throw NotStarted()
         }
         return try XCTUnwrap(harness.review.session(id: id))
     }
@@ -57,14 +57,14 @@ final class TakeBackTests: XCTestCase {
         try harness.save()
         let session = try start(stack)
         XCTAssertEqual(harness.review.grade(session, grade: .good, allowUnrevealed: true), .completed)
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id), [card.id])
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id), [card.id])
 
         XCTAssertTrue(harness.review.undoLastAnswer(in: session))
         XCTAssertEqual(session.status, .active)
         XCTAssertNil(session.endedAt)
         XCTAssertEqual(card.snapshot.lifecycle, .new)
         XCTAssertEqual(card.learningState?.totalGrades, 0)
-        XCTAssertTrue(harness.maintenance.consumedNewCardIDs(stackID: stack.id).isEmpty)
+        XCTAssertTrue(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).isEmpty)
         XCTAssertEqual(harness.review.grade(session, grade: .again, allowUnrevealed: true), .waiting(nextRetryAt: harness.clock.now.addingTimeInterval(60)))
         XCTAssertTrue(harness.review.undoLastAnswer(in: session), "from the waiting screen as well")
     }
@@ -300,5 +300,24 @@ final class TakeBackTests: XCTestCase {
         XCTAssertEqual(card.snapshot, before)
         _ = harness.library.setFullyLearned(cardID: card.id, mastered: false)
         XCTAssertEqual(card.snapshot, before, "a late answer to an old question resets nothing")
+    }
+
+    /// The word that waits after "Again" keeps the date of the steps that count now.
+    func testUndoAfterNewStepsKeepsTheNewDates() throws {
+        let stack = harness.makeStack()
+        let first = harness.makeCard(word: "a", stack: stack), second = harness.makeCard(word: "b", stack: stack)
+        try harness.save()
+        let session = try start(stack)
+        let current = try XCTUnwrap(harness.review.currentCard(for: session)), other = current.id == first.id ? second : first
+        XCTAssertEqual(harness.review.grade(session, grade: .again, allowUnrevealed: true), .advanced)
+        guard case .waiting = harness.review.grade(session, grade: .good, allowUnrevealed: true) else { return XCTFail("one word waits") }
+        _ = try harness.library.saveSteps([86_400, 604_800], for: stack).get()
+
+        XCTAssertTrue(harness.review.undoLastAnswer(in: session))
+        XCTAssertEqual(harness.review.currentCard(for: session)?.id, other.id)
+        XCTAssertEqual(session.queue().presentations.first(where: \.isRetry)?.availableAt, current.snapshot.nextDueAt)
+        harness.clock.advance(by: 3_600)
+        guard case .waiting(let next) = harness.review.grade(session, grade: .good, allowUnrevealed: true) else { return XCTFail("too early") }
+        XCTAssertEqual(next, current.snapshot.nextDueAt)
     }
 }

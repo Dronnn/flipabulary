@@ -64,7 +64,8 @@ extension LibraryService {
         maintenance.refresh()
         return .success(SavedTopicSet(
             stackID: stack.id, stackName: stack.displayName, isNewStack: existing == nil,
-            count: cards.count, cardIDs: cards.map(\.id), dailyLimit: stack.newCardsPerDay, now: maintenance.sessionQueue(of: stack, config: stack.makeSessionConfig(globalRules: preferences.preferences.rules, seed: 0), now: clock.now).count,
+            count: cards.count, cardIDs: cards.map(\.id), dailyLimit: stack.newCardsPerDay,
+            now: (try? maintenance.sessionQueue(of: stack, config: stack.makeSessionConfig(globalRules: preferences.preferences.rules, seed: 0), now: clock.now))?.count ?? 0,
             today: maintenance.dueCount(scopeID: stack.id) ?? 0
         ))
     }

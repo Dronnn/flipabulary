@@ -191,15 +191,17 @@ enum LearningEngine {
     ) -> QueueResult {
         let capacity = min(max(cardsPerSession, 1), 100)
         var due = candidates.filter { $0.isDue(at: now) }.sorted { $0.comes(before: $1) }
-        var new = candidates.filter { $0.lifecycle == .new }.sorted { $0.comes(before: $1) }
+        let allowed = max(0, min(max(newCardsPerDay, 0), 100) - consumedNewCardIDs.count)
+        let newCount = min(allowed, max(0, capacity - due.count))
+        // A large stack is put in order only when a new word can come.
+        var new = newCount == 0 ? [] : candidates.filter { $0.lifecycle == .new }.sorted { $0.comes(before: $1) }
         if shuffle {
             var generator = SeededGenerator(seed: seed)
             due.shuffle(using: &generator)
             new.shuffle(using: &generator)
         }
         let admittedDue = due.prefix(capacity)
-        let allowed = max(0, min(max(newCardsPerDay, 0), 100) - consumedNewCardIDs.count)
-        let admittedNew = new.prefix(min(allowed, capacity - admittedDue.count))
+        let admittedNew = new.prefix(newCount)
         return QueueResult(
             admittedIDs: (admittedDue + admittedNew).map(\.id),
             learningCount: admittedDue.count,

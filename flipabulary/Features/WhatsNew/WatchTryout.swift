@@ -221,6 +221,8 @@ private struct WatchTryoutCase: View {
                 watch.look(app)
             }
             .onChange(of: watch.screen) { silence() }
+            // The voices are read a moment later.
+            .onChange(of: app.voice.voices?.count) { watch.look(app) }
             .onDisappear { silence() }
     }
 

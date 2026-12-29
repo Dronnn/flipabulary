@@ -17,7 +17,8 @@ final class LocalizationCompletenessTests: XCTestCase {
     private static let watchFolders = ["WatchShared", "FlipabularyWatch", "FlipabularyWatchWidgets"]
 
     /// Literals used by localized SwiftUI APIs that are missing from both catalogs.
-    private static let knownMissingLiterals: Set<String> = []
+    /// Names, symbols and the sample of the App Store pictures: nothing to translate.
+    private static let knownMissingLiterals: Set<String> = ["Anki", "Quizlet", "list.bullet", "flipabulary.games.sound", "Рыбалка"]
 
     /// Catalog keys without a translation in at least one supported language.
     private static let knownUntranslatedKeys: Set<String> = []
@@ -145,7 +146,8 @@ final class LocalizationCompletenessTests: XCTestCase {
         }
         for (path, folders) in zip(Self.catalogPaths, [["flipabulary", "Shared", "Core"], ["FlipabularyWidgets", "Shared", "Core"], Self.watchFolders + ["Core"]]) {
             let used = try literals(in: folders)
-            let unused = try catalog(path).keys.filter { !$0.isEmpty && !used.contains(Self.slots(in: $0)) }
+            // A text of several lines stands in the source as a block, which this search does not read.
+            let unused = try catalog(path).keys.filter { !$0.isEmpty && !$0.contains("\n") && !used.contains(Self.slots(in: $0)) }
             XCTAssertEqual(unused.sorted(), [], path)
         }
     }

@@ -155,15 +155,13 @@ struct SprintBoard: View {
         }
     }
 
-    /// The minute is over; only a card that is being swiped may still be let go.
-    @State private var isClosing = false
     /// A tap that was meant for the card before does not answer the new one.
     @State private var cameAt: TimeInterval = -1
 
     private func swipe(_ size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
-                guard stage.isRunning, !corrects, !isClosing || isDragging else { return }
+                guard stage.isRunning, !corrects, isDragging || takesAnswer() else { return }
                 isDragging = true
                 drag = value.translation
             }
@@ -195,14 +193,15 @@ struct SprintBoard: View {
     }
 
     private func reply(_ isRight: Bool, isSwipe: Bool = false) {
-        guard stage.isRunning, !isOver, isSwipe || !isClosing && stage.elapsed - cameAt > 0.15 else { return }
+        guard stage.isRunning, !isOver, takesAnswer(isSwipe: isSwipe), isSwipe || stage.elapsed - cameAt > 0.15 else { return }
         // A tap while the right translation is shown goes on.
         if corrects { return goOn() }
         stage.act()
         let question = game.question
         if game.answer(isRight) != nil {
             stage.right(game.inARow)
-            guard !isClosing else { return }
+            // The last card of the minute: the end follows at once.
+            guard takesAnswer() else { return }
             fly(question, isRight, isWell: true)
             advance()
         } else {
@@ -216,6 +215,9 @@ struct SprintBoard: View {
             stage.after(1) { if corrects, game.question.id == id { goOn() } }
         }
     }
+
+    /// The minute can be over before the watch has seen it.
+    private func takesAnswer(isSwipe: Bool = false) -> Bool { stage.isCalm || SprintGame.takesAnswer(at: stage.elapsed, isSwipe: isSwipe) }
 
     private func goOn() {
         fly(game.question, false, isWell: false)
@@ -249,10 +251,9 @@ struct SprintBoard: View {
                 if now <= 5, now > 0 { stage.play(.tick) }
             }
             if left <= 0 {
-                // A card that is being swiped may still be let go.
-                isClosing = true
-                if isDragging { await stage.wait(0.25) }
-                return finish()
+                if isDragging { await stage.wait(left + SprintGame.swipeGrace) }
+                // Left while the card was still being held: that game does not count.
+                return Task.isCancelled ? () : finish()
             }
             try? await Task.sleep(for: .milliseconds(30))
         }

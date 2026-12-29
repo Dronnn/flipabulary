@@ -187,8 +187,8 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertEqual(countdown().entries.first?.content, .noWords)
         XCTAssertEqual(countdown().entries.first.flatMap { opens($0.url) }, .newWord)
         group.removeFile()
-        XCTAssertEqual(countdown().entries.first?.content, .noWords)
-        XCTAssertEqual(countdown().entries.last?.date, hours(12), "asks again at midnight")
+        XCTAssertEqual(countdown().entries.first?.content, .unavailable, "a missing file is no empty library")
+        XCTAssertEqual(countdown().entries.first.flatMap { opens($0.url) }, .words(stackID: nil))
     }
 
     // MARK: List and summary
@@ -246,5 +246,42 @@ final class WidgetTimelineTests: XCTestCase {
         XCTAssertEqual(opens(entry(.all).url), .card(id: snapshot.stacks[0].cards[0].id))
         XCTAssertEqual(opens(entry(.stack(gone)).url), .words(stackID: nil))
         XCTAssertEqual(opens(CardProvider.entry(.empty, source: .all, position: .init(), look: .cards).url), .newWord)
+    }
+
+    // MARK: Words that cannot be read
+
+    /// Before the first unlock after a restart the library is not empty, only closed.
+    func testWordsThatCannotBeReadAreNoEmptyLibraryAndAreTriedAgain() async throws {
+        let soon = TimelineReloadPolicy.after(now.addingTimeInterval(900))
+        let list = WidgetData.timeline(snapshot: nil, now: now) { _, _ in fatalError() }
+        XCTAssertEqual(list.entries.map(\.isUnavailable), [true])
+        XCTAssertEqual(list.policy, soon)
+        let countdown = CountdownProvider().timeline(for: CountdownConfigurationIntent(), now: now)
+        XCTAssertEqual(countdown.entries.map(\.content), [.unavailable])
+        XCTAssertEqual(countdown.policy, soon)
+        let card = CardProvider().timeline(for: CardConfigurationIntent())
+        XCTAssertEqual(card.entries.map(\.content), [.unavailable])
+        XCTAssertNotEqual(card.policy, .never)
+        try publish([])
+        XCTAssertEqual(CardProvider().timeline(for: CardConfigurationIntent()).entries.map(\.content), [.noWords])
+    }
+
+    /// Cairo moves the clock at midnight: 24 April 2026 starts at 01:00, 25 April at 00:00.
+    func testTheDayEndsAtMidnightAlsoAfterOneThatWasSkipped() throws {
+        let calendar = testCalendar(timeZone: "Africa/Cairo")
+        func date(_ day: Int, _ hour: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: 4, day: day, hour: hour))! }
+        let noon = date(24, 12), midnight = date(25, 0)
+        XCTAssertEqual(WidgetData.changes(of: .empty, now: noon, calendar: calendar), [noon, midnight])
+        XCTAssertEqual(LockWordRotation.dates(from: noon, interval: .day, calendar: calendar).prefix(3), [noon, midnight, date(26, 0)])
+        let snapshot = try publish([card("a", lifecycle: "new")]) {
+            $0.stacks[0].newCardsPerDay = 1
+            $0.stacks[0].remainingNewCards = 0
+            $0.stacks[0].cards[0].reviewedAt = nil
+            $0.generatedAt = noon
+        }
+        guard case .running(_, let end) = WidgetCountdown(snapshot, source: .all, length: .schedule, at: noon, calendar: calendar) else {
+            return XCTFail("the new word waits for the next day")
+        }
+        XCTAssertEqual(end, midnight)
     }
 }

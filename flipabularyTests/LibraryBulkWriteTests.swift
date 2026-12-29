@@ -205,7 +205,7 @@ final class LibraryBulkWriteTests: XCTestCase {
         XCTAssertTrue(harness.review.endSession(session))
 
         let merged = try harness.library.mergeStacks([a.id, b.id], named: "All", deleteOriginals: true).get().stack
-        let statistics = await harness.library.libraryStatistics(
+        let statistics = try await harness.library.libraryStatistics(
             stackID: merged.id, rangeDays: 7, now: harness.clock.now, calendar: harness.calendar, liveAppUsage: nil
         )
         XCTAssertEqual(statistics.totalReviews, 1)
@@ -290,7 +290,7 @@ final class LibraryBulkWriteTests: XCTestCase {
         session.stackID = UUID()
         session.activeSeconds = 42
         try harness.save()
-        let statistics = await harness.library.libraryStatistics(
+        let statistics = try await harness.library.libraryStatistics(
             stackID: stack.id, rangeDays: 7, now: harness.clock.now, calendar: harness.calendar, liveAppUsage: nil
         )
         XCTAssertEqual(statistics.totalReviews, 1)

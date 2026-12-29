@@ -99,7 +99,8 @@ struct StackFillView: View {
         translation = stack.translationLanguageCode.map(TopicLanguage.init(code:)) ?? topic?.translation ?? (learned == native ? nil : native)
         Task { await sets.readLeft() }
         // Opened by "Go on".
-        if let run = fills.run(of: stackID), !run.waiting.isEmpty, !fills.isWorking(stackID), fills.troubles[stackID] == nil { ask(.goOn) }
+        // A new month may have come: the service knows.
+        if let run = fills.run(of: stackID), !run.waiting.isEmpty, !fills.isWorking(stackID), [nil, .monthOver].contains(fills.troubles[stackID]) { ask(.goOn) }
     }
 
     /// Age, consent and purchase first, each only when it is missing.
@@ -149,6 +150,7 @@ struct StackFillView: View {
         case .freeSetsOver: (icon, title, text) = ("sparkles", "The free cards are used up", L10n.text("What is ready is kept. The rest can be completed with the subscription."))
         case .monthOver: (icon, title, text) = ("calendar", "500 cards in a month", L10n.format("New ones come on %@.", L10n.dayOfMonth(TopicSets.nextMonth)))
         case .notOffered: (icon, title, text) = ("globe", "Not available here", L10n.text("What is ready is kept."))
+        case .gone: (icon, title, text) = ("clock.arrow.circlepath", "The last answer is no longer kept", L10n.text("What is ready is kept. Going on may use up some cards once more."))
         case nil: (icon, title, text) = ("pause", "Not finished yet", L10n.text("What is ready is kept."))
         default: (icon, title, text) = ("exclamationmark.icloud", "The service does not answer", L10n.text("What is ready is kept. Try again in a few minutes."))
         }

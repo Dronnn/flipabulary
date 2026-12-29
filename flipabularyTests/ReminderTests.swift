@@ -333,7 +333,7 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertTrue(harness.notifications.pending.keys.contains(ReminderRequest.testIdentifier))
         let daily = harness.notifications.pending.keys.filter { $0 != ReminderRequest.testIdentifier }
         XCTAssertEqual(Set(daily), before)
-        XCTAssertEqual(harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
+        XCTAssertEqual(try harness.maintenance.consumedNewCardIDs(stackID: stack.id).count, 0)
     }
 
     func testNoWorkDaysSkipScheduling() async {

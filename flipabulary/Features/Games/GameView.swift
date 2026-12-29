@@ -71,7 +71,7 @@ struct GameView: View {
         rules = Rules(isFirst: true)
     }
 
-    private func begin() { Task { await stage.start() } }
+    private func begin() { stage.start() }
 
     private func close() {
         if stage.close() { app.router.game = nil }
@@ -572,7 +572,7 @@ private struct GameResultView: View {
     private var comparison: String {
         let text = { (result: GameResult) in kind.text(of: result.value, size: result.size) }
         if end.result.isAided {
-            return stage.isCalm ? L10n.text("Without the clock, no record") : L10n.text("With help, no record")
+            return stage.isCalm && stage.kind.hasClock ? L10n.text("Without the clock, no record") : L10n.text("With help, no record")
         }
         guard let record = end.record else { return end.isVeryFirst ? L10n.text("Your first result") : L10n.format("First result: %@", kind.sizeText(end.result.size)) }
         if end.isRecord { return record.looks(like: end.result) ? L10n.text("New record!") : L10n.format("New record! Before: %@", text(record)) }
@@ -645,7 +645,7 @@ private struct GameResultView: View {
         .background(palette.ground)
     }
 
-    private func again(sameWords: Bool) { Task { await stage.start(sameWords: sameWords) } }
+    private func again(sameWords: Bool) { stage.start(sameWords: sameWords) }
 
     private func celebrate() async {
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { value = end.result.value }

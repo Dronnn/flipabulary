@@ -20,8 +20,6 @@ final class CardFill {
     @ObservationIgnored private var work: Task<Void, Never>?
     /// Sent, and the answer never came: asked again under the same number it costs nothing.
     @ObservationIgnored private var sent: CardFillRequest?
-    /// Filled in here already: the service does not count it again today.
-    @ObservationIgnored private var filledWords: Set<String> = []
 
     /// The answer belongs to the word that was asked: under another word there is none, and with the old word it is back.
     func state(for draft: CardDraft) -> State {
@@ -31,9 +29,6 @@ final class CardFill {
     func filling(of draft: CardDraft) -> CardFilling? {
         if case .filled(let filling) = state(for: draft) { filling } else { nil }
     }
-
-    /// Costs nothing more, also when no card is left.
-    func isPaidFor(_ draft: CardDraft) -> Bool { sent != nil || filledWords.contains(draft.trimmedWord) }
 
     /// The service counts a card once a day for the same `cardID` and word.
     func start(
@@ -59,7 +54,6 @@ final class CardFill {
                 sent = nil
                 switch answer?.state {
                 case .filled where answer?.meanings.isEmpty == false:
-                    filledWords.insert(draft.trimmedWord)
                     onFilled(CardFilling(asked: draft, meanings: answer?.meanings ?? []))
                 case .misspelt:
                     state = answer?.suggestion.map(State.misspelt) ?? .unknown
@@ -76,6 +70,8 @@ final class CardFill {
                     state = .idle
                     onUsedUp()
                 } else {
+                    // The answer is not kept any longer. The learner decides about another one.
+                    if error == .gone { sent = nil }
                     state = error == .notUnderstood ? .unknown : .trouble(error)
                 }
             } catch {
@@ -89,10 +85,8 @@ final class CardFill {
 
     /// Given up, saved, or another word: an answer on the way is dropped and not counted.
     func reset() {
-        if state == .working {
-            work?.cancel()
-            sent = nil
-        }
+        // Its number stays: when it was finished a moment before, the same question brings the answer.
+        if state == .working { work?.cancel() }
         work = nil
         state = .idle
     }

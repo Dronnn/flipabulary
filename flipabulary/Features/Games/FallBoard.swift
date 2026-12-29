@@ -81,7 +81,7 @@ struct FallBoard: View {
 
     private func share(at date: Date = .now) -> Double {
         if game.isLanded { return lost == nil ? way.share : 1 }
-        return min(1, way.share + (stage.elapsed(at: date) - way.at) / game.seconds)
+        return min(1, way.share + (stage.elapsed(at: date) - way.at) / game.drop.seconds)
     }
 
     private func place(_ share: Double) -> CGPoint {
@@ -91,7 +91,7 @@ struct FallBoard: View {
     }
 
     private var falling: some View {
-        TimelineView(.animation(paused: stage.isPaused || game.isLanded)) { context in
+        TimelineView(.animation(paused: stage.isPaused || stage.isCalm || game.isLanded)) { context in
             let share = share(at: context.date), point = place(share)
             VStack(spacing: 12) {
                 if let lost {
@@ -202,6 +202,7 @@ struct FallBoard: View {
         // The answers have just been changed: this tap was meant for the ones before.
         guard stage.isRunning, stage.elapsed - cameAt > 0.15 else { return }
         let now = share(), before = game.level
+        guard stage.isCalm || now < 1 else { return land() }
         let event = withAnimation(.gameMove) { game.tap(option.id) }
         guard event != .none else { return }
         stage.act()
@@ -233,6 +234,14 @@ struct FallBoard: View {
         }
     }
 
+    /// The word is on the ground.
+    private func land() {
+        guard !game.isLanded else { return }
+        stage.act()
+        withAnimation(.gameMove) { game.land() }
+        miss()
+    }
+
     private func miss() {
         stage.wrong()
         heartBeat += 1
@@ -258,11 +267,7 @@ struct FallBoard: View {
     private func watch() async {
         guard !stage.isCalm else { return }
         while !Task.isCancelled {
-            if !stage.isPaused, !game.isLanded, share() >= 1 {
-                stage.act()
-                withAnimation(.gameMove) { game.land() }
-                miss()
-            }
+            if !stage.isPaused, share() >= 1 { land() }
             try? await Task.sleep(for: .milliseconds(25))
         }
     }
@@ -289,8 +294,8 @@ private struct FlyingWord<Slip: View>: View {
     var body: some View {
         slip
             .fixedSize()
-            .scaleEffect(isThere ? 0.45 : 1)
-            .rotationEffect(.degrees(isThere ? 0 : turn))
+            .scaleEffect(isThere && !isQuiet ? 0.45 : 1)
+            .rotationEffect(.degrees(isThere || isQuiet ? 0 : turn))
             .opacity(isThere ? 0 : 1)
             .position(isThere && !isQuiet ? to : from)
             .allowsHitTesting(false)

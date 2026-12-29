@@ -117,10 +117,10 @@ final class ReviewService {
         let config = stack.makeSessionConfig(globalRules: preferences.preferences.rules, seed: seed)
 
         let admittedIDs: [UUID]
-        if let singleCard {
-            admittedIDs = [singleCard.id]
-        } else {
-            admittedIDs = maintenance.sessionQueue(of: stack, config: config, now: now)
+        do {
+            admittedIDs = try singleCard.map { [$0.id] } ?? maintenance.sessionQueue(of: stack, config: config, now: now)
+        } catch {
+            return .failure(L10n.format("The review session could not be started. %@", error.localizedDescription))
         }
 
         guard !admittedIDs.isEmpty else {
@@ -206,12 +206,13 @@ final class ReviewService {
             return .failure("This session is missing its saved settings.")
         }
         // Only a stack that is really gone ends the review, not one that cannot be read right now.
-        let found: VocabularyCard?
+        let found: VocabularyCard?, dailyRecord: DailyAdmissionRecord
         do {
             guard try library.findStack(id: session.stackID) != nil else {
                 return endSession(session) ? .completed : .failure("The session could not be updated.")
             }
             found = try library.findCard(id: presentation.cardID)
+            dailyRecord = try maintenance.dailyRecord(stackID: session.stackID, now: now)
         } catch {
             return .failure(L10n.format("The rating could not be saved. Nothing was lost. %@", error.localizedDescription))
         }
@@ -224,7 +225,6 @@ final class ReviewService {
         }
 
         let before = card.snapshot
-        let dailyRecord = maintenance.dailyRecord(stackID: session.stackID, now: now)
         let takesDailyPlace = before.lifecycle == .new && !dailyRecord.cardIDs.contains(card.id)
         if session.singleCardID == nil, takesDailyPlace, dailyRecord.cardIDs.count >= config.newCardsPerDay {
             return skipCurrent(session, reason: "Today's new-card limit is reached. The remaining new cards stay in your library.")

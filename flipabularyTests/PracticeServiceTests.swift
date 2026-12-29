@@ -506,4 +506,36 @@ final class PracticeServiceTests: XCTestCase {
         harness.clock.advance(by: 15 * 86_400)
         XCTAssertEqual(service.recentMistakes(), [])
     }
+
+    /// The answers are given, but no pair is found: the round goes on.
+    func testAnOpenRoundOfPairsStaysWhenItsLastWordIsDeleted() throws {
+        let run = try start([.pairs], 3)
+        let question = try XCTUnwrap(run.current)
+        for id in question.wordIDs.prefix(2) { XCTAssertEqual(run.record(.wrong, for: id, in: question.id), .saved) }
+        harness.library.deleteCards([try XCTUnwrap(try service.card(question.wordIDs[2]))])
+        try harness.save()
+        XCTAssertEqual(run.record(.right, for: question.wordIDs[2], in: question.id), .ignored)
+        XCTAssertFalse(run.isFinished)
+        XCTAssertEqual(run.current?.wordIDs, Array(question.wordIDs.prefix(2)))
+        run.next()
+        XCTAssertTrue(run.isFinished)
+    }
+
+    /// Two words with one translation: each can take the cell of the other, and a deleted word gives back what it took.
+    func testEqualTranslationsInARoundOfPairs() {
+        let stack = UUID()
+        func word(_ word: String, _ translation: String) -> PracticeWord { PracticeWord(id: UUID(), stackID: stack, word: word, translation: translation) }
+        let big = word("big", "large one"), huge = word("huge", "large one"), cat = word("cat", "pet")
+        let pool = PracticePool(words: [big, huge, cat]), round = [big.id, huge.id, cat.id]
+        var pairs = PracticePairs()
+        XCTAssertTrue(pairs.matches(big.id, huge.id, of: round, in: pool))
+        XCTAssertFalse(pairs.matches(cat.id, huge.id, of: round, in: pool))
+        pairs.take(huge.id, for: big.id, of: round)
+        XCTAssertTrue(pairs.isFound(translation: huge.id))
+        XCTAssertEqual(pairs.owned(by: huge.id), big.id)
+        pairs.remove(big.id, from: [huge.id, cat.id])
+        XCTAssertEqual(pairs.owned(by: huge.id), huge.id)
+        XCTAssertFalse(pairs.isFound(translation: huge.id))
+        XCTAssertTrue(pairs.matches(huge.id, huge.id, of: [huge.id, cat.id], in: pool))
+    }
 }

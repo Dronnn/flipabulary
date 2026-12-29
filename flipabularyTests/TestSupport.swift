@@ -367,3 +367,8 @@ extension LearningEngine {
         return candidates.filter { $0.isDue(at: now) }.count + min(new, max(0, newCardsPerDay - consumedNewCardIDs.count))
     }
 }
+
+/// A review that does not start is a failure, not a reason to skip a test.
+struct NotStarted: LocalizedError {
+    var errorDescription: String? { "the review did not start" }
+}

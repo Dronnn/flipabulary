@@ -9,6 +9,7 @@ struct GameTaste: View {
     @State private var happy: [Int: Int] = [:]
     @State private var wave = 0
     @State private var round = 0
+    @State private var delays: [Task<Void, Never>] = []
 
     private let palette = GameKind.memory.palette
 
@@ -49,6 +50,10 @@ struct GameTaste: View {
         .padding(16)
         .background(palette.ground, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .frame(maxWidth: 480)
+        .onDisappear {
+            stopDelays()
+            game.close()
+        }
     }
 
     private func card(_ index: Int, _ size: CGSize) -> some View {
@@ -94,13 +99,19 @@ struct GameTaste: View {
     }
 
     private func after(_ seconds: Double, _ action: @escaping () -> Void) {
-        Task {
-            try? await Task.sleep(for: .seconds(seconds))
+        delays.append(Task {
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
             action()
-        }
+        })
+    }
+
+    private func stopDelays() {
+        delays.forEach { $0.cancel() }
+        delays = []
     }
 
     private func again() {
+        stopDelays()
         withAnimation(.easeInOut(duration: 0.25)) {
             game = Self.deal()
             happy = [:]

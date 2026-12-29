@@ -84,7 +84,7 @@ final class LocalizationGlossaryTests: XCTestCase {
             // The Smart Stack of the watch is a name of Apple's.
             guard !english.contains("deck"), !english.contains("smart stack") else { continue }
             let mentionsStack = matches(#"\bstacks?\b"#, english)
-            let mentionsWordSet = matches(#"\bword ?sets?\b|\bsets?\b(?! up)"#, english)
+            let mentionsWordSet = matches(#"\bword ?sets?\b|\bsets?\b(?! up| it in| no record)"#, english)
             guard mentionsStack || mentionsWordSet else { continue }
             for (language, localization) in localizations {
                 guard let stackStems = Self.stack[language], let setStems = Self.wordSet[language] else { continue }

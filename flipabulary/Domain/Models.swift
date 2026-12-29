@@ -409,12 +409,19 @@ final class ReviewSession {
     }
 
     /// Words answered "Again" come back when they are due, also after a change of the steps.
-    func moveRetries(to dueDates: [UUID: Date]) {
+    /// The one on the screen gives its place away when its time is not there any more: too early an answer does not count.
+    func moveRetries(to dueDates: [UUID: Date], now: Date) {
         var queue = queue()
         for index in queue.presentations.indices where queue.presentations[index].isRetry && queue.presentations[index].gradedAt == nil {
             if let date = dueDates[queue.presentations[index].cardID] { queue.presentations[index].availableAt = date }
         }
-        if queue.nextRetryAt != nil {
+        let isTooEarly = queue.presentations.contains { $0.id == currentPresentationID && $0.isRetry && $0.availableAt > now }
+        if isTooEarly {
+            currentPresentationID = nil
+            revealed = false
+            showingBack = false
+        }
+        if isTooEarly || queue.nextRetryAt != nil {
             queue.nextRetryAt = queue.presentations.filter { $0.isRetry && $0.gradedAt == nil }.map(\.availableAt).min()
         }
         store(queue: queue)

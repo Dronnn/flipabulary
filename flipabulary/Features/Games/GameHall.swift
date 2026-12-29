@@ -77,9 +77,9 @@ final class GameHall: Identifiable {
         let chosen = Set(cards(in: scopes).map(\.id)), room = room
         guard let pool = await app.practice.loadPool(wordIDs: library.cards.map(\.id)), !Task.isCancelled else { return }
         let made = await Task.detached(priority: .userInitiated) {
-            let all = pool.words, mine = all.filter { chosen.contains($0.id) }
             // What is too long for the board is still a right translation.
-            let words = GameWords(mine.filter { room.fits($0) }, knowing: all.filter { !chosen.contains($0.id) || !room.fits($0) })
+            let all = pool.words, mine = all.filter { chosen.contains($0.id) }, fitting = mine.filter(room.fits), onBoard = Set(fitting.map(\.id))
+            let words = GameWords(fitting, knowing: all.filter { !onBoard.contains($0.id) })
             var generator = SystemRandomNumberGenerator()
             var sizes: [GameKind: [Int]] = [:]
             var questions = 10
@@ -112,7 +112,11 @@ final class GameHall: Identifiable {
         let seen = only == nil ? app.services.games.seen[kind] ?? [] : [], room = room
         return await Task.detached(priority: .userInitiated) {
             var generator = SystemRandomNumberGenerator()
-            return GameRound.make(kind, size: size, words: words, after: seen, only: only, room: room, using: &generator)
+            // Chance decides which words meet: with few words one attempt can fail.
+            for _ in 0..<5 {
+                if let round = GameRound.make(kind, size: size, words: words, after: seen, only: only, room: room, using: &generator) { return round }
+            }
+            return nil
         }.value
     }
 }

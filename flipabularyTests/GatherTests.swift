@@ -112,6 +112,19 @@ final class GatherTests: XCTestCase {
         XCTAssertEqual(ticket.updatedAt, changed)
     }
 
+    /// The steps of the old stack were changed while its word was away.
+    func testUndoOfAMoveFindsTheIntervalInTheNewSteps() throws {
+        travel.steps = [60, 7_200, 90_000]
+        kitchen.steps = [60, 90_000]
+        let ticket = word("ticket", in: travel, step: 2), spoon = word("spoon", in: kitchen, step: 1)
+        let (made, _) = try gather([ticket, spoon], moves: true)
+        _ = try harness.library.saveSteps([90_000, 604_800], for: travel).get()
+        _ = try harness.library.saveSteps([60, 7_200, 90_000], for: kitchen).get()
+        _ = try harness.library.takeBack(made).get()
+        XCTAssertEqual(ticket.snapshot.stepIndex, 0)
+        XCTAssertEqual(spoon.snapshot.stepIndex, 2)
+    }
+
     func testUndoKeepsWhatWasChangedOrAdded() throws {
         let cards = [word("ticket", in: travel), word("spoon", in: kitchen)]
         let (made, stack) = try gather(cards, moves: false)

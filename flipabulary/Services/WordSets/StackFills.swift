@@ -137,6 +137,8 @@ final class StackFills {
     /// Asks for the next part until everything is there.
     func goOn(_ stackID: UUID) {
         guard works[stackID] == nil, stored.runs[stackID]?.waiting.isEmpty == false else { return }
+        // Told that it may count once more, and wanted.
+        if troubles[stackID] == .gone { change(stackID) { $0.requestID = UUID() } }
         troubles[stackID] = nil
         works[stackID] = Task.withBackgroundTime { [weak self] in await self?.work(stackID) }
     }
@@ -158,10 +160,7 @@ final class StackFills {
                     self.leftAppAt = nil
                     continue
                 }
-                let error = error as? TopicSetError ?? .unavailable
-                // The answer is not kept any longer.
-                if error == .gone { change(stackID) { $0.requestID = UUID() } }
-                return end(stackID, error)
+                return end(stackID, error as? TopicSetError ?? .unavailable)
             }
         }
         guard !Task.isCancelled else { return }
@@ -176,12 +175,9 @@ final class StackFills {
 
     func appWasLeft() { if !works.isEmpty { leftAppAt = Date() } }
 
-    /// What is on its way is dropped and not counted; what has come stays.
-    func stop(_ stackID: UUID) {
-        guard let work = works.removeValue(forKey: stackID) else { return }
-        work.cancel()
-        change(stackID) { $0.requestID = UUID() }
-    }
+    /// What is on its way is dropped and not counted; what has come stays. The question keeps its number: when it was
+    /// answered a moment before, going on brings the answer.
+    func stop(_ stackID: UUID) { works.removeValue(forKey: stackID)?.cancel() }
 
     /// Consent was taken back.
     func stopAll() { works.keys.forEach(stop) }

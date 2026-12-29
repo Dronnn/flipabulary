@@ -104,7 +104,7 @@ final class StatisticsFeatureTests: XCTestCase {
         try harness.save()
 
         let liveUsage = AppUsageInterval(start: now.addingTimeInterval(-30), end: now)
-        let all = await harness.library.libraryStatistics(
+        let all = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -129,7 +129,7 @@ final class StatisticsFeatureTests: XCTestCase {
         XCTAssertEqual(first.reviewSeconds, 7, accuracy: 0.01)
         XCTAssertEqual(first.activeSessionSeconds, 40, accuracy: 0.01)
 
-        let filtered = await harness.library.libraryStatistics(
+        let filtered = try await harness.library.libraryStatistics(
             stackID: stackA.id,
             rangeDays: 7,
             now: now,
@@ -164,7 +164,7 @@ final class StatisticsFeatureTests: XCTestCase {
         harness.context.insert(event)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: harness.clock.now,
@@ -267,7 +267,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .again, at: now, front: 2, back: 3)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -294,7 +294,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .good, at: start, front: 3, back: 4)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -317,7 +317,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .good, at: start.addingTimeInterval(-1), front: 100, back: 100)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -337,7 +337,7 @@ final class StatisticsFeatureTests: XCTestCase {
         harness.maintenance.addAppUsage(seconds: 60, at: now)
         let live = AppUsageInterval(start: now.addingTimeInterval(-30), end: now)
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -356,7 +356,7 @@ final class StatisticsFeatureTests: XCTestCase {
         let liveEnd = testDate("2026-11-07T00:30:00Z")
         let liveStart = testDate("2026-11-06T23:30:00Z")
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: liveEnd,
@@ -373,7 +373,7 @@ final class StatisticsFeatureTests: XCTestCase {
         let now = harness.clock.now
         let liveStart = now.addingTimeInterval(-10 * 86_400)
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -391,7 +391,7 @@ final class StatisticsFeatureTests: XCTestCase {
         let now = harness.clock.now
         let live = AppUsageInterval(start: now.addingTimeInterval(-30), end: now)
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: stack.id,
             rangeDays: 7,
             now: now,
@@ -404,13 +404,13 @@ final class StatisticsFeatureTests: XCTestCase {
 
     func testLibraryStatisticsClampsRangeDays() async throws {
         let now = harness.clock.now
-        let one = await harness.library.libraryStatistics(
+        let one = try await harness.library.libraryStatistics(
             stackID: nil, rangeDays: 0, now: now, calendar: harness.calendar, liveAppUsage: nil
         )
-        let negative = await harness.library.libraryStatistics(
+        let negative = try await harness.library.libraryStatistics(
             stackID: nil, rangeDays: -10, now: now, calendar: harness.calendar, liveAppUsage: nil
         )
-        let maximum = await harness.library.libraryStatistics(
+        let maximum = try await harness.library.libraryStatistics(
             stackID: nil, rangeDays: 1_000, now: now, calendar: harness.calendar, liveAppUsage: nil
         )
 
@@ -420,7 +420,7 @@ final class StatisticsFeatureTests: XCTestCase {
     }
 
     func testLibraryStatisticsEmptyLibraryHasZeroTotalsAndNoNaN() async throws {
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: harness.clock.now,
@@ -451,7 +451,7 @@ final class StatisticsFeatureTests: XCTestCase {
         old.activeSeconds = 20
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -476,7 +476,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: cardB, session: sessionB, grade: .again, at: now, front: 3, back: 4)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: stackA.id,
             rangeDays: 7,
             now: now,
@@ -515,7 +515,7 @@ final class StatisticsFeatureTests: XCTestCase {
         harness.context.insert(event)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -540,7 +540,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .good, at: lateEvent, front: 1, back: 1)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -560,7 +560,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .good, at: testDate("2026-11-07T00:00:00Z"), front: 1, back: 1)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -581,7 +581,7 @@ final class StatisticsFeatureTests: XCTestCase {
         _ = harness.makeCard(word: "learning", stack: stack, lifecycle: .learning, repeatCount: 1)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: harness.clock.now,
@@ -602,7 +602,7 @@ final class StatisticsFeatureTests: XCTestCase {
         let usageDate = now.addingTimeInterval(-2 * 86_400)
         harness.maintenance.addAppUsage(seconds: 120, at: usageDate)
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -625,7 +625,7 @@ final class StatisticsFeatureTests: XCTestCase {
         harness.context.insert(AppUsageRecord(dayKey: yesterdayKey, seconds: 50))
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -645,7 +645,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .again, at: now.addingTimeInterval(3_600), front: 2, back: 2)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -668,7 +668,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .again, at: now.addingTimeInterval(-86_400), front: 1, back: 1)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 1,
             now: now,
@@ -691,7 +691,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .again, at: start.addingTimeInterval(-1), front: 1, back: 1)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 90,
             now: now,
@@ -712,7 +712,7 @@ final class StatisticsFeatureTests: XCTestCase {
         event(card: card, session: reviewSession, grade: .again, at: now, front: 4, back: 5)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -1031,7 +1031,7 @@ final class StatisticsFeatureTests: XCTestCase {
         try harness.save()
 
         let live = AppUsageInterval(start: now.addingTimeInterval(-30), end: now)
-        let stats = await harness.library.libraryStatistics(
+        let stats = try await harness.library.libraryStatistics(
             stackID: nil,
             rangeDays: 7,
             now: now,
@@ -1081,7 +1081,7 @@ final class StatisticsFeatureTests: XCTestCase {
         practice(cardB, .letters, .wrong, at: now.addingTimeInterval(-20 * 86_400))
         try harness.save()
 
-        let all = await harness.library.libraryStatistics(stackID: nil, rangeDays: 7, now: now, calendar: harness.calendar, liveAppUsage: nil)
+        let all = try await harness.library.libraryStatistics(stackID: nil, rangeDays: 7, now: now, calendar: harness.calendar, liveAppUsage: nil)
         XCTAssertEqual(all.totalReviews, 0)
         XCTAssertEqual(all.practice.answers, 4)
         XCTAssertEqual(all.practice.mistakes, 1)
@@ -1091,7 +1091,7 @@ final class StatisticsFeatureTests: XCTestCase {
         XCTAssertEqual(all.days.last?.practiceSeconds ?? 0, 20, accuracy: 0.01)
         XCTAssertEqual(all.days.last?.reviewSeconds, 0)
 
-        let one = await harness.library.libraryStatistics(stackID: stackB.id, rangeDays: 7, now: now, calendar: harness.calendar, liveAppUsage: nil)
+        let one = try await harness.library.libraryStatistics(stackID: stackB.id, rangeDays: 7, now: now, calendar: harness.calendar, liveAppUsage: nil)
         XCTAssertEqual(one.practice.answers, 1)
 
         let loaded = await harness.library.wordStatistics(cardID: cardA.id, now: now, calendar: harness.calendar)
@@ -1126,7 +1126,7 @@ final class StatisticsFeatureTests: XCTestCase {
         change(lost, from: .learned, to: .learning, daysAgo: 1)
         try harness.save()
 
-        let stats = await harness.library.libraryStatistics(stackID: nil, rangeDays: 5, now: now, calendar: harness.calendar, liveAppUsage: nil)
+        let stats = try await harness.library.libraryStatistics(stackID: nil, rangeDays: 5, now: now, calendar: harness.calendar, liveAppUsage: nil)
         // "old" and "lost", then "recent" joins them, then "lost" leaves.
         XCTAssertEqual(stats.days.map(\.learned), [2, 2, 3, 2, 2])
     }
@@ -1147,5 +1147,28 @@ final class StatisticsFeatureTests: XCTestCase {
         )
         // The mark was taken away today.
         XCTAssertEqual(counts(LearnedHistory(isLearned: false, since: nil, created: .distantPast, changes: [change(2, false, true)])), [0, 1, 1, 0])
+    }
+
+    /// Cairo moves the clock at midnight: 24 April 2026 starts at 01:00, 25 April at 00:00.
+    func testEveryDayHasItsOwnStart() async throws {
+        let calendar = testCalendar(timeZone: "Africa/Cairo")
+        func time(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 4, day: day, hour: hour, minute: minute))!
+        }
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "a", stack: stack, lifecycle: .learned)
+        card.createdAt = time(20, 12, 0)
+        card.learningState?.learnedAnchor = time(25, 0, 30)
+        let session = session(stack: stack, at: time(23, 0, 30))
+        event(card: card, session: session, grade: .good, at: time(23, 0, 30), front: 1, back: 1)
+        event(card: card, session: session, grade: .good, at: time(25, 0, 30), front: 1, back: 1)
+        try harness.save()
+        for now in [time(25, 12, 0), time(24, 12, 0)] {
+            let days = try await harness.library.libraryStatistics(stackID: nil, rangeDays: 2, now: now, calendar: calendar, liveAppUsage: nil).days
+            XCTAssertEqual(days.map(\.date), days.map { calendar.startOfDay(for: $0.date) })
+            XCTAssertEqual(days.map(\.good), now == time(25, 12, 0) ? [0, 1] : [1, 0])
+            // Learned at 00:30 on the 25th: not on the evening of the 24th.
+            if now == time(25, 12, 0) { XCTAssertEqual(days.map(\.learned), [0, 1]) }
+        }
     }
 }

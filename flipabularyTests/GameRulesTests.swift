@@ -206,7 +206,7 @@ final class GameRulesTests: XCTestCase {
         XCTAssertEqual(game.hearts, 3)
         XCTAssertEqual(game.caught, 40)
         XCTAssertEqual(game.stars, 3)
-        XCTAssertGreaterThanOrEqual(game.seconds, 3)
+        XCTAssertGreaterThanOrEqual(game.drop.seconds, 3)
         for _ in 0..<3 { game.next(using: &random); game.land() }
         XCTAssertTrue(game.isOver)
     }
@@ -371,5 +371,21 @@ final class GameRulesTests: XCTestCase {
         func result(_ kind: GameKind, _ value: Double) -> GameResult { GameResult(kind: kind, size: 0, date: .now, value: value, stars: 2) }
         XCTAssertFalse(result(.sprint, 20).isBetter(than: result(.sprint, 20)))
         XCTAssertTrue(result(.pairs, 20.04).looks(like: result(.pairs, 20.01)))
+    }
+
+    // MARK: The end of the time
+
+    func testAnswersAroundTheEnd() throws {
+        XCTAssertTrue(SprintGame.takesAnswer(at: 59.99, isSwipe: false))
+        XCTAssertFalse(SprintGame.takesAnswer(at: 60, isSwipe: false))
+        XCTAssertTrue(SprintGame.takesAnswer(at: 60.2, isSwipe: true), "the card was held when the minute ended")
+        XCTAssertFalse(SprintGame.takesAnswer(at: 60.25, isSwipe: true))
+
+        var random = SeededGenerator(seed: 3)
+        var bingo = try XCTUnwrap(BingoGame(words: Array(words.prefix(16)), using: &random))
+        XCTAssertTrue(bingo.takesTap(after: 12.1))
+        XCTAssertFalse(bingo.takesTap(after: 12.2))
+        for _ in 0..<8 { bingo.nextCall() }
+        XCTAssertFalse(bingo.takesTap(after: 8.2), "the later calls are shorter")
     }
 }

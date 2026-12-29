@@ -7,12 +7,11 @@ struct SummaryProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: SummaryConfigurationIntent, in context: Context) async -> FlipWidgetEntry {
-        entry(configuration, WidgetData.snapshot(preview: context.isPreview), at: Date())
+        WidgetData.snapshot(preview: context.isPreview).map { entry(configuration, $0, at: Date()) } ?? WidgetData.unavailable(at: Date())
     }
 
     func timeline(for configuration: SummaryConfigurationIntent, in context: Context) async -> Timeline<FlipWidgetEntry> {
-        let snapshot = WidgetData.snapshot(preview: context.isPreview)
-        return WidgetData.timeline(snapshot: snapshot, now: Date()) { entry(configuration, snapshot, at: $0) }
+        WidgetData.timeline(snapshot: WidgetData.snapshot(preview: context.isPreview), now: Date()) { entry(configuration, $0, at: $1) }
     }
 
     func entry(_ configuration: SummaryConfigurationIntent, _ snapshot: WidgetSnapshot, at date: Date) -> FlipWidgetEntry {
@@ -134,7 +133,9 @@ struct SummaryWidgetView: View {
 
     // MARK: Pieces
 
-    private var noWords: some View { WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.") }
+    private var noWords: some View {
+        entry.isUnavailable ? .unavailable : WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.")
+    }
 
     private func dueCount(size: CGFloat) -> some View {
         Text(verbatim: "\(summary.due)")

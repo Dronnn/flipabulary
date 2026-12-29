@@ -51,7 +51,7 @@ final class WordVoice {
     @ObservationIgnored private var found: [String: [SpeechVoice]] = [:]
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
-    /// Counts what is asked for: only the newest is heard, and nothing after the app was left.
+    /// Counts what is asked for: only the newest is heard.
     @ObservationIgnored private var asked = 0
     @ObservationIgnored private var reading = 0
 
@@ -65,9 +65,6 @@ final class WordVoice {
                 MainActor.assumeIsolated { if self?.voices != nil { self?.reload() } }
             })
         }
-        observers.append(NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.asked += 1 }
-        })
         reload()
     }
 
@@ -133,7 +130,7 @@ final class WordVoice {
     /// - Parameter delay: until a window is out of the way.
     func toggle(_ word: HeardWord, slowly: Bool = false, after delay: Duration? = nil) async -> SpeechProblem? {
         asked += 1
-        let asked = asked
+        let asked = asked, interruptions = sound.interruptions
         if sound.isPlaying(word.id) {
             sound.stop()
             guard slowly else { return nil }
@@ -141,7 +138,7 @@ final class WordVoice {
         if let delay { try? await Task.sleep(for: delay) }
         await loading?.value
         // Something else was asked for meanwhile, or the learner has begun to speak.
-        guard asked == self.asked else { return nil }
+        guard asked == self.asked, interruptions == sound.interruptions else { return nil }
         if case .recording = sound.activity { return nil }
         switch source(of: word) {
         case .recording(let data): return await sound.play(data, owner: word.id) ? nil : fail("The recording can't be played.")
@@ -185,6 +182,8 @@ final class WordVoice {
     /// Lets hear a voice before it is chosen.
     func sample(_ voice: SpeechVoice, id: UUID) async {
         if sound.isPlaying(id) { return sound.stop() }
+        // In another window somebody speaks.
+        if case .recording = sound.activity { return }
         let text = Self.greeting(in: voice.languageCode)
         if await !sound.say(Speech(text: text, languageCode: voice.languageCode, voiceID: voice.id, pace: settings.pace), owner: id) {
             onFailure?("The word can't be read right now. Please try again.")

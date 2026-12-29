@@ -12,10 +12,7 @@ struct CardEditorView: View {
     /// Off where the editor lies over a practice: a review could not open there.
     var offersReview = true
 
-    @State private var draft = CardDraft()
-    @State private var draftID = UUID()
-    @State private var initialDraft = CardDraft()
-    @State private var existingCard: VocabularyCard?
+    @State private var session = EditorSession()
     @State private var validation = CardValidation.valid
     @State private var generalError: String?
     @State private var duplicateID: UUID?
@@ -31,7 +28,6 @@ struct CardEditorView: View {
     @State private var addAnother = false
     @State private var moreDetailsExpanded = false
     @State private var showsExamples = false
-    @State private var didLoad = false
     @State private var savedFeedback: String?
     @State private var wordStats: WordStatistics?
     @State private var statsTask: Task<Void, Never>?
@@ -58,25 +54,12 @@ struct CardEditorView: View {
     /// The window over the editor has done its part: goes on when it is closed.
     @State private var continuesFilling = false
 
-    @FocusState private var focus: Field?
+    @FocusState private var focus: CardText?
 
-    private enum Field: Hashable {
-        case word, sourceExample, translation, translatedExample, phonetic, partOfSpeech
-
-        var text: CardText {
-            switch self {
-            case .word: .word
-            case .sourceExample: .example
-            case .translation: .translation
-            case .translatedExample: .exampleTranslation
-            case .phonetic: .phonetic
-            case .partOfSpeech: .partOfSpeech
-            }
-        }
-    }
-
+    private var draft: CardDraft { session.draft }
+    private var existingCard: VocabularyCard? { session.card }
     private var isEditing: Bool { existingCard != nil }
-    private var isDirty: Bool { draft != initialDraft || voiceChoice != savedVoiceChoice }
+    private var isDirty: Bool { session.hasTypedText || voiceChoice != savedVoiceChoice }
     private var savedVoiceChoice: WordVoiceChoice? { existingCard.flatMap { app.preferences.preferences.speech.words[$0.id] } }
     private var heard: HeardWord {
         HeardWord(
@@ -157,7 +140,7 @@ struct CardEditorView: View {
                 titleVisibility: .visible
             ) {
                 Button("Discard draft", role: .destructive) {
-                    draft = initialDraft
+                    session.discard()
                     dismiss()
                 }
                 Button("Keep editing", role: .cancel) {}
@@ -169,11 +152,11 @@ struct CardEditorView: View {
                 Text(verbatim: (existingCard?.word ?? draft.word) + "\n\n" + L10n.text("The word, its examples, and its learning history will be removed from all surfaces."))
             }
             .sheet(isPresented: $showStackPicker) {
-                StackPickerView(selection: $draft.stackID)
+                StackPickerView(selection: $session.draft.stackID)
                     .environment(app)
             }
             .sheet(isPresented: $showTagPicker) {
-                TagPickerView(selectedNames: $draft.tagNames)
+                TagPickerView(selectedNames: $session.draft.tagNames)
                     .environment(app)
             }
             .sheet(isPresented: $asksForMicrophone) {
@@ -227,10 +210,7 @@ struct CardEditorView: View {
                 if gate != .open, fill.state == .working { fill.reset() }
             }
             .interactiveDismissDisabled(isDirty || app.sound.isRecording(soundOwner))
-            .onLibraryChange {
-                // Deleted in another window: the text stays here and can be saved as a new word.
-                if let existingCard, existingCard.modelContext == nil { self.existingCard = nil }
-            }
+            .onLibraryChange(perform: session.forgetDeletedCard)
             .task {
                 loadIfNeeded()
                 if sets.isOffered { await sets.readLeft() }
@@ -245,7 +225,7 @@ struct CardEditorView: View {
         }
         // Outside the stack: opening the answer history must not count as closing the editor.
         .onChange(of: isDirty) { _, isDirty in
-            if !isDirty { app.drafts.remove(draftID) }
+            if !isDirty { app.drafts.remove(session.draftID) }
         }
         // A running recording waits for "Save" as typed text does.
         .onChange(of: isDirty || app.sound.isRecording(soundOwner)) { _, isUnsaved in
@@ -253,38 +233,20 @@ struct CardEditorView: View {
         }
         .task(id: draft) {
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
-            keepUnsavedText()
+            session.keepText(in: app.drafts)
         }
         .onChange(of: scenePhase) { _, phase in
             // The recording goes into the draft before the draft is kept.
             if phase == .background { app.sound.stop(owner: soundOwner) }
-            if phase != .active { keepUnsavedText() } else { app.sound.refreshMicrophoneAccess() }
+            if phase != .active { session.keepText(in: app.drafts) } else { app.sound.refreshMicrophoneAccess() }
         }
         .onDisappear {
             fill.reset()
             app.sound.cancelRecording(owner: soundOwner)
             app.sound.stop(owner: soundOwner)
             app.router.hasUnsavedText = false
-            guard isDirty else { return app.drafts.remove(draftID) }
-            // The window was closed over typed text: it comes back with the next editor.
-            keepUnsavedText()
-            app.drafts.release(draftID)
+            session.close(app.drafts)
         }
-    }
-
-    private func keepUnsavedText() {
-        guard didLoad, isDirty else { return }
-        // Without a saved word, new or deleted meanwhile, everything in the editor counts as typed.
-        let opened = existingCard == nil ? CardDraft() : initialDraft
-        app.drafts.save(UnsavedWord(id: draftID, cardID: existingCard?.id, opened: opened, draft: draft, date: Date()))
-    }
-
-    private func restoreUnsavedText() {
-        guard let unsaved = app.drafts.take(cardID: existingCard?.id) else { return }
-        draftID = unsaved.id
-        draft = unsaved.draft.rebased(from: unsaved.opened, onto: initialDraft)
-        if draft.stackID.flatMap({ app.library.stack(id: $0) }) == nil { draft.stackID = initialDraft.stackID }
-        if isDirty { savedFeedback = "Your unsaved text is back." }
     }
 
     // MARK: Forms
@@ -329,7 +291,7 @@ struct CardEditorView: View {
         HStack(alignment: .top, spacing: mode.gap) {
             VStack(alignment: .leading, spacing: 16) {
                 CardPreview(
-                    draft: draft, id: existingCard?.id ?? draftID, stackName: stackName,
+                    draft: draft, id: existingCard?.id ?? session.draftID, stackName: stackName,
                     ladder: wordStats?.ladder ?? RepeatLadder(
                         rules: stack?.effectiveRules(global: app.preferences.preferences.rules) ?? app.preferences.preferences.rules
                     )
@@ -380,7 +342,7 @@ struct CardEditorView: View {
             // Soft: shown after typing pauses, gone by itself a few seconds later (kept for VoiceOver).
             sameWordHint = nil
             try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled, draft.word != initialDraft.word,
+            guard !Task.isCancelled, draft.word != session.opened.word,
                   let card = await app.library.sameWordWithAnotherTranslation(of: draft, excluding: existingCard?.id),
                   !Task.isCancelled else { return }
             let hint = L10n.format(
@@ -414,38 +376,21 @@ struct CardEditorView: View {
     private var cardFieldsSurface: some View {
         GroupedSurface {
             VStack(spacing: 0) {
-                fieldBlock(
-                    label: "Word",
-                    text: $draft.word,
-                    placeholder: "Word",
-                    limit: 200,
-                    error: validation.wordError,
-                    field: .word,
-                    axis: .horizontal,
-                    identifier: "card.word",
-                    isRequired: true
-                )
-                .overlay(alignment: .topTrailing) {
-                    WordSoundButtons(
-                        recording: $draft.recording, owner: soundOwner,
-                        asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone, word: heard, problem: $speechProblem
-                    )
-                    .padding(.top, 15)
-                    .padding(.trailing, 12)
-                }
+                fieldBlock(.word, "Word", text: $session.draft.word, placeholder: "Word", error: validation.wordError, identifier: "card.word")
+                    .overlay(alignment: .topTrailing) {
+                        WordSoundButtons(
+                            recording: $session.draft.recording, owner: soundOwner,
+                            asksForMicrophone: $asksForMicrophone, needsMicrophone: $needsMicrophone, word: heard, problem: $speechProblem
+                        )
+                        .padding(.top, 15)
+                        .padding(.trailing, 12)
+                    }
                 offer(.word)
                 WordSoundStatus(hasRecording: draft.recording != nil, owner: soundOwner, needsMicrophone: needsMicrophone)
                 SettingsDivider(inset: 16)
                 fieldBlock(
-                    label: "Translation",
-                    text: $draft.translation,
-                    placeholder: "Translation",
-                    limit: 200,
-                    error: validation.translationError,
-                    field: .translation,
-                    axis: .horizontal,
-                    identifier: "card.translation",
-                    isRequired: true
+                    .translation, "Translation", text: $session.draft.translation, placeholder: "Translation",
+                    error: validation.translationError, identifier: "card.translation"
                 )
                 offer(.translation)
                 if !draft.isBlank(.word) {
@@ -456,7 +401,7 @@ struct CardEditorView: View {
                         state: fill.state(for: draft), draft: draft, start: startFilling, cancel: fill.reset, undo: undoFilling,
                         choose: chooseMeaning
                     ) { word in
-                        draft.word = word
+                        session.draft.word = word
                         // The change of the word closes the proposal first.
                         Task { startFilling() }
                     }
@@ -471,27 +416,15 @@ struct CardEditorView: View {
     @ViewBuilder
     private var examples: some View {
         fieldBlock(
-            label: "Example",
-            text: $draft.sourceExample,
-            placeholder: "Optional source example",
-            limit: 2_000,
-            error: validation.sourceExampleError,
-            field: .sourceExample,
-            axis: .vertical,
-            identifier: "card.sourceExample"
+            .example, "Example", text: $session.draft.sourceExample, placeholder: "Optional source example",
+            limit: 2_000, error: validation.sourceExampleError, isLong: true, identifier: "card.sourceExample"
         )
         offer(.example)
         wordFromExample
         SettingsDivider(inset: 16)
         fieldBlock(
-            label: "Translated example",
-            text: $draft.translatedExample,
-            placeholder: "Optional translated example",
-            limit: 2_000,
-            error: validation.translatedExampleError,
-            field: .translatedExample,
-            axis: .vertical,
-            identifier: "card.translatedExample"
+            .exampleTranslation, "Translated example", text: $session.draft.translatedExample, placeholder: "Optional translated example",
+            limit: 2_000, error: validation.translatedExampleError, isLong: true, identifier: "card.translatedExample"
         )
         offer(.exampleTranslation)
     }
@@ -500,7 +433,7 @@ struct CardEditorView: View {
     private var addExampleRow: some View {
         Button {
             showsExamples = true
-            focus = .sourceExample
+            focus = .example
         } label: {
             Label("Add an example", systemImage: "plus")
                 .font(AppFont.font(14.5, .semibold))
@@ -549,25 +482,9 @@ struct CardEditorView: View {
                         WordVoiceRow(word: heard, choice: $voiceChoice)
                         SettingsDivider(inset: 16)
                     }
-                    fieldBlock(
-                        label: "Transcription",
-                        text: $draft.phonetic,
-                        placeholder: "Optional pronunciation",
-                        limit: 200,
-                        error: nil,
-                        field: .phonetic,
-                        axis: .horizontal
-                    )
+                    fieldBlock(.phonetic, "Transcription", text: $session.draft.phonetic, placeholder: "Optional pronunciation")
                     SettingsDivider(inset: 16)
-                    fieldBlock(
-                        label: "Part of speech",
-                        text: $draft.partOfSpeech,
-                        placeholder: "e.g. adj, n, vt",
-                        limit: 80,
-                        error: nil,
-                        field: .partOfSpeech,
-                        axis: .horizontal
-                    )
+                    fieldBlock(.partOfSpeech, "Part of speech", text: $session.draft.partOfSpeech, placeholder: "e.g. adj, n, vt", limit: 80)
                 }
             } label: {
                 AdaptiveRow(spacing: 8) {
@@ -680,69 +597,15 @@ struct CardEditorView: View {
     // MARK: Field UI
 
     private func fieldBlock(
-        label: String,
-        text: Binding<String>,
-        placeholder: String,
-        limit: Int,
-        error: String?,
-        field: Field,
-        axis: Axis,
-        identifier: String? = nil,
-        isRequired: Bool = false
+        _ field: CardText, _ label: LocalizedStringKey, text: Binding<String>, placeholder: LocalizedStringKey, limit: Int = 200,
+        error: String? = nil, isLong: Bool = false, identifier: String = ""
     ) -> some View {
-        let isWaiting = fill.state == .working && focus != field && text.wrappedValue.nonBlank == nil
-        let isFilled = isWrittenByAI(field.text)
-        let prompt = Text(LocalizedStringKey(placeholder)).foregroundStyle(isWaiting ? Color.clear : AppColor.textMuted)
-        return VStack(alignment: .leading, spacing: 5) {
-            Text(LocalizedStringKey(label))
-                .font(AppFont.sectionLabel())
-                .foregroundStyle(AppColor.textSecondary)
-            TextField("", text: text, prompt: prompt, axis: axis)
-                .font(AppFont.font(17, axis == .vertical ? .regular : .semibold))
-                .foregroundStyle(AppColor.textPrimary)
-                .lineLimit(axis == .vertical ? 2...5 : 1...1)
-                .focused($focus, equals: field)
-                .textInputAutocapitalization(.sentences)
-                // Spelling check and autocorrection follow the learner's iOS keyboard settings;
-                // phonetic notation (IPA) is never a dictionary word.
-                .autocorrectionDisabled(field == .phonetic)
-                .accessibilityLabel(Text(LocalizedStringKey(label)))
-                .accessibilityIdentifier(identifier ?? "")
-                // Room for the round buttons of the sound.
-                .padding(.trailing, field == .word ? (hasTwoSoundButtons ? 94 : 48) : isFilled ? 32 : 0)
-                .overlay(alignment: .leading) {
-                    if isWaiting { CardFillPlaceholder(isLong: axis == .vertical) }
-                }
-                .overlay(alignment: .topTrailing) {
-                    if isFilled {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(AppColor.accent)
-                            .accessibilityLabel("Filled in by AI")
-                    }
-                }
-            HStack {
-                if let error {
-                    Text(verbatim: error)
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.danger)
-                } else if isRequired {
-                    Text("Required")
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textMuted)
-                }
-                Spacer()
-                if text.wrappedValue.count > limit / 2 {
-                    Text("\(max(0, limit - text.wrappedValue.count)) left")
-                        .font(AppFont.caption())
-                        .foregroundStyle(text.wrappedValue.count > limit ? AppColor.danger : AppColor.textMuted)
-                        .monospacedDigit()
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(minHeight: 72)
+        CardFieldBlock(
+            label: label, text: text, placeholder: placeholder, limit: limit, error: error, isRequired: field == .word || field == .translation,
+            isLong: isLong, isNotation: field == .phonetic,
+            isWaiting: fill.state == .working && focus != field && draft.isBlank(field), isFilled: isWrittenByAI(field),
+            trailing: field == .word ? (hasTwoSoundButtons ? 94 : 48) : 0, identifier: identifier, field: field, focus: $focus
+        )
     }
 
     // MARK: Translated by the phone
@@ -764,7 +627,7 @@ struct CardEditorView: View {
                 isLoading: phone.isLoading
             ) { text in
                 app.haptics.selection()
-                draft[keyPath: field.inDraft] = text
+                session.draft[keyPath: field.inDraft] = text
             } start: {
                 guard let pair = pair(for: field) else {
                     focus = nil
@@ -810,7 +673,7 @@ struct CardEditorView: View {
         if draft.isBlank(.word), !draft.isBlank(.example) {
             WordFromSentence(sentence: draft.sourceExample) { word in
                 app.haptics.selection()
-                draft.word = word
+                session.draft.word = word
                 focus = nil
             }
             .id(draft.sourceExample)
@@ -837,16 +700,15 @@ struct CardEditorView: View {
     private func startFilling() {
         guard hasCheckedAge else { return checksAge = true }
         guard sets.gate == .open else { return showsGate = true }
-        guard !sets.areCardsUsedUp || fill.isPaidFor(draft) else { return showsPurchase = true }
         let known = languages(of: stack)
         guard let languages = fill.languages ?? known.learned.flatMap({ learned in known.translation.map { (learned, $0) } }) else {
             focus = nil
             return asksForLanguages = true
         }
-        fill.start(draft, cardID: existingCard?.id ?? draftID, languages: languages, sets: sets) { filling in
+        fill.start(draft, cardID: existingCard?.id ?? session.draftID, languages: languages, sets: sets) { filling in
             var filling = filling
             withAnimation(.easeInOut(duration: 0.25)) {
-                filling.choose(0, in: &draft)
+                filling.choose(0, in: &session.draft)
                 fill.show(filling)
             }
             app.haptics.success()
@@ -865,7 +727,7 @@ struct CardEditorView: View {
     private func chooseMeaning(_ index: Int) {
         guard var filling = fill.filling(of: draft) else { return }
         app.haptics.selection()
-        filling.choose(index, in: &draft)
+        filling.choose(index, in: &session.draft)
         fill.show(filling)
     }
 
@@ -873,7 +735,7 @@ struct CardEditorView: View {
         guard var filling = fill.filling(of: draft) else { return }
         app.haptics.selection()
         withAnimation(.easeInOut(duration: 0.2)) {
-            filling.undo(in: &draft)
+            filling.undo(in: &session.draft)
             fill.reset()
         }
     }
@@ -881,36 +743,13 @@ struct CardEditorView: View {
     // MARK: Load and save
 
     private func loadIfNeeded() {
-        guard !didLoad else { return }
-        didLoad = true
-        switch target {
-        case .new(let stackID):
-            draft = CardDraft()
-            draft.stackID = stackID ?? app.selectedStack()?.id ?? app.library.defaultStack()?.id
-            initialDraft = draft
-            restoreUnsavedText()
-        case .edit(let id):
-            guard let card = app.library.card(id: id) else {
-                generalError = "This word is no longer available."
-                return
-            }
-            existingCard = card
-            draft = CardDraft(card: card)
-            initialDraft = draft
-            refreshWordStatistics()
-            restoreUnsavedText()
+        switch session.load(target, selectedStackID: app.selectedStack()?.id, library: app.library, drafts: app.drafts) {
+        case nil: return
+        case .wordIsGone: generalError = "This word is no longer available."
+        case .textIsBack: savedFeedback = "Your unsaved text is back."
+        case .plain: break
         }
-    }
-
-    private func takeChangesFromOtherWindows() {
-        guard let existingCard else { return }
-        let saved = CardDraft(card: existingCard)
-        // Written by hand in another window: that counts more than a text of the AI nobody touched here.
-        for text in CardText.allCases where isWrittenByAI(text) && !saved.isBlank(text) {
-            draft[keyPath: text.inDraft] = initialDraft[keyPath: text.inDraft]
-        }
-        draft = draft.rebased(from: initialDraft, onto: saved)
-        initialDraft = saved
+        refreshWordStatistics()
     }
 
     private func refreshWordStatistics() {
@@ -954,7 +793,7 @@ struct CardEditorView: View {
     private func save(addAnyway: Bool = false) -> VocabularyCard? {
         // A running recording belongs to the word.
         app.sound.stop(owner: soundOwner)
-        takeChangesFromOtherWindows()
+        session.takeChangesFromOtherWindows(isWrittenByAI: isWrittenByAI)
         generalError = nil
         validation = app.library.validate(draft)
         guard validation.isValid else {
@@ -969,7 +808,7 @@ struct CardEditorView: View {
             app.haptics.warning()
             return nil
         }
-        switch app.library.saveCard(draft: draft, existing: existingCard, addAnyway: addAnyway) {
+        switch app.library.saveCard(draft: draft, existing: existingCard, newID: session.draftID, addAnyway: addAnyway) {
         case .success(let card):
             // An answer on the way has nowhere to go any more.
             fill.reset()
@@ -977,8 +816,7 @@ struct CardEditorView: View {
                 app.preferences.preferences.speech.words[card.id] = voiceChoice
                 app.services.watch.wordsChanged()
             }
-            existingCard = card
-            initialDraft = draft
+            session.wasSaved(as: card)
             onSaved?(card)
             return card
         case .failure(let error):
@@ -1006,19 +844,10 @@ struct CardEditorView: View {
     private func editDuplicate() {
         // It may have been deleted in another window meanwhile.
         guard let duplicate = duplicateID.flatMap(app.library.card) else { return }
-        // Without a saved word everything in the editor counts as typed, also the tags kept from the last one.
-        let typed = draft.changes(since: existingCard == nil ? CardDraft() : initialDraft)
         fill.reset()
-        existingCard = duplicate
-        initialDraft = CardDraft(card: duplicate)
-        draft = initialDraft.filled(from: typed)
+        let notTaken = session.goOn(with: duplicate)
         refreshWordStatistics()
         validation = .valid
-        // The saved word keeps its own transcription and part of speech; show what was typed instead of dropping it.
-        let notTaken = [(typed.phonetic, draft.phonetic), (typed.partOfSpeech, draft.partOfSpeech)]
-            .filter { !$0.0.isEmpty && $0.0 != $0.1 }
-            .map(\.0)
-            + (typed.recording != nil && typed.recording != draft.recording ? [L10n.text("Voice recording")] : [])
         app.router.showToast(
             "Editing the existing word.",
             secondText: notTaken.isEmpty ? nil : L10n.format("Not taken over: %@", notTaken.joined(separator: ", "))
@@ -1027,12 +856,8 @@ struct CardEditorView: View {
 
     private func keepOrganizationAndClear() {
         fill.reset()
-        initialDraft = CardDraft()
-        initialDraft.stackID = draft.stackID
-        initialDraft.tagNames = draft.tagNames
-        draft = initialDraft
+        session.beginNext(app.drafts)
         showsExamples = false
-        existingCard = nil
         voiceChoice = nil
         wordStats = nil
         validation = .valid
@@ -1045,7 +870,7 @@ struct CardEditorView: View {
         switch app.library.deleteCard(existingCard) {
         case .success:
             app.haptics.warning()
-            draft = initialDraft
+            session.discard()
             voiceChoice = savedVoiceChoice
             dismiss()
             app.router.showToast("Word deleted.")
@@ -1067,7 +892,7 @@ struct CardEditorView: View {
     private func focusFirstInvalid() {
         if validation.wordError != nil { focus = .word }
         else if validation.translationError != nil { focus = .translation }
-        else if validation.sourceExampleError != nil { focus = .sourceExample }
-        else if validation.translatedExampleError != nil { focus = .translatedExample }
+        else if validation.sourceExampleError != nil { focus = .example }
+        else if validation.translatedExampleError != nil { focus = .exampleTranslation }
     }
 }

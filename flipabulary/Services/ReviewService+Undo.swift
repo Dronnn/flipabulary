@@ -77,7 +77,8 @@ extension ReviewService {
         }
 
         var before = answer.before
-        if let steps = card.stack?.steps, steps != answer.steps {
+        let hasNewSteps = card.stack.map { $0.steps != answer.steps } ?? false
+        if hasNewSteps, let steps = card.stack?.steps {
             // The steps were changed after the answer: the same interval has another number now.
             before = LearningEngine.carried(before, from: answer.steps, to: steps)
             session.setSteps(steps)
@@ -102,8 +103,20 @@ extension ReviewService {
         session.currentFaceStartedAt = now
         session.activeReviewStartedAt = session.activeReviewStartedAt ?? now
         session.lastActiveAt = now
+        if hasNewSteps {
+            // The words that wait here have other dates since then.
+            let waiting = session.queue().presentations.filter { $0.isRetry && $0.gradedAt == nil }.map(\.cardID)
+            guard let cards = try? library.cards(ids: waiting) else {
+                modelContext.rollback()
+                return false
+            }
+            session.moveRetries(
+                to: Dictionary(cards.compactMap { card in card.snapshot.nextDueAt.map { (card.id, $0) } }, uniquingKeysWith: { first, _ in first }), now: now
+            )
+        }
 
         guard saveSilently() else { return false }
+        advanceIfPossible(session)
         undoableAnswers[session.id] = nil
         hasUnpublishedAnswers = true
         return true

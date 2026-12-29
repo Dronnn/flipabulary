@@ -144,7 +144,8 @@ enum LockWordRotation {
         guard interval != .never else { return [now] }
         guard let seconds = interval.seconds else {
             let today = calendar.startOfDay(for: now)
-            return [now] + (1...7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+            // Where clocks skip midnight, a day starts at 01:00, but not the days after it.
+            return [now] + (1...7).compactMap { calendar.date(byAdding: .day, value: $0, to: today).map(calendar.startOfDay) }
         }
         let current = turn(at: now, interval: interval, calendar: calendar)
         let changes = (1...(86_400 / seconds)).map { step in

@@ -13,7 +13,10 @@ extension LibraryService {
         for item in run.chosen {
             if item.isNew {
                 let draft = item.line.draft
-                guard draft.validateBasic(stackExists: true).isValid, pairs.insert(draft.pair).inserted else { continue }
+                guard draft.validateBasic(stackExists: true).isValid, pairs.insert(draft.pair).inserted else {
+                    result.leftOut += 1
+                    continue
+                }
                 let card = VocabularyCard(
                     word: draft.trimmedWord, translation: draft.trimmedTranslation,
                     sourceExample: draft.sourceExample.nonBlank, translatedExample: draft.translatedExample.nonBlank,
@@ -31,9 +34,14 @@ extension LibraryService {
                 guard let after = Self.merged(item, into: before), after != before,
                       after.draft.validateBasic(stackExists: true).isValid,
                       // Changed into a word the stack has already.
-                      after.draft.pair == before.draft.pair || pairs.insert(after.draft.pair).inserted else { continue }
+                      after.draft.pair == before.draft.pair || pairs.insert(after.draft.pair).inserted else {
+                    result.leftOut += 1
+                    continue
+                }
                 put(after, into: card)
                 result.changed[card.id] = .init(before: before, after: after)
+            } else {
+                result.leftOut += 1
             }
         }
         guard result.count > 0 else { return .success(result) }

@@ -134,6 +134,8 @@ struct StackFillResult: Equatable, Sendable {
     /// As they were written.
     var createdLines: [UUID: TopicSetLine] = [:]
     let parts: [StackFillPart]
+    /// Changed, deleted or already there meanwhile: these texts had no place any more.
+    var leftOut = 0
     /// The languages of the stack before and after, by their codes.
     var languagesBefore: [String?] = []
     var languagesAfter: [String?] = []

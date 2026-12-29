@@ -396,4 +396,55 @@ final class StackFillTests: XCTestCase {
         XCTAssertEqual(summary.waiting[stack.id]?.count, 3)
         XCTAssertTrue(stack.cards.isEmpty)
     }
+
+    func testGoingOnAfterAStopAsksUnderTheSameNumber() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        service.holds = true
+        fills.begin(run(numbered(3)), for: stack)
+        try await wait("the question") { service.filled.count == 1 }
+        fills.stop(stack)
+        service.holds = false
+        try await wait("the question taken back") { service.dropped.count == 1 }
+        XCTAssertEqual(fills.run(of: stack)?.waiting.count, 3)
+        fills.goOn(stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertEqual(service.filled.map(\.id), Array(repeating: service.filled[0].id, count: 2))
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 3)
+    }
+
+    /// Counted, but not kept any longer: also after a restart nothing is counted again until the learner goes on.
+    func testAnAnswerThatIsGoneIsNotAskedForAnewWithoutAWord() async throws {
+        let fills = try await makeFills(), stack = UUID()
+        service.error = .offline
+        fills.begin(run(numbered(3)), for: stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        let number = service.filled[0].id
+        service.error = nil
+        service.forgotten = [number]
+        for fills in [fills, try await makeFills()] {
+            fills.goOn(stack)
+            try await wait("the end") { !fills.isWorking(stack) }
+            XCTAssertEqual(fills.troubles[stack], .gone)
+            XCTAssertEqual(service.filled.last?.id, number)
+        }
+        fills.goOn(stack)
+        try await wait("the end") { !fills.isWorking(stack) }
+        XCTAssertNotEqual(service.filled.last?.id, number)
+        XCTAssertEqual(fills.run(of: stack)?.ready.count, 3)
+    }
+
+    func testTellsHowManyTextsHadNoPlace() throws {
+        let stack = try stack(), kept = try card("ladder", in: stack), other = try card("nail", in: stack), doomed = try card("boat", in: stack)
+        var run = StackFillRun(
+            learned: TopicLanguage(code: "en"), translation: TopicLanguage(code: "ru"), parts: [.example],
+            items: [kept, other, doomed].map { .init(id: $0.id, asked: TopicSetLine(CardDraft(card: $0))) }
+        )
+        _ = run.take(run.items.map { FilledCard(id: $0.id, state: .filled, meanings: [TopicSetLine(word: "", translation: "", example: "A \($0.asked.word).")]) })
+        other.word = "hammer"
+        harness.library.deleteCards([doomed])
+        try harness.save()
+        let result = try harness.library.write(run, into: stack).get()
+        XCTAssertEqual(result.cardIDs, [kept.id])
+        XCTAssertEqual(result.leftOut, 2)
+    }
 }

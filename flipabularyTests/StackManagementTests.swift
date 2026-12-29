@@ -78,17 +78,17 @@ final class StackManagementTests: XCTestCase {
         _ = harness.makeCard(word: "b-learned-due", stack: second, lifecycle: .learned, repeatCount: 9, nextDueAt: harness.clock.now)
 
         // Yesterday's record must not reduce today's quota; today's record does.
-        let yesterday = harness.maintenance.dailyRecord(stackID: first.id, now: harness.clock.now.addingTimeInterval(-86_400))
+        let yesterday = try harness.maintenance.dailyRecord(stackID: first.id, now: harness.clock.now.addingTimeInterval(-86_400))
         yesterday.record(UUID())
         yesterday.record(UUID())
-        harness.maintenance.dailyRecord(stackID: first.id).record(consumed.id)
+        try harness.maintenance.dailyRecord(stackID: first.id).record(consumed.id)
         try harness.save()
 
         // A: 1 due learning card + min(3 new, 2 - 1 consumed) = 2. B: 1 new + 1 due learned = 2.
         XCTAssertEqual(harness.maintenance.dueCount(scopeID: first.id), 2)
         XCTAssertEqual(harness.maintenance.dueCount(scopeID: second.id), 2)
         XCTAssertEqual(harness.maintenance.dueCount(scopeID: nil), 4)
-        XCTAssertEqual(harness.maintenance.remainingNewAllowance(stack: first), 1)
+        XCTAssertEqual(try harness.maintenance.remainingNewAllowance(stack: first), 1)
 
         let displays = try XCTUnwrap(harness.maintenance.stackDisplays())
         let byID = Dictionary(uniqueKeysWithValues: displays.map { ($0.id, $0) })
@@ -111,7 +111,7 @@ final class StackManagementTests: XCTestCase {
                 lifecycle: [.new, .learning, .learned].randomElement(using: &random)!,
                 nextDueAt: dates.randomElement(using: &random)!
             )
-            if index % 40 == 0 { harness.maintenance.dailyRecord(stackID: card.stack!.id).record(card.id) }
+            if index % 40 == 0 { try harness.maintenance.dailyRecord(stackID: card.stack!.id).record(card.id) }
         }
         try harness.save()
         for stack in stacks {
@@ -121,7 +121,7 @@ final class StackManagementTests: XCTestCase {
             XCTAssertEqual(counts.dueCount, LearningEngine.actionableDueCount(
                 candidates: LibraryProjection.candidates(stack.cards),
                 newCardsPerDay: stack.newCardsPerDay,
-                consumedNewCardIDs: harness.maintenance.consumedNewCardIDs(stackID: stack.id),
+                consumedNewCardIDs: try harness.maintenance.consumedNewCardIDs(stackID: stack.id),
                 now: harness.clock.now
             ), stack.name)
         }

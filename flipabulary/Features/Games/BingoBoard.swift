@@ -158,6 +158,7 @@ struct BingoBoard: View {
     private func tap(_ index: Int) {
         // A tap that was meant for the call before does not count for the new one.
         guard stage.isRunning, stoodAt == nil, game.number == 0 || stage.elapsed - calledAt > 0.15 else { return }
+        guard stage.isCalm || game.takesTap(after: stage.elapsed - calledAt) else { return timeIsUp() }
         let called = game.called
         let event = withAnimation(.spring(response: 0.22, dampingFraction: 0.65)) { game.tap(index) }
         switch event {
@@ -207,6 +208,12 @@ struct BingoBoard: View {
         }
     }
 
+    private func timeIsUp() {
+        stage.act()
+        stage.wrong()
+        lose()
+    }
+
     private func lose() {
         guard stoodAt == nil else { return }
         stoodAt = stage.elapsed
@@ -233,12 +240,7 @@ struct BingoBoard: View {
     private func watch() async {
         guard !stage.isCalm else { return }
         while !Task.isCancelled, !game.isOver {
-            // A tap just after the end still counts.
-            if stoodAt == nil, !stage.isPaused, left() < -BingoGame.grace {
-                stage.act()
-                stage.wrong()
-                lose()
-            }
+            if stoodAt == nil, !stage.isPaused, !game.takesTap(after: stage.elapsed - calledAt) { timeIsUp() }
             try? await Task.sleep(for: .milliseconds(40))
         }
     }

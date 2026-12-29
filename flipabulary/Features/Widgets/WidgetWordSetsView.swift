@@ -114,6 +114,8 @@ struct WidgetWordSetEditorView: View {
     private func persist() {
         guard let stored, let saved = app.library.saveWordSet(WidgetWordSet(id: setID, name: savedName, cardIDs: cardIDs), since: stored) else { return }
         self.stored = saved
+        // Renamed in another window.
+        if saved.name != savedName { name = saved.name }
         guard saved.cardIDs != cardIDs else { return }
         cardIDs = saved.cardIDs
         readWords()

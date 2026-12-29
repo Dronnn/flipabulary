@@ -362,10 +362,13 @@ final class LiveWordsFlowTests: XCTestCase {
         XCTAssertFalse(planned.isEmpty)
         XCTAssertEqual(Set(planned.flatMap { $0.content.state.words.map(\.word) }), ["b"], "words that are gone do not come")
 
+        // Also when the words could not be published: the file still has the old settings.
         live.schedule.isOn = false
-        await publish()
         await service.refresh()
         XCTAssertTrue(planned.isEmpty, "switched off, nothing is left")
+        await publish()
+        await service.refresh()
+        XCTAssertTrue(planned.isEmpty)
         XCTAssertEqual(service.planned, [])
         XCTAssertFalse(service.planWasRefused)
     }

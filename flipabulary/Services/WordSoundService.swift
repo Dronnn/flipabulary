@@ -57,6 +57,8 @@ final class WordSoundService {
     @ObservationIgnored private(set) var releasing: Task<Void, Never>?
     /// The newest request wins when the audio system answers late.
     @ObservationIgnored private var request = 0
+    /// A call came in, the headphones were pulled out or the app was left: what was asked for before is not heard after it.
+    @ObservationIgnored private(set) var interruptions = 0
     @ObservationIgnored nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
     init(device: WordSoundDevice? = nil) {
@@ -78,7 +80,10 @@ final class WordSoundService {
     private func observe(_ name: Notification.Name, when matters: @escaping @Sendable (Notification) -> Bool) {
         observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
             guard matters(note) else { return }
-            MainActor.assumeIsolated { self?.stop() }
+            MainActor.assumeIsolated {
+                self?.interruptions += 1
+                self?.stop()
+            }
         })
     }
 
@@ -241,9 +246,16 @@ final class WordSoundService {
     }
 }
 
-/// Switching the audio system takes a moment, so it happens in the background, one switch after the other.
-private actor AudioSessionSwitch {
+/// Switching the audio system takes a moment, so it happens in the background, one switch after the other. One for the
+/// words and the games.
+actor AudioSessionSwitch {
+    static let shared = AudioSessionSwitch()
+
+    /// A word is recorded or heard.
+    private var isTaken = false
+
     func activate(_ category: AVAudioSession.Category) throws {
+        isTaken = true
         let session = AVAudioSession.sharedInstance()
         // Playback is heard in silent mode too: the learner asked for it.
         try session.setCategory(category, options: category == .playback ? .duckOthers : [])
@@ -251,7 +263,15 @@ private actor AudioSessionSwitch {
     }
 
     func deactivate() {
+        isTaken = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        rest()
+    }
+
+    /// The tones of the games follow the silent switch and leave the music on, unless a word has the sound now.
+    func rest() {
+        let session = AVAudioSession.sharedInstance()
+        if !isTaken, session.category != .ambient { try? session.setCategory(.ambient) }
     }
 }
 
@@ -259,7 +279,7 @@ private actor AudioSessionSwitch {
 final class SystemWordSoundDevice: WordSoundDevice {
     private struct Failure: Error {}
 
-    private let session = AudioSessionSwitch()
+    private let session = AudioSessionSwitch.shared
     private var recorder: AVAudioRecorder?
     private var player: AVAudioPlayer?
     /// One for all words: a new one takes long to begin.

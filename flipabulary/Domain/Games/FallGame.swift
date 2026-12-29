@@ -6,6 +6,8 @@ struct FallGame: Sendable {
         let word: PracticeWord
         let options: [PracticeWord]
         let isAgain: Bool
+        /// The whole way of this word.
+        var seconds: TimeInterval = 0
     }
 
     enum Event: Equatable { case none, wrong, lost, caught(mends: Bool) }
@@ -48,9 +50,9 @@ struct FallGame: Sendable {
     /// One speed for eight words.
     var level: Int { caught / 8 }
 
-    /// The whole way of this word. Long answers take longer to read.
-    var seconds: TimeInterval {
-        let longest = drop.options.map(\.translation.count).max() ?? 0
+    /// Long answers take longer to read.
+    private func seconds(for options: [PracticeWord]) -> TimeInterval {
+        let longest = options.map(\.translation.count).max() ?? 0
         return max(3, 6 * pow(0.9, Double(level))) + min(2, Double(max(0, longest - 12)) * 0.1)
     }
 
@@ -105,7 +107,8 @@ struct FallGame: Sendable {
             let wrong = words.wrongTranslations(3, for: word, using: &generator)
             guard wrong.count == 3 else { continue }
             last = (last + [id]).suffix(8)
-            drop = Drop(id: number, word: word, options: (wrong + [word]).shuffled(using: &generator), isAgain: isAgain)
+            let options = (wrong + [word]).shuffled(using: &generator)
+            drop = Drop(id: number, word: word, options: options, isAgain: isAgain, seconds: seconds(for: options))
             closed = []
             isLanded = false
             return true

@@ -355,12 +355,9 @@ struct PracticePool: Sendable {
             return score
         }
         // Shuffled first: equally good options change from time to time.
-        let ranked = (stacks[word.stackID] ?? []).shuffled(using: &generator)
-            .map { (word: $0, score: score($0)) }
-            .enumerated()
-            .sorted { ($0.element.score, $1.offset) > ($1.element.score, $0.offset) }
-            .map(\.element.word)
-        let best = distinctWrongOptions(for: word, side: side, from: ranked, count: count)
+        var byScore = [[PracticeWord]](repeating: [], count: 16)
+        for other in (stacks[word.stackID] ?? []).shuffled(using: &generator) { byScore[score(other)].append(other) }
+        let best = distinctWrongOptions(for: word, side: side, from: byScore.reversed().flatMap(\.self), count: count)
         if best.count == count { return best }
         // "cat, cow" may have taken the place of both "cat" and "cow".
         let simple = distinctWrongOptions(for: word, side: side, from: simplest(word, side), count: count)

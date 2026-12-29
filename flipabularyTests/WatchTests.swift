@@ -214,4 +214,27 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(word.step(at: testDate("2026-11-07T10:29:59Z"), calendar: calendar), step)
         XCTAssertEqual(word.step(at: testDate("2026-11-07T10:30:00Z"), calendar: calendar), step + 1)
     }
+
+    /// The watch may still have 1.9, or the phone: both read what the other one writes.
+    func testWordsGoBetweenThisVersionAndTheOneBefore() throws {
+        struct Before: Codable {
+            var version: Int, snapshot: WidgetSnapshot, examples: [String: String], difficult: [UUID], answers: [String: Int], today: [String: Int]
+        }
+        let one = card("one")
+        var copy = copy([one])
+        (copy.examples, copy.difficult, copy.answers) = ([one.id: "One of them."], [one.id], ["2026-11-07": 12])
+        (copy.languages, copy.silent) = ([copy.snapshot.stacks[0].id: "en"], [one.id])
+        let decoder = JSONDecoder(), encoder = JSONEncoder()
+        decoder.dateDecodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .iso8601
+        let before = try decoder.decode(Before.self, from: copy.json())
+        XCTAssertEqual(before.version, 1)
+        XCTAssertEqual(before.examples, [one.id.uuidString: "One of them."])
+
+        let back = try WatchCopy(encoded: (encoder.encode(before) as NSData).compressed(using: .lzfse) as Data)
+        XCTAssertEqual(back.snapshot, copy.snapshot)
+        XCTAssertEqual(back.difficult, copy.difficult)
+        XCTAssertTrue(back.languages.isEmpty)
+        XCTAssertNil(back.language(of: one.id), "no speaker without a language")
+    }
 }

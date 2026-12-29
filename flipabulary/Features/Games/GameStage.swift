@@ -58,6 +58,9 @@ final class GameStage {
 
     @ObservationIgnored private var clock = GameClock()
     @ObservationIgnored private var hasActed = false
+    @ObservationIgnored private var preparation: Task<Void, Never>?
+    /// Closed, or not begun: nothing of this round counts any more.
+    @ObservationIgnored private var isLeft = true
     @ObservationIgnored private var tasks: [UUID: Task<Void, Never>] = [:]
     /// Only the newest 3, 2, 1 goes on.
     @ObservationIgnored private var counting = 0
@@ -78,15 +81,27 @@ final class GameStage {
     // MARK: Beginning
 
     /// - Parameter sameWords: the words of the last round once more.
-    func start(sameWords: Bool = false) async {
+    func start(sameWords: Bool = false) {
         guard !isPreparing else { return }
         isPreparing = true
-        defer { isPreparing = false }
+        preparation = Task {
+            await prepare(sameWords: sameWords)
+            isPreparing = false
+        }
+    }
+
+    /// Waits for the words of the round that begins.
+    func ready() async { await preparation?.value }
+
+    /// The game can be closed at any moment meanwhile; then it does not begin.
+    private func prepare(sameWords: Bool) async {
         if kind != .memory, await !app.services.practiceAccess.canStart() {
+            guard !Task.isCancelled else { return }
             showsPurchase = true
             return
         }
         await hall.ready()
+        guard !Task.isCancelled else { return }
         size = hall.size(of: kind)
         let only = sameWords && kind.canRepeatWords ? lastWords : nil
         var words = hall.words
@@ -96,6 +111,7 @@ final class GameStage {
             words = hall.words
             made = await hall.round(of: kind, size: size)
         }
+        guard !Task.isCancelled else { return }
         guard let made else {
             hall.reload()
             return app.router.showToast("The words have changed. Please try again.")
@@ -106,7 +122,7 @@ final class GameStage {
         self.words = words
         app.services.games.seen[kind] = made.wordIDs
         (round, roundID, end, cover) = (made, UUID(), nil, nil)
-        (hasActed, isCalm) = (false, UIAccessibility.isVoiceOverRunning)
+        (hasActed, isLeft, isCalm) = (false, false, UIAccessibility.isVoiceOverRunning)
         clock = GameClock()
         isPaused = kind.hasClock && !isCalm
         withAnimation(.easeInOut(duration: 0.25)) { phase = .playing }
@@ -218,16 +234,11 @@ final class GameStage {
     }
 
     func leave() {
+        isLeft = true
+        preparation?.cancel()
         stopTasks()
         clock.stop(at: .now)
         isPaused = true
-    }
-
-    /// Back to the page before the game, for other words.
-    func showStart() {
-        leave()
-        (round, end, cover) = (nil, nil, nil)
-        withAnimation(.easeInOut(duration: 0.25)) { phase = .start }
     }
 
     // MARK: Feeling
@@ -254,9 +265,9 @@ final class GameStage {
     func wrong() {
         play(.wrong)
         app.haptics.impact(.rigid, intensity: 0.45)
-        Task {
+        keep { [self] in
             try? await Task.sleep(for: .milliseconds(90))
-            app.haptics.impact(.rigid, intensity: 0.35)
+            if !Task.isCancelled { app.haptics.impact(.rigid, intensity: 0.35) }
         }
     }
 
@@ -269,19 +280,25 @@ final class GameStage {
 
     /// The learner's own recording; the voice of the phone only when it may speak by itself.
     func say(_ id: UUID) {
-        guard hasSound, let card = app.library.card(id: id) else { return }
-        let word = app.heard(card)
+        guard hasSound, let word = spoken(id) else { return }
         Task { await app.voice.playUnasked(word, recordings: true) }
     }
 
     /// What a tap on the speaker can play at once; in a game nothing is asked.
     func heard(_ id: UUID) -> HeardWord? {
-        guard let card = app.library.card(id: id) else { return nil }
-        let word = app.heard(card)
+        guard let word = spoken(id) else { return nil }
         switch app.voice.source(of: word) {
         case .recording, .speech: return word
         case .needsLanguage, .noVoice, .silent, .nothing: return nil
         }
+    }
+
+    /// What stands on the board is heard, also when the card was changed in another window meanwhile.
+    private func spoken(_ id: UUID) -> HeardWord? {
+        guard let card = app.library.card(id: id) else { return nil }
+        var heard = app.heard(card)
+        if let shown = words?.word(id)?.word, shown != PracticeWord(card)?.word { (heard.word, heard.recording) = (shown, nil) }
+        return heard
     }
 
     func announce(_ text: String) { AccessibilityNotification.Announcement(text).post() }
@@ -293,9 +310,9 @@ final class GameStage {
         size: Int, value: Double, extra: Double = 0, stars: Int, isAided: Bool = false, detail: String, note: String? = nil,
         answers: [GameAnswer], lines: [(id: UUID, mark: GameEnd.Mark)], onlyMistakes: Bool = false
     ) {
-        guard phase == .playing else { return }
+        guard phase == .playing, !isLeft else { return }
         let store = app.services.games
-        let result = GameResult(kind: kind, size: size, date: .now, value: value, extra: extra, stars: stars, isAided: isAided || isCalm)
+        let result = GameResult(kind: kind, size: size, date: .now, value: value, extra: extra, stars: stars, isAided: isAided || isCalm && kind.hasClock)
         let record = store.record(of: kind, size: size)
         var seen = Set<UUID>()
         let known = lines.filter { seen.insert($0.id).inserted }.compactMap { line in words?.word(line.id).map { GameEnd.Line(word: $0, mark: line.mark) } }

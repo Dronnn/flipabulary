@@ -5,6 +5,8 @@ import SwiftData
 struct GatheredStack {
     struct Origin {
         let stackID: UUID
+        /// The learning steps that the numbers in `before` count.
+        let steps: [TimeInterval]
         let updatedAt: Date
         let before: LearningSnapshot
         let after: LearningSnapshot
@@ -30,11 +32,11 @@ extension LibraryService {
     func gather(_ cardIDs: [UUID], named rawName: String, moves: Bool) -> Result<GatheredStack, LibraryWriteError> {
         let allStacks = stacks()
         if let error = nameError(rawName, among: allStacks) { return .failure(error) }
-        let byID = Dictionary(allStacks.flatMap(\.cards).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let words = withoutRepeats(cardIDs.compactMap { byID[$0] })
+        let words: [VocabularyCard]
+        do { words = withoutRepeats(try cards(ids: cardIDs)) } catch { return .failure(unsaved("The stack could not be created. %@", error)) }
         guard !words.isEmpty else { return .failure(.storage("These words are no longer there.")) }
 
-        let sources = allStacks.filter { stack in words.contains { $0.stack?.id == stack.id } }
+        let sourceIDs = Set(words.compactMap(\.stack?.id)), sources = allStacks.filter { sourceIDs.contains($0.id) }
         let stack = newStack(named: rawName, above: allStacks)
         stack.wordLanguageCode = Self.shared(sources.map(\.wordLanguageCode))
         stack.translationLanguageCode = Self.shared(sources.map(\.translationLanguageCode))
@@ -54,7 +56,9 @@ extension LibraryService {
                 keepIntervals(of: leaving, from: source.steps, to: stack.steps)
                 source.cards = source.cards.filter { !moving.contains($0.id) }
                 for card in leaving {
-                    result.moved[card.id] = .init(stackID: source.id, updatedAt: card.updatedAt, before: before[card.id] ?? .fresh, after: card.snapshot)
+                    result.moved[card.id] = .init(
+                        stackID: source.id, steps: source.steps, updatedAt: card.updatedAt, before: before[card.id] ?? .fresh, after: card.snapshot
+                    )
                     card.updatedAt = now
                 }
             }
@@ -96,21 +100,23 @@ extension LibraryService {
         }
         let doomedIDs = Set(doomed.map(\.id))
         var kept = stack.cards.filter { !doomedIDs.contains($0.id) }
-        for (sourceID, origins) in Dictionary(grouping: gathered.moved, by: \.value.stackID) {
+        let returning = Dictionary(grouping: kept.filter { gathered.moved[$0.id] != nil }) { gathered.moved[$0.id]?.stackID }
+        for source in stacks() {
             // Without their old stack the words stay in the new one.
-            guard let source = self.stack(id: sourceID) else { continue }
-            let returning = Set(origins.map(\.key)), cards = kept.filter { returning.contains($0.id) }
-            kept.removeAll { returning.contains($0.id) }
+            guard let cards = returning[source.id] else { continue }
             for card in cards {
                 guard let origin = gathered.moved[card.id] else { continue }
                 if card.snapshot != origin.after {
                     // Learned meanwhile: that counts.
                     keepIntervals(of: [card], from: stack.steps, to: source.steps)
-                } else if origin.before != origin.after, let state = card.learningState {
-                    state.apply(origin.before, rulesVersion: state.rulesVersion)
+                } else if let state = card.learningState {
+                    let before = LearningEngine.carried(origin.before, from: origin.steps, to: source.steps)
+                    if before != origin.after { state.apply(before, rulesVersion: state.rulesVersion) }
                 }
                 if card.updatedAt == gathered.date { card.updatedAt = origin.updatedAt }
             }
+            let gone = Set(cards.map(\.id))
+            kept.removeAll { gone.contains($0.id) }
             stack.cards = kept
             source.cards.append(contentsOf: cards)
         }

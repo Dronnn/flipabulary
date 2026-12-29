@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import flipabulary
 
@@ -179,5 +180,27 @@ final class WordVoiceTests: XCTestCase {
     func testTheLanguageOfWords() {
         XCTAssertEqual(WordVoice.likelyLanguage(of: ["der Bahnhof", "die Straße", "das Frühstück", "der Schlüssel"])?.code, "de")
         XCTAssertNil(WordVoice.likelyLanguage(of: []))
+    }
+
+    func testASampleOfAVoiceDoesNotCutOffARecordingInAnotherWindow() async {
+        let voice = await voice(), other = UUID()
+        _ = await sound.record(owner: other) { _ in }
+        await voice.sample(Self.voices[0], id: UUID())
+        XCTAssertTrue(sound.isRecording(other))
+        XCTAssertTrue(device.spoken.isEmpty)
+    }
+
+    /// Asked for while a window closes: a call or pulled out headphones in between, and the word is not heard after it.
+    func testAnInterruptionCallsOffTheWordThatIsStillToCome() async {
+        let voice = await voice(), word = word()
+        async let asked = voice.toggle(word, after: .milliseconds(80))
+        try? await Task.sleep(for: .milliseconds(20))
+        NotificationCenter.default.post(name: AVAudioSession.interruptionNotification, object: nil, userInfo: [
+            AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+        ])
+        _ = await asked
+        XCTAssertTrue(device.spoken.isEmpty)
+        _ = await voice.toggle(word)
+        XCTAssertEqual(device.spoken.count, 1)
     }
 }

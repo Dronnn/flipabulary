@@ -187,9 +187,10 @@ struct TopicSet: Codable, Equatable, Sendable {
         self.request = request
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         self.title = String((title.isEmpty ? request.trimmedTopic : title).prefix(60))
+        // With accents: "ano" and "año" are two words.
         var seen = Set<String>()
         let items = lines.filter { line in
-            line.draft.validateBasic(stackExists: true).isValid && seen.insert(SearchNormalizer.normalize(line.word)).inserted
+            line.draft.validateBasic(stackExists: true).isValid && seen.insert(line.draft.trimmedWord.lowercased()).inserted
         }
         .prefix(limit).map { Item(line: $0) }
         self.items = items

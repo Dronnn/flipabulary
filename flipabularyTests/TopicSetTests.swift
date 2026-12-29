@@ -184,6 +184,23 @@ final class TopicSetTests: XCTestCase {
 
     // MARK: Free and paid
 
+    /// On a day when the service has nothing more to give nobody pays.
+    func testNobodyPaysWhileTheServiceIsUsedUp() async throws {
+        let sets = sets()
+        service.isBusy = true
+        let error = await failure { _ = try await sets.purchase() }
+        XCTAssertEqual(error, .unavailable)
+        XCTAssertFalse(store.isOwned)
+        service.isBusy = false
+        let outcome = try await sets.purchase()
+        XCTAssertEqual(outcome, .bought)
+    }
+
+    func testAccentsMakeTwoWords() {
+        let lines = ["ano", "año", "Año"].map { TopicSetLine(word: $0, translation: "x") }
+        XCTAssertEqual(TopicSet(request: TopicSetRequest(), title: "T", lines: lines).items.map(\.line.word), ["ano", "año"])
+    }
+
     func testThreeFreeSetsThenTheSubscription() async throws {
         let sets = sets()
         for left in [2, 1, 0] {

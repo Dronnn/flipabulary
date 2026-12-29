@@ -162,6 +162,7 @@ struct PairsBoard: View {
 struct PenaltyFlight: View {
     let count: Int
     let text: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Text(verbatim: text)
@@ -172,7 +173,7 @@ struct PenaltyFlight: View {
             .background(AppColor.danger, in: Capsule())
             .fixedSize()
             .keyframeAnimator(initialValue: Flight(), trigger: count) { view, flight in
-                view.opacity(flight.opacity).offset(y: flight.y)
+                view.opacity(flight.opacity).offset(y: reduceMotion ? 0 : flight.y)
             } keyframes: { _ in
                 KeyframeTrack(\.opacity) {
                     LinearKeyframe(1, duration: 0.08)

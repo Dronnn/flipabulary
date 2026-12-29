@@ -171,7 +171,7 @@ private struct GatherNameView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             isTyping = name.isEmpty
-            let byID = Dictionary(app.library.cards().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), cards = picked.compactMap { byID[$0] }
+            guard let cards = try? app.library.cards(ids: picked) else { return }
             repeats = cards.count - app.library.withoutRepeats(cards).count
         }
     }

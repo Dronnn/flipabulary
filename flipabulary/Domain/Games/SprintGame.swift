@@ -11,6 +11,8 @@ struct SprintGame: Sendable {
     }
 
     static let seconds: TimeInterval = 60
+    /// So long a card that was being swiped at the end may still be let go.
+    static let swipeGrace: TimeInterval = 0.25
     static let row = 5
     /// Without the clock.
     static let calmQuestions = 20
@@ -46,6 +48,8 @@ struct SprintGame: Sendable {
         question = Question(id: -1, word: first, shown: "", isRight: true, isAgain: false)
         next(using: &generator)
     }
+
+    static func takesAnswer(at time: TimeInterval, isSwipe: Bool) -> Bool { time < seconds + (isSwipe ? swipeGrace : 0) }
 
     var answered: Int { right + wrong.count }
     var isDouble: Bool { inARow >= Self.row }

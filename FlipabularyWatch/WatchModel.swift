@@ -190,8 +190,6 @@ final class WatchModel {
 
     func goBack() { if step > 0 { show(step: step - 1) } }
 
-    var canGoBack: Bool { step > 0 }
-
     /// The two fingers do what comes next: turn the card, then go on.
     func doNext() { if showsBack { goOn() } else { turn() } }
 

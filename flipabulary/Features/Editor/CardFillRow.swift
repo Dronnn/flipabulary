@@ -79,6 +79,10 @@ struct CardFillRow: View {
             line("wifi.slash", title: "No internet", text: L10n.text("No card was used up")) { button("Once more", "card.fill.retry", start) }
         case .monthOver:
             line("calendar", title: "500 cards in a month", text: L10n.format("New ones come on %@.", L10n.dayOfMonth(TopicSets.nextMonth))) { EmptyView() }
+        case .gone:
+            line("clock.arrow.circlepath", title: "This answer is no longer kept", text: L10n.text("Another one may use up a card")) {
+                button("Once more", "card.fill.retry", start)
+            }
         case .notOffered:
             line("globe", title: "Not available here", text: nil) { EmptyView() }
         default:

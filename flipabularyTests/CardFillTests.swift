@@ -155,12 +155,9 @@ final class CardFillTests: XCTestCase {
         service.error = .offline
         _ = try await run(fill, draft("lighthouse"), sets, cardID: id)
         XCTAssertEqual(fill.state, .trouble(.offline))
-        XCTAssertTrue(fill.isPaidFor(draft("lighthouse")), "it may have been counted")
         service.error = nil
         _ = try await run(fill, draft("lighthouse"), sets, cardID: id)
         XCTAssertEqual(service.filled[0], service.filled[1])
-        XCTAssertTrue(fill.isPaidFor(draft("lighthouse")), "not counted twice a day")
-        XCTAssertFalse(fill.isPaidFor(draft("tower")))
         // Another text is another question, for the same card.
         service.error = .offline
         _ = try await run(fill, draft("lighthouse"), sets, cardID: id)
@@ -218,5 +215,33 @@ final class CardFillTests: XCTestCase {
             try JSONDecoder().decode(CardFillAnswer.self, from: Data(answer.utf8)),
             CardFillAnswer(cards: [FilledCard(id: id, state: .misspelt, suggestion: "a")], cardsLeft: 20)
         )
+    }
+
+    /// Closed or another word while the answer was coming: when it was ready already, the same question brings it.
+    func testGivenUpAndAskedAgainKeepsTheNumber() async throws {
+        let sets = sets(), fill = CardFill(), id = UUID()
+        service.holds = true
+        fill.start(draft("lighthouse"), cardID: id, languages: languages, sets: sets) { _ in } onUsedUp: {}
+        try await wait("the question") { service.filled.count == 1 }
+        fill.reset()
+        service.holds = false
+        _ = try await run(fill, draft("lighthouse"), sets, cardID: id)
+        XCTAssertEqual(service.filled[1].id, service.filled[0].id)
+        _ = try await run(fill, draft("tower"), sets, cardID: id)
+        XCTAssertNotEqual(service.filled[2].id, service.filled[0].id)
+    }
+
+    func testAnAnswerThatIsNoLongerKeptIsAskedForAnewOnlyByTheLearner() async throws {
+        let sets = sets(), fill = CardFill(), id = UUID()
+        service.error = .offline
+        _ = try await run(fill, draft("lighthouse"), sets, cardID: id)
+        service.error = nil
+        service.forgotten = [service.filled[0].id]
+        _ = try await run(fill, draft("lighthouse"), sets, cardID: id)
+        XCTAssertEqual(fill.state, .trouble(.gone))
+        let filled = try await run(fill, draft("lighthouse"), sets, cardID: id).filled
+        XCTAssertNotNil(filled)
+        XCTAssertEqual(service.filled.count, 3)
+        XCTAssertNotEqual(service.filled[2].id, service.filled[0].id)
     }
 }

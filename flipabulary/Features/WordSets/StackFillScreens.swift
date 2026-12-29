@@ -529,6 +529,8 @@ struct StackFillDoneView: View {
     }
 
     private var text: String {
-        result.created.isEmpty ? L10n.text("Your reviews keep their places.") : L10n.format("%lld of them are new words.", result.created.count)
+        let text = result.created.isEmpty ? L10n.text("Your reviews keep their places.") : L10n.format("%lld of them are new words.", result.created.count)
+        guard result.leftOut > 0 else { return text }
+        return text + " " + L10n.format("Changed meanwhile and left as they are: %lld.", result.leftOut)
     }
 }

@@ -1,0 +1,133 @@
+import XCTest
+@testable import flipabulary
+
+/// The word in an open editor: nothing typed gets lost, and nothing goes to another word.
+@MainActor
+final class EditorSessionTests: XCTestCase {
+    private var harness: TestHarness!
+    private var defaults: UserDefaults!
+    private var stack: VocabularyStack!
+    private let suite = "flipabulary.tests.editor"
+
+    override func setUp() async throws {
+        harness = try TestHarness()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        stack = harness.makeStack(name: "Animals")
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        harness.finish()
+        harness = nil
+        stack = nil
+    }
+
+    /// The app was closed and starts again.
+    private var drafts: DraftStore { DraftStore(defaults: defaults) }
+
+    private func open(_ target: EditorTarget, drafts: DraftStore) -> (EditorSession, EditorSession.Start?) {
+        let session = EditorSession()
+        return (session, session.load(target, selectedStackID: nil, library: harness.library, drafts: drafts))
+    }
+
+    func testTypedTextComesBackAfterTheAppWasClosed() throws {
+        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack)
+        try harness.save()
+        let store = drafts
+        let (session, start) = open(.edit(card.id), drafts: store)
+        XCTAssertEqual(start, .plain)
+        XCTAssertFalse(session.hasTypedText)
+        XCTAssertNil(session.load(.new(stackID: nil), selectedStackID: nil, library: harness.library, drafts: store), "only once")
+        session.draft.sourceExample = "A cat."
+        session.keepText(in: store)
+        // Corrected on the watch or in another window meanwhile.
+        card.translation = "кошка"
+        try harness.save()
+
+        let (again, secondStart) = open(.edit(card.id), drafts: drafts)
+        XCTAssertEqual(secondStart, .textIsBack)
+        XCTAssertEqual(again.draft.sourceExample, "A cat.")
+        XCTAssertEqual(again.draft.translation, "кошка")
+    }
+
+    func testClosingWithoutTypedTextLeavesNothing() {
+        let store = drafts
+        let (session, _) = open(.new(stackID: stack.id), drafts: store)
+        session.draft.word = "dog"
+        session.keepText(in: store)
+        session.discard()
+        session.close(store)
+        XCTAssertNil(drafts.latest)
+        XCTAssertEqual(session.draft.stackID, stack.id)
+    }
+
+    /// Deleted in another window while text was typed: it can be saved as a new word, complete.
+    func testTheTextOutlivesItsWord() throws {
+        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack)
+        try harness.save()
+        let store = drafts
+        let (session, _) = open(.edit(card.id), drafts: store)
+        session.draft.sourceExample = "A cat."
+        XCTAssertNoThrow(try harness.library.deleteCard(card).get())
+        session.forgetDeletedCard()
+        XCTAssertNil(session.card)
+        session.close(store)
+        let left = try XCTUnwrap(drafts.latest)
+        XCTAssertNil(left.cardID)
+        XCTAssertEqual(left.draft.word, "cat")
+        XCTAssertEqual(open(.edit(card.id), drafts: drafts).1, .wordIsGone)
+    }
+
+    func testATextOfTheAIGivesWayToOneWrittenByHandElsewhere() throws {
+        let card = harness.makeCard(word: "cat", translation: "кот", stack: stack)
+        try harness.save()
+        let (session, _) = open(.edit(card.id), drafts: drafts)
+        session.draft.sourceExample = "Written by the AI."
+        session.draft.phonetic = "kæt"
+        card.sourceExample = "My cat."
+        try harness.save()
+        session.takeChangesFromOtherWindows { $0 == .example || $0 == .phonetic }
+        XCTAssertEqual(session.draft.sourceExample, "My cat.")
+        XCTAssertEqual(session.draft.phonetic, "kæt")
+    }
+
+    /// "Add another" keeps the tags; when the next word is there already, they go to it with the rest.
+    func testGoingOnWithTheWordThatIsThere() throws {
+        let dog = harness.makeCard(word: "dog", translation: "собака", stack: stack, tags: ["pets"])
+        dog.phonetic = "dɒɡ"
+        try harness.save()
+        let (session, _) = open(.new(stackID: stack.id), drafts: drafts)
+        session.draft.tagNames = ["lesson 2"]
+        session.beginNext(drafts)
+        XCTAssertFalse(session.hasTypedText)
+        XCTAssertEqual(session.draft.tagNames, ["lesson 2"])
+        session.draft.word = "dog"
+        session.draft.translation = "собака"
+        session.draft.phonetic = "dog"
+        session.draft.sourceExample = "A dog."
+        XCTAssertEqual(session.goOn(with: dog), ["dog"], "the transcription has no place")
+        XCTAssertEqual(session.draft.phonetic, "dɒɡ")
+        XCTAssertEqual(session.draft.sourceExample, "A dog.")
+        XCTAssertEqual(Set(session.draft.tagNames), ["pets", "lesson 2"])
+    }
+
+    /// The AI counts a card by its number: a new word is saved under the one it was filled in with.
+    func testANewWordKeepsItsNumberAndTheNextOneGetsAnother() throws {
+        let store = drafts, (session, _) = open(.new(stackID: stack.id), drafts: store), number = session.draftID
+        session.draft.word = "dog"
+        session.draft.translation = "собака"
+        session.keepText(in: store)
+        let card = try harness.library.saveCard(draft: session.draft, existing: nil, newID: number).get()
+        XCTAssertEqual(card.id, number)
+        session.wasSaved(as: card)
+        session.beginNext(store)
+        XCTAssertNotEqual(session.draftID, number)
+        XCTAssertNil(drafts.latest, "the saved text does not come back")
+
+        // A text that was left behind under the number of a word that is there.
+        session.draft.word = "horse"
+        session.draft.translation = "лошадь"
+        XCTAssertNotEqual(try harness.library.saveCard(draft: session.draft, existing: nil, newID: number).get().id, number)
+    }
+}

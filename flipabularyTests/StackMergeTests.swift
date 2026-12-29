@@ -1079,4 +1079,14 @@ final class StackMergeTests: XCTestCase {
         ].sorted()
         return pair.joined(separator: "\u{1f}")
     }
+
+    /// Joined to one text, both pairs would read the same.
+    func testASeparatorInsideAWordDoesNotMakeTwoWordsOne() throws {
+        let first = harness.makeStack(name: "First"), second = harness.makeStack(name: "Second", isDefault: false)
+        harness.makeCard(word: "a", translation: "b\u{1f}c", stack: first)
+        harness.makeCard(word: "a\u{1f}b", translation: "c", stack: second)
+        try harness.save()
+        let result = try harness.library.mergeStacks([first.id, second.id], named: "Both", deleteOriginals: true).get()
+        XCTAssertEqual(result.mergedCardCount, 2)
+    }
 }

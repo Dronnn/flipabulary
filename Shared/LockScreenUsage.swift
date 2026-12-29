@@ -10,8 +10,7 @@ struct LockScreenUsage: Codable, Equatable, Sendable {
     private static let key = "flipabulary.lockScreen.usage"
 
     mutating func record(_ date: Date, calendar: Calendar) {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        let day = String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        let day = CalendarDay.key(for: date, calendar: calendar)
         guard lastDay.map({ $0 < day }) ?? true else { return }
         since = since ?? date
         lastDay = day

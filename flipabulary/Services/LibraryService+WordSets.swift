@@ -18,19 +18,18 @@ extension LibraryService {
     /// The same set can be open in a second iPad window: only what was changed since `base` is written.
     /// Returns the set as it is now, nil when it was deleted meanwhile.
     func saveWordSet(_ edited: WidgetWordSet, since base: WidgetWordSet) -> WidgetWordSet? {
-        var sets = preferences.preferences.widgetWordSets, saved = edited
+        var sets = preferences.preferences.widgetWordSets
         guard let index = sets.firstIndex(where: { $0.id == edited.id }) else { return nil }
         if edited.name != base.name { sets[index].name = edited.name }
         if edited.cardIDs != base.cardIDs {
             let merged = WidgetWordSet.merge(edited: edited.cardIDs, base: base.cardIDs, latest: sets[index].cardIDs)
             // Deleted words leave the set. A library that cannot be read leaves them in it.
-            saved.cardIDs = (try? cards(ids: merged).map(\.id)) ?? merged
-            sets[index].cardIDs = saved.cardIDs
+            sets[index].cardIDs = (try? cards(ids: merged).map(\.id)) ?? merged
         }
         if sets != preferences.preferences.widgetWordSets {
             preferences.preferences.widgetWordSets = sets
             maintenance.publishSnapshot()
         }
-        return saved
+        return sets[index]
     }
 }

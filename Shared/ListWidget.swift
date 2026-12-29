@@ -7,12 +7,11 @@ struct ListProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: ListConfigurationIntent, in context: Context) async -> FlipWidgetEntry {
-        entry(configuration, WidgetData.snapshot(preview: context.isPreview), at: Date())
+        WidgetData.snapshot(preview: context.isPreview).map { entry(configuration, $0, at: Date()) } ?? WidgetData.unavailable(at: Date())
     }
 
     func timeline(for configuration: ListConfigurationIntent, in context: Context) async -> Timeline<FlipWidgetEntry> {
-        let snapshot = WidgetData.snapshot(preview: context.isPreview)
-        return WidgetData.timeline(snapshot: snapshot, now: Date()) { entry(configuration, snapshot, at: $0) }
+        WidgetData.timeline(snapshot: WidgetData.snapshot(preview: context.isPreview), now: Date()) { entry(configuration, $0, at: $1) }
     }
 
     func entry(_ configuration: ListConfigurationIntent, _ snapshot: WidgetSnapshot, at date: Date) -> FlipWidgetEntry {
@@ -65,7 +64,7 @@ struct ListWidgetView: View {
                     .padding(.horizontal, 6)
             }
             if cards.isEmpty {
-                WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.")
+                entry.isUnavailable ? .unavailable : WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.")
             } else {
                 WidgetWordGrid(
                     cards: cards, showTranslations: entry.showTranslations, look: entry.look,

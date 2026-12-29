@@ -18,7 +18,7 @@ final class FindingsTests: XCTestCase {
 
     private func start(_ stack: VocabularyStack?, card: VocabularyCard? = nil) throws -> ReviewSession {
         guard case .started(let id) = harness.review.requestReview(scopeID: stack?.id, singleCardID: card?.id) else {
-            throw XCTSkip("session did not start")
+            throw NotStarted()
         }
         return try XCTUnwrap(harness.review.session(id: id))
     }
@@ -117,7 +117,7 @@ final class FindingsTests: XCTestCase {
         let open = try start(stack)
         let other = harness.makeCard(word: "b", stack: stack)
         try harness.save()
-        harness.maintenance.dailyRecord(stackID: stack.id).cardIDs.insert(other.id)
+        try harness.maintenance.dailyRecord(stackID: stack.id).cardIDs.insert(other.id)
         try harness.save()
         guard case .skipped(let reason) = harness.review.grade(open, grade: .good, allowUnrevealed: true) else {
             return XCTFail("the learner must be told why the answer was not taken")
@@ -155,6 +155,28 @@ final class FindingsTests: XCTestCase {
         harness.clock.advance(by: 3_600)
         XCTAssertFalse(harness.review.advanceIfPossible(open))
         harness.clock.advance(by: 86_400)
+        XCTAssertTrue(harness.review.advanceIfPossible(open))
+        XCTAssertEqual(harness.review.grade(open, grade: .good, allowUnrevealed: true), .completed)
+        XCTAssertEqual(card.snapshot.stepIndex, 1, "the answer counts")
+    }
+
+    /// Its answer would not count any more: the word waits for its new time.
+    func testASecondTryOnTheScreenWaitsWhenTheStepsGetLonger() throws {
+        let stack = harness.makeStack()
+        let card = harness.makeCard(word: "a", stack: stack)
+        try harness.save()
+        let open = try start(stack)
+        guard case .waiting = harness.review.grade(open, grade: .again, allowUnrevealed: true) else { return XCTFail("no second try") }
+        harness.clock.advance(by: 86_400)
+        XCTAssertTrue(harness.review.advanceIfPossible(open))
+        XCTAssertNotNil(open.currentPresentationID)
+        _ = try harness.library.saveSteps([604_800, 1_209_600], for: stack).get()
+        XCTAssertNil(open.currentPresentationID)
+        harness.review.repair(open)
+        XCTAssertNil(open.currentPresentationID)
+        XCTAssertEqual(open.status, .active)
+        XCTAssertEqual(open.queue().nextRetryAt, card.snapshot.nextDueAt)
+        harness.clock.advance(by: 604_800)
         XCTAssertTrue(harness.review.advanceIfPossible(open))
         XCTAssertEqual(harness.review.grade(open, grade: .good, allowUnrevealed: true), .completed)
         XCTAssertEqual(card.snapshot.stepIndex, 1, "the answer counts")

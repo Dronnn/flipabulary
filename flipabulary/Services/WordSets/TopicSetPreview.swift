@@ -53,6 +53,7 @@ final class PreviewTopicSetService: TopicSetMaking {
     private(set) var known: [String] = []
     private(set) var filled: [CardFillRequest] = []
     var usedCards = 0
+    var isBusy = false
     var paidCards = 0
     /// Instead of the sample.
     var fills: ((CardFillRequest.Card) -> FilledCard)?
@@ -88,6 +89,7 @@ final class PreviewTopicSetService: TopicSetMaking {
         if delay > .zero { try await Task.sleep(for: delay) }
         while holds { try await Task.sleep(for: .milliseconds(5)) }
         if let error { throw error }
+        if forgotten.contains(request.id) { throw TopicSetError.gone }
         var left = cardsLeft(subscription)
         guard left > 0 else { throw subscription == nil ? TopicSetError.freeSetsOver : .monthOver }
         let cards = request.cards.map { card -> FilledCard in
@@ -134,7 +136,7 @@ final class PreviewTopicSetService: TopicSetMaking {
         leftCalls += 1
         if let error { throw error }
         return TopicBalance(
-            left: (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - count(subscription), cardsLeft: cardsLeft(subscription)
+            left: (subscription == nil ? TopicSets.freeSets : TopicSets.setsAMonth) - count(subscription), cardsLeft: cardsLeft(subscription), isBusy: isBusy
         )
     }
 

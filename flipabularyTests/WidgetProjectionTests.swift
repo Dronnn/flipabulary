@@ -335,8 +335,8 @@ final class WidgetProjectionTests: XCTestCase {
         data.generatedAt = start
         data.stacks = [WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 10_000, dueCount: 0, learnedCount: 10_000, learningCount: 0, newCount: 0, cards: cards)]
         let began = Date()
-        let timeline = WidgetData.timeline(snapshot: data, now: start) { date in
-            WidgetData.makeEntry(date: date, snapshot: data, sortOverride: .alphabetical)
+        let timeline = WidgetData.timeline(snapshot: data, now: start) { snapshot, date in
+            WidgetData.makeEntry(date: date, snapshot: snapshot, sortOverride: .alphabetical)
         }
         print("TIMELINE seconds", Date().timeIntervalSince(began))
         XCTAssertEqual(timeline.entries.count, 49)
@@ -353,12 +353,12 @@ final class WidgetProjectionTests: XCTestCase {
         var data = WidgetSnapshot.empty
         data.generatedAt = now
         data.stacks = [WidgetStackSnapshot(id: UUID(), name: "stack", savedCount: 2, dueCount: 0, learnedCount: 2, learningCount: 0, newCount: 0, cards: cards)]
-        let timeline = WidgetData.timeline(snapshot: data, now: now) { date in
+        let timeline = WidgetData.timeline(snapshot: data, now: now) { _, date in
             WidgetData.makeEntry(date: date, snapshot: data)
         }
         XCTAssertTrue(timeline.entries.contains { $0.date == firstDue && $0.summary.due == 1 })
         XCTAssertTrue(timeline.entries.contains { $0.date == secondDue && $0.summary.due == 2 })
-        let laterTimeline = WidgetData.timeline(snapshot: data, now: firstDue.addingTimeInterval(1)) { date in
+        let laterTimeline = WidgetData.timeline(snapshot: data, now: firstDue.addingTimeInterval(1)) { _, date in
             WidgetData.makeEntry(date: date, snapshot: data)
         }
         XCTAssertTrue(laterTimeline.entries.contains { $0.date == secondDue && $0.summary.due == 2 })

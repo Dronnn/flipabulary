@@ -29,6 +29,8 @@ protocol TopicSetMaking: AnyObject {
 struct TopicBalance: Codable, Equatable, Sendable {
     var left: Int
     var cardsLeft: Int
+    /// All questions of this day are used up, for everybody.
+    var isBusy: Bool?
 }
 
 /// The own small service that asks the model. The key to the model is there, never in the app.

@@ -156,7 +156,7 @@ final class TopicSets {
         // Nobody pays for what cannot be used: without consent, where the service refuses, or while it does not answer.
         guard isOffered else { throw TopicSetError.notOffered }
         guard gate == .open else { throw TopicSetError.unavailable }
-        try await askLeft()
+        guard try await askLeft().isBusy != true else { throw TopicSetError.unavailable }
         let outcome = try await store.purchase()
         isPending = outcome == .pending
         if outcome == .bought {
@@ -281,14 +281,15 @@ final class TopicSets {
 
     func readLeft() async {
         guard gate == .open else { return }
-        try? await askLeft()
+        _ = try? await askLeft()
     }
 
-    private func askLeft() async throws {
+    private func askLeft() async throws -> TopicBalance {
         do {
             let balance = try await service.left(subscription: await store.proof())
             setLeft(balance.left)
             cardsLeft = balance.cardsLeft
+            return balance
         } catch TopicSetError.notOffered {
             isOffered = false
             throw TopicSetError.notOffered

@@ -18,7 +18,7 @@ final class CoverageTests: XCTestCase {
 
     private func start(_ stack: VocabularyStack) throws -> ReviewSession {
         guard case .started(let id) = harness.review.requestReview(scopeID: stack.id) else {
-            throw XCTSkip("session did not start")
+            throw NotStarted()
         }
         return try XCTUnwrap(harness.review.session(id: id))
     }
@@ -252,7 +252,7 @@ final class CoverageTests: XCTestCase {
         XCTAssertEqual(displays?.count, 0)
     }
 
-    func testTheListKnowsTheFiveNewestGradesOfEveryWord() async throws {
+    func testTheListKnowsTheFiveNewestGradesOfMissedWords() async throws {
         let stack = harness.makeStack()
         let first = harness.makeCard(word: "first", stack: stack)
         let second = harness.makeCard(word: "second", stack: stack)
@@ -267,7 +267,7 @@ final class CoverageTests: XCTestCase {
         let grades = Dictionary(uniqueKeysWithValues: try XCTUnwrap(index).entries.map { ($0.card.id, $0.card.recentGrades) })
         XCTAssertEqual(grades[first.id]?.map(\.timestamp), [6, 5, 4, 3, 2].map(now.addingTimeInterval))
         XCTAssertEqual(grades[first.id]?.map(\.grade), [.good, .again, .good, .again, .good])
-        XCTAssertEqual(grades[second.id], [CardHistoryItem(grade: .again, timestamp: now)])
+        XCTAssertEqual(grades[second.id], [], "one mistake never makes a word difficult: its answers are not read")
     }
 
     // MARK: CardListIndex

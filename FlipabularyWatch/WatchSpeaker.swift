@@ -16,9 +16,9 @@ final class WatchSpeaker: NSObject, AVSpeechSynthesizerDelegate {
 
     /// Takes a moment, so it happens in the background, one switch after the other.
     private actor SessionSwitch {
-        func activate() {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers)
-            try? AVAudioSession.sharedInstance().setActive(true)
+        func activate() throws {
+            try AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers)
+            try AVAudioSession.sharedInstance().setActive(true)
         }
 
         func deactivate() { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
@@ -27,8 +27,16 @@ final class WatchSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     override init() {
         super.init()
         synthesizer.delegate = self
-        Task { voices = await Task.detached { SpeechVoice.onThisDevice() }.value }
+        Task {
+            await readVoices()
+            // A voice was downloaded or deleted.
+            for await _ in NotificationCenter.default.notifications(named: AVSpeechSynthesizer.availableVoicesDidChangeNotification).map({ _ in }) {
+                await readVoices()
+            }
+        }
     }
+
+    private func readVoices() async { voices = await Task.detached { SpeechVoice.onThisDevice() }.value }
 
     func canSpeak(_ language: String) -> Bool { voices?.contains { $0.speaks(language) } == true }
 
@@ -39,8 +47,10 @@ final class WatchSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         let turn = UUID()
         self.turn = turn
         Task {
-            await session.activate()
+            let isReady = (try? await session.activate()) != nil
             guard turn == self.turn else { return }
+            // During a call, for example: the button is a speaker again.
+            guard isReady else { return self.turn = nil }
             spoken = utterance
             synthesizer.speak(utterance)
         }

@@ -49,6 +49,8 @@ struct WidgetCardEntry: TimelineEntry {
     enum Content: Hashable, Sendable {
         case card(WidgetCardSnapshot, turns: Int)
         case noWords, sourceDeleted
+        /// The words cannot be read, like before the first unlock after a restart.
+        case unavailable
     }
 
     let date: Date
@@ -63,7 +65,7 @@ struct WidgetCardEntry: TimelineEntry {
         switch content {
         case .card(let card, _): AppLinks.card(id: card.id)
         case .noWords: AppLinks.newWord
-        case .sourceDeleted: AppLinks.words(stackID: nil)
+        case .sourceDeleted, .unavailable: AppLinks.words(stackID: nil)
         }
     }
 }
@@ -76,12 +78,19 @@ struct CardProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: CardConfigurationIntent, in context: Context) async -> Timeline<WidgetCardEntry> {
-        // Without a snapshot, like before the first unlock after a restart, nobody would call again.
-        Timeline(entries: [Self.entry(configuration)], policy: WidgetSnapshotStore.shared.load() == nil ? .after(.now.addingTimeInterval(900)) : .never)
+        timeline(for: configuration)
+    }
+
+    func timeline(for configuration: CardConfigurationIntent) -> Timeline<WidgetCardEntry> {
+        let entry = Self.entry(configuration)
+        // Without the words nobody would call again.
+        return Timeline(entries: [entry], policy: entry.content == .unavailable ? .after(entry.date.addingTimeInterval(WidgetData.retry)) : .never)
     }
 
     private static func entry(_ configuration: CardConfigurationIntent) -> WidgetCardEntry {
-        let snapshot = WidgetSnapshotStore.shared.load() ?? .empty
+        guard let snapshot = WidgetSnapshotStore.shared.load() else {
+            return WidgetCardEntry(date: Date(), content: .unavailable, source: .all, look: configuration.look, languageCode: nil)
+        }
         let source = snapshot.source(configuration.source)
         return entry(snapshot, source: source, position: .load(source), look: configuration.look)
     }
@@ -134,6 +143,7 @@ struct CardWidgetView: View {
                 }
             case .noWords: WidgetEmptyState(title: "No words yet", message: "Add words in Flipabulary.")
             case .sourceDeleted: WidgetEmptyState(title: "Deleted", message: "Choose other words in Edit Widget.")
+            case .unavailable: WidgetEmptyState.unavailable
             }
         }
         .padding(10)

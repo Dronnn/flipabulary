@@ -146,8 +146,8 @@ private extension LibraryService {
     }
 
     func groupedCards(in stacks: [VocabularyStack]) -> [[VocabularyCard]] {
-        var groups: [String: [VocabularyCard]] = [:]
-        var order: [String] = []
+        var groups: [[String]: [VocabularyCard]] = [:]
+        var order: [[String]] = []
         for stack in stacks {
             let cards = stack.cards.sorted {
                 if $0.createdAt == $1.createdAt {
@@ -178,12 +178,9 @@ private extension LibraryService {
         return [group.filter { !alone.contains($0.id) }] + group.filter { alone.contains($0.id) }.map { [$0] }
     }
 
-    func mergeKey(word: String, translation: String) -> String {
-        let pair = [
-            SearchNormalizer.normalize(word),
-            SearchNormalizer.normalize(translation)
-        ].sorted()
-        return pair.joined(separator: "\u{1f}")
+    /// The two texts apart: joined to one, a separator inside a word could make two words the same.
+    func mergeKey(word: String, translation: String) -> [String] {
+        [SearchNormalizer.normalize(word), SearchNormalizer.normalize(translation)].sorted()
     }
 
     /// The one that waits for the longest interval, then the one answered most and last, then the older one.

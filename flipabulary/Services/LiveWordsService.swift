@@ -128,7 +128,8 @@ final class LiveWordsService {
         let settings = snapshot.lockScreen.live
         // While one card is up, no second one comes.
         let free = max(now, LiveWords.running?.content.state.endsAt ?? now)
-        let wanted = settings.schedule.starts(after: free, count: Self.plannedDays, calendar: maintenance.calendar)
+        // As it is set now: what was switched off ends also when the words could not be published.
+        let wanted = maintenance.preferences.preferences.lockScreen.live.schedule.starts(after: free, count: Self.plannedDays, calendar: maintenance.calendar)
         // Every day begins with other words, the first one where the learner is now.
         var position = LiveWordsPosition.load(), states: [LiveWordsState] = []
         for start in wanted {

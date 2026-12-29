@@ -260,9 +260,9 @@ struct PracticeSessionView: View {
         isStarting = true
         Task {
             defer { isStarting = false }
-            if await app.services.practiceAccess.canStart() { return show(next) }
-            // The time in the purchase window is no practice.
+            // Neither the question whether it is paid for nor the time in the purchase window is practice.
             next.pause()
+            if await app.services.practiceAccess.canStart() { return show(next) }
             lockedRun = next
         }
     }

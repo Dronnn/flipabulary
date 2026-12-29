@@ -360,8 +360,8 @@ final class PracticeRun: Identifiable {
     private func forget(_ wordID: UUID) {
         let question = queue.current?.id
         queue.remove(wordID)
-        // Everything else in the round has its answer.
-        if queue.current?.id == question, !results.isEmpty, isAnswered { return next() }
+        // Everything else has its answer. A round of Pairs goes on until its pairs are found: the screen knows when.
+        if queue.current?.id == question, queue.current?.mode != .pairs, !results.isEmpty, isAnswered { return next() }
         // The rest of a round goes on while there is still something to choose from.
         guard let question = queue.current, question.wordIDs.count > 1, question.mode == .pairs else {
             return prepareQuestion()

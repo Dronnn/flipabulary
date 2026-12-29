@@ -90,7 +90,7 @@ struct ReviewView: View {
                 }
                 return
             }
-            guard card.modelContext == nil || !app.review.isCurrentAvailable(in: session) else {
+            guard card.modelContext == nil || session.currentPresentationID == nil || !app.review.isCurrentAvailable(in: session) else {
                 // The words still to come change as well.
                 if app.isReviewOpenInAnotherWindow { app.review.repair(session) }
                 return

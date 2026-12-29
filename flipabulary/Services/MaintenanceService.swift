@@ -44,6 +44,8 @@ final class MaintenanceService {
     let snapshotStore: WidgetSnapshotStore
     let widgetReloader: WidgetReloading
 
+    /// Test hook: throws as a library that cannot be read right now.
+    var readOverride: (() throws -> Void)?
     private(set) var publicationFailed = false
     var onPublicationEnded: (() -> Void)?
     private var publicationTask: Task<Void, Never>?
@@ -105,9 +107,10 @@ final class MaintenanceService {
         }
     }
 
-    private func appUsageRecord(dayKey: String) -> AppUsageRecord {
+    /// A second record of the same day would replace the first one, so a failed read makes none.
+    private func appUsageRecord(dayKey: String) throws -> AppUsageRecord {
         let known = FetchDescriptor<AppUsageRecord>(predicate: #Predicate { $0.dayKey == dayKey })
-        if let record = try? modelContext.fetch(known).first { return record }
+        if let record = try modelContext.fetch(known).first { return record }
         let record = AppUsageRecord(dayKey: dayKey)
         modelContext.insert(record)
         return record
@@ -116,27 +119,27 @@ final class MaintenanceService {
     func addAppUsage(from start: Date, to end: Date) {
         guard end > start else { return }
         for segment in AppUsageDaySplitter.split(from: start, to: end, calendar: calendar) {
-            appUsageRecord(dayKey: segment.dayKey).seconds += segment.seconds
+            (try? appUsageRecord(dayKey: segment.dayKey))?.seconds += segment.seconds
         }
         _ = save()
     }
 
     /// The cards of a review that starts now.
-    func sessionQueue(of stack: VocabularyStack, config: SessionConfig, now: Date) -> [UUID] {
+    func sessionQueue(of stack: VocabularyStack, config: SessionConfig, now: Date) throws -> [UUID] {
         LearningEngine.buildQueue(
             candidates: LibraryProjection.candidates(stack.cards),
             cardsPerSession: config.cardsPerSession,
             newCardsPerDay: config.newCardsPerDay,
-            consumedNewCardIDs: consumedNewCardIDs(stackID: stack.id, now: now),
+            consumedNewCardIDs: try consumedNewCardIDs(stackID: stack.id, now: now),
             shuffle: config.shuffle,
             seed: config.seed,
             now: now
         ).admittedIDs
     }
 
-    /// The new words a stack has taken on a day.
-    func dailyRecord(stackID: UUID, now: Date? = nil) -> DailyAdmissionRecord {
-        if let record = knownDailyRecord(stackID: stackID, now: now) { return record }
+    /// The new words a stack has taken on a day. As with the use of the app, a failed read is not an empty day.
+    func dailyRecord(stackID: UUID, now: Date? = nil) throws -> DailyAdmissionRecord {
+        if let record = try knownDailyRecord(stackID: stackID, now: now) { return record }
         let record = DailyAdmissionRecord(
             stackID: stackID,
             dayKey: CalendarTools.dayKey(for: now ?? clock.now, calendar: calendar),
@@ -147,19 +150,20 @@ final class MaintenanceService {
         return record
     }
 
-    private func knownDailyRecord(stackID: UUID, now: Date?) -> DailyAdmissionRecord? {
+    private func knownDailyRecord(stackID: UUID, now: Date?) throws -> DailyAdmissionRecord? {
+        try readOverride?()
         let scopeKey = "\(stackID.uuidString)|\(CalendarTools.dayKey(for: now ?? clock.now, calendar: calendar))"
-        return try? modelContext.fetch(
+        return try modelContext.fetch(
             FetchDescriptor<DailyAdmissionRecord>(predicate: #Predicate { $0.scopeKey == scopeKey })
         ).first
     }
 
-    func consumedNewCardIDs(stackID: UUID, now: Date? = nil) -> Set<UUID> {
-        knownDailyRecord(stackID: stackID, now: now)?.cardIDs ?? []
+    func consumedNewCardIDs(stackID: UUID, now: Date? = nil) throws -> Set<UUID> {
+        try knownDailyRecord(stackID: stackID, now: now)?.cardIDs ?? []
     }
 
-    func remainingNewAllowance(stack: VocabularyStack, now: Date? = nil) -> Int {
-        let consumed = consumedNewCardIDs(stackID: stack.id, now: now).count
+    func remainingNewAllowance(stack: VocabularyStack, now: Date? = nil) throws -> Int {
+        let consumed = try consumedNewCardIDs(stackID: stack.id, now: now).count
         return max(0, stack.newCardsPerDay - consumed)
     }
 
@@ -192,7 +196,7 @@ final class MaintenanceService {
 
     private func dueCount(of stack: VocabularyStack) throws -> Int {
         let due = try modelContext.dueCount(in: stack.id, at: clock.now)
-        let allowed = remainingNewAllowance(stack: stack)
+        let allowed = try remainingNewAllowance(stack: stack)
         return allowed > 0 ? due + min(try modelContext.newCount(in: stack.id), allowed) : due
     }
 

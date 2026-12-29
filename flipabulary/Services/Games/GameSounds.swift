@@ -23,10 +23,9 @@ final class GameSounds {
             players[tone] = player
         }
         let ready = Array(players.values)
-        Self.queue.async {
-            let session = AVAudioSession.sharedInstance()
-            if session.category != .ambient { try? session.setCategory(.ambient) }
-            ready.forEach { $0.prepareToPlay() }
+        Task {
+            await AudioSessionSwitch.shared.rest()
+            Self.queue.async { ready.forEach { $0.prepareToPlay() } }
         }
     }
 

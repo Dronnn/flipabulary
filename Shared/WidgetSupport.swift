@@ -18,6 +18,8 @@ struct FlipWidgetEntry: TimelineEntry {
     var look = WidgetLook.cards
     let missingConfiguredStack: Bool
     let missingConfiguredWordSet: Bool
+    /// The words cannot be read, like before the first unlock after a restart.
+    var isUnavailable = false
 
     init(
         date: Date,
@@ -73,9 +75,18 @@ struct FlipWidgetEntry: TimelineEntry {
 }
 
 enum WidgetData {
-    static func snapshot(preview: Bool) -> WidgetSnapshot {
-        if preview { return .galleryPlaceholder }
-        return WidgetSnapshotStore.shared.load() ?? .empty
+    /// After this time words that could not be read are tried again: nobody else would ask for them soon.
+    static let retry: TimeInterval = 900
+
+    /// Nil when the words cannot be read. That is not an empty library.
+    static func snapshot(preview: Bool) -> WidgetSnapshot? {
+        preview ? .galleryPlaceholder : WidgetSnapshotStore.shared.load()
+    }
+
+    static func unavailable(at date: Date) -> FlipWidgetEntry {
+        var entry = makeEntry(date: date, snapshot: .empty)
+        entry.isUnavailable = true
+        return entry
     }
 
     static func makeEntry(
@@ -126,17 +137,17 @@ enum WidgetData {
     private static let maxChanges = 48
 
     static func timeline(
-        snapshot: WidgetSnapshot,
+        snapshot: WidgetSnapshot?,
         now: Date,
-        makeEntry: (Date) -> FlipWidgetEntry
+        makeEntry: (WidgetSnapshot, Date) -> FlipWidgetEntry
     ) -> Timeline<FlipWidgetEntry> {
-        Timeline(entries: changes(of: snapshot, now: now).map(makeEntry), policy: .atEnd)
+        guard let snapshot else { return Timeline(entries: [unavailable(at: now)], policy: .after(now.addingTimeInterval(retry))) }
+        return Timeline(entries: changes(of: snapshot, now: now).map { makeEntry(snapshot, $0) }, policy: .atEnd)
     }
 
     /// Now, every moment today when a word becomes due, and midnight.
-    static func changes(of snapshot: WidgetSnapshot, now: Date) -> [Date] {
-        let calendar = Calendar.current
-        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(86_400)
+    static func changes(of snapshot: WidgetSnapshot, now: Date, calendar: Calendar = .current) -> [Date] {
+        let midnight = CalendarDay.end(of: now, calendar: calendar)
         let changes = Set(snapshot.stacks.flatMap(\.cards).compactMap(\.dueAt))
             .filter { $0 > now && $0 < midnight }
             .union([midnight])
@@ -149,6 +160,8 @@ enum WidgetData {
 struct WidgetEmptyState: View {
     let title: String
     let message: String
+
+    static let unavailable = WidgetEmptyState(title: "Flipabulary", message: "Open the app once")
 
     var body: some View {
         VStack(spacing: 4) {
