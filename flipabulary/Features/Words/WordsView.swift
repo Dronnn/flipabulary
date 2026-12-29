@@ -343,6 +343,10 @@ struct WordsView: View {
     private var startTiles: some View {
         if hasWords {
             StartTiles(due: dueCount, perSession: selectedStack.map(\.cardsPerSession).flatMap { dueCount > $0 ? $0 : nil })
+            if dueCount == 0, let stackID = app.selectedStackID, app.offersMoreWords(for: stackID) {
+                MoreWordsButton(isRow: true) { app.openMoreWords(for: stackID) }
+                    .accessibilityIdentifier("words.moreOnTopic")
+            }
         }
     }
 

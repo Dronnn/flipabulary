@@ -169,6 +169,12 @@ struct StacksView: View {
                     .listRowBackground(AppColor.surface)
                     .disabled(isEditing)
                     .accessibilityIdentifier("stacks.add")
+                    if app.services.topicSets.isOffered {
+                        actionRow("New stack by topic", systemImage: "sparkles") { app.openTopicSets(inNewStack: true) }
+                            .listRowBackground(AppColor.surface)
+                            .disabled(isEditing)
+                            .accessibilityIdentifier("stacks.topic")
+                    }
                 }
 
                 WordSetsSection(isEditing: isEditing, counts: setCounts, editor: $setEditor, deleting: $deletingSet)

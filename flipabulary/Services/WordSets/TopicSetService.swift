@@ -18,7 +18,7 @@ struct TopicSetAnswer: Codable, Equatable, Sendable {
 
 @MainActor
 protocol TopicSetMaking: AnyObject {
-    func make(_ request: TopicSetRequest, subscription: String?) async throws -> TopicSetAnswer
+    func make(_ request: TopicSetRequest, known: [String], subscription: String?) async throws -> TopicSetAnswer
     func fill(_ request: CardFillRequest, subscription: String?) async throws -> CardFillAnswer
     func left(subscription: String?) async throws -> TopicBalance
     /// The learner does not wait any longer: what is not ready yet is not counted.
@@ -65,6 +65,7 @@ final class RemoteTopicSetService: TopicSetMaking {
         var learned: String?
         var translation: String?
         var level: TopicSetLevel?
+        var known: [String]?
         var cards: [CardFillRequest.Card]?
         var wanted: [CardText]?
         /// Signed by Apple: which app of which account asks. Holds no name.
@@ -74,7 +75,7 @@ final class RemoteTopicSetService: TopicSetMaking {
 
     private struct Refusal: Decodable { let reason: String }
 
-    func make(_ request: TopicSetRequest, subscription: String?) async throws -> TopicSetAnswer {
+    func make(_ request: TopicSetRequest, known: [String], subscription: String?) async throws -> TopicSetAnswer {
         var question = Question(app: try await proof(), subscription: subscription)
         question.id = request.id
         question.kind = request.kind
@@ -82,6 +83,7 @@ final class RemoteTopicSetService: TopicSetMaking {
         question.learned = request.learned?.englishName
         question.translation = request.translation?.englishName
         question.level = request.level
+        question.known = known.isEmpty ? nil : known
         return try await send(question, to: "set")
     }
 

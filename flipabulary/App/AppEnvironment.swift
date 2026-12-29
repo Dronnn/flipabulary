@@ -371,13 +371,24 @@ final class AppEnvironment {
     }
 
     /// Words by topic, with the languages of the stack on the screen.
-    func openTopicSets() {
+    func openTopicSets(inNewStack: Bool = false) {
         let stack = selectedStackID.flatMap { library.stack(id: $0) }
         services.topicSets.prepareRequest(
             wordLanguage: stack?.wordLanguageCode, translationLanguage: stack?.translationLanguageCode,
             interface: OnboardingSample.interfaceLanguage.rawValue,
-            stackID: stack?.id == library.defaultStack()?.id ? nil : stack?.id
+            place: inNewStack ? .newStack : .open(stack?.id == library.defaultStack()?.id ? nil : stack?.id)
         )
+        router.topicSetVisible = true
+    }
+
+    /// Offered when everything of a stack made by topic is repeated.
+    func offersMoreWords(for stackID: UUID?) -> Bool {
+        guard let stackID, services.topicSets.isOffered, services.topicSets.topic(of: stackID) != nil else { return false }
+        return library.stack(id: stackID) != nil
+    }
+
+    func openMoreWords(for stackID: UUID) {
+        services.topicSets.prepareMore(for: stackID)
         router.topicSetVisible = true
     }
 

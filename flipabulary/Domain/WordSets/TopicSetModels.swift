@@ -83,6 +83,42 @@ struct TopicSetRequest: Codable, Equatable, Sendable {
     }
 }
 
+/// Where the words go.
+enum TopicSetPlace: Codable, Equatable, Sendable {
+    /// The learner may choose another stack; nil makes a new one.
+    case open(UUID?)
+    case newStack
+    /// More words for the stack that was made by topic.
+    case sameStack(UUID)
+
+    var stackID: UUID? {
+        switch self {
+        case .open(let id): id
+        case .newStack: nil
+        case .sameStack(let id): id
+        }
+    }
+
+    var isFixed: Bool { if case .open = self { false } else { true } }
+}
+
+/// What a stack was made from: "more words" asks for the same again.
+struct StackTopic: Codable, Equatable, Sendable {
+    var kind: TopicSetKind
+    var topic: String
+    var level: TopicSetLevel
+    var learned: TopicLanguage?
+    var translation: TopicLanguage?
+
+    init(_ request: TopicSetRequest) {
+        kind = request.kind
+        topic = request.trimmedTopic
+        level = request.level
+        learned = request.learned
+        translation = request.translation
+    }
+}
+
 struct TopicSetLine: Codable, Equatable, Sendable {
     var word: String
     var translation: String
@@ -143,6 +179,8 @@ struct TopicSet: Codable, Equatable, Sendable {
     let found: Int
     /// Nil makes a new stack with the title.
     var stackID: UUID?
+    /// Without a choice of another stack.
+    var isPlaceFixed = false
 
     /// What the service sent, without lines that cannot be saved and without doubles.
     init(request: TopicSetRequest, title: String, lines: [TopicSetLine], limit: Int = 20) {

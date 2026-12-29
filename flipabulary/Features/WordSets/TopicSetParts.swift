@@ -134,3 +134,39 @@ struct TopicSetCards: View {
         }
     }
 }
+
+/// Everything of a stack made by topic is repeated: the same topic once more.
+struct MoreWordsButton: View {
+    /// With an arrow at the end, as a row of the list.
+    let isRow: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles")
+                    .accessibilityHidden(true)
+                Text("More words on this topic")
+                    .multilineTextAlignment(.leading)
+                if isRow {
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .bold))
+                        .accessibilityHidden(true)
+                }
+            }
+            .font(AppFont.font(16, .bold))
+            .foregroundStyle(AppColor.accentStrong)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(AppColor.accentSoft)
+                    .stroke(AppColor.accent, lineWidth: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

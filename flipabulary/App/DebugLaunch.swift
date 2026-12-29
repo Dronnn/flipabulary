@@ -67,6 +67,17 @@ extension AppEnvironment {
                 services.topicSets.request.translation = TopicLanguage(code: "ru")
                 services.topicSets.request.topic = "Еду в отпуск: отель, ресторан, транспорт"
             }
+        case "topicDone":
+            // A stack made by topic with nothing left for today.
+            var request = TopicSetRequest()
+            request.topic = "Рыбалка на озере"
+            request.learned = TopicLanguage(code: "en")
+            request.translation = TopicLanguage(code: "ru")
+            guard case .success(let saved) = library.save(TopicSet(request: request, title: "Рыбалка", lines: PreviewTopicSetService.sample(.words))) else { return }
+            library.stack(id: saved.stackID)?.newCardsPerDay = 0
+            maintenance.refresh()
+            services.topicSets.remember(request, for: saved.stackID)
+            showWords(stackID: saved.stackID)
         case "support": router.supportVisible = true
         case "import":
             router.push(.importExport)

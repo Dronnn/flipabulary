@@ -42,6 +42,49 @@ final class TopicSetUITests: XCTestCase {
         XCTAssertTrue(any(name).waitForExistence(timeout: 10), name, line: line)
     }
 
+    /// From the stacks: always a new one, nothing to choose.
+    @MainActor
+    func testANewStackFromTheStacks() {
+        launch("ok", ["-DebugTopicSetsOpen", "-DebugRoute", "stacks"])
+        tap("stacks.topic")
+        see("topic.place")
+        any("topic.text").tap()
+        any("topic.text").typeText("Fishing")
+        shot("B2-request")
+        tap("topic.get")
+        if any("topic.language.search").waitForExistence(timeout: 2) {
+            tap("topic.language.es")
+            tap("topic.get")
+        }
+        see("topic.save")
+        XCTAssertTrue(any("topic.stack.fixed").exists)
+        XCTAssertFalse(any("topic.stack").exists)
+        shot("B3-list")
+        tap("topic.save")
+        see("topic.review")
+    }
+
+    /// Everything of a stack made by topic is repeated.
+    @MainActor
+    func testMoreWordsOnTheTopic() {
+        launch("ok", ["-DebugTopicSetsOpen", "-DebugRoute", "topicDone"])
+        see("words.moreOnTopic")
+        shot("D2-words")
+        tap("words.moreOnTopic")
+        see("topic.place")
+        XCTAssertFalse((any("topic.text").value as? String ?? "").isEmpty)
+        shot("D3-request")
+        tap("topic.get")
+        see("topic.save")
+        XCTAssertTrue(any("topic.stack.fixed").exists)
+        shot("D4-list")
+        tap("topic.save")
+        see("topic.done")
+        shot("D5-saved")
+        tap("topic.done")
+        see("words.moreOnTopic")
+    }
+
     /// The first set of a new learner: topic, language, age, consent, list, saving, review.
     @MainActor
     func testFromAnEmptyListToTheReview() {

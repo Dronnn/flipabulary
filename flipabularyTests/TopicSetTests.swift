@@ -240,7 +240,7 @@ final class TopicSetTests: XCTestCase {
         let sets = sets()
         _ = await failure { try await sets.make { [] } }
         let asked = sets.request
-        sets.prepareRequest(wordLanguage: "de", translationLanguage: "fr", interface: "en", stackID: UUID())
+        sets.prepareRequest(wordLanguage: "de", translationLanguage: "fr", interface: "en", place: .open(UUID()))
         XCTAssertEqual(sets.request, asked)
         service.losesAnswer = false
         try await sets.make { [] }
@@ -251,7 +251,7 @@ final class TopicSetTests: XCTestCase {
 
     func testTheStackItWasOpenedFromGetsTheWords() async throws {
         let sets = sets(), stack = UUID()
-        sets.prepareRequest(wordLanguage: "en", translationLanguage: "ru", interface: "ru", stackID: stack)
+        sets.prepareRequest(wordLanguage: "en", translationLanguage: "ru", interface: "ru", place: .open(stack))
         try await sets.make { [] }
         XCTAssertEqual(sets.unsaved?.stackID, stack)
         sets.prepareRequest(wordLanguage: nil, translationLanguage: nil, interface: "ru")
@@ -310,11 +310,11 @@ final class TopicSetTests: XCTestCase {
     func testALostSetKeepsItsStackOverARestart() async throws {
         service.losesAnswer = true
         let stack = UUID(), before = sets()
-        before.prepareRequest(wordLanguage: "en", translationLanguage: "ru", interface: "ru", stackID: stack)
+        before.prepareRequest(wordLanguage: "en", translationLanguage: "ru", interface: "ru", place: .open(stack))
         _ = await failure { try await before.make { [] } }
         service.losesAnswer = false
         let sets = sets(open: false)
-        sets.prepareRequest(wordLanguage: "de", translationLanguage: "fr", interface: "en", stackID: UUID())
+        sets.prepareRequest(wordLanguage: "de", translationLanguage: "fr", interface: "en", place: .open(UUID()))
         try await sets.make { [] }
         XCTAssertEqual(sets.unsaved?.stackID, stack)
         XCTAssertEqual(service.used, 1)
@@ -423,6 +423,38 @@ final class TopicSetTests: XCTestCase {
         XCTAssertEqual(try harness.library.save(more).get().today, 10)
     }
 
+    func testMoreWordsAskForTheSameTopicWithoutTheKnownWords() async throws {
+        let sets = sets(), stack = UUID()
+        sets.request.level = .hard
+        sets.remember(sets.request, for: stack)
+        sets.request.topic = "something else"
+        sets.request.level = .easy
+        XCTAssertNil(sets.topic(of: UUID()))
+        sets.prepareMore(for: stack)
+        XCTAssertEqual(sets.request.topic, "holiday")
+        XCTAssertEqual(sets.request.level, .hard)
+        try await sets.make(known: ["luggage"]) { [] }
+        XCTAssertEqual(service.known, ["luggage"])
+        XCTAssertEqual(sets.unsaved?.stackID, stack)
+        XCTAssertEqual(sets.unsaved?.isPlaceFixed, true)
+        let restarted = TopicSets(store: store, service: service, parent: parent, defaults: defaults)
+        XCTAssertEqual(restarted.topic(of: stack)?.topic, "holiday")
+        XCTAssertEqual(restarted.place, .sameStack(stack))
+    }
+
+    func testANewStackStaysNewAlsoAfterALostAnswer() async throws {
+        let sets = sets()
+        sets.prepareRequest(wordLanguage: nil, translationLanguage: nil, interface: "ru", place: .open(UUID()))
+        service.losesAnswer = true
+        _ = await failure { try await sets.make { [] } }
+        service.losesAnswer = false
+        sets.prepareRequest(wordLanguage: nil, translationLanguage: nil, interface: "ru", place: .newStack)
+        try await sets.make { [] }
+        XCTAssertNil(sets.unsaved?.stackID)
+        XCTAssertEqual(sets.unsaved?.isPlaceFixed, true)
+        XCTAssertEqual(service.used, 1, "the lost set came, not a second one")
+    }
+
     func testSavingIntoAStackLeavesItsWordsAlone() throws {
         let harness = try TestHarness()
         defer { harness.finish() }
@@ -466,7 +498,7 @@ final class TopicSetTests: XCTestCase {
         let request = sets().request
         let left = try await remote.left(subscription: nil)
         XCTAssertEqual(left, TopicBalance(left: 2, cardsLeft: 7))
-        _ = try? await remote.make(request, subscription: "paid")
+        _ = try? await remote.make(request, known: [], subscription: "paid")
         await remote.drop(request.id, subscription: "paid")
         let bodies = RecordingProtocol.bodies
         XCTAssertEqual(Set(bodies.keys), ["/v1/left", "/v1/set", "/v1/drop"])

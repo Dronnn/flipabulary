@@ -79,6 +79,15 @@ struct ReviewSummaryView: View {
                 .padding(.bottom, 8)
                 .accessibilityIdentifier("review.continue")
             }
+            if leftToday == 0, app.offersMoreWords(for: session.stackID) {
+                MoreWordsButton(isRow: false) {
+                    app.router.afterClosing = { [app] in app.openMoreWords(for: session.stackID) }
+                    onClose()
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("review.more")
+            }
             PrimaryActionButton(title: "Done", systemImage: "checkmark") {
                 close()
             }

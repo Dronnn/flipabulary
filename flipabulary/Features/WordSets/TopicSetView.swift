@@ -35,7 +35,7 @@ struct TopicSetView: View {
             case .list:
                 TopicSetListView(close: { asksToClose = true }, save: save)
             case .saved(let saved, let words, let kind):
-                TopicSetSavedView(saved: saved, words: words, kind: kind, review: { review(saved) }, close: close)
+                TopicSetSavedView(saved: saved, words: words, kind: kind, review: { review(saved) }, cram: { cram(saved) }, close: close)
             }
         }
         .onAppear { if sets.unsaved != nil, screen == .request { screen = sets.gate == .open ? .list : .gate } }
@@ -144,7 +144,9 @@ struct TopicSetView: View {
         work?.cancel()
         work = Task {
             do {
-                try await sets.make { app.library.savedPairs }
+                var known: [String] = []
+                if case .sameStack(let id) = sets.place { known = app.library.wordsNotToRepeat(in: id) }
+                try await sets.make(known: known) { app.library.savedPairs }
                 guard !Task.isCancelled else { return }
                 app.haptics.success()
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { screen = .list }
@@ -170,6 +172,7 @@ struct TopicSetView: View {
             app.haptics.success()
             sets.unsaved = nil
             sets.request.topic = ""
+            if saved.isNewStack || set.isPlaceFixed { sets.remember(set.request, for: saved.stackID) }
             app.showWords(stackID: saved.stackID)
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                 screen = .saved(saved, set.chosen.prefix(3).map(\.line.word), set.request.kind)
@@ -192,6 +195,10 @@ struct TopicSetView: View {
         closeAnd { [app] in app.startReview(scopeID: saved.stackID) }
     }
 
+    private func cram(_ saved: SavedTopicSet) {
+        closeAnd { [app] in app.startPractice(.words(saved.cardIDs)) }
+    }
+
     private func addWord() {
         closeAnd { [app] in app.router.presentEditor(.new(stackID: app.selectedStackID ?? app.library.defaultStack()?.id)) }
     }
@@ -208,13 +215,14 @@ private struct TopicSetSavedView: View {
     let words: [String]
     let kind: TopicSetKind
     let review: () -> Void
+    let cram: () -> Void
     let close: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         TopicSetNotice(
-            icon: "checkmark", title: kind == .words ? "Words saved" : "Phrases saved", text: text
+            icon: "checkmark", title: title, text: text
         ) {
             let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
             layout {
@@ -239,13 +247,29 @@ private struct TopicSetSavedView: View {
             if saved.today > 0 {
                 PrimaryActionButton(title: L10n.format(kind == .words ? "Review %lld words" : "Review %lld phrases", saved.today), action: review)
                     .accessibilityIdentifier("topic.review")
+                TextLinkButton(title: "Done", action: close)
+                    .accessibilityIdentifier("topic.done")
+            } else {
+                SecondaryActionButton(title: kind == .words ? "Cram the new words" : "Cram the new phrases", action: cram)
+                    .accessibilityIdentifier("topic.cram")
+                PrimaryActionButton(title: "Done", action: close)
+                    .accessibilityIdentifier("topic.done")
             }
-            TextLinkButton(title: "Done", action: close)
-                .accessibilityIdentifier("topic.done")
         }
     }
 
+    private var isOverForToday: Bool { saved.today == 0 && saved.dailyLimit > 0 }
+
+    private var title: String {
+        guard isOverForToday, !saved.isNewStack else { return kind == .words ? "Words saved" : "Phrases saved" }
+        return L10n.format("%1$@ in the stack “%2$@”", L10n.format(kind == .words ? "%lld words" : "%lld phrases", saved.count), saved.stackName)
+    }
+
     private var text: String {
+        if isOverForToday {
+            return L10n.format("You have started %lld new words today, this is the daily limit of the stack.", saved.dailyLimit)
+                + "\n" + L10n.format("The next %lld come tomorrow.", min(saved.dailyLimit, saved.count))
+        }
         let count = L10n.format(kind == .words ? "%lld words" : "%lld phrases", saved.count)
         let first = L10n.format(saved.isNewStack ? "%1$@ in the new stack “%2$@”." : "%1$@ in the stack “%2$@”.", count, saved.stackName)
         // In a stack with words of its own the review begins with those.

@@ -43,6 +43,7 @@ struct TopicSetRequestView: View {
                         sets.request.level = level
                     }
                 }
+                placeNote
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
@@ -61,6 +62,38 @@ struct TopicSetRequestView: View {
         }
         .task { await sets.readLeft() }
     }
+
+    /// Said here when the learner cannot choose the stack later.
+    @ViewBuilder
+    private var placeNote: some View {
+        if let text = placeText {
+            HStack(spacing: 10) {
+                Image(systemName: "square.stack.3d.up.fill")
+                    .foregroundStyle(AppColor.accentStrong)
+                    .accessibilityHidden(true)
+                Text(verbatim: text)
+                    .font(AppFont.font(13.5, .regular))
+                    .foregroundStyle(AppColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("topic.place")
+        }
+    }
+
+    private var placeText: String? {
+        switch sets.place {
+        case .open: return nil
+        case .newStack: return L10n.text("Will be saved in a new stack")
+        case .sameStack(let id):
+            guard let stack = app.library.stack(id: id) else { return L10n.text("Will be saved in a new stack") }
+            return L10n.format("Into the stack “%1$@”, without the %2$@ it already has", stack.displayName, L10n.format("%lld words", stack.cards.count))
+        }
+    }
+
+    private var isMore: Bool { if case .sameStack = sets.place { true } else { false } }
 
     private func topic(_ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -126,7 +159,7 @@ struct TopicSetRequestView: View {
     private var bottom: some View {
         VStack(spacing: 8) {
             PrimaryActionButton(
-                title: isWords ? "Get 20 words" : "Get up to 20 phrases", isEnabled: !sets.request.trimmedTopic.isEmpty,
+                title: isWords ? (isMore ? "Get 20 more words" : "Get 20 words") : "Get up to 20 phrases", isEnabled: !sets.request.trimmedTopic.isEmpty,
                 isWorking: isWorking, isQuietWhenDisabled: true
             ) {
                 isTyping = false

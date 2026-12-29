@@ -121325,6 +121325,164 @@
           }
         }
       }
+    },
+    "New stack by topic" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая колода по теме"
+          }
+        }
+      }
+    },
+    "Will be saved in a new stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранится в новую колоду"
+          }
+        }
+      }
+    },
+    "Into the stack “%1$@”, without the %2$@ it already has" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В колоду «%1$@»; уже есть %2$@, они не повторятся"
+          }
+        }
+      }
+    },
+    "Get 20 more words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить ещё 20 слов"
+          }
+        }
+      }
+    },
+    "To the stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В колоду"
+          }
+        }
+      }
+    },
+    "More words on this topic" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё слова по этой теме"
+          }
+        }
+      }
+    },
+    "Cram the new words" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позубрить новые слова"
+          }
+        }
+      }
+    },
+    "Cram the new phrases" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позубрить новые фразы"
+          }
+        }
+      }
+    },
+    "%1$@ in the stack “%2$@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ в колоде «%2$@»"
+          }
+        }
+      }
+    },
+    "You have started %lld new words today, this is the daily limit of the stack." : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Сегодня вы уже начали %lld новое слово, это дневной лимит колоды."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Сегодня вы уже начали %lld новых слова, это дневной лимит колоды."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Сегодня вы уже начали %lld новых слов, это дневной лимит колоды."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Сегодня вы уже начали %lld новых слова, это дневной лимит колоды."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The next %lld come tomorrow." : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Следующее %lld придёт завтра."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Следующие %lld придут завтра."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Следующие %lld придут завтра."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Следующие %lld придут завтра."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

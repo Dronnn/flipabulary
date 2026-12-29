@@ -85,7 +85,9 @@ struct TopicSetListView: View {
     }
 
     private func header(_ set: TopicSet) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        // The name is that of a new stack; words for one that exists need none.
+        let hasStack = set.isPlaceFixed && set.stackID != nil
+        return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 0) {
                 Button {
                     name = set.title
@@ -98,16 +100,19 @@ struct TopicSetListView: View {
                             .lineLimit(2)
                             .minimumScaleFactor(0.6)
                             .multilineTextAlignment(.leading)
-                        Image(systemName: "pencil")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(AppColor.accentStrong)
-                            .accessibilityHidden(true)
+                        if !hasStack {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 18, weight: .medium))
+                                .foregroundStyle(AppColor.accentStrong)
+                                .accessibilityHidden(true)
+                        }
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("Rename")
+                .disabled(hasStack)
+                .accessibilityHint(hasStack ? "" : "Rename")
                 .accessibilityIdentifier("topic.title")
                 Spacer(minLength: 12)
                 CircleIconButton(systemName: "xmark", accessibilityLabel: "Close", action: close)
@@ -208,35 +213,21 @@ struct TopicSetListView: View {
             if let stack, hasOtherLanguages(stack, set) {
                 InlineMessage(text: "This stack has words in other languages.", kind: .info)
             }
-            Menu {
-                stackButton(L10n.format("New: %@", set.title), id: nil, isChosen: stack == nil)
-                    .accessibilityIdentifier("topic.stack.new")
-                Divider()
-                ForEach(stacks) { stackButton($0.displayName, id: $0.id, isChosen: $0.id == stack?.id) }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "square.stack.3d.up")
-                        .foregroundStyle(AppColor.accentStrong)
-                    Text("Stack")
-                        .font(AppFont.font(15, .semibold))
-                        .foregroundStyle(AppColor.textPrimary)
-                    Spacer(minLength: 8)
-                    Text(verbatim: stack?.displayName ?? L10n.format("New: %@", set.title))
-                        .font(AppFont.font(14, .regular))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
-                        .multilineTextAlignment(.trailing)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppColor.textMuted)
+            if set.isPlaceFixed {
+                stackRow(stack?.displayName ?? L10n.format("New: %@", set.title), isFixed: true)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("topic.stack.fixed")
+            } else {
+                Menu {
+                    stackButton(L10n.format("New: %@", set.title), id: nil, isChosen: stack == nil)
+                        .accessibilityIdentifier("topic.stack.new")
+                    Divider()
+                    ForEach(stacks) { stackButton($0.displayName, id: $0.id, isChosen: $0.id == stack?.id) }
+                } label: {
+                    stackRow(stack?.displayName ?? L10n.format("New: %@", set.title), isFixed: false)
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 48)
-                .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
-                .contentShape(Rectangle())
+                .accessibilityIdentifier("topic.stack")
             }
-            .accessibilityIdentifier("topic.stack")
             PrimaryActionButton(
                 title: L10n.format(isWords ? "Save %lld words" : "Save %lld phrases", set.chosen.count),
                 isEnabled: !set.chosen.isEmpty, action: save
@@ -250,6 +241,32 @@ struct TopicSetListView: View {
         .frame(maxWidth: .infinity)
         .background(.bar)
         .overlay(alignment: .top) { Rectangle().fill(AppColor.divider).frame(height: 1) }
+    }
+
+    private func stackRow(_ name: String, isFixed: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "square.stack.3d.up")
+                .foregroundStyle(AppColor.accentStrong)
+            Text(isFixed ? "To the stack" : "Stack")
+                .font(AppFont.font(15, .semibold))
+                .foregroundStyle(AppColor.textPrimary)
+            Spacer(minLength: 8)
+            Text(verbatim: name)
+                .font(AppFont.font(14, .regular))
+                .foregroundStyle(AppColor.textSecondary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .multilineTextAlignment(.trailing)
+            if !isFixed {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppColor.textMuted)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
+        .background(AppColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
+        .contentShape(Rectangle())
     }
 
     /// In the largest type it stands above the list, so that the words keep their room.

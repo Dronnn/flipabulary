@@ -56,7 +56,9 @@ final class TopicSets {
     }
 
     /// The stack the question was asked from.
-    @ObservationIgnored private var destination: UUID? { didSet { defaults.set(destination?.uuidString, forKey: Key.destination) } }
+    private(set) var place = TopicSetPlace.open(nil) { didSet { write(place, Key.place) } }
+    /// Stacks made by topic.
+    private var topics: [UUID: StackTopic] { didSet { write(topics, Key.topics) } }
     /// Sent, and the answer never came: the service may have the set ready.
     private var sent: UUID? { didSet { defaults.set(sent?.uuidString, forKey: Key.sent) } }
 
@@ -65,7 +67,8 @@ final class TopicSets {
 
     private enum Key {
         static let sent = "flipabulary.sets.sent.v1"
-        static let destination = "flipabulary.sets.destination.v1"
+        static let place = "flipabulary.sets.place.v1"
+        static let topics = "flipabulary.sets.topics.v1"
         static let recent = "flipabulary.sets.languages.v1"
         static let offered = "flipabulary.sets.offered.v1"
         static let left = "flipabulary.sets.left.v1"
@@ -76,7 +79,7 @@ final class TopicSets {
         static let asksParent = "flipabulary.sets.asksParent.v1"
         static let unsaved = "flipabulary.sets.unsaved.v1"
         static let request = "flipabulary.sets.request.v1"
-        static let all = [offered, left, cardsLeft, age, systemAge, consent, asksParent, unsaved, request, recent, sent, destination]
+        static let all = [offered, left, cardsLeft, age, systemAge, consent, asksParent, unsaved, request, recent, sent, place, topics]
     }
 
     init(store: TopicSubscribing, service: TopicSetMaking, parent: ParentAsking, defaults: UserDefaults = .standard, reset: Bool = false) {
@@ -96,7 +99,8 @@ final class TopicSets {
         request = Self.read(Key.request, defaults) ?? TopicSetRequest()
         recentLanguages = Self.read(Key.recent, defaults) ?? []
         sent = defaults.string(forKey: Key.sent).flatMap(UUID.init)
-        destination = defaults.string(forKey: Key.destination).flatMap(UUID.init)
+        topics = Self.read(Key.topics, defaults) ?? [:]
+        place = Self.read(Key.place, defaults) ?? .open(nil)
         parent.observe { [weak self] allowed in
             // A "yes" to a question taken back meanwhile opens nothing. A "no" always counts.
             guard let self, self.asksParent || !allowed else { return }
@@ -220,16 +224,36 @@ final class TopicSets {
 
     /// Languages of the stack, if it has them. The app never guesses what somebody learns.
     /// A stack of its own becomes the place for the words; from the first stack a new one is made.
-    func prepareRequest(wordLanguage: String?, translationLanguage: String?, interface: String, stackID: UUID? = nil) {
+    func prepareRequest(wordLanguage: String?, translationLanguage: String?, interface: String, place: TopicSetPlace = .open(nil)) {
         // The set of the last question may be ready and waiting: it comes only for the same question.
-        guard sent != request.id else { return }
-        destination = stackID
+        guard sent != request.id else {
+            if place.isFixed { self.place = place }
+            return
+        }
+        self.place = place
         var request = self.request
         if let wordLanguage { request.learned = TopicLanguage(code: wordLanguage) }
         if let translationLanguage { request.translation = TopicLanguage(code: translationLanguage) }
         let native = TopicLanguage(code: interface)
         if request.translation == nil, request.learned != native { request.translation = native }
         if request != self.request { self.request = request }
+    }
+
+    func topic(of stackID: UUID) -> StackTopic? { topics[stackID] }
+
+    func remember(_ request: TopicSetRequest, for stackID: UUID) { topics[stackID] = StackTopic(request) }
+
+    /// The same question once more, for words the stack does not have yet.
+    func prepareMore(for stackID: UUID) {
+        guard let topic = topics[stackID] else { return }
+        var request = self.request
+        request.kind = topic.kind
+        request.topic = topic.topic
+        request.level = topic.level
+        request.learned = topic.learned
+        request.translation = topic.translation
+        if request != self.request { self.request = request }
+        place = .sameStack(stackID)
     }
 
     func chose(_ language: TopicLanguage) {
@@ -259,22 +283,24 @@ final class TopicSets {
     }
 
     /// The request keeps its number until its set has arrived, so a repeat after a lost connection costs nothing.
-    func make(library: () -> [CardDraft.Pair]) async throws {
+    /// `known`: words that must not come again.
+    func make(known: [String] = [], library: () -> [CardDraft.Pair]) async throws {
         guard gate == .open, request.problem == nil, !isMaking else { throw TopicSetError.unavailable }
         isMaking = true
         defer { isMaking = false }
-        try await ask(library: library)
+        try await ask(known: known, library: library)
     }
 
-    private func ask(library: () -> [CardDraft.Pair]) async throws {
+    private func ask(known: [String], library: () -> [CardDraft.Pair]) async throws {
         let asked = request, proof = await store.proof()
         sent = asked.id
         do {
-            let answer = try await service.make(asked, subscription: proof)
+            let answer = try await service.make(asked, known: known, subscription: proof)
             try Task.checkCancellation()
             var set = TopicSet(request: asked, title: answer.title, lines: answer.words)
             guard !set.items.isEmpty else { throw TopicSetError.notUnderstood }
-            set.stackID = destination
+            set.stackID = place.stackID
+            set.isPlaceFixed = place.isFixed
             set.compare(with: library())
             setLeft(answer.left)
             unsaved = set
@@ -282,7 +308,7 @@ final class TopicSets {
         } catch let error as TopicSetError {
             if error == .gone {
                 renewRequest()
-                return try await ask(library: library)
+                return try await ask(known: known, library: library)
             }
             if error == .freeSetsOver || error == .monthOver {
                 sent = nil

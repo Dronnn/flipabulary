@@ -6,12 +6,20 @@ struct SavedTopicSet: Equatable, Sendable {
     let stackName: String
     let isNewStack: Bool
     let count: Int
+    let cardIDs: [UUID]
+    /// New words a day in this stack.
+    let dailyLimit: Int
     /// Words of the stack that can be reviewed now, with the new ones still allowed today.
     let today: Int
 }
 
 extension LibraryService {
     var savedPairs: [CardDraft.Pair] { cards().map(CardDraft.Pair.init) }
+
+    /// The newest first, no more than the service takes.
+    func wordsNotToRepeat(in stackID: UUID) -> [String] {
+        (stack(id: stackID)?.cards ?? []).sorted { $0.createdAt > $1.createdAt }.map(\.word).filter { $0.count <= 60 }.prefix(300).map { $0 }
+    }
 
     /// All words or none. Words the stack already has are left out.
     func save(_ set: TopicSet) -> Result<SavedTopicSet, LibraryWriteError> {
@@ -54,7 +62,7 @@ extension LibraryService {
         maintenance.refresh()
         return .success(SavedTopicSet(
             stackID: stack.id, stackName: stack.displayName, isNewStack: existing == nil,
-            count: cards.count, today: maintenance.dueCount(scopeID: stack.id) ?? 0
+            count: cards.count, cardIDs: cards.map(\.id), dailyLimit: stack.newCardsPerDay, today: maintenance.dueCount(scopeID: stack.id) ?? 0
         ))
     }
 }

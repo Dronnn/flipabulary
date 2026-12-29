@@ -50,6 +50,7 @@ final class PreviewTopicSetService: TopicSetMaking {
     /// Numbers whose words are not kept any longer.
     var forgotten: Set<UUID> = []
     private(set) var leftCalls = 0
+    private(set) var known: [String] = []
     private(set) var filled: [CardFillRequest] = []
     var usedCards = 0
     var paidCards = 0
@@ -63,8 +64,9 @@ final class PreviewTopicSetService: TopicSetMaking {
     /// No answer until it is let go.
     var holds = false
 
-    func make(_ request: TopicSetRequest, subscription: String?) async throws -> TopicSetAnswer {
+    func make(_ request: TopicSetRequest, known: [String], subscription: String?) async throws -> TopicSetAnswer {
         asked.append(request)
+        self.known = known
         if delay > .zero { try await Task.sleep(for: delay) }
         while holds { try await Task.sleep(for: .milliseconds(5)) }
         if let error { throw error }
@@ -74,7 +76,7 @@ final class PreviewTopicSetService: TopicSetMaking {
         guard count(subscription) < limit else { throw subscription == nil ? TopicSetError.freeSetsOver : .monthOver }
         if subscription == nil { used += 1 } else { paid += 1 }
         let answer = TopicSetAnswer(
-            title: request.kind == .words ? "On holiday" : "About money", words: lines ?? Self.sample(request.kind), left: limit - count(subscription)
+            title: request.kind == .words ? "On holiday" : "About money", words: lines ?? (known.isEmpty ? Self.sample(request.kind) : Self.more), left: limit - count(subscription)
         )
         answered[request.id] = answer
         if losesAnswer { throw TopicSetError.offline }
@@ -139,6 +141,11 @@ final class PreviewTopicSetService: TopicSetMaking {
     private func count(_ subscription: String?) -> Int { subscription == nil ? used : paid }
 
     func drop(_ request: UUID, subscription: String?) async { dropped.append(request) }
+
+    static let more = [
+        ("hook", "крючок", "The hook is very sharp."), ("reel", "катушка", "My reel is broken."), ("boat", "лодка", "We rented a small boat."),
+        ("carp", "карп", "He caught a huge carp."), ("bucket", "ведро", "Put the fish in the bucket."), ("line", "леска", "The line is too thin.")
+    ].map { TopicSetLine(word: $0.0, translation: $0.1, example: $0.2, partOfSpeech: "noun") }
 
     static func sample(_ kind: TopicSetKind) -> [TopicSetLine] {
         guard kind == .words else {
