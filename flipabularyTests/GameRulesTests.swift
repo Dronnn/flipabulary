@@ -388,4 +388,26 @@ final class GameRulesTests: XCTestCase {
         for _ in 0..<8 { bingo.nextCall() }
         XCTAssertFalse(bingo.takesTap(after: 8.2), "the later calls are shorter")
     }
+
+    /// Some keyboards underline what is typed until it is finished: a wrong letter counts all the same.
+    @MainActor
+    func testAnUnderlinedLetterCountsAtOnce() {
+        let alphabet = GuessAlphabet(language: "en", words: ["ship"])
+        var heard: [Character] = []
+        let keyboard = PhoneKeyboard(language: "en", needed: Set("ship"), alphabet: alphabet, onLetter: { heard.append($0) }, onLack: { _ in })
+        let coordinator = keyboard.makeCoordinator(), field = UITextField()
+        for letter in ["q", "s", "x"] {
+            field.setMarkedText(letter, selectedRange: NSRange(location: 1, length: 0))
+            coordinator.changed(field)
+            XCTAssertEqual(field.text, "")
+        }
+        XCTAssertEqual(heard, ["q", "s", "x"])
+        // A Chinese sign is still being put together.
+        heard = []
+        let bank = PhoneKeyboard(language: "zh-Hans", needed: ["学"], alphabet: GuessAlphabet(language: "zh-Hans", words: ["学校"]), onLetter: { heard.append($0) }, onLack: { _ in })
+        let maker = bank.makeCoordinator()
+        field.setMarkedText("xu", selectedRange: NSRange(location: 2, length: 0))
+        maker.changed(field)
+        XCTAssertTrue(heard.isEmpty)
+    }
 }

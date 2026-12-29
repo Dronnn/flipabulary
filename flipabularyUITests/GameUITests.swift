@@ -270,6 +270,21 @@ final class GameUITests: XCTestCase {
         return nil
     }
 
+    /// The keyboard of the phone counts every letter, as the keys on the screen do.
+    @MainActor
+    func testEveryLetterOfThePhoneKeyboardCounts() {
+        launch("guess")
+        start("guess.key")
+        tap("guess.phone")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        // None of these is in a word of the test.
+        for (index, letter) in "qxzjv".enumerated() {
+            app.keyboards.keys[String(letter)].firstMatch.tap()
+            XCTAssertEqual(any("guess.flower").label, index == 4 ? "1 petal" : "\(5 - index) petals", String(letter))
+        }
+    }
+
     @MainActor
     func testGuessTheWord() {
         launch("guess")

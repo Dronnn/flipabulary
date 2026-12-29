@@ -221,6 +221,12 @@ struct GuessBoard: View {
 
     private func guess(_ letter: Character) {
         guard stage.isRunning else { return }
+        if letter.isLetter, puzzle.alphabet.key(for: letter) == nil {
+            // From the keyboard of another language: said, or the learner would think that nothing works.
+            hint = L10n.text("This letter is from another alphabet. Change the keyboard.")
+            return stage.announce(hint)
+        }
+        if usesPhone { hint = "" }
         let event = withAnimation(.gameMove) { game.guess(letter) }
         show(event)
     }
@@ -367,7 +373,7 @@ private struct LetterKeys: ViewModifier {
 }
 
 /// The keyboard of the phone without a field that is seen. A sign counts when it is finished; a right one at once.
-private struct PhoneKeyboard: UIViewRepresentable {
+struct PhoneKeyboard: UIViewRepresentable {
     let language: String
     let needed: Set<Character>
     let alphabet: GuessAlphabet
@@ -440,6 +446,8 @@ private struct PhoneKeyboard: UIViewRepresentable {
                 field.text = ""
                 return parent.onLetter(right)
             }
+            // Only whole signs are put together. A letter of an alphabet counts at once, whatever the keyboard makes of it.
+            if !parent.alphabet.isBank, text.contains(where: \.isLetter) { return take(field) }
             guard !isBeingMade else { return }
             let isHangul = text.last.map { WordSearchGrid.Script($0) == .hangul || (0x3130...0x318F).contains($0.unicodeScalars.first?.value ?? 0) } == true
             guard isHangul else { return take(field) }
