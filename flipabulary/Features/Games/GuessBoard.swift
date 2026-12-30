@@ -13,6 +13,7 @@ struct GuessBoard: View {
     @State private var inARow = 0
     @State private var usesPhone = false
     @State private var lacksKeyboard = false
+    @State private var waiting: Task<Void, Never>?
 
     private var palette: GamePalette { stage.palette }
     private var puzzle: GuessGame.Puzzle { game.puzzle }
@@ -53,7 +54,7 @@ struct GuessBoard: View {
         .transition(.opacity)
         .background {
             if usesPhone, !game.isWordOver, stage.isRunning {
-                PhoneKeyboard(language: language, needed: puzzle.needed.filter { !game.tried.contains($0) }, alphabet: puzzle.alphabet, onLetter: guess) { lacksKeyboard = $0 }
+                PhoneKeyboard(language: language, needed: puzzle.needed.filter { !game.tried.contains($0) }, alphabet: puzzle.alphabet, onLetter: type) { lacksKeyboard = $0 }
                     .frame(width: 1, height: 1)
                     .opacity(0.02)
                     .accessibilityHidden(true)
@@ -61,7 +62,8 @@ struct GuessBoard: View {
         }
         .onAppear { usesPhone = stage.app.preferences.preferences.gameKeyboards[language] ?? false }
         .onChange(of: game.number) { usesPhone = stage.app.preferences.preferences.gameKeyboards[language] ?? false }
-        .modifier(LetterKeys(isOn: !usesPhone, onLetter: guess))
+        .modifier(LetterKeys(isOn: !usesPhone, onLetter: type))
+        .onDisappear { waiting?.cancel() }
     }
 
     private func flowerSize(_ box: CGSize, showsKeys: Bool) -> CGFloat {
@@ -87,6 +89,7 @@ struct GuessBoard: View {
                     if isOpen {
                         Text(verbatim: isSign ? String(letter) : shown(letter))
                             .font(AppFont.font(side * 0.52, .bold, upTo: side * 0.52))
+                            .lineLimit(1).minimumScaleFactor(0.5)
                             .foregroundStyle(isGiven ? AppColor.danger : AppColor.textPrimary)
                             .transition(reduceMotion ? .opacity : .pop(0.3))
                     }
@@ -98,7 +101,7 @@ struct GuessBoard: View {
         }
         .environment(\.layoutDirection, puzzle.word.direction)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: puzzle.letters.indices.map { game.isOpen($0) ? String(puzzle.letters[$0]) : "_" }.joined(separator: " ")))
+        .accessibilityLabel(Text(verbatim: puzzle.letters.indices.map { game.isOpen($0) ? GuessAlphabet.written(puzzle.letters[$0]) : "_" }.joined(separator: " ")))
         .accessibilityIdentifier("guess.word")
     }
 
@@ -120,7 +123,7 @@ struct GuessBoard: View {
                         Button { guess(key) } label: { keyFace(key, width: side, height: high) }
                             .buttonStyle(GamePressStyle())
                             .disabled(game.tried.contains(key))
-                            .accessibilityLabel(Text(verbatim: String(key)))
+                            .accessibilityLabel(Text(verbatim: GuessAlphabet.written(key)))
                             .accessibilityIdentifier("guess.key")
                     }
                 }
@@ -133,6 +136,7 @@ struct GuessBoard: View {
         let isTried = game.tried.contains(key), isRight = isTried && puzzle.needed.contains(key), isWrong = isTried && !isRight
         return Text(verbatim: puzzle.alphabet.shown(key))
             .font(AppFont.font(height * 0.42, .bold, upTo: height * 0.42))
+            .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(isRight ? GamePalette.onInk : isWrong ? AppColor.textMuted : AppColor.textPrimary)
             .frame(width: width, height: height)
             .background(isRight ? palette.ink : isWrong ? palette.tile.opacity(0.35) : GamePalette.piece, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -146,6 +150,7 @@ struct GuessBoard: View {
     private var tried: some View {
         FlowLayout(spacing: 5, lineSpacing: 5, isCentered: true) {
             ForEach(game.tried.sorted(), id: \.self) { keyFace($0, width: 34, height: 34) }
+            if let held = game.held { keyFace(held, width: 34, height: 34) }
         }
         .padding(.horizontal, 20)
         .frame(minHeight: 34)
@@ -219,6 +224,17 @@ struct GuessBoard: View {
 
     // MARK: Playing
 
+    private func type(_ letter: Character) {
+        guard stage.isRunning else { return }
+        waiting?.cancel()
+        withAnimation(.gameFade) { game.type(letter) }.forEach(guess)
+        guard game.held != nil else { return }
+        waiting = Task {
+            try? await Task.sleep(for: .seconds(1.3))
+            if !Task.isCancelled, let letter = game.release() { guess(letter) }
+        }
+    }
+
     private func guess(_ letter: Character) {
         guard stage.isRunning else { return }
         if letter.isLetter, puzzle.alphabet.key(for: letter) == nil {
@@ -235,7 +251,7 @@ struct GuessBoard: View {
         guard stage.isRunning else { return }
         guard let opened = withAnimation(.gameMove, { game.openLetter() }) else { return }
         show(opened.event)
-        stage.announce(L10n.format("Letter %@", String(opened.key)))
+        stage.announce(L10n.format("Letter %@", GuessAlphabet.written(opened.key)))
     }
 
     private func show(_ event: GuessGame.Event) {

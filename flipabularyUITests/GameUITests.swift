@@ -296,6 +296,33 @@ final class GameUITests: XCTestCase {
         for index in [0, keys.count - 1] { XCTAssertTrue(keys.element(boundBy: index).isHittable, "\(index)") }
     }
 
+    /// "ու" is one letter, though the keyboard needs two characters for it: one petal at most.
+    @MainActor
+    func testArmenianUIsOneLetterOnTheKeyboard() {
+        let armenian = [
+            "кошка": "կատու", "школа": "դպրոց", "яблоко": "խնձոր", "вода": "ջուր", "друг": "ընկեր", "время": "ժամանակ", "море": "ծով",
+            "небо": "երկինք", "дерево": "ծառ", "стул": "աթոռ", "сумка": "պայուսակ", "молоко": "կաթ", "больница": "հիվանդանոց", "библиотека": "գրադարան"
+        ]
+        launch("guess", words: "hy")
+        start("guess.key")
+        XCTAssertTrue(app.buttons["ու"].exists)
+        tap("guess.phone")
+        for step in 0..<5 {
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 8))
+            Thread.sleep(forTimeInterval: 0.8)
+            guard let word = armenian[any("guess.translation").label] else { return XCTFail(any("guess.translation").label) }
+            app.typeText("ու")
+            Thread.sleep(forTimeInterval: 0.5)
+            XCTAssertEqual(any("guess.flower").label, word.contains("ու") ? "6 petals" : "5 petals", word)
+            if step == 0 { shot("guess-armenian-phone") }
+            app.typeText(word)
+            XCTAssertTrue(any("guess.next").waitForExistence(timeout: 5), word)
+            XCTAssertEqual(any("guess.flower").label, word.contains("ու") ? "6 petals" : "5 petals", word)
+            shot("guess-armenian-\(step)")
+            any("guess.next").tap()
+        }
+    }
+
     @MainActor
     func testGuessTheWord() {
         launch("guess")

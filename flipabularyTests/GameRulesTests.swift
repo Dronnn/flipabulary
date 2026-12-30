@@ -444,6 +444,58 @@ final class GameRulesTests: XCTestCase {
         XCTAssertTrue(GuessAlphabet(language: "de", words: ["ship"]).keys.contains("ä"))
     }
 
+    /// "ու" is one letter: one place in the word, one key, one petal.
+    func testArmenianUIsOneLetter() throws {
+        XCTAssertEqual(GuessGame.letters(of: word("ջուր", "вода", language: "hy"))?.count, 3)
+        XCTAssertEqual(GuessGame.letters(of: word("ՈՒՍԱՆՈՂ", "студент", language: "hy"))?.count, 6)
+        XCTAssertNil(GuessGame.letters(of: word("դու", "ты", language: "hy")), "two letters are too few")
+        let alphabet = GuessAlphabet(language: "hy", words: ["ջուր"])
+        XCTAssertEqual(alphabet.keys.count, 39)
+        XCTAssertEqual(alphabet.keys.map(alphabet.shown).filter { $0.count == 2 }, ["Ու"])
+        XCTAssertFalse(alphabet.keys.contains("ւ"))
+        XCTAssertTrue(GuessAlphabet(language: "hy", words: ["ջուր", "թիւ"]).keys.contains("ւ"), "alone in the old spelling")
+        XCTAssertTrue(GuessAlphabet(language: "en", words: ["ship"]).keys.allSatisfy { !alphabet.isHalf($0) })
+    }
+
+    /// Typed with two characters on a keyboard. The first one alone is no mistake yet.
+    func testArmenianUIsTypedWithTwoCharacters() throws {
+        func game(_ asked: String) throws -> GuessGame {
+            var random = SeededGenerator(seed: 1)
+            let words = [word(asked, "один", language: "hy"), word("կատու", "кошка", language: "hy"), word("գիրք", "книга", language: "hy")]
+            var game = try XCTUnwrap(GuessGame(words: GameWords(words), using: &random))
+            while game.puzzle.word.word != asked {
+                for letter in game.puzzle.needed { _ = game.guess(letter) }
+                game.next()
+            }
+            return game
+        }
+        func type(_ text: String, in game: inout GuessGame) -> [GuessGame.Event] {
+            text.flatMap { game.type($0) }.map { game.guess($0) }
+        }
+        // In the word: right, and nothing is lost on the way.
+        var water = try game("ջուր")
+        XCTAssertEqual(type("ո", in: &water), [])
+        XCTAssertNotNil(water.held)
+        XCTAssertEqual(type("ւ", in: &water), [.right])
+        XCTAssertNil(water.held)
+        XCTAssertEqual(water.petals, 6)
+        XCTAssertEqual(type("ջր", in: &water), [.right, .solved])
+        // Not in the word: one petal for one letter.
+        var tree = try game("ծառ")
+        XCTAssertEqual(type("ու", in: &tree), [.wrong])
+        XCTAssertEqual(tree.petals, 5)
+        XCTAssertEqual(type("ու", in: &tree).filter { $0 != .none }, [])
+        // "ո" itself: it counts with the next letter or when the moment is over.
+        XCTAssertEqual(type("ո", in: &tree), [])
+        XCTAssertEqual(type("ծ", in: &tree), [.wrong, .right])
+        XCTAssertEqual(tree.petals, 4)
+        // A right "ո" opens at once, and "ւ" after it still means "ու".
+        var sea = try game("որդի")
+        XCTAssertEqual(type("ո", in: &sea), [.right])
+        XCTAssertEqual(type("ւ", in: &sea), [.wrong])
+        XCTAssertEqual(sea.petals, 5)
+    }
+
     /// Letters without a key would be open from the start.
     func testAWordInTwoAlphabetsIsNotAsked() {
         XCTAssertNil(GuessGame.letters(of: word("WiFi-сеть", "wifi network", language: "ru")))

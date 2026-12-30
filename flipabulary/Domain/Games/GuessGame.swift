@@ -15,16 +15,36 @@ struct GuessAlphabet: Equatable, Sendable {
         "ru": "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", "uk": "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "be": "абвгдеёжзійклмнопрстуўфхцчшыьэюя",
         "bg": "абвгдежзийклмнопрстуфхцчшщъьюя", "sr": "абвгдђежзијклљмнњопрстћуфхцчџш", "mk": "абвгдѓежзѕијклљмнњопрстќуфхцчџш",
         "kk": "аәбвгғдеёжзийкқлмнңоөпрстуұүфхһцчшщъыіьэюя", "el": "αβγδεζηθικλμνξοπρστυφχψω",
-        "hy": "աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆև", "ka": "აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ",
+        "hy": "աբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրց\u{588}փքևօֆ", "ka": "აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ",
     ]
     private static let latin = "abcdefghijklmnopqrstuvwxyz"
+
+    /// "ու" is one letter of the Armenian alphabet, written with two characters. Here a rare character of the same writing stands for it.
+    private static let armenianU: Character = "\u{588}", armenianUHalves: (Character, Character) = ("ո", "ւ")
+
+    static func letters(of text: String) -> [Character] {
+        text.reduce(into: []) { letters, letter in
+            if letter.lowercased() == "ւ", letters.last?.lowercased() == "ո" { letters[letters.count - 1] = armenianU } else { letters.append(letter) }
+        }
+    }
+
+    /// As it stands in a word.
+    static func written(_ letter: Character) -> String { letter == armenianU ? "ու" : String(letter) }
+
+    /// The first character of a letter that is typed with two.
+    func isHalf(_ letter: Character) -> Bool { letter.lowercased() == String(Self.armenianUHalves.0) && keys.contains(Self.armenianU) }
+
+    /// Both typed one after the other.
+    func whole(_ first: Character, _ second: Character) -> Character? {
+        isHalf(first) && second.lowercased() == String(Self.armenianUHalves.1) ? Self.armenianU : nil
+    }
 
     /// - Parameter words: all letters of the game's words, so that the keys do not tell which word has a rare one.
     init(language: String?, words: [String]) {
         let code = language.map { Locale(identifier: $0).language.languageCode?.identifier ?? $0 } ?? ""
         locale = Locale(identifier: language ?? "en_US_POSIX")
         let locale = locale
-        let letters = words.flatMap { Array($0.lowercased(with: locale).precomposedStringWithCanonicalMapping) }.filter(\.isLetter)
+        let letters = words.flatMap { Self.letters(of: $0.lowercased(with: locale).precomposedStringWithCanonicalMapping) }.filter(\.isLetter)
         let script = letters.first.flatMap(WordSearchGrid.Script.init)
         var keys: [Character]
         switch script {
@@ -77,10 +97,14 @@ struct GuessAlphabet: Equatable, Sendable {
         // A letter of an alphabet is no sign: it came from the keyboard of another language.
         if isBank, WordSearchGrid.Script(letter)?.isAlphabet == true { return nil }
         let small = String(letter).lowercased(with: locale).precomposedStringWithCanonicalMapping.first ?? letter
-        return isBank ? small : Self.key(for: small, among: keys)
+        if isBank { return small }
+        // Alone it is no letter today: the second half of "ու", whose first half has counted already.
+        if small == Self.armenianUHalves.1, !keys.contains(small), keys.contains(Self.armenianU) { return Self.armenianU }
+        return Self.key(for: small, among: keys)
     }
 
     func shown(_ key: Character) -> String {
+        if key == Self.armenianU { return "Ու" }
         guard !isBank, WordSearchGrid.Script(key)?.hasCapitals != false else { return String(key) }
         let capital = String(key).uppercased(with: locale)
         // "ß" has no capital that is used.
@@ -130,9 +154,11 @@ struct GuessGame: Sendable {
     /// Petals kept, for each word that is over.
     private(set) var log: [Int] = []
     private(set) var helped: Set<UUID> = []
+    /// Typed, but perhaps only the first half of a letter: it counts with the next one or after a moment.
+    private(set) var held: Character?
 
     static func letters(of word: PracticeWord) -> [Character]? {
-        let letters = Array(WordSearchGrid.withoutArticle(word)), signs = letters.filter(\.isLetter)
+        let letters = GuessAlphabet.letters(of: WordSearchGrid.withoutArticle(word)), signs = letters.filter(\.isLetter)
         guard letters.count <= 14, let first = signs.first else { return nil }
         // "WiFi-сеть": the keys are of one alphabet, the other letters could not be guessed.
         let scripts = Set(signs.map(WordSearchGrid.Script.init))
@@ -196,6 +222,24 @@ struct GuessGame: Sendable {
         return .lost
     }
 
+    /// From a keyboard, where a letter can need two characters. Returns what counts now.
+    mutating func type(_ letter: Character) -> [Character] {
+        let alphabet = puzzle.alphabet, first = release()
+        if let first, let whole = alphabet.whole(first, letter) { return [whole] }
+        let before = first.map { [$0] } ?? []
+        // A right letter, or one tried before, costs nothing and need not wait.
+        guard alphabet.isHalf(letter), let key = alphabet.key(for: letter), !puzzle.needed.contains(key), !tried.contains(key), first == nil else {
+            return before + [letter]
+        }
+        held = letter
+        return before
+    }
+
+    mutating func release() -> Character? {
+        defer { held = nil }
+        return held
+    }
+
     var canOpen: Bool { !isWordOver && petals > 1 }
 
     /// All places of one letter, for a petal. The first one that is still closed.
@@ -209,6 +253,7 @@ struct GuessGame: Sendable {
     mutating func next() {
         guard isWordOver, number + 1 < puzzles.count else { return }
         number += 1
+        held = nil
         tried = given
         petals = Self.petals
     }
