@@ -128996,13 +128996,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sotto i 18 anni, un genitore apre l'IA tramite In condivisione famiglia di Apple. Non è configurato su questo dispositivo."
+            "value" : "Sotto i 18 anni, un genitore apre l'IA tramite In famiglia di Apple. Non è configurato su questo dispositivo."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Poniżej 18 lat AI otwiera rodzic przez funkcję „Udostępnianie rodzinne” Apple. Nie jest ona skonfigurowana na tym urządzeniu."
+            "value" : "Poniżej 18 lat AI otwiera rodzic przez funkcję „Chmura rodzinna” Apple. Nie jest ona skonfigurowana na tym urządzeniu."
           }
         },
         "uk" : {
@@ -129050,7 +129050,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Untuk usia di bawah 18 tahun, orang tua membuka AI melalui Berbagi Keluarga dari Apple. Berbagi Keluarga belum diatur di perangkat ini."
+            "value" : "Untuk usia di bawah 18 tahun, orang tua membuka AI melalui Keluarga Berbagi dari Apple. Keluarga Berbagi belum diatur di perangkat ini."
           }
         }
       }
