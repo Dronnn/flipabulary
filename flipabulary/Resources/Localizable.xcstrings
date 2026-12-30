@@ -14442,190 +14442,96 @@
         }
       }
     },
-    "English words with translations and examples. Free." : {
+    "English words with translations and examples" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Englische Wörter mit Übersetzungen und Beispielen. Kostenlos."
+            "value" : "Englische Wörter mit Übersetzungen und Beispielen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Palabras en inglés con traducciones y ejemplos. Gratis."
+            "value" : "Palabras en inglés con traducciones y ejemplos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des mots anglais avec traductions et exemples. Gratuit."
+            "value" : "Des mots anglais avec traductions et exemples"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kata bahasa Inggris dengan terjemahan dan contoh. Gratis."
+            "value" : "Kata bahasa Inggris dengan terjemahan dan contoh"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parole inglesi con traduzioni ed esempi. Gratis."
+            "value" : "Parole inglesi con traduzioni ed esempi"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訳と例文付きの英単語。無料。"
+            "value" : "訳と例文付きの英単語"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "번역과 예문이 있는 영어 단어. 무료."
+            "value" : "번역과 예문이 있는 영어 단어"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Engelse woorden met vertalingen en voorbeelden. Gratis."
+            "value" : "Engelse woorden met vertalingen en voorbeelden"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Angielskie słowa z tłumaczeniami i przykładami. Za darmo."
+            "value" : "Angielskie słowa z tłumaczeniami i przykładami"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Palavras em inglês com traduções e exemplos. Grátis."
+            "value" : "Palavras em inglês com traduções e exemplos"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Английские слова с переводом и примерами. Бесплатно."
+            "value" : "Английские слова с переводом и примерами"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevirileri ve örnekleriyle İngilizce kelimeler. Ücretsiz."
+            "value" : "Çevirileri ve örnekleriyle İngilizce kelimeler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Англійські слова з перекладами й прикладами. Безкоштовно."
+            "value" : "Англійські слова з перекладами й прикладами"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Từ tiếng Anh có bản dịch và ví dụ. Miễn phí."
+            "value" : "Từ tiếng Anh có bản dịch và ví dụ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "带翻译和例句的英语单词，免费。"
-          }
-        }
-      }
-    },
-    "English, for free" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Englische Wörter, kostenlos"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En inglés, gratis"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En anglais, gratuitement"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bahasa Inggris, gratis"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inglesi, gratis"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "英語、無料"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "영어, 무료"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Engels, gratis"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angielskie, za darmo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Em inglês, de graça"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Английские, бесплатно"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İngilizce, ücretsiz"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Англійські, безкоштовно"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiếng Anh, miễn phí"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "英语，免费"
+            "value" : "带翻译和例句的英语单词"
           }
         }
       }
@@ -28684,100 +28590,6 @@
         }
       },
       "comment" : "What's New"
-    },
-    "Ready English words. All free." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fertige englische Wörter. Alles kostenlos."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Palabras en inglés listas. Todo gratis."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des mots anglais prêts à l’emploi. Tout est gratuit."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kata bahasa Inggris siap pakai. Semua gratis."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parole inglesi pronte. Tutto gratis."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すぐに使える英単語。すべて無料。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "바로 쓸 수 있는 영어 단어. 모두 무료예요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kant-en-klare Engelse woorden. Alles gratis."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gotowe angielskie słowa. Wszystko za darmo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Palavras em inglês prontas. Tudo grátis."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Готовые английские слова. Всё бесплатно."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hazır İngilizce kelimeler. Hepsi ücretsiz."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Готові англійські слова. Усе безкоштовно."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Từ tiếng Anh có sẵn. Tất cả miễn phí."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现成的英语单词，全部免费。"
-          }
-        }
-      }
     },
     "Ready words from the Library" : {
       "localizations" : {

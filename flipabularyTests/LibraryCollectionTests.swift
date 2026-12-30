@@ -43,6 +43,20 @@ final class LibraryCollectionTests: XCTestCase {
         }
     }
 
+    /// Order of Andrew: no card of the Library has an empty field, in any language.
+    func testEveryCardIsFilledCompletely() {
+        for language in LibraryCatalog.languages {
+            for collection in LibraryCollection.allCases {
+                for line in LibraryDraft(collection, into: TopicLanguage(code: language.rawValue)).words.items.map(\.line) {
+                    let fields = [line.word, line.translation, line.example, line.exampleTranslation, line.phonetic, line.partOfSpeech]
+                    XCTAssertFalse(fields.contains(""), "\(language) \(collection) \(line.word)")
+                    XCTAssertNotEqual(line.exampleTranslation, line.example, "\(language) \(line.word)")
+                    XCTAssertTrue(line.draft.validateBasic(stackExists: true).isValid, "\(language) \(line.word)")
+                }
+            }
+        }
+    }
+
     // MARK: Choosing
 
     func testInEnglishEveryWordHasItsExplanation() {
@@ -128,6 +142,7 @@ final class LibraryCollectionTests: XCTestCase {
         XCTAssertEqual(draft.words.chosen.count, 20)
         XCTAssertEqual(draft.words.items[2].line.translation, "þjónn")
         XCTAssertTrue(draft.isTranslatedByDevice)
+        XCTAssertTrue(draft.words.items.allSatisfy { !$0.line.exampleTranslation.isEmpty }, "the sentences too")
     }
 
     /// A second visit: what is saved is recognised when its translation comes.

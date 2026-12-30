@@ -163,7 +163,7 @@ struct StacksView: View {
 
             if !isMergeMode {
                 Section {
-                    actionRow("Ready words from the Library", detail: "English, for free", systemImage: "book") { app.router.push(.library) }
+                    actionRow("Ready words from the Library", detail: "English words with translations and examples", systemImage: "book") { app.router.push(.library) }
                         .accessibilityIdentifier("stacks.library")
                     actionRow("New stack", systemImage: "plus") {
                         newStackName = ""

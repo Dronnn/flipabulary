@@ -260,9 +260,7 @@ private struct LibraryWordsView: View {
             Button { editing = item } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: item.line.word)
-                            .font(AppFont.font(16, .bold))
-                            .foregroundStyle(AppColor.textPrimary)
+                        word(item.line)
                         if !isMissing {
                             Text(verbatim: item.line.translation)
                                 .font(AppFont.font(14, .regular))
@@ -277,7 +275,12 @@ private struct LibraryWordsView: View {
                         }
                         Text(verbatim: draft.homes[item.id].map { L10n.format("Already in the stack “%@”", $0) } ?? item.line.example)
                             .font(AppFont.font(12.5, .regular))
-                            .foregroundStyle(AppColor.textSecondary)
+                            .foregroundStyle(AppColor.textPrimary)
+                        if draft.homes[item.id] == nil, !item.line.exampleTranslation.isEmpty {
+                            Text(verbatim: item.line.exampleTranslation)
+                                .font(AppFont.font(12.5, .regular))
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
                         if item.state == .otherMeaning {
                             Text("You have this word with another translation.")
                                 .font(AppFont.caption())
@@ -304,6 +307,12 @@ private struct LibraryWordsView: View {
             .accessibilityHint(isSaved ? "" : "Edit")
             .accessibilityIdentifier("library.row")
         }
+    }
+
+    private func word(_ line: TopicSetLine) -> Text {
+        let word = Text(verbatim: line.word).font(AppFont.font(16, .bold)).foregroundStyle(AppColor.textPrimary)
+        guard !line.phonetic.isEmpty else { return word }
+        return Text("\(word)  \(Text(verbatim: line.phonetic).font(AppFont.font(13, .regular)).foregroundStyle(AppColor.textSecondary))" as LocalizedStringKey)
     }
 
     // MARK: Saving

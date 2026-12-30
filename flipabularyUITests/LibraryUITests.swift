@@ -95,6 +95,8 @@ final class LibraryUITests: XCTestCase {
         launch("-UITestDemoData", "-DebugRoute", "library", "-DebugTranslation", "load")
         tap("library.language")
         tap("library.language.ru")
+        // What is learned stands above it: English, the only one so far.
+        XCTAssertTrue(app.buttons["library.learned"].label.contains("English"), app.buttons["library.learned"].label)
         tap("library.family")
         see("library.save")
         XCTAssertTrue(any("library.save").isEnabled)

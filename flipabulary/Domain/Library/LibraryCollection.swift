@@ -70,6 +70,7 @@ struct LibraryEntry: Decodable, Equatable, Identifiable, Sendable {
     /// In simple English.
     let meaning: String
     let example: String
+    let phonetic: String
 }
 
 /// What comes with the app: the words and the translations we have checked.
@@ -79,11 +80,21 @@ enum LibraryCatalog {
     /// By the id of the entry. Nil: nothing checked in this language, the device translates.
     @MainActor
     static func translations(into language: TopicLanguage) -> [String: String]? {
-        guard let code = language.code else { return nil }
-        if let known = known[code] { return known }
-        let translations: [String: String]? = read("library-" + code)
-        known[code] = .some(translations)
-        return translations
+        language.code.flatMap { file("library-" + $0) }
+    }
+
+    /// The example sentences, by the id of the entry as well.
+    @MainActor
+    static func examples(into language: TopicLanguage) -> [String: String]? {
+        language.code.flatMap { file("library-examples-" + $0) }
+    }
+
+    @MainActor
+    private static func file(_ name: String) -> [String: String]? {
+        if let known = known[name] { return known }
+        let texts: [String: String]? = read(name)
+        known[name] = .some(texts)
+        return texts
     }
 
     /// Read once; a language without a file is remembered too.

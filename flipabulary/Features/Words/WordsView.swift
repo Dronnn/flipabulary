@@ -479,7 +479,7 @@ struct WordsView: View {
                 Text("Start with ready words")
                     .font(AppFont.font(20, .bold))
                     .foregroundStyle(AppColor.textPrimary)
-                Text("English words with translations and examples. Free.")
+                Text("English words with translations and examples")
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
                 PrimaryActionButton(title: "Open the Library") { app.router.push(.library) }

@@ -63,10 +63,10 @@ struct LibraryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Ready English words. All free.")
+                Text("Ready English words")
                     .font(AppFont.body())
                     .foregroundStyle(AppColor.textSecondary)
-                languageRow
+                languageRows
                 first
                 wide(.spoken)
                 group("By level", LibraryCollection.levels, columns: sizeClass == .regular ? 4 : 2)
@@ -92,36 +92,55 @@ struct LibraryView: View {
         .onLibraryChange(perform: compare)
     }
 
-    private var languageRow: some View {
-        Button { app.router.push(.libraryLanguage(nil)) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "globe")
-                    .font(.system(size: 20))
-                    .foregroundStyle(AppColor.accentInk)
-                    .accessibilityHidden(true)
-                AdaptiveRow {
-                    Text("Translation")
-                        .font(AppFont.font(16.5, .bold))
-                        .foregroundStyle(AppColor.textPrimary)
-                    Spacer(minLength: 8)
-                    Text(verbatim: language.map(\.libraryName) ?? L10n.text("Choose a language"))
-                        .font(AppFont.font(15, language == nil ? .bold : .medium))
-                        .foregroundStyle(language == nil ? AppColor.accentStrong : AppColor.textSecondary)
-                        .multilineTextAlignment(.trailing)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(AppColor.textMuted)
+    /// What is learned and into which language: two rows alike. The Library has only English to learn so far.
+    private var languageRows: some View {
+        VStack(spacing: 0) {
+            Menu {
+                Button {} label: { Label(AppLanguage.english.nativeName, systemImage: "checkmark") }
+            } label: {
+                languageRow("character.book.closed", "I'm learning", AppLanguage.english.nativeName, arrow: "chevron.up.chevron.down")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(minHeight: 56)
-            .raisedSurface()
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("library.learned")
+            SettingsDivider(inset: 48)
+            Button { app.router.push(.libraryLanguage(nil)) } label: {
+                languageRow("globe", "Translation", language?.libraryName, arrow: "chevron.right")
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("library.language")
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("library.language")
+        .raisedSurface()
+    }
+
+    private func languageRow(_ icon: String, _ title: LocalizedStringKey, _ value: String?, arrow: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 20))
+                .foregroundStyle(AppColor.accentInk)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            AdaptiveRow {
+                Text(title)
+                    .font(AppFont.font(16.5, .bold))
+                    .foregroundStyle(AppColor.textPrimary)
+                Spacer(minLength: 8)
+                Text(verbatim: value ?? L10n.text("Choose a language"))
+                    .font(AppFont.font(15, value == nil ? .bold : .medium))
+                    .foregroundStyle(value == nil ? AppColor.accentStrong : AppColor.textSecondary)
+                    .multilineTextAlignment(.trailing)
+            }
+            Image(systemName: arrow)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(AppColor.textMuted)
+                .frame(width: 14)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
     }
 
     private var first: some View {

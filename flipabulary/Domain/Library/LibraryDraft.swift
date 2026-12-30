@@ -31,11 +31,14 @@ final class LibraryDraft {
         self.collection = collection
         var request = TopicSetRequest()
         (request.topic, request.learned, request.translation) = (collection.name, LibraryCatalog.english, language)
-        let translations = LibraryCatalog.translations(into: language) ?? [:]
+        let translations = LibraryCatalog.translations(into: language) ?? [:], examples = LibraryCatalog.examples(into: language) ?? [:]
         words = TopicSet(request: request, title: collection.stackTitle, items: collection.entries.map { entry in
             let translation = language == LibraryCatalog.english ? entry.meaning : translations[entry.id] ?? ""
             return TopicSet.Item(
-                line: TopicSetLine(word: entry.word, translation: translation, example: entry.example, partOfSpeech: entry.partOfSpeech),
+                line: TopicSetLine(
+                    word: entry.word, translation: translation, example: entry.example, exampleTranslation: examples[entry.id] ?? "",
+                    phonetic: entry.phonetic, partOfSpeech: entry.partOfSpeech
+                ),
                 isChosen: !translation.isEmpty
             )
         })
@@ -89,12 +92,21 @@ final class LibraryDraft {
             guard !Task.isCancelled, await translator.load(pair) else { return .notLoaded }
         }
         // In parts: the first words are seen soon.
-        let ids = words.items.filter(Self.isMissing).map(\.id)
+        let ids = words.items.filter { Self.isMissing($0) || $0.line.exampleTranslation.isEmpty }.map(\.id)
         for start in stride(from: 0, to: ids.count, by: 10) {
             let part = ids[start..<min(start + 10, ids.count)].compactMap { id in words.items.first { $0.id == id } }
             let answers = await translator.translate(part.map(\.line.word), pair)
             guard !Task.isCancelled else { return state }
             guard let answers else { return .unfinished }
+            // A sentence without its translation is no reason to stop.
+            let sentences = await translator.translate(part.map(\.line.example), pair) ?? []
+            guard !Task.isCancelled else { return state }
+            for (item, sentence) in zip(part, sentences) {
+                let text = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !text.isEmpty, text != item.line.example, let index = words.items.firstIndex(where: { $0.id == item.id }),
+                      words.items[index].line.example == item.line.example, words.items[index].line.exampleTranslation.isEmpty else { continue }
+                words.items[index].line.exampleTranslation = text
+            }
             for (item, answer) in zip(part, answers) {
                 let text = TranslationCase.fitted(answer.trimmingCharacters(in: .whitespacesAndNewlines), to: item.line.word, language: pair.target)
                 // The word itself is no translation, and what the learner has written meanwhile stays.
@@ -117,6 +129,7 @@ final class LibraryDraft {
         isTranslatedByDevice = false
         for (index, entry) in collection.entries.enumerated() where !corrected.contains(words.items[index].id) {
             words.items[index].line.translation = entry.meaning
+            words.items[index].line.exampleTranslation = ""
             words.items[index].isChosen = words.items[index].state == .new
         }
         compare(with: library)
