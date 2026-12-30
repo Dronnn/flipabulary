@@ -130743,96 +130743,96 @@
         }
       }
     },
-    "Our server keeps the answer for one day, in case it gets lost on the way. After that only the number of sets and cards and an anonymous number of your App Store purchase." : {
+    "Our server keeps replies for 24 hours so you can retry. A code based on your App Store purchase ID links your set and card counts across devices. Cloudflare may keep recovery copies for up to 30 more days." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Наш сервер хранит ответ сутки, на случай если он потеряется в пути. Потом остаются только число наборов и карточек и обезличенный номер покупки App Store."
+            "value" : "Наш сервер хранит ответы 24 часа, чтобы вы могли повторить запрос. По коду на основе номера покупки в App Store мы считаем наборы и карточки на всех ваших устройствах. Cloudflare может хранить копии для восстановления ещё до 30 дней."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Onze server bewaart het antwoord één dag, voor het geval het onderweg verloren gaat. Daarna bewaren we alleen het aantal woordensets en kaarten en een anoniem nummer van je App Store-aankoop."
+            "value" : "Onze server bewaart antwoorden 24 uur zodat je het opnieuw kunt proberen. Met een code op basis van je aankoopnummer in de App Store tellen we sets en kaarten op al je apparaten bij elkaar op. Cloudflare kan kopieën voor herstel tot 30 dagen langer bewaren."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当社のサーバーは、途中で失われた場合に備えて応答を1日保管します。その後は、セット数とカード数、App Store購入の匿名番号のみが残ります。"
+            "value" : "再試行できるよう、サーバーに回答を24時間保存します。App Storeの購入IDから作ったコードを使い、すべての端末でのセット数とカード数を合計します。Cloudflareは復旧用のコピーをさらに最大30日間保存することがあります。"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sunucumuz, yolda kaybolma ihtimaline karşı yanıtı bir gün saklar. Sonrasında yalnızca kelime seti ve kart sayısı ile App Store satın alımınızın anonim bir numarası kalır."
+            "value" : "Tekrar deneyebilmeniz için sunucumuz yanıtları 24 saat saklar. App Store satın alma kimliğinizden oluşturulan bir kodla tüm aygıtlarınızdaki setleri ve kartları birlikte sayarız. Cloudflare kurtarma kopyalarını 30 güne kadar daha saklayabilir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我们的服务器会将结果保留一天，以防传输途中丢失。之后仅保留单词集和卡片的数量，以及你 App Store 购买的匿名编号。"
+            "value" : "我们的服务器会将回复保留24小时，方便你重试。我们用根据你的 App Store 购买 ID 生成的代码汇总你在各台设备上使用的单词集和卡片数量。Cloudflare 可能会将用于恢复数据的副本额外保留最多30天。"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il nostro server conserva la risposta per un giorno, nel caso si perda per strada. Dopo restano solo il numero di set e carte e un numero anonimo del tuo acquisto su App Store."
+            "value" : "Il nostro server conserva le risposte per 24 ore per consentirti di riprovare. Usiamo un codice ricavato dal tuo ID di acquisto su App Store per contare i set e le carte su tutti i tuoi dispositivi. Cloudflare può conservare copie di ripristino per altri 30 giorni al massimo."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nasz serwer przechowuje odpowiedź przez jeden dzień, na wypadek, gdyby zaginęła po drodze. Potem zostają tylko liczba zbiorów i kart oraz anonimowy numer twojego zakupu w App Store."
+            "value" : "Nasz serwer przechowuje odpowiedzi przez 24 godziny, aby można było ponowić próbę. Kod utworzony z identyfikatora zakupu w App Store pozwala nam zliczać zbiory i karty ze wszystkich twoich urządzeń. Cloudflare może przechowywać kopie do odzyskiwania danych przez maksymalnie 30 kolejnych dni."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Наш сервер зберігає відповідь одну добу, на випадок, якщо вона загубиться в дорозі. Після цього залишаються лише кількість наборів і карток та анонімний номер вашої покупки в App Store."
+            "value" : "Наш сервер зберігає відповіді 24 години, щоб ви могли повторити запит. За кодом на основі номера покупки в App Store ми рахуємо набори й картки на всіх ваших пристроях. Cloudflare може зберігати копії для відновлення ще до 30 днів."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unser Server speichert die Antwort einen Tag lang, falls sie unterwegs verloren geht. Danach werden nur noch die Anzahl der Wörtersets und Karten und eine anonyme Nummer deines App-Store-Kaufs gespeichert."
+            "value" : "Unser Server speichert Antworten 24 Stunden lang, damit du es erneut versuchen kannst. Mit einem Code aus deiner App-Store-Kauf-ID zählen wir Sets und Karten über alle deine Geräte hinweg. Cloudflare kann Kopien zur Wiederherstellung bis zu 30 weitere Tage aufbewahren."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "저희 서버는 응답이 도중에 유실될 경우를 대비해 하루 동안 보관합니다. 이후에는 단어 세트와 카드 수, 익명 처리된 App Store 구매 번호만 남습니다."
+            "value" : "다시 시도할 수 있도록 서버에 답변을 24시간 보관합니다. App Store 구매 ID로 만든 코드를 사용해 모든 기기에서 사용한 세트와 카드 수를 합산합니다. Cloudflare는 복구용 사본을 최대 30일 더 보관할 수 있습니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nosso servidor guarda a resposta por um dia, caso ela se perca no caminho. Depois disso, ficam apenas o número de conjuntos e cartões e um número anônimo da sua compra na App Store."
+            "value" : "Nosso servidor guarda as respostas por 24 horas para você poder tentar de novo. Usamos um código gerado a partir do ID da sua compra na App Store para somar os conjuntos e cartões de todos os seus dispositivos. A Cloudflare pode guardar cópias para recuperação por até mais 30 dias."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notre serveur conserve la réponse pendant un jour, au cas où elle se perdrait en route. Ensuite, il ne reste que le nombre d’ensembles et de cartes, ainsi qu’un numéro anonyme de votre achat dans l’App Store."
+            "value" : "Notre serveur garde les réponses pendant 24 heures pour que vous puissiez réessayer. Un code créé à partir de votre identifiant d’achat sur l’App Store nous permet de compter les ensembles et les cartes sur tous vos appareils. Cloudflare peut conserver des copies de récupération jusqu’à 30 jours de plus."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuestro servidor guarda la respuesta durante un día, por si se pierde en el camino. Después solo quedan el número de conjuntos y tarjetas, y un número anónimo de tu compra en el App Store."
+            "value" : "Nuestro servidor guarda las respuestas durante 24 horas para que puedas volver a intentarlo. Usamos un código generado a partir del ID de tu compra en el App Store para contar los conjuntos y las tarjetas de todos tus dispositivos. Cloudflare puede guardar copias de recuperación hasta 30 días más."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Máy chủ của chúng tôi lưu câu trả lời trong một ngày, phòng khi nó bị thất lạc trên đường truyền. Sau đó chỉ còn lại số lượng bộ từ và thẻ, cùng một mã ẩn danh của giao dịch mua App Store của bạn."
+            "value" : "Máy chủ của chúng tôi lưu câu trả lời trong 24 giờ để bạn có thể thử lại. Chúng tôi dùng mã tạo từ ID giao dịch mua trên App Store để tính tổng số bộ từ và thẻ trên mọi thiết bị của bạn. Cloudflare có thể giữ các bản sao để khôi phục dữ liệu thêm tối đa 30 ngày."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Server kami menyimpan jawaban selama satu hari, untuk berjaga-jaga jika jawaban itu hilang di tengah jalan. Setelah itu hanya tersisa jumlah set dan kartu serta nomor anonim pembelian App Store Anda."
+            "value" : "Server kami menyimpan jawaban selama 24 jam agar Anda bisa mencoba lagi. Kami menggunakan kode yang dibuat dari ID pembelian App Store Anda untuk menghitung jumlah set dan kartu di semua perangkat Anda. Cloudflare dapat menyimpan salinan untuk pemulihan hingga 30 hari lagi."
           }
         }
       }

@@ -216,7 +216,7 @@ struct SentToOpenAI: View {
                 SettingsDivider(inset: 48)
                 sent("Name and statistics", isSent: false)
             }
-            Text("Our server keeps the answer for one day, in case it gets lost on the way. After that only the number of sets and cards and an anonymous number of your App Store purchase.")
+            Text("Our server keeps replies for 24 hours so you can retry. A code based on your App Store purchase ID links your set and card counts across devices. Cloudflare may keep recovery copies for up to 30 more days.")
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textSecondary)
         }
