@@ -269,6 +269,8 @@ struct CardDisplayModel: Identifiable, Hashable, Sendable {
     var createdAt: Date
     var recentGrades: [CardHistoryItem]
     var difficultOverride: Bool? = nil
+    var wordLanguage: String? = nil
+    var translationLanguage: String? = nil
 
     var isDifficult: Bool {
         difficultOverride ?? recentGrades.isDifficult

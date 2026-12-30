@@ -67,8 +67,8 @@ struct ReviewCardView: View {
     private let threshold: CGFloat = 120
 
     typealias Face = CardFace<CardSoundButton?>
-    private var wordSide: Face.Side { Face.Side(text: card.word, example: card.sourceExample, phonetic: card.phonetic) }
-    private var translationSide: Face.Side { Face.Side(text: card.translation, example: card.translatedExample) }
+    private var wordSide: Face.Side { Face.Side(text: card.word, example: card.sourceExample, phonetic: card.phonetic, language: card.stack?.wordLanguageCode) }
+    private var translationSide: Face.Side { Face.Side(text: card.translation, example: card.translatedExample, language: card.stack?.translationLanguageCode) }
 
     var body: some View {
         let front = translationFirst ? translationSide : wordSide

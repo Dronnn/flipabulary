@@ -17,6 +17,14 @@ struct WordProgressBadge: View {
     }
 }
 
+extension Text {
+    /// Chinese and Japanese share signs but draw them differently. Unless told, the system takes the shape by the languages of the phone.
+    func written(in language: String?) -> Text {
+        let own = language.map { Locale.Language(identifier: $0) }
+        return typesettingLanguage(own ?? .init(identifier: "en"), isEnabled: ["zh", "yue", "ja"].contains(own?.languageCode?.identifier ?? ""))
+    }
+}
+
 struct WordRow: View {
     let card: CardDisplayModel
     var showsChevron: Bool = true
@@ -47,12 +55,12 @@ struct WordRow: View {
             InitialTile(word: card.word, id: card.id)
             AdaptiveRow {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(card.word)
+                    Text(card.word).written(in: card.wordLanguage)
                         .font(AppFont.rowWord())
                         .foregroundStyle(AppColor.textPrimary)
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(card.translation)
+                    Text(card.translation).written(in: card.translationLanguage)
                         .font(AppFont.rowTranslation())
                         .foregroundStyle(AppColor.textSecondary)
                         .lineLimit(3)

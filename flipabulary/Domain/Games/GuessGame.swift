@@ -85,10 +85,32 @@ struct GuessAlphabet: Equatable, Sendable {
         }
     }
 
+    private static let tones: Set<UInt32> = [0x300, 0x301, 0x303, 0x309, 0x323]
+
     private static func key(for letter: Character, among keys: [Character]) -> Character? {
         if keys.contains(letter) { return letter }
+        // Vietnamese "ấ" is the letter "â" with a tone.
+        let toneless = String(String.UnicodeScalarView(String(letter).decomposedStringWithCanonicalMapping.unicodeScalars.filter { !tones.contains($0.value) }))
+            .precomposedStringWithCanonicalMapping.first
+        if let toneless, keys.contains(toneless) { return toneless }
         let base = plain(letter)
         return keys.contains(base) ? base : nil
+    }
+
+    /// On the phone's keyboard the next tap can change this sign: ㄱ and ㅏ, a Hindi or Thai letter and its vowel, "dd" for "đ" in Vietnamese.
+    func canGrow(_ letter: Character) -> Bool {
+        guard isBank else { return locale.language.languageCode == "vi" && keys.contains { $0 != letter && Self.plain($0) == letter } }
+        guard let value = letter.unicodeScalars.first?.value else { return false }
+        if (0x3130...0x318F).contains(value) || WordSearchGrid.Script(letter) == .hangul { return true }
+        return letter.isLetter && WordSearchGrid.Script(letter) == nil && !Self.isSemitic(value)
+    }
+
+    private static func isSemitic(_ value: UInt32) -> Bool { (0x590...0x6FF).contains(value) }
+
+    /// Arabic and Hebrew vowel marks are not typed: the letter alone opens "كِ".
+    private static func withoutVowels(_ letter: Character) -> Character {
+        guard letter.unicodeScalars.count > 1, let first = letter.unicodeScalars.first, isSemitic(first.value) else { return letter }
+        return Character(first)
     }
 
     /// The key that opens this letter; the sign itself where there is no alphabet.
@@ -97,7 +119,7 @@ struct GuessAlphabet: Equatable, Sendable {
         // A letter of an alphabet is no sign: it came from the keyboard of another language.
         if isBank, WordSearchGrid.Script(letter)?.isAlphabet == true { return nil }
         let small = String(letter).lowercased(with: locale).precomposedStringWithCanonicalMapping.first ?? letter
-        if isBank { return small }
+        if isBank { return Self.withoutVowels(small) }
         // Alone it is no letter today: the second half of "ու", whose first half has counted already.
         if small == Self.armenianUHalves.1, !keys.contains(small), keys.contains(Self.armenianU) { return Self.armenianU }
         return Self.key(for: small, among: keys)

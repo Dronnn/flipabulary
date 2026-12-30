@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import flipabulary
 
@@ -442,6 +443,84 @@ final class GameRulesTests: XCTestCase {
             XCTAssertNil(alphabet.key(for: "փ"), language)
         }
         XCTAssertTrue(GuessAlphabet(language: "de", words: ["ship"]).keys.contains("ä"))
+    }
+
+    /// Every alphabet: each of its letters has one key, is opened by it and by nothing else.
+    func testEveryLetterOfEveryAlphabetHasItsKey() {
+        let samples = [
+            "en": "ship", "de": "Straße", "es": "niño", "fr": "garçon", "it": "città", "pt": "ação", "nl": "ijs", "pl": "żółw", "tr": "ışık", "id": "buku",
+            "cs": "chléb", "sk": "ľad", "hu": "gyönyörű", "ro": "țară", "hr": "ljubav", "sq": "shtëpi", "lt": "ąžuolas", "lv": "ķēde", "is": "þorp",
+            "vi": "đường", "ru": "ёжик", "uk": "їжак", "be": "ўзор", "bg": "къща", "sr": "љубав", "mk": "ѓавол", "kk": "қазақ", "el": "ψάρι", "hy": "ջուր", "ka": "წყალი"
+        ]
+        for (language, sample) in samples {
+            let alphabet = GuessAlphabet(language: language, words: [sample])
+            XCTAssertFalse(alphabet.isBank, language)
+            XCTAssertEqual(Set(alphabet.keys).count, alphabet.keys.count, language)
+            for key in alphabet.keys { XCTAssertEqual(alphabet.key(for: key), key, language + " " + String(key)) }
+            for letter in GuessAlphabet.letters(of: sample) { XCTAssertNotNil(alphabet.key(for: letter), language + " " + String(letter)) }
+        }
+    }
+
+    func testVietnameseTonesBelongToTheirLetter() {
+        let alphabet = GuessAlphabet(language: "vi", words: ["cất"])
+        for (letter, key) in ["ấ": "â", "ợ": "ơ", "ữ": "ư", "ằ": "ă", "ế": "ê", "á": "a", "ỹ": "y", "đ": "đ"] as [Character: Character] {
+            XCTAssertEqual(alphabet.key(for: letter), key, String(letter))
+        }
+        XCTAssertTrue(alphabet.canGrow("d"), "dd is đ")
+        XCTAssertFalse(alphabet.canGrow("b"))
+        XCTAssertFalse(GuessAlphabet(language: "en", words: ["ship"]).canGrow("d"))
+    }
+
+    func testVowelMarksOfArabicAndHebrewAreNotAskedFor() {
+        let arabic = GuessAlphabet(language: "ar", words: ["كِتَاب"])
+        XCTAssertEqual(arabic.key(for: "كِ"), arabic.key(for: "ك"))
+        XCTAssertFalse(arabic.canGrow("ك"))
+        let hebrew = GuessAlphabet(language: "he", words: ["שָׁלוֹם"])
+        XCTAssertEqual(hebrew.key(for: "שָׁ"), hebrew.key(for: "ש"))
+    }
+
+    /// A sign that the next tap can still change costs nothing until it is finished.
+    @MainActor
+    func testUnfinishedSignsOfThePhoneKeyboardWait() async throws {
+        func typed(_ steps: [(text: String, adds: Bool)], language: String, words: [String]) async throws -> String {
+            let alphabet = GuessAlphabet(language: language, words: words), field = UITextField()
+            var taken = ""
+            let keyboard = PhoneKeyboard(language: language, needed: [], alphabet: alphabet, onLetter: { taken.append($0) }, onLack: { _ in })
+            let coordinator = keyboard.makeCoordinator()
+            for step in steps {
+                // What the keyboard of the system makes of the text that still stands there.
+                field.text = step.adds ? (field.text ?? "") + step.text : step.text
+                coordinator.changed(field)
+            }
+            let end = ContinuousClock.now + .seconds(4)
+            while field.text?.isEmpty == false, .now < end { try await Task.sleep(for: .milliseconds(50)) }
+            return taken
+        }
+        // Telex: the second "d" turns the first one into "đ".
+        let vietnamese = try await typed([("d", false), ("đ", false)], language: "vi", words: ["đường"])
+        XCTAssertEqual(vietnamese, "đ")
+        let plain = try await typed([("d", false), ("b", true)], language: "vi", words: ["đường"])
+        XCTAssertEqual(plain, "db")
+        let hindi = try await typed([("क", false), ("ि", true), ("त", true), ("ा", true)], language: "hi", words: ["किताब"])
+        XCTAssertEqual(hindi.map(String.init), ["कि", "ता"])
+        let thai = try await typed([("น", false), ("้", true), ("ำ", true)], language: "th", words: ["น้ำ"])
+        XCTAssertEqual(thai, "น้ำ")
+        let korean = try await typed([("ㅎ", false), ("하", false), ("한", false)], language: "ko", words: ["한국"])
+        XCTAssertEqual(korean, "한")
+        let arabic = try await typed([("ك", false)], language: "ar", words: ["كتاب"])
+        XCTAssertEqual(arabic, "ك")
+    }
+
+    /// The same sign, drawn as in the language of the word, whatever the language of the phone is.
+    @MainActor
+    func testSignsHaveTheShapeOfTheirLanguage() throws {
+        func picture(_ language: String?) throws -> Data {
+            let renderer = ImageRenderer(content: Text(verbatim: "直 骨 令 海").written(in: language).font(.system(size: 60)))
+            renderer.scale = 2
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        XCTAssertNotEqual(try picture("zh-Hans"), try picture("ja"))
+        XCTAssertEqual(try picture("de"), try picture(nil), "other languages stay as they are")
     }
 
     /// "ու" is one letter: one place in the word, one key, one petal.

@@ -57,7 +57,7 @@ struct PracticePrompt: View {
                 Text(LocalizedStringKey(side == .word ? "Word" : "Translation"))
                     .sectionLabelStyle()
             }
-            Text(verbatim: word.text(side))
+            Text(verbatim: word.text(side)).written(in: word.language(side))
                 .font(AppFont.font(size, size > 30 ? .semibold : .bold, relativeTo: .title))
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.center)

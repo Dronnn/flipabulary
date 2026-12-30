@@ -31,7 +31,7 @@ struct GuessBoard: View {
                 Flower(left: game.petals, isOver: game.isWordOver, size: flowerSize(box.size, showsKeys: showsKeys))
                     .shake(shakes)
                 VStack(spacing: 2) {
-                    Text(verbatim: puzzle.word.translation)
+                    Text(verbatim: puzzle.word.translation).written(in: puzzle.word.translationLanguage)
                         .font(AppFont.font(25, .bold, upTo: 34)).foregroundStyle(AppColor.textPrimary)
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
                         .accessibilityIdentifier("guess.translation")
@@ -87,7 +87,7 @@ struct GuessBoard: View {
                         if !isOpen { Capsule().fill(palette.ink).frame(width: side * 0.5, height: 3).offset(y: side * 0.36) }
                     }
                     if isOpen {
-                        Text(verbatim: isSign ? String(letter) : shown(letter))
+                        Text(verbatim: isSign ? String(letter) : shown(letter)).written(in: language)
                             .font(AppFont.font(side * 0.52, .bold, upTo: side * 0.52))
                             .lineLimit(1).minimumScaleFactor(0.5)
                             .foregroundStyle(isGiven ? AppColor.danger : AppColor.textPrimary)
@@ -134,7 +134,7 @@ struct GuessBoard: View {
 
     private func keyFace(_ key: Character, width: CGFloat, height: CGFloat) -> some View {
         let isTried = game.tried.contains(key), isRight = isTried && puzzle.needed.contains(key), isWrong = isTried && !isRight
-        return Text(verbatim: puzzle.alphabet.shown(key))
+        return Text(verbatim: puzzle.alphabet.shown(key)).written(in: language)
             .font(AppFont.font(height * 0.42, .bold, upTo: height * 0.42))
             .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(isRight ? GamePalette.onInk : isWrong ? AppColor.textMuted : AppColor.textPrimary)
@@ -463,11 +463,11 @@ struct PhoneKeyboard: UIViewRepresentable {
                 return parent.onLetter(right)
             }
             // Only whole signs are put together. A letter of an alphabet counts at once, whatever the keyboard makes of it.
-            if !parent.alphabet.isBank, text.contains(where: \.isLetter) { return take(field) }
-            guard !isBeingMade else { return }
-            let isHangul = text.last.map { WordSearchGrid.Script($0) == .hangul || (0x3130...0x318F).contains($0.unicodeScalars.first?.value ?? 0) } == true
-            guard isHangul else { return take(field) }
-            // A syllable is finished when the next one begins or nothing follows.
+            let canGrow = text.last.map(parent.alphabet.canGrow) == true
+            if !parent.alphabet.isBank, !canGrow, text.contains(where: \.isLetter) { return take(field) }
+            guard !isBeingMade || !parent.alphabet.isBank else { return }
+            guard canGrow else { return take(field) }
+            // A sign is finished when the next one begins or nothing follows.
             if text.count > 1 {
                 text.dropLast().filter(isWhole).forEach(parent.onLetter)
                 field.text = String(text.last!)

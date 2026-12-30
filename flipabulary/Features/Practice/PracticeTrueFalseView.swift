@@ -13,10 +13,10 @@ struct PracticeTrueFalseView<Panel: View>: View {
         PracticeLayout {
             VStack(spacing: 12) {
                 VStack(spacing: 10) {
-                    Text(verbatim: word.word)
+                    Text(verbatim: word.word).written(in: word.wordLanguage)
                         .font(AppFont.font(36, .semibold, relativeTo: .title))
                         .foregroundStyle(AppColor.textPrimary)
-                    Text(verbatim: statement.text)
+                    Text(verbatim: statement.text).written(in: word.translationLanguage)
                         .font(AppFont.font(24, .semibold, relativeTo: .title2))
                         .foregroundStyle(AppColor.textSecondary)
                 }

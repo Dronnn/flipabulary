@@ -58,7 +58,7 @@ struct PracticeChoiceView<Panel: View>: View {
                     .background(isAnswered ? AppColor.surface : AppColor.page, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppColor.divider, lineWidth: 1))
                     .accessibilityHidden(true)
-                Text(verbatim: choice.text)
+                Text(verbatim: choice.text).written(in: word.language(mode == .gap || mode == .reverseQuiz ? .word : .translation))
                     .font(AppFont.font(isCompact ? 16 : 17, .semibold))
                     .foregroundStyle(isAnswered && color == nil ? AppColor.textMuted : AppColor.textPrimary)
                     .multilineTextAlignment(.leading)

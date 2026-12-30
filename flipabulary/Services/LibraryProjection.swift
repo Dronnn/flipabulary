@@ -43,7 +43,9 @@ enum LibraryProjection {
             nextDueAt: state?.nextDueAt,
             createdAt: card.createdAt,
             recentGrades: recentGrades,
-            difficultOverride: card.difficultOverride
+            difficultOverride: card.difficultOverride,
+            wordLanguage: card.stack?.wordLanguageCode,
+            translationLanguage: card.stack?.translationLanguageCode
         )
     }
 

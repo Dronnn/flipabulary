@@ -119,15 +119,15 @@ struct SprintBoard: View {
 
     private func card(_ question: SprintGame.Question, size: CGSize, corrects: Bool) -> some View {
         VStack(spacing: 18) {
-            Text(verbatim: question.word.word).font(AppFont.font(32, .bold, upTo: 42)).foregroundStyle(AppColor.textPrimary)
+            Text(verbatim: question.word.word).written(in: question.word.wordLanguage).font(AppFont.font(32, .bold, upTo: 42)).foregroundStyle(AppColor.textPrimary)
                 .lineLimit(3)
             Capsule().fill(palette.tile).frame(width: 40, height: 4)
             VStack(spacing: 8) {
-                Text(verbatim: question.shown).font(AppFont.font(21, .semibold, upTo: 30))
+                Text(verbatim: question.shown).written(in: question.word.translationLanguage).font(AppFont.font(21, .semibold, upTo: 30))
                     .foregroundStyle(corrects ? question.isRight ? AppColor.success : AppColor.danger : AppColor.textSecondary)
                     .strikethrough(corrects && !question.isRight)
                 if corrects, !question.isRight {
-                    Text(verbatim: question.word.translation).font(AppFont.font(21, .bold, upTo: 30)).foregroundStyle(AppColor.success)
+                    Text(verbatim: question.word.translation).written(in: question.word.translationLanguage).font(AppFont.font(21, .bold, upTo: 30)).foregroundStyle(AppColor.success)
                 }
             }
             .lineLimit(3)

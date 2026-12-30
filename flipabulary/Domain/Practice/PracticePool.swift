@@ -419,6 +419,7 @@ extension PracticeSide {
 
 extension PracticeWord {
     func text(_ side: PracticeSide) -> String { side == .word ? word : translation }
+    func language(_ side: PracticeSide) -> String? { side == .word ? wordLanguage : translationLanguage }
 }
 
 private extension String {

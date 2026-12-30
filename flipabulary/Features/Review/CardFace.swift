@@ -6,6 +6,7 @@ struct CardFace<Sound: View>: View {
         var text: String
         var example: String?
         var phonetic: String?
+        var language: String?
 
         /// For VoiceOver.
         func spoken(phonetic: Bool = false) -> String {
@@ -109,7 +110,7 @@ struct CardFace<Sound: View>: View {
                 .frame(height: 1)
                 .padding(.horizontal, 36)
                 .padding(.vertical, 4)
-            Text(verbatim: front.text)
+            Text(verbatim: front.text).written(in: front.language)
                 .font(AppFont.font(17, .semibold))
                 .foregroundStyle(AppColor.textPrimary)
                 .multilineTextAlignment(.center)
@@ -140,7 +141,7 @@ struct CardFace<Sound: View>: View {
     private func title(_ side: Side, font: Font) -> some View {
         let words = side.text.split(whereSeparator: \.isWhitespace)
         let isLong = side.text.count > 50 || words.count > 1 && words.contains { $0.count > 12 }
-        return Text(verbatim: side.text)
+        return Text(verbatim: side.text).written(in: side.language)
             .font(isLong ? AppFont.font(26, .semibold, relativeTo: .title) : font)
             .foregroundStyle(AppColor.textPrimary)
             .multilineTextAlignment(.center)
@@ -161,7 +162,7 @@ struct CardFace<Sound: View>: View {
     @ViewBuilder
     private func example(_ side: Side, size: CGFloat) -> some View {
         if let example = side.example.nonBlank {
-            Text(verbatim: example)
+            Text(verbatim: example).written(in: side.language)
                 .font(AppFont.font(size, .regular))
                 .foregroundStyle(AppColor.textSecondary)
                 .multilineTextAlignment(.center)

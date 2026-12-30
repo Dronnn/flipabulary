@@ -125,7 +125,7 @@ struct FallBoard: View {
     private enum Edge { case success, danger }
 
     private func slip(_ word: PracticeWord, _ edge: Edge?) -> some View {
-        Text(verbatim: word.word)
+        Text(verbatim: word.word).written(in: word.wordLanguage)
             .font(AppFont.font(25, .bold, upTo: 33))
             .foregroundStyle(AppColor.textPrimary)
             .multilineTextAlignment(.center)
@@ -166,7 +166,7 @@ struct FallBoard: View {
     private func answer(_ option: PracticeWord) -> some View {
         let isClosed = game.closed.contains(option.id), isRight = option.id == game.drop.word.id, isCaught = happy == option.id
         return Button { tap(option) } label: {
-            Text(verbatim: option.translation)
+            Text(verbatim: option.translation).written(in: option.translationLanguage)
                 .font(AppFont.font(16, .bold, upTo: 23))
                 .foregroundStyle(isCaught ? GamePalette.onInk : AppColor.textPrimary)
                 .multilineTextAlignment(.center)
