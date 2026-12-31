@@ -112,7 +112,7 @@ struct TopicSetPurchaseView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(["100 sets of words a month", "500 cards a month: translations and examples", "Words and phrases in any language", "A whole stack is filled in at once"], id: \.self) { text in
+            ForEach(["100 sets of words a month", "500 cards a month: translations and examples", "Words and phrases in any language", "Fills in whole stacks within this limit"], id: \.self) { text in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 14, weight: .bold))

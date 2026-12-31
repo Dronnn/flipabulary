@@ -130461,96 +130461,96 @@
         }
       }
     },
-    "A whole stack is filled in at once" : {
+    "Fills in whole stacks within this limit" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Целая колода дополняется сразу"
+            "value" : "Дополняет целые колоды в пределах лимита"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een hele stapel wordt in één keer ingevuld"
+            "value" : "Vult hele stapels in binnen deze limiet"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スタック全体を一度に補完"
+            "value" : "この上限内でスタック全体を補完"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir destenin tamamı tek seferde doldurulur"
+            "value" : "Bu sınır içinde bütün desteleri doldurur"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整个单词本可一次填写完成"
+            "value" : "在此额度内填写整个单词本"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un mazzo intero viene compilato in una volta"
+            "value" : "Compila mazzi interi entro questo limite"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cały zestaw uzupełnia się od razu"
+            "value" : "Uzupełnia całe zestawy w ramach limitu"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ціла колода заповнюється одразу"
+            "value" : "Доповнює цілі колоди в межах ліміту"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein ganzer Stapel wird auf einmal ausgefüllt"
+            "value" : "Füllt ganze Stapel innerhalb dieses Limits aus"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스택 전체가 한 번에 채워집니다"
+            "value" : "이 한도 안에서 스택 전체를 채워요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um baralho inteiro é preenchido de uma vez"
+            "value" : "Preenche baralhos inteiros dentro deste limite"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un paquet entier est rempli en une seule fois"
+            "value" : "Complète des paquets entiers dans cette limite"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todo un mazo se rellena de una vez"
+            "value" : "Rellena mazos enteros dentro de este límite"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cả bộ thẻ được điền cùng lúc"
+            "value" : "Điền cả bộ thẻ trong giới hạn này"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seluruh tumpukan diisi sekaligus"
+            "value" : "Mengisi seluruh tumpukan dalam batas ini"
           }
         }
       }
