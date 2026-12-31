@@ -58,8 +58,8 @@ final class FlipabularyUITests: XCTestCase {
     @MainActor
     func testEmptyStateAndAddWordFlow() throws {
         let app = launch(demo: false)
-        XCTAssertTrue(app.staticTexts["Your word list is empty"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Add your first word"].exists)
+        XCTAssertTrue(app.staticTexts["Start with ready words"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["words.empty.add"].exists)
 
         app.openNewWord()
         let word = app.textFields["card.word"]
@@ -358,6 +358,8 @@ final class FlipabularyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["ephemeral"].exists)
         app.buttons["Done"].firstMatch.tap()
         let row = app.buttons["stacks.set"]
+        // The set stands below the stacks and the ways to make one.
+        if !row.waitForExistence(timeout: 3) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         keep("sets", app)
 
